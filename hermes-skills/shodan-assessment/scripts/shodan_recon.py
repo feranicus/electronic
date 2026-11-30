@@ -1290,6 +1290,24 @@ _PLAN = {"plan": None, "vuln": False, "tag": False, "checked": False}
 _VULN_PLANS = {"corp", "corporate", "smallbiz", "small-business", "stream-100", "edu", "academic"}
 _TAG_PLANS  = {"corp", "corporate", "stream-100"}
 
+# ONE HOME for "did Shodan answer the question, or refuse to?". The two need opposite handling and
+# they arrive as the same exception class, so the distinction has to be made somewhere once.
+#
+# A REFUSAL is about US - the key, the plan, the credit balance. The estate is unmeasured and no
+# statement about it is available at any confidence.
+# AN ERROR is about the request or the service - a malformed clause, a 502. Other clauses may still
+# answer, so the sweep continues and the run stays honest by reporting how many did.
+_DENY_MARKS = ("access denied", "403", "401", "unauthorized", "invalid api key",
+               "requires membership", "upgrade your api plan", "insufficient query credits",
+               "no query credits")
+_DENY_STREAK = int(os.environ.get("SHODAN_DENY_STREAK", "5"))
+
+
+def _api_denied(e):
+    """True when Shodan refused to answer rather than answering 'nothing'."""
+    return any(m in str(e).lower() for m in _DENY_MARKS)
+
+
 def shodan_plan():
     if _PLAN["checked"]:
         return _PLAN
@@ -2564,6 +2582,9 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
         return True
 
     _runnable = [f for f in F if f.get("run")]
+    # Refusals and errors are counted, not just printed: the estate logic below has to know the
+    # difference between "Shodan holds nothing" and "Shodan would not say" (see _api_denied).
+    _denied, _errored, _ok_q = [], [], 0
     for _qi, f in enumerate(_runnable):
         # BUDGET BOUNDARY: before the rarity count() and the query itself.
         if _over("Shodan queries", "queries", _qi, len(_runnable)):
@@ -2587,8 +2608,32 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 _take(m, _fdom)
                 n += 1
                 if n >= limit_per_query: break
+            _ok_q += 1          # the cursor completed: a measured answer, zero records included
         except shodan.APIError as e:
             print(f"[warn] query {q!r}: {e}", file=sys.stderr)
+            # A REFUSAL IS NOT AN ANSWER. Until now every APIError was swallowed into this one
+            # warn line and the loop carried on, so "Shodan holds nothing for this clause" and
+            # "Shodan would not answer the question" arrived at the estate logic as the same
+            # thing: an empty result set. MEASURED on commerzbank.de, 30 Nov 2026 - all 36 queries
+            # and all 13 pinned host lookups returned 403 Access denied (the key's plan is `oss`
+            # with 0 query credits), and the run still printed "NO ATTRIBUTABLE ESTATE ... that is
+            # a finding, not a failure" and built three decks for a DAX bank.
+            #
+            # That is the engine's first non-negotiable violated by its own plumbing: absence of
+            # evidence is never a finding. The truncation guard eleven hundred lines below already
+            # says the same thing about the clock; this is the same sentence about the API.
+            if _api_denied(e):
+                _denied.append({"q": q, "err": str(e)[:120]})
+            else:
+                _errored.append({"q": q, "err": str(e)[:120]})
+            # STOP EARLY RATHER THAN BURN THE BUDGET ON A DOOR THAT IS SHUT. If nothing has
+            # succeeded and the refusals keep coming, the next 30 round-trips cost 30 seconds and
+            # teach nothing. The run still REPORTS - it is refused below, not silently shortened.
+            if len(_denied) >= _DENY_STREAK and not _ok_q:
+                print("[auto] %d consecutive refusals with nothing answered - stopping the sweep; "
+                      "the remaining %d quer(ies) would be refused too"
+                      % (len(_denied), max(0, len(_runnable) - _qi - 1)), file=sys.stderr)
+                break
     # ---- PINNED ADDRESSES THE SEARCH INDEX DID NOT RETURN ----------------------------------------
     # A pinned address is one we resolved from the customer's OWN DNS, so there is no attribution
     # question left to answer about it. For those we do not have to rely on the search index at
@@ -2617,7 +2662,14 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             # "No information available" is Shodan saying it has never scanned the address, which
             # is a real answer and not an error we should hide. Anything else is a failed probe.
             print("[auto] host lookup %s: %s" % (_ip, e), file=sys.stderr)
+            # The host endpoint is the LAST route to an answer about a pinned address, so a
+            # refusal here is the difference between "Shodan has never seen this address" and "we
+            # never got to ask". On the commerzbank run all 13 were refused and the engine still
+            # listed those names under "resolves with no observable service".
+            if _api_denied(e):
+                _denied.append({"q": "host:%s" % _ip, "err": str(e)[:120]})
             continue
+        _ok_q += 1              # the host endpoint answered about this address
         _ms = host_to_matches(_h)
         for _m in _ms:
             _take(_m)
@@ -2625,6 +2677,42 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             print("[auto] pinned host %s: %d record(s) the search did not return (port(s) %s)"
                   % (_ip, len(_ms), ",".join(str(x.get("port")) for x in _ms[:6])),
                   file=sys.stderr)
+
+    # ---- THE INDEX REFUSED US, AND THAT IS NOT AN EMPTY ESTATE ----------------------------------
+    # Carried on `ident` exactly like `recon_truncated`, so every later phase - the estate verdict,
+    # the decks, the LLM prose, the operator panel - reads ONE recorded fact instead of each
+    # re-deriving it or, as happened on commerzbank.de, not knowing it at all.
+    if _denied:
+        _pl = shodan_plan()
+        ident["recon_denied"] = {
+            "queries": len(_denied), "answered": _ok_q, "errors": len(_errored),
+            "plan": _pl.get("plan") or "?",
+            "sample": [d["err"] for d in _denied[:3]],
+            # The likely repair, named. "403" on its own sends the next person to the firewall.
+            "hint": ("Shodan refused %d request(s) and answered %d. The key reports plan=%r. The "
+                     "free `oss` membership carries no search credits, so the Search API and the "
+                     "host endpoint both answer 403 - this is an ACCOUNT state, not a bug and not "
+                     "a finding about the customer." % (len(_denied), _ok_q, _pl.get("plan") or "?"))}
+        print("[auto] SHODAN REFUSED %d request(s), answered %d (plan=%s). An unanswered question "
+              "is not a measured zero." % (len(_denied), _ok_q, _pl.get("plan") or "?"),
+              file=sys.stderr)
+
+    # NOTHING ANSWERED AT ALL -> REFUSE THE RUN. A refusal is a FORK, not a failure: exit 4, an
+    # amber panel naming the reason and the next step, and an explicit operator override. The
+    # alternative is what commerzbank.de got - three confident decks, "NO ATTRIBUTABLE ESTATE",
+    # and a STRENGTHS slide crediting the bank for the absence of banners nobody ever looked for.
+    #
+    # The condition is deliberately narrow: SOME answer, even zero records, is a measurement and
+    # the run proceeds with `recon_denied` recorded beside it. Only a total blackout refuses.
+    if _denied and not _ok_q and not hosts:
+        raise ScopeRefused(
+            "Shodan refused every one of the %d request(s) this run made and answered none, so "
+            "nothing about %s's external estate was measured." % (len(_denied), ident.get("seed")
+                                                                  or "the target"),
+            hint=ident["recon_denied"]["hint"] + " Fix the Shodan plan or key and re-run; the "
+                 "DNS, certificate and BGP findings below were gathered without Shodan and are "
+                 "unaffected.",
+            code="shodan_denied")
 
     # ---- PER-DOMAIN CONTRIBUTION BUDGET (the abakus-tk.de failure, 2026-08) ----------------------
     # abakus-tk.de is a 20-person reseller with one shared IONOS VIP. The deck claimed 401 IPs across
@@ -3526,7 +3614,13 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
     # ("no attributable external exposure") instead of reaching for filler.
     # ...unless the recon budget stopped the sweep: then an empty host set says nothing about the
     # estate, only about the clock, and "nothing of yours is observable" would be a false claim.
-    if not hosts and (ident.get("pinned") or ident.get("domains")) and not _trunc:
+    # ...and the same sentence applies to the INDEX refusing us. `not _trunc` already says an empty
+    # host set after a clock stop describes the clock, not the estate; `not _denied_any` says an
+    # empty host set after a 403 describes the account. Both are "absence of evidence is never a
+    # finding", and leaving the second one out is how a DAX bank got a clean bill of health from a
+    # data source that never answered. [commerzbank.de, 2026-11-30]
+    _denied_any = ident.get("recon_denied")
+    if not hosts and (ident.get("pinned") or ident.get("domains")) and not _trunc and not _denied_any:
         ident["no_attributable_estate"] = True
         print("[auto] NO ATTRIBUTABLE ESTATE: every observed record belonged to a co-tenant or a "
               "provider. The customer's own addresses are known (%d pinned) but nothing on them "
@@ -3596,7 +3690,17 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 "dns_hosts": len(ident.get("resolved") or {}),
                 "dns_addresses": len({ip for v in (ident.get("resolved") or {}).values()
                                       for ip in v}),
-                "scanner_blind": (not hosts) and bool(ident.get("resolved")) and not _trunc,
+                # `scanner_blind` means "Shodan can see these hosts and holds nothing on them",
+                # which is a statement about Shodan's COVERAGE. It is gated on `not _trunc` for
+                # the clock and now on `not _denied_any` for the account, because on a run the
+                # index refused, Shodan's coverage is the one thing we learned nothing about.
+                "scanner_blind": (not hosts) and bool(ident.get("resolved"))
+                                 and not _trunc and not _denied_any,
+                # Carried into the summary so the deck builders and the LLM prose cannot miss it:
+                # a consumer that only reads `summary` would otherwise still render a confident
+                # zero. Absent when nothing was refused, so one `if` tests it (same shape as
+                # `partial`).
+                **({"denied": ident["recon_denied"]} if _denied_any else {}),
                 "countries": len(countries), "dropped_false_positives": dropped,
                 "behind_cdn": ident["org_is_cdn"],
                 "inventory": sorted(

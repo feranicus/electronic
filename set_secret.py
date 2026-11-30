@@ -307,6 +307,90 @@ def remote_command(name, family):
 TWINS = {"OPENAI_API_KEY", "DO_INFERENCE_KEY"}
 
 
+# ---------------------------------------------------------------------------- proving a credential
+#
+# A CREDENTIAL NOBODY CHECKED IS A CREDENTIAL THAT LOOKS RIGHT AND SILENTLY IS NOT. This repo has
+# the scar twice over: the CI ssh key uploaded from a file nobody parsed, and the inference key
+# written under one of its two names. Both were "set, N chars" and both were wrong.
+#
+# commerzbank.de, 30 Nov 2026, is the third. The Shodan key was VALID - api-info answered, the
+# string was fine, every container held it - and it was on the free `oss` membership, which carries
+# no search credits. So all 36 queries and all 13 host lookups came back 403, and a DAX bank got
+# three decks built on a data source that never answered once. The key was never the problem; the
+# PLAN was, and nothing on the write path had ever looked at it.
+#
+# So: where a secret can be proven before it is written, prove it, and report what it IS rather
+# than only that it is set. One home, keyed by secret name, extensible to the next credential.
+def _shodan_probe(value, fetch=None):
+    """Ask Shodan what this key is. Returns a dict; never raises.
+
+    `fetch` is injectable because tests must not reach the internet (class 18), and because a
+    probe that can only be exercised against the live API is a probe nobody runs.
+    """
+    def _default(url):
+        import json as _j
+        import urllib.request as _u
+        with _u.urlopen(url, timeout=15) as r:
+            return _j.loads(r.read().decode("utf-8", "replace"))
+    try:
+        d = (fetch or _default)("https://api.shodan.io/api-info?key=" + value) or {}
+    except Exception as e:
+        # UNKNOWN IS NOT A PASS and it is not a failure either. The network may be down; that says
+        # nothing about the key, so the write proceeds and says so (class 1).
+        return {"ok": None, "why": "could not reach api.shodan.io (%s) - the key was NOT checked"
+                                   % type(e).__name__}
+    plan = str(d.get("plan") or "").lower()
+    credits = d.get("query_credits")
+    if not plan and credits is None:
+        return {"ok": False, "why": "api.shodan.io did not recognise this key"}
+    out = {"ok": True, "plan": plan or "?", "credits": credits,
+           "scan_credits": d.get("scan_credits")}
+    # The two reasons a valid key cannot search, which need DIFFERENT repairs and must not be
+    # reported as one. `oss` is the free membership and no amount of waiting adds credits to it;
+    # a paid plan at zero has simply spent this month's allowance and resets.
+    if plan == "oss":
+        out["searchable"] = False
+        out["why"] = ("plan=oss is the FREE membership: it carries no search credits, so the "
+                      "Search API and the host endpoint both answer 403. This is the state that "
+                      "produced the commerzbank.de run. Upgrade the plan (Freelancer or above) "
+                      "on the account this key belongs to.")
+    elif credits == 0:
+        out["searchable"] = False
+        out["why"] = ("plan=%s has 0 query credits left this month. The plan is fine; the "
+                      "allowance is spent and resets monthly." % plan)
+    else:
+        out["searchable"] = True
+        out["why"] = "plan=%s, %s query credit(s)" % (plan, credits)
+    return out
+
+
+# ONE HOME for "can this secret be proven before it is written". A name that is not here is written
+# unchecked, exactly as before - this adds a gate where one is possible, it does not invent one.
+VALIDATORS = {"SHODAN_API_KEY": _shodan_probe}
+
+
+def prove(name, value, fetch=None):
+    """(write_it, lines[]) - whether to proceed, and what to tell the operator either way."""
+    v = VALIDATORS.get(name)
+    if not v:
+        return True, []
+    r = v(value, fetch=fetch) if fetch is not None else v(value)
+    if r.get("ok") is None:
+        return True, ["   check  : %s" % r["why"]]
+    if r.get("ok") is False:
+        # REFUSE. A key the vendor does not recognise is a dud, and writing it would replace a
+        # working credential with one that cannot work - strictly worse than changing nothing.
+        return False, ["   [X] %s. Nothing was written." % r["why"]]
+    lines = ["   check  : %s" % r["why"]]
+    if not r.get("searchable"):
+        # WARN, DO NOT REFUSE. The operator may be staging a key before upgrading the plan, and a
+        # guard an informed operator cannot get past is a bug. Say exactly what will happen.
+        lines += ["   [!] THIS KEY CANNOT SEARCH. Assessments will refuse rather than report an "
+                  "empty estate (ScopeRefused shodan_denied), which is correct and is not a bug.",
+                  "       Writing it anyway - re-run this command after the plan changes."]
+    return True, lines
+
+
 def names_for(name):
     """Every name this value must be written under. One home for 'which names mean the key'."""
     return sorted(TWINS) if name in TWINS else [name]
@@ -384,6 +468,13 @@ def main():
         sys.exit("[X] empty value — nothing changed.")
     if len(value) < 8:
         print("[!] that looks short for an API key — continuing anyway.")
+    # PROVE IT BEFORE WRITING IT, where the vendor will tell us. This runs ahead of every write,
+    # so a dud never replaces a working credential on four hosts and in three containers.
+    _go, _lines = prove(a.name, value)
+    for _l in _lines:
+        print(_l)
+    if not _go:
+        sys.exit(2)
     sys.exit(run(a.name, value))
 
 

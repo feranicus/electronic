@@ -372,3 +372,115 @@ def test_the_remote_script_has_no_percent_formatting_hazard():
         "REMOTE is %-formatted again; every literal %% in shell must then be doubled")
     assert "%%" not in m.group(1), (
         "a doubled %% survives in a block that is no longer %-formatted, so the shell now sees it")
+
+
+# ---------------------------------------------------------------------------------------------
+# PROVE A CREDENTIAL BEFORE WRITING IT (commerzbank.de, 30 Nov 2026)
+# ---------------------------------------------------------------------------------------------
+# The third instance of the same class. The Shodan key was VALID - api-info answered, the string
+# was fine, every container held it - and it was on the free `oss` membership, which carries no
+# search credits. All 36 queries and all 13 host lookups came back 403, and a DAX bank got three
+# decks built on a source that never answered once. The key was never the problem; the PLAN was,
+# and nothing on the write path had ever looked at it.
+#
+# "set, 71 chars" is not proof a credential works. Where the vendor will tell us, ask.
+
+def _m():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ss_p", os.path.join(ROOT, "set_secret.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_oss_plan_is_named_as_the_cause_and_still_written():
+    """THE INCIDENT STATE. A warning, not a refusal: the operator may be staging the key before
+    upgrading the plan, and a guard an informed operator cannot get past is a bug."""
+    go, lines = _m().prove("SHODAN_API_KEY", "k" * 32,
+                           fetch=lambda u: {"plan": "oss", "query_credits": 0})
+    blob = " ".join(lines)
+    assert go is True, "it refused a key the operator may be staging deliberately"
+    assert "oss" in blob and "no search credits" in blob, blob
+    assert "CANNOT SEARCH" in blob, "the consequence is not stated"
+    assert "Upgrade the plan" in blob, "it does not name the repair"
+
+
+def test_a_spent_allowance_is_not_reported_as_the_wrong_plan():
+    """TWO CAUSES, TWO REPAIRS. `oss` can never search; a paid plan at zero has spent this month
+    and resets. Reporting them with one sentence sends somebody to the wrong page."""
+    _, lines = _m().prove("SHODAN_API_KEY", "k" * 32,
+                          fetch=lambda u: {"plan": "corporate", "query_credits": 0})
+    blob = " ".join(lines)
+    assert "resets monthly" in blob and "The plan is fine" in blob, blob
+    assert "FREE membership" not in blob, "a paid plan was described as the free one"
+
+
+def test_a_healthy_key_passes_quietly():
+    """A warning that fires on every run trains the operator to read past the one that matters."""
+    go, lines = _m().prove("SHODAN_API_KEY", "k" * 32,
+                           fetch=lambda u: {"plan": "basic", "query_credits": 100})
+    assert go is True
+    assert not any("CANNOT SEARCH" in l or "[X]" in l for l in lines), lines
+
+
+def test_a_key_the_vendor_rejects_is_refused_before_anything_is_written():
+    """Writing a dud would replace a working credential across four env files and three
+    containers - strictly worse than changing nothing."""
+    go, lines = _m().prove("SHODAN_API_KEY", "nope", fetch=lambda u: {})
+    assert go is False, "a key Shodan does not recognise was written anyway"
+    assert "Nothing was written" in " ".join(lines)
+
+
+def test_an_unreachable_api_is_an_unknown_not_a_verdict():
+    """A check that cannot see its subject must not answer (class 1). The network being down says
+    nothing about the key, so the write proceeds and SAYS it was not checked."""
+    go, lines = _m().prove("SHODAN_API_KEY", "k" * 32,
+                           fetch=lambda u: (_ for _ in ()).throw(OSError("dns")))
+    assert go is True
+    assert "NOT checked" in " ".join(lines), lines
+
+
+def test_a_secret_with_no_validator_is_unchanged():
+    """This adds a gate where one is possible; it does not invent one for every secret."""
+    go, lines = _m().prove("ABUSEIPDB_KEY", "k" * 32)
+    assert go is True and lines == []
+
+
+def test_the_probe_runs_before_the_write_not_after():
+    """ORDER IS THE PROPERTY (class 4). Proving a credential after writing it is proving it on
+    four hosts that already hold the dud."""
+    src = open(os.path.join(ROOT, "set_secret.py"), encoding="utf-8").read()
+    code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
+    # ANCHOR ON ANY WRITE, NOT ON ONE SPELLING OF IT (class 4). The first version compared against
+    # `sys.exit(run(a.name, value))`, so inserting a bare `run(a.name, value)` ABOVE the proof left
+    # the test green while the key was written first - which is the whole defect.
+    # DERIVE THE WRITE SURFACE (class 35). Naming one function left `upsert_local` free to run
+    # first, which writes the local .env - and the local file is what `deploy.py --reuse` ships,
+    # so a dud written there reaches the droplet on the next bot deploy. Any module function that
+    # opens a file for writing or opens an ssh session is a writer, and NONE may precede the proof.
+    import ast as _ast
+    tree = _ast.parse(src)
+    writers = set()
+    for fn in [n for n in tree.body if isinstance(n, _ast.FunctionDef)]:
+        seg = _ast.unparse(fn)
+        if ('"w"' in seg or "'w'" in seg or "wb" in seg or "subprocess.run(SSH" in seg
+                or "remote_command(" in seg):
+            writers.add(fn.name)
+    writers -= {"prove", "main", "audit", "key_homes", "local_env_files"}
+    assert {"run", "upsert_local"} <= writers, (
+        "the write surface was not derived correctly; got %s" % sorted(writers))
+
+    main = code[code.index("def main("):]
+    proof = main.index("prove(a.name, value)")
+    import re as _re
+    for w in sorted(writers):
+        # WORD BOUNDARY, NOT SUBSTRING. `main.find("run(")` matches inside `subprocess.run(` —
+        # the `--list` branch calls that long before any proof, so the first version of this
+        # failed on correct code. Caught by running the baseline first (class 14).
+        _hit = _re.search(r"(?<![\w.])%s\(" % _re.escape(w), main)
+        if not _hit:
+            continue                      # not called from main at all
+        at = _hit.start()
+        assert proof < at, (
+            "%s() writes before the key is proven - a dud would reach disk (and, via "
+            "deploy.py --reuse, the droplet) before anyone asked Shodan about it" % w)

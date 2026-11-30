@@ -430,8 +430,11 @@ MODEL** (`-v4.1-flash` vs `-1017`). It calls siblings and NAMES the usable one.
 
 ## Shodan plan
 
-`basic` (Freelancer): `vuln:` needs Small Business+, `tag:` needs Corporate. `shodan_plan()` calls
-api-info once and SKIPS those queries rather than printing scary warnings.
+`vuln:` needs Small Business+, `tag:` needs Corporate; `shodan_plan()` asks api-info once and
+SKIPS those. **PRODUCTION MEASURED `plan=oss credits=0`, 30 Nov 2026** (this file said `basic`):
+the free membership has no search credits, so the Search API AND the host endpoint answer 403 - an
+account state, fixed in the console.
+**A REFUSAL IS NOT A MEASURED ZERO.** Swallowed `APIError`s made 49 refusals look like an empty estate, and commerzbank.de got three decks. `_api_denied()` is the one home (`No information available` is an ANSWER, not a refusal); refusals land on `ident["recon_denied"]` like `recon_truncated`, gate `no_attributable_estate` and `scanner_blind`, stop the sweep after 5 futile tries, and a TOTAL blackout raises `ScopeRefused("shodan_denied")` - a partial run is recorded, never refused. `set_secret.py` PROVES a key before writing it (`VALIDATORS`): refuse what the vendor rejects, WARN on a plan that cannot search, unreachable = UNKNOWN. [2026-11-30] `docs/decisions/2026-11-shodan-refused.md`
 
 ---
 
