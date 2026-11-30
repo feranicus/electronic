@@ -778,7 +778,13 @@ EXPECT = [d for d in os.environ.get(
     # that teaches you to read past the real one. The one home is estate.py in the repo; this
     # agent runs ON the droplet with no repo beside it, so the list is passed in CADDY_EXPECT by
     # caddyguard.py and this literal is only the fallback.
-    "cybergod.ai,www.cybergod.ai,jobhuntwow.com,www.jobhuntwow.com,s4biz.io,www.s4biz.io"
+    # jobhw.org / www.jobhw.org joined on 30 Nov 2026. They had been SERVED since before this
+    # roster existed and were on neither side of it, which is the worst place to be: the drift
+    # check reported them as unexpected on every run (the warning you learn to ignore) and could
+    # never have reported them MISSING - which is why www.jobhw.org was dark for six days in
+    # October before anyone noticed.
+    "cybergod.ai,www.cybergod.ai,jobhuntwow.com,www.jobhuntwow.com,"
+    "jobhw.org,www.jobhw.org,s4biz.io,www.s4biz.io"
 ).split(",") if d.strip()]
 
 

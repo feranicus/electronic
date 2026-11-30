@@ -30,6 +30,18 @@ LIVE = {
     "www.cybergod.ai":    ("https://www.cybergod.ai/", ("200", "301", "302", "308")),
     "jobhuntwow.com":     ("https://jobhuntwow.com/", ("200", "301", "302", "308")),
     "www.jobhuntwow.com": ("https://www.jobhuntwow.com/", ("200", "301", "302", "308")),
+    # THE SHORT DOMAIN. Served since before the roster existed and absent from it until now,
+    # which is exactly why `www.jobhw.org` answered ERR_SSL_PROTOCOL_ERROR for SIX DAYS in
+    # October before anyone noticed: nothing probed it, and the vhost_roster check had to report
+    # it as an unexpected host on every single run. A warning that fires every time is one the
+    # operator learns to read past.
+    #
+    # These are PROXIED to the app, not redirected by Caddy, and that is deliberate: the app
+    # issues the 301 itself (backend/app/hosts.py) so the request is OBSERVED with the host the
+    # visitor actually typed. A `redir` here would be one line and would make "who tried to reach
+    # jobhw.org" unanswerable. So 200/301 are both healthy answers.
+    "jobhw.org":          ("https://jobhw.org/", ("200", "301", "302", "308")),
+    "www.jobhw.org":      ("https://www.jobhw.org/", ("200", "301", "302", "308")),
     "s4biz.io":           ("https://s4biz.io/api/health", ("200",)),
     "www.s4biz.io":       ("https://www.s4biz.io/", ("200", "301", "302", "308")),
 }
