@@ -174,16 +174,13 @@ skipped on Windows and was never reached in CI, so two red tests sat unseen for 
 fixture's own path and the test asserts the stub WAS consulted. Module gate is
 `shell_harness_allowed()` (ONE HOME), never `shutil.which("bash")`.
 [2026-10-15] `tests/test_caddy_wiring.py` · `docs/decisions/2026-10-caddy-wiring-harness.md`
-**124 FILES "BROKEN", NONE OF THEM BROKEN.** The first gate run past gitleaks failed the compile
-check on EVERY python file: `py_compile` writes the .pyc beside the source, the checkout belongs to
-the runner, the container is uid 10001 — EACCES on `__pycache__`, swallowed, rendered as a syntax
-verdict with no reason printed (classes 1 and 26; the image even sets `PYTHONDONTWRITEBYTECODE=1`,
-which py_compile ignores by design). MEASURED: a file holding `x = 1` fails identically in a
-read-only directory. Compile IN-PROCESS from BYTES — no write, no subprocess, and `compile()`
-raises on exactly what the gate is for. `do_tests()` also refreshes the git index and regenerates a
-stale SBOM, so CI mounts the checkout **`:ro`** and the gate runs against a copy it owns
-(`GATE_WORKDIR`) — side-effect freedom as a mount option, not a comment.
-[2026-10-15] `tests/test_pipeline_architecture.py`
+**124 FILES "BROKEN", NONE OF THEM BROKEN.** `py_compile` writes the .pyc beside the source and the
+gate container cannot write there, so EACCES rendered as a syntax verdict on every file (classes 1
+and 26). Compile IN-PROCESS from BYTES — no write, no subprocess, and `compile()` raises on exactly
+what the gate is for. `do_tests()` also mutates the tree (git index, SBOM), so CI mounts the
+checkout **`:ro`** and the gate runs against a copy it owns (`GATE_WORKDIR`) — side-effect freedom
+as a mount option, not a comment. [2026-10-15] `tests/test_pipeline_architecture.py` ·
+`docs/decisions/2026-10-pipeline-architecture.md`
 
 **"NO node_modules ARE NEEDED" WAS MEASURED OVER ONE DIRECTORY.** True of
 `webapp/frontend/tools/*.mjs` (builtins only), false of the engine's five deck builders, which all
@@ -432,11 +429,11 @@ MODEL** (`-v4.1-flash` vs `-1017`). It calls siblings and NAMES the usable one.
 
 ## Shodan plan
 
-`vuln:` needs Small Business+, `tag:` needs Corporate; `shodan_plan()` asks api-info once and
-SKIPS those. **PRODUCTION MEASURED `plan=oss credits=0`, 30 Nov 2026** (this file said `basic`):
-the free membership has no search credits, so the Search API AND the host endpoint answer 403 - an
-account state, fixed in the console.
-**A REFUSAL IS NOT A MEASURED ZERO.** Swallowed `APIError`s made 49 refusals look like an empty estate, and commerzbank.de got three decks. `_api_denied()` is the one home (`No information available` is an ANSWER, not a refusal); refusals land on `ident["recon_denied"]` like `recon_truncated`, gate `no_attributable_estate` and `scanner_blind`, stop the sweep after 5 futile tries, and a TOTAL blackout raises `ScopeRefused("shodan_denied")` - a partial run is recorded, never refused. `set_secret.py` PROVES a key before writing it (`VALIDATORS`): refuse what the vendor rejects, WARN on a plan that cannot search, unreachable = UNKNOWN. [2026-11-30] `docs/decisions/2026-11-shodan-refused.md`
+`vuln:` needs Small Business+, `tag:` needs Corporate; `shodan_plan()` asks api-info once and SKIPS
+those. **READ THE PLAN IT PRINTS, never one written here** - production measured `plan=oss
+credits=0` on 30 Nov while this file claimed `basic`; no search credits 403s the Search API AND the
+host endpoint, and is fixed in the console.
+**A REFUSAL IS NOT A MEASURED ZERO.** Swallowed `APIError`s made 49 refusals look like an empty estate, and commerzbank.de got three decks. `_api_denied()` is the one home (`No information available` is an ANSWER, not a refusal); refusals land on `ident["recon_denied"]` like `recon_truncated`, gate `no_attributable_estate` and `scanner_blind`, stop the sweep after 5 futile tries, and a TOTAL blackout raises `ScopeRefused("shodan_denied")`. `set_secret.py` PROVES a key before writing it (`VALIDATORS`): refuse what the vendor rejects, WARN on a plan that cannot search, unreachable = UNKNOWN. [2026-11-30] `docs/decisions/2026-11-shodan-refused.md`
 
 ---
 
@@ -450,9 +447,13 @@ for the domain named in brackets.
 - **A pivot must PROVE ownership, not just match.** Never let a selector that can match the whole
   internet (a public CA, a shared hoster ASN, a generic favicon, a common word) become an ownership
   anchor. `api.count()` > 2000 = shared by definition. [bibeltv.de, 1003 false IPs]
-- **A brand token is an anchor only if it is RARE.** Test rarity against the index, never against
-  intuition — the engineer who picks the token speaks the language and cannot hear that it is a
-  dictionary word. [abakus = abacus]
+- **A brand token is an anchor only if it is RARE, and `anchor_tokens()` MEASURES it** (distinct
+  apexes carrying it, `hostname:` faceted by domain - the same substring test the gate makes): the
+  engineer who picks the token speaks the language and cannot hear it is a dictionary word, so a
+  word LIST can never decide this - S-KON's recall needs `kontor`. Unmeasured: the name keeps it, a
+  fragment split out of one never does. ONE set, five consumers: `ident["brand_tokens"]`.
+  [abakus=abacus; `airways` put 8 rival airlines in Kenya Airways' deck]
+  `docs/decisions/2026-12-brand-token-rarity.md`
 - **The HOSTER's identity is never the TARGET's.** whois-org, netblock holder, hoster cert-O and
   PTR domain are evidence about the PROVIDER. Same for the COUNTRY. [rightmart.de, aminagroup.com]
 - **`_apex()` is the REGISTRABLE domain (eTLD+1), via `psl.registrable()`.** "The last two labels"
@@ -700,9 +701,8 @@ writing a check, a fixture or a diagnostic.
     (partner R1-R6, Herkos H0-H9, Perseus P0-P10), so `canon_stage` is track-aware or a card lands
     in a column that board never renders. A mail LABEL never moves a card: the gates are signature
     events. A tie leaves the mail unfiled WITH the reason. **DEAL REG IS AN INCENTIVE, NEVER A BAN**
-    (a ban = customer allocation + a PASSIVE-sale restriction, hardcore Art. 4 VBER);
-    opportunity-scoped; CODE decides duplicates, the 4 models only FLAG; its numbers are
-    market-standard defaults, not policy. `tests/test_dealreg.py`
+    (a ban = hardcore Art. 4 VBER); opportunity-scoped; CODE decides duplicates, the 4 models only
+    FLAG. `tests/test_dealreg.py`
     [2026-11-22/23] `docs/decisions/2026-11-pipeline.md` · `2026-11-deal-registration.md`
 58. **A ROLE IS NOT A CREDENTIAL AND MUST NOT LIVE IN THE CREDENTIAL ROW.** The people it is FOR
     have no row (shared password, `pw_hash NOT NULL`), so a `users.role` column means inventing

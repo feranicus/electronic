@@ -653,3 +653,38 @@ nothing, so `deploying=False`); and shipflow would have cut a SECOND ship/ branc
 orphaning the open PR. "Resumable by construction" was a docstring claim with nothing asserting it.
 Standing on a `ship/` branch now MEANS resume — same branch, same PR — proved against a real
 throwaway git repo, all four mutations caught.
+
+---
+
+## 124 files "broken", none of them broken (15 Oct 2026)
+
+*Condensed out of CLAUDE.md on 1 Dec 2026 to make room for the brand-token rarity rule. The rule
+that survived in CLAUDE.md is the last two sentences; this is the evidence behind it.*
+
+The first gate run that got past gitleaks failed the compile check on EVERY python file in the
+repo — 124 of them — and printed a syntax verdict for each with no reason attached.
+
+Not one of them had a syntax error. `py_compile.compile()` writes the `.pyc` next to the source.
+The checked-out tree belongs to the runner user; the gate container runs as uid 10001. So every
+compile attempt was an EACCES on `__pycache__`, the exception was swallowed, and the handler
+rendered it as "this file does not compile" — defect class 1 (a check that cannot see its subject
+reported its own blindness as a finding about the system) and class 26 (the diagnostic never named
+the actual error).
+
+The image even sets `PYTHONDONTWRITEBYTECODE=1`. `py_compile` ignores it by design: writing the
+bytecode is the whole point of that function, so the environment variable that suppresses implicit
+caching does not apply.
+
+MEASURED, rather than reasoned about: a file whose entire contents are `x = 1` fails identically
+when the directory is read-only. That is what ruled out the source files as the cause.
+
+**The fix.** Compile IN-PROCESS from BYTES — read the file, hand the bytes to the builtin
+`compile()`. No write, no subprocess, and `compile()` raises on exactly the class of fault the gate
+exists to catch, so the check got narrower and more accurate at the same time.
+
+**The second half.** `do_tests()` also refreshes the git index and regenerates a stale SBOM, both
+of which mutate the tree. CI therefore mounts the checkout `:ro` and the gate runs against a copy
+it owns (`GATE_WORKDIR`). Side-effect freedom is expressed as a mount option rather than as a
+comment asking future maintainers to be careful.
+
+Guarded by `tests/test_pipeline_architecture.py`.

@@ -618,6 +618,11 @@ def do_tests():
     #    (recall collapse). They pull in opposite directions, so both must run every time.
     run([sys.executable, os.path.join(engine, "test_ca_pivot.py")])
     run([sys.executable, os.path.join(engine, "test_recall.py")])
+    # b') the Kenya Airways regression. The same tension as the two above and it needs its own
+    #     file: a brand token must be rare enough to prove ownership (`airways` adopted nine rival
+    #     airlines) WITHOUT costing the S-KON recall, which depends on `kontor` — an ordinary
+    #     German noun. Both halves are asserted there, which is why neither can be "fixed" alone.
+    run([sys.executable, os.path.join(engine, "test_brand_rarity.py")])
 
     # c') the HTML report builder must survive the sample AND a thin/empty estate (no undefined/NaN)
     #     EVERY language the shell has a dictionary for is built, not just English. This artifact has

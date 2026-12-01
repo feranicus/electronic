@@ -444,7 +444,14 @@ PIVOT_MAX_HOSTS = int(os.environ.get("PIVOT_MAX_HOSTS", "2000"))
 
 
 def _brand_tokens(ident):
-    """Distinctive lowercase tokens for the target: brand, org, seed and apex domains."""
+    """Distinctive lowercase tokens for the target: brand, org, seed and apex domains.
+
+    SECOND HOME, DELIBERATELY: this one re-derives from the ident block (including domains
+    discovered during the sweep), which _brand_tokens_from() cannot see. The two agree on what a
+    token IS; what a token may DO is decided once, by anchor_tokens(), and the refusals it
+    recorded are subtracted here. Without that subtraction `airways` came straight back in through
+    _corroborates(), which attributes a host whose whois-O merely contains a token — so a Qatar
+    Airways netblock corroborated as Kenya Airways' own."""
     out = set()
     vals = [ident.get("brand"), ident.get("org"), ident.get("seed")]
     vals += list(ident.get("domains") or [])
@@ -459,7 +466,15 @@ def _brand_tokens(ident):
             if len(t) > 3 and t not in ("gmbh", "corp", "inc", "ltd", "group", "holding", "www",
                                         "the", "and", "company", "co", "ag", "se", "plc", "bv"):
                 out.add(t)
-    return out
+    # The anchors decided by anchor_tokens() are union'd back in rather than re-derived, because
+    # this function SPLITS a label where _brand_tokens_from() SQUASHES it: `kenya-airways.com`
+    # yields {kenya, airways} here and {kenyaairways} there. Subtracting the refusals without
+    # adding the anchors therefore emptied this set completely for any hyphenated seed, which
+    # silently disabled the CA pivot ("no brand token known for the target") and the whole
+    # corroboration test. Union, then subtract: the two homes agree on what a token IS by
+    # construction, and what a token may DO is still decided in exactly one place.
+    out |= set(ident.get("brand_tokens") or ())
+    return out - set(ident.get("brand_words") or ())
 
 
 def _private_ca_ok(cn, ident, api=None):
@@ -1237,25 +1252,36 @@ def _names_the_target(m, own_names):
     return False
 
 
+# ONE HOME for legal-form and filler words that must never become a brand token. It is a NOISE
+# list, NOT a rarity list: everything here is noise in every language and every industry. The
+# question "is this word too COMMON to prove ownership?" is deliberately NOT answered here — see
+# _token_rarity() below for why a hand-written list can never answer it.
+_TOKEN_NOISE = {"gmbh", "corp", "inc", "ltd", "group", "holding", "www", "the", "and", "company",
+                "sales", "hamburg", "berlin", "munich", "deutschland", "germany", "services",
+                "solutions", "systems", "technologies", "technology", "international", "und", "co",
+                "kg",
+                # legal-form / proprietor filler that turned a hoster's whois into "brand" tokens
+                "trading", "mbh", "ohg", "gbr", "kgaa", "ug", "haftungsbeschraenkt", "projects",
+                "project", "network", "networks", "server", "servers", "hosting", "host", "media",
+                "consulting", "partner", "partners", "digital", "online", "web", "cloud", "data"}
+
+
 def _brand_tokens_from(seed_apex, org_names):
     """Distinctive tokens from the seed domain label AND the cert subject Organization.
 
     The cert-O is what rescues the real S-KON brands: seed 'skon.de' alone gives token 'skon'
     (which matches saleskontor via the embedded 'skon' but NOT praemienkontor). The OV cert O
     'S-KON Sales Kontor Hamburg GmbH' adds 'kontor', so praemienkontor/managementkontor/ekontor24
-    all resolve as owned — while otto.de / mediamarkt.de still do not."""
+    all resolve as owned — while otto.de / mediamarkt.de still do not.
+
+    These are CANDIDATES. Whether a candidate may act as an ownership ANCHOR is decided by
+    anchor_tokens() against the index, not here."""
     toks = set()
     if seed_apex:
         lbl = re.sub(r"[^a-z0-9]", "", seed_apex.split(".")[0].lower())
         if len(lbl) >= 4:
             toks.add(lbl)
-    NOISE = {"gmbh", "corp", "inc", "ltd", "group", "holding", "www", "the", "and", "company",
-             "sales", "hamburg", "berlin", "munich", "deutschland", "germany", "services",
-             "solutions", "systems", "technologies", "technology", "international", "und", "co", "kg",
-             # legal-form / proprietor filler that turned a hoster's whois into "brand" tokens
-             "trading", "mbh", "ohg", "gbr", "kgaa", "ug", "haftungsbeschraenkt", "projects",
-             "project", "network", "networks", "server", "servers", "hosting", "host", "media",
-             "consulting", "partner", "partners", "digital", "online", "web", "cloud", "data"}
+    NOISE = _TOKEN_NOISE
     for name in (org_names or []):
         # THE GATE. An organisation only contributes brand tokens if it is demonstrably the TARGET's
         # organisation. Without this, a shared hoster's whois-O donates its proprietor's personal
@@ -1269,6 +1295,162 @@ def _brand_tokens_from(seed_apex, org_names):
             if len(t) >= 4 and t not in NOISE:
                 toks.add(t)
     return toks
+
+
+# ================= BRAND-TOKEN RARITY — the Kenya Airways incident (1 Dec 2026) =================
+#
+# Seed `kenya-airways.com`, whois/cert O "Kenya Airways". _brand_tokens_from() produced three
+# candidates: `kenyaairways` (the squashed seed label) and `kenya` + `airways` (words split out of
+# the organisation name). `airways` is a substring of the registrable label of every airline on
+# earth, and _owns_apex() tests brand tokens by SUBSTRING, so CT adoption claimed
+#
+#     api-des.atlanticairways.com · api-des.qatarairways.com · api-des.thaiairways.com
+#     api-des.kuwaitairways.com   · api-des.iraqiairways.com.iq · ...   (9 apexes)
+#
+# as the customer's own. It then compounded: those hosts' certificates fed cert-name discovery
+# (ita-airways.com), their whois-O fed the org: pivot (org:"Bamboo Airways", +10 hosts), and the
+# deck shipped CRIT 2 / HIGH 6 and an ALE of EUR 11-29M computed over EIGHT COMPETITORS'
+# infrastructure. For an airline, a deck naming its rivals' exposures as its own is the single most
+# damaging output this engine can produce.
+#
+# THIS IS THE abakus=abacus LESSON, UNAPPLIED. CLAUDE.md has carried the rule since August: "a
+# brand token is an anchor only if it is RARE; test rarity against the index, never against
+# intuition." It was implemented for certificate ISSUER CNs (_private_ca_ok -> PIVOT_MAX_HOSTS) and
+# never for the tokens themselves.
+#
+# WHY A WORD LIST CANNOT BE THE FIX, even though _TOKEN_NOISE is right there. The S-KON recall
+# depends on the token `kontor` — an ordinary German noun — and rightmart's on `rightmart`. Adding
+# `airways` would fix this ONE run and leave `airlines`, `bank`, `motors`, `pharma`, `telecom`,
+# `logistics`, `energia`, `seguros`, `banca` and every such word in every language we have never
+# seen. The engineer choosing the token speaks the language and therefore cannot hear that it is a
+# dictionary word; that is the whole content of the abakus lesson. Only the index knows.
+#
+# SO ASK THE INDEX, with the same question the gate asks. _owns_apex matches a token as a SUBSTRING
+# of a registrable label, and Shodan's `hostname:` filter is a substring filter, so
+# `hostname:airways` faceted by domain answers precisely "how many distinct registrable apexes
+# carry this token?". `airways` saturates the facet; `kenyaairways` returns one or two. The count
+# endpoint consumes no query credits.
+TOKEN_MAX_APEXES = int(os.environ.get("TOKEN_MAX_APEXES", "8"))
+TOKEN_FACET = int(os.environ.get("TOKEN_FACET", "100"))
+# tok -> (True|False|None, detail).  None is NOT MEASURED and is never scored as a pass (class 1).
+_RARITY = {}
+
+
+def _token_apex_spread(tok):
+    """Distinct registrable apexes in Shodan's index whose hostname contains `tok`.
+
+    -> (n_apexes, n_hosts, detail)  or  (None, None, why-it-could-not-be-measured)
+
+    Hits /shodan/host/count directly rather than taking an `api` handle: the only caller is
+    autodiscover(), which has no handle, and count costs no query credits. A REFUSAL and an ERROR
+    are both UNKNOWN here, but they are named differently because they need different repairs.
+    """
+    key = os.environ.get("SHODAN_API_KEY", "")
+    if not key:
+        return None, None, "SHODAN_API_KEY not set"
+    if not re.fullmatch(r"[a-z0-9]{2,40}", tok or ""):
+        # Tokens are built by splitting on [^a-z0-9]+, so anything else is a bug upstream, not a
+        # string to go and quote into a query.
+        return None, None, "not a token shape: %r" % (tok,)
+    try:
+        d = _get_json("https://api.shodan.io/shodan/host/count?key=%s&query=%s&facets=domain:%d"
+                      % (urllib.parse.quote(key), urllib.parse.quote("hostname:" + tok),
+                         TOKEN_FACET), timeout=25) or {}
+    except Exception as e:
+        why = ("Shodan refused the rarity query" if _api_denied(e) else "rarity query failed")
+        return None, None, "%s (%s)" % (why, repr(e)[:70])
+    buckets = ((d.get("facets") or {}).get("domain") or [])
+    if not buckets and not d.get("total"):
+        # Zero hosts anywhere is a MEASUREMENT: nothing in the index carries this token, so it
+        # cannot pull a stranger in. It is rare by observation, not by assumption.
+        return 0, 0, "no host in the index carries this token"
+    if not buckets:
+        # Hosts but no facet: the plan or the endpoint would not break it down. We measured the
+        # host count and NOT the thing the gate needs. Say which (class 26).
+        return None, int(d.get("total") or 0), ("the domain facet came back empty for %s host(s) — "
+                                                "spread not measured" % d.get("total"))
+    apexes = {_apex(str(b.get("value") or "")) for b in buckets}
+    apexes.discard("")
+    n = len(apexes)
+    return n, int(d.get("total") or 0), ("%d distinct apex(es)%s over %d host(s)"
+                                         % (n, " (facet saturated)" if len(buckets) >= TOKEN_FACET
+                                            else "", int(d.get("total") or 0)))
+
+
+def _token_rarity(tok):
+    """(True | False | None, detail) — cached. True = measured rare. False = measured shared.
+    None = NOT MEASURED, which anchor_tokens() treats as an unknown, never as a pass."""
+    if tok in _RARITY:
+        return _RARITY[tok]
+    n, _hosts, detail = _token_apex_spread(tok)
+    if n is None:
+        verdict = None
+    else:
+        verdict = n <= TOKEN_MAX_APEXES
+    _RARITY[tok] = (verdict, detail)
+    return _RARITY[tok]
+
+
+def _whole_name_tokens(seed_apex, org_names):
+    """The candidate tokens that ARE a name, as opposed to one word split out of a longer one.
+
+    This governs ONLY the unknown case. A token equal to the squashed seed label is the thing the
+    operator typed, and a single-word organisation name is that organisation; neither is a guess
+    this engine made. A token split off a multi-word name IS a guess — "Kenya Airways" means the
+    label must evoke Kenya AND Airways, and `airways` alone drops half the customer's identity — so
+    it has to be positively justified before it may widen the estate. When Shodan cannot answer,
+    the guess gets no benefit of the doubt and the name keeps today's behaviour. That asymmetry is
+    the engine's standing rule that a narrow estate is a recall bug while a wide one puts strangers
+    in a customer's deck."""
+    whole = set()
+    if seed_apex:
+        lbl = re.sub(r"[^a-z0-9]", "", str(seed_apex).split(".")[0].lower())
+        if len(lbl) >= 4:
+            whole.add(lbl)
+    for name in (org_names or []):
+        if not _org_is_the_target(name, seed_apex):
+            continue
+        parts = [t for t in re.split(r"[^a-z0-9]+", str(name).lower())
+                 if len(t) >= 4 and t not in _TOKEN_NOISE]
+        if len(parts) == 1:
+            whole.add(parts[0])
+    return whole
+
+
+def anchor_tokens(candidates, seed_apex, org_names, rarity=None):
+    """Partition candidate brand tokens into ANCHORS and WORDS.  -> (anchors, {word: reason})
+
+    An ANCHOR may adopt a new apex, vouch for a certificate Organisation and corroborate a host.
+    A WORD may do none of those things. Every verdict is printed with the number behind it, because
+    a token silently dropped is a recall bug nobody can diagnose (class 37).
+
+    `rarity` is injectable so a test can measure the decision without the network; the default is
+    the real measurement.
+    """
+    rarity = rarity or _token_rarity
+    whole = _whole_name_tokens(seed_apex, org_names)
+    anchors, words = set(), {}
+    for t in sorted(candidates or ()):
+        verdict, detail = rarity(t)
+        if verdict is True:
+            anchors.add(t)
+            print("[auto] brand token %r: ANCHOR — %s" % (t, detail), file=sys.stderr)
+        elif verdict is False:
+            words[t] = "shared word: %s (> %d) — not an ownership anchor" % (detail,
+                                                                            TOKEN_MAX_APEXES)
+            print("[auto] brand token %r REFUSED as an ownership anchor — %s. It is a word, not a "
+                  "brand: matching it would adopt other organisations that merely spell it."
+                  % (t, detail), file=sys.stderr)
+        elif t in whole:
+            anchors.add(t)
+            print("[auto] brand token %r: ANCHOR (rarity NOT measured: %s) — kept because it is "
+                  "the name itself, not a word split out of one" % (t, detail), file=sys.stderr)
+        else:
+            words[t] = "rarity not measured (%s) and the token is a fragment of a longer name" % detail
+            print("[auto] brand token %r REFUSED as an ownership anchor — rarity NOT measured (%s) "
+                  "and it is one word of a longer name, so it cannot be justified. Recall may be "
+                  "narrower than usual." % (t, detail), file=sys.stderr)
+    return anchors, words
 
 
 def _favicon_hash(domain):
@@ -1428,10 +1610,34 @@ def autodiscover(ident, orgs=None, brands=None, domains=None, favicons=None,
             print("[auto] seed cert subject-O %r REJECTED as an anchor — it does not corroborate %r "
                   "(hoster/registrar certificate, not the target's)"
                   % (str(seed_cert_o)[:70], seed_apex), file=sys.stderr)
-    btoks = _brand_tokens_from(seed_apex, ([seed_cert_o] if seed_cert_o else []) +
-                               ([name] if is_name else []) + list(orgs))
+    _tok_orgs = ([seed_cert_o] if seed_cert_o else []) + ([name] if is_name else []) + list(orgs)
+    _cand_toks = _brand_tokens_from(seed_apex, _tok_orgs)
+    print("[auto] brand token candidates: %s"
+          % (", ".join(sorted(_cand_toks)) or "(none)"), file=sys.stderr)
+    # THE KENYA AIRWAYS GATE. A candidate becomes an ownership ANCHOR only if the index says it is
+    # rare. Everything downstream — CT adoption (_owns_apex), the cert-O and whois-org pivots
+    # (_brandish) and host attribution (_corroborates) — reads its tokens from here or from
+    # ident["brand_words"], so the refusal is enforced once and applies to all of them.
+    btoks, _bwords = anchor_tokens(_cand_toks, seed_apex, _tok_orgs)
     ident["brand_tokens"] = sorted(btoks)
+    ident["brand_words"] = dict(_bwords)
     print("[auto] brand tokens: %s" % (", ".join(sorted(btoks)) or "(none)"), file=sys.stderr)
+    if _bwords:
+        print("[auto] NOT ownership anchors: %s"
+              % "; ".join("%s (%s)" % (t, r) for t, r in sorted(_bwords.items())), file=sys.stderr)
+    if _bwords and not btoks:
+        # EVERY candidate was a word — a seed whose own label is common (`shell.com`, `delta.com`)
+        # and whose organisation adds nothing rarer. There is no distinctive string to anchor on, so
+        # string-matching here could only adopt strangers. The estate now comes from the
+        # ASN/prefix and identity clauses alone, which is narrow — and the remedy is a better seed,
+        # not a looser gate, so say which (class 37; "a guard an informed operator cannot override
+        # is a bug, and one that presents its decision as a malfunction is a different bug").
+        ident["no_anchor_token"] = True
+        print("[auto] NO ownership anchor survives: every candidate is a word that other "
+              "organisations spell too. Domain adoption by brand token is OFF for this run — the "
+              "estate will be whatever the ASN/prefix and identity clauses prove, and may be "
+              "small. Seed the customer's own DOMAIN (or add --domain/--pin) for a wider one; "
+              "do not widen the gate.", file=sys.stderr)
 
     # ---- FIRST-PARTY GROUP STRUCTURE (the angermann.de recall fix) -----------------------------
     # A brand token can only find domains that SPELL the brand. Angermann's subsidiaries trade as
@@ -3701,6 +3907,11 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 # zero. Absent when nothing was refused, so one `if` tests it (same shape as
                 # `partial`).
                 **({"denied": ident["recon_denied"]} if _denied_any else {}),
+                # A token refused as an anchor NARROWS the estate on purpose, and the operator who
+                # asks "where are the rest of their domains?" deserves the answer in the artifact
+                # rather than only in the console. Absent when nothing was refused, same shape as
+                # `denied` above. [Kenya Airways, 1 Dec 2026]
+                **({"brand_words": ident["brand_words"]} if ident.get("brand_words") else {}),
                 "countries": len(countries), "dropped_false_positives": dropped,
                 "behind_cdn": ident["org_is_cdn"],
                 "inventory": sorted(
