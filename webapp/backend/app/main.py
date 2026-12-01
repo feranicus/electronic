@@ -1504,7 +1504,47 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
         _w(json.dumps({"evt": "error", "message": f"engine not found at {engine}"}))
         store.finish_job(job_id, [], {}, status="error"); _RUNNING.pop(job_id, None); return
 
-    cmd = [ENGINE_PYTHON, "-u", engine, seed_flag, company, "--outdir", str(jobdir), "--lang", lang]
+    # ONE CUSTOMER, SEVERAL ANCHORS. The box takes "AS37517, alou.cv" or
+    # "AS16107, AS16365, commerzbank.de, commerzbank.com" and this is where that becomes the
+    # engine's own repeatable flags, which it has understood all along.
+    #
+    # Typed whole, "AS37517, alou.cv" became a COMPANY NAME: every ASN source was asked for an org
+    # by that literal string and failed, no brand token could be derived, and the attribution gate
+    # then correctly dropped eight records that DID name alou.cv - because nothing in the run said
+    # alou.cv was the customer. The engine was right at every step and the input never told it
+    # what it was looking at. [1 Dec 2026]
+    #
+    # SECURITY ENGINE ONLY. The compliance engine takes `--company` and a single legal entity, and
+    # splitting a company name there would be a different, wrong thing.
+    _seed, _extra, _note = company, [], ""
+    if seed_flag == "--seed":
+        try:
+            import sys as _sys
+            # Beside the engine that is ACTUALLY running, not the module-level default - same
+            # shape as deck_langs/compliance_enrich above, and correct if `engine` is overridden.
+            _sp = os.path.dirname(engine)
+            if _sp and _sp not in _sys.path:
+                _sys.path.insert(0, _sp)
+            import seedparse as _seedparse
+            _p = _seedparse.parse(company)
+            _seed, _extra = (_p["seed"] or company), _seedparse.engine_args(_p)
+            _note = _seedparse.corroboration(_p)
+        except Exception as _e:
+            # A PARSER THAT FAILS MUST NOT EAT THE RUN. Falling back to the raw string is exactly
+            # today's behaviour, so the worst case is the old one, said out loud (class 37).
+            _w(json.dumps({"evt": "warn", "message":
+                           "seed parse failed (%s) - using the typed string whole"
+                           % type(_e).__name__}))
+    if _note:
+        # SAY WHAT WAS COMBINED. Merging several anchors into one deck is a scope-widening
+        # assertion by the operator; a quiet merge is the thing that puts strangers in a
+        # customer's deck. It goes in the run log, where every other assertion goes.
+        _w(json.dumps({"evt": "scope_asserted", "company": company, "seed": _seed,
+                       "flags": _extra, "note": _note}))
+        _w("[auto] " + _note)
+
+    cmd = [ENGINE_PYTHON, "-u", engine, seed_flag, _seed, "--outdir", str(jobdir), "--lang", lang]
+    cmd += _extra
     cmd += list(overrides or [])
     try:
         proc = await asyncio.create_subprocess_exec(

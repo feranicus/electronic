@@ -152,14 +152,9 @@ action_required/null/dead-API/non-JSON are all not-green, **`skipped` especially
 did not run is not a gate that passed. `--direct` stays for the day the pipeline is what is broken.
 Owner-only: add the collaborator with **write** (never admin), and require a PR before merging with
 yourself OFF the bypass list.
-**A RED GATE LEAVES YOU ON THE BRANCH, SO THE NEXT RUN MUST RESUME IT.** PR #19's gate failed,
-correctly leaving the branch and PR standing — and the next `ship.py --pr` hit his OWN guard,
-"refusing to deploy from 'ship/…'". Two defects: PR mode called `collaboration_guards(
-deploying=True)`, fatal off main because MAIN IS WHAT DEPLOYS (in PR mode the laptop deploys
-nothing, so `deploying=False`); and shipflow would have cut a SECOND ship/ branch off the first,
-orphaning the open PR. "Resumable by construction" was a docstring claim with nothing asserting it.
-Standing on a `ship/` branch now MEANS resume — same branch, same PR — proved against a real
-throwaway git repo, all four mutations caught.
+**A RED GATE LEAVES YOU ON THE BRANCH, SO THE NEXT RUN MUST RESUME IT.** Standing on a
+`ship/` branch MEANS resume - same branch, same PR. PR mode deploys nothing, so its
+guards run with `deploying=False`; a second `ship/` branch would orphan the open PR.
 `tests/test_shipflow.py` · `tests/test_pipeline_architecture.py` ·
 `docs/decisions/2026-10-pipeline-architecture.md`
 
@@ -389,6 +384,13 @@ stdin; the script travels in argv).
 (a stale key 403s like a wrong id): homes DERIVED from `BOTS_SECRETS`, others NAMED not written,
 consumers **recreated** not restarted, per SERVICE by label (per FILE swaps the scanned
 artifact), `colt-stack` only. `test_secret_homes`
+
+**ONE CUSTOMER, SEVERAL ANCHORS.** `seedparse.py` turns "AS37517, alou.cv" into `--seed` +
+repeatable `--asn`/`--domain`, which the engine always understood - only the box could not say so.
+A DOMAIN always wins the seed: it carries the brand token, an ASN number does not, and typed whole
+that string became a company name, derived no token, and the gate dropped 8 records naming the
+customer. Combining is a SCOPE-WIDENING ASSERTION, logged `scope_asserted`, never verified; a
+multi-word name is never split. [2026-12-01] `tests/test_seedparse.py`
 
 ## The model chain and its budget
 

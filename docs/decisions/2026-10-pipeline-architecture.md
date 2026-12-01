@@ -636,3 +636,20 @@ each found by mutating the thing it claimed to protect:
   as "the droplet would get invalid shell". Pipe the script on stdin as bytes instead.
 - A Python tuple where the generated script wanted a string — adding a second list element turned
   an else-branch into a tuple joined with `"\n"`.
+
+
+---
+
+## A red gate leaves you on the branch, so the next run must resume it
+
+Moved verbatim out of CLAUDE.md on 1 Dec 2026 to keep that file inside its per-turn
+budget. Nothing changed; the RULE stays in CLAUDE.md and this is the evidence behind it.
+
+**A RED GATE LEAVES YOU ON THE BRANCH, SO THE NEXT RUN MUST RESUME IT.** PR #19's gate failed,
+correctly leaving the branch and PR standing — and the next `ship.py --pr` hit his OWN guard,
+"refusing to deploy from 'ship/…'". Two defects: PR mode called `collaboration_guards(
+deploying=True)`, fatal off main because MAIN IS WHAT DEPLOYS (in PR mode the laptop deploys
+nothing, so `deploying=False`); and shipflow would have cut a SECOND ship/ branch off the first,
+orphaning the open PR. "Resumable by construction" was a docstring claim with nothing asserting it.
+Standing on a `ship/` branch now MEANS resume — same branch, same PR — proved against a real
+throwaway git repo, all four mutations caught.
