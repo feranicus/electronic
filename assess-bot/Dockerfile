@@ -23,7 +23,13 @@ RUN set -eu; \
       ca-certificates curl nodejs npm python3-pip 2>/tmp/apt.err \
       || { echo "=== apt-get install failed ==="; cat /tmp/apt.err; exit 100; }; \
     rm -rf /var/lib/apt/lists/* /tmp/apt.err
-RUN mkdir -p /opt/node && cd /opt/node && npm init -y >/dev/null 2>&1 && npm install pptxgenjs@^4 --no-audit --no-fund
+# Node deps for the deck builders come from the engine's COMMITTED lockfile, never from a
+# package name on a RUN line (see webapp/Dockerfile for the incident this rule was earned by:
+# `^4` is a version nobody wrote down and the layer cache freezes it). ONE HOME.
+COPY hermes-skills/shodan-assessment/package.json \
+     hermes-skills/shodan-assessment/package-lock.json \
+     /opt/node/
+RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
 ENV NODE_PATH=/opt/node/node_modules
 # DEPENDENCIES COME FROM COMMITTED, PINNED MANIFESTS — never from package names on this line.
 # A RUN line listing names is a cache key that never changes, so the layer stops re-resolving and

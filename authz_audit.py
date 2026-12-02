@@ -74,6 +74,24 @@ SWEEP = ["/api/models", "/api/chat", "/v1/models", "/v1/chat/completions", "/api
          "/api/admin", "/api/config", "/api/connections", "/api/debug", "/api/status",
          "/openapi.json", "/docs", "/redoc"]
 
+# THE REACT2KEYS PAYLOAD (CVE-2025-55182, exploited Nov 2026 — 19,000 hosts, 50,000 credentials).
+# We are NOT exposed to that CVE: every project here is React 18.3.1 on Vite with no React Server
+# Components and no Next.js, and the RCE is in `react-server-dom-*` on 19.0.0-19.2.0 (measured, see
+# docs/decisions/2026-12-react2shell-exposure.md). But the RCE was only the DOOR. What the campaign
+# actually did once inside was read `.env`, `.git`, cloud credential files and SSH keys — and that
+# payload needs no CVE at all, just one static-file route that serves a dotfile. Nothing here
+# asserted those paths are unreachable, so this list exists whether or not we ever run RSC.
+#
+# `classify()` already decides these correctly with no change: an SPA that answers unknown paths
+# with index.html is `spa-shell` (fine), a 404 is `not-present` (fine), and a non-HTML 200 is
+# SERVED — which for any path below means the file itself came back.
+SECRET_SWEEP = ["/.env", "/.env.local", "/.env.production", "/.env.production.local",
+                "/.env.development", "/api/.env", "/assets/.env",
+                "/.git/config", "/.git/HEAD", "/.git/credentials",
+                "/.aws/credentials", "/.aws/config", "/.npmrc", "/.netrc",
+                "/id_rsa", "/.ssh/id_rsa", "/docker-compose.yml", "/package-lock.json",
+                "/gmail_sa.json", "/requirements.txt", "/.dockerignore", "/server.js"]
+
 
 def fetch(url, method="GET", timeout=12):
     req = urllib.request.Request(url, method=method, headers={"User-Agent": UA})
@@ -136,7 +154,7 @@ def audit_live(only=None):
     for host, spec in SITES.items():
         if only and host not in only:
             continue
-        paths = list(dict.fromkeys(spec["public"] + spec["must_refuse"] + SWEEP))
+        paths = list(dict.fromkeys(spec["public"] + spec["must_refuse"] + SWEEP + SECRET_SWEEP))
         for p in paths:
             url = "https://%s%s" % (host, p)
             st, body, _ = fetch(url)

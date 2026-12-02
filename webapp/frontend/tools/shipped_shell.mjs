@@ -47,6 +47,50 @@ for (const f of files.filter((x) => /\.(js|css|html|json|webmanifest)$/.test(x))
   }
 }
 
+// 2b ------------------------------------------------------------------------------------------
+// THE REACT2KEYS LESSON (CVE-2025-55182, Nov 2026). That campaign used an RCE in React Server
+// Components as the door, but what it DID once inside was read `.env`, `.git`, cloud credential
+// files and SSH keys off 19,000 hosts. We do not run RSC (React 18.3.1 + Vite, no `react-server-
+// dom-*`, no Next.js - measured), so that door is not ours. The PAYLOAD needs no CVE at all: it
+// needs one file of this shape to be reachable, and our SPA catch-all serves ANY file that exists
+// under dist/ (main.py: `if candidate.is_file() ... return FileResponse`).
+//
+// Vite copies public/ into dist/ VERBATIM, so a `.env` dropped in public/ ships and is served.
+// Check 2 above could not catch it: it reads the CONTENT of .js/.css/.html/.json/.webmanifest and
+// a file named `.env` matches none of those extensions. So this check is about the file's
+// EXISTENCE and NAME, not its bytes - a different question, and the one that was unasked.
+const SECRET_SHAPES = [
+  // GENERAL FIRST, NAMES SECOND. An enumerated list of bad filenames cannot be completed: it would
+  // need .env.staging, .htaccess, .DS_Store, .vscode, .idea, .terraform, .kube and whatever the
+  // next tool invents. A dotfile has no business in a browser bundle AT ALL, so the rule is "no
+  // dotfiles in dist", and the single deliberate exception - .well-known/, whose entire purpose
+  // under RFC 9116 is being fetchable - is exempted by name below. That inversion is what makes
+  // the exemption load-bearing: removing it must break the build, and a test asserts that it does.
+  // (This is the same lesson as the engine's brand tokens, learned the same week: a word list
+  // written by the person who can already think of the words is not a control.)
+  [/(^|\/)\.[^/]+/, "a dotfile, which has no purpose in a browser bundle"],
+  [/(^|\/)(id_rsa|id_ed25519|id_dsa)($|\.)/, "an SSH private key"],
+  [/\.(pem|key|pfx|p12|keystore|jks)$/, "a key or certificate file"],
+  [/_sa\.json$/, "a Google service-account key"],
+  [/(^|\/)(docker-compose[^/]*\.ya?ml|Dockerfile[^/]*|\.dockerignore)$/, "a build/deploy file"],
+  [/(^|\/)(requirements[^/]*\.txt|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/,
+   "a dependency manifest (it names every version we run)"],
+  [/(^|\/)(server|app)\.(js|mjs|cjs|py)$/, "a server entrypoint"],
+];
+// `.well-known/` is PUBLISHED ON PURPOSE - security.txt is an RFC 9116 file whose whole point is
+// being fetchable. Exempt by name, and only that one, or the dotfile rule would refuse it.
+for (const f of files) {
+  const rel = path.relative(DIST, f).split(path.sep).join("/");
+  if (rel.startsWith(".well-known/")) continue;
+  for (const [re, what] of SECRET_SHAPES) {
+    if (re.test(rel)) {
+      fail.push(`dist/${rel} is ${what}, and the SPA catch-all serves anything under dist/. `
+        + `Nothing of this shape may be in the build output - move it out of public/.`);
+      break;
+    }
+  }
+}
+
 // 3 + the thing that must survive ---------------------------------------------------------------
 const shell = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 const comments = shell.match(/<!--[\s\S]*?-->/g) || [];

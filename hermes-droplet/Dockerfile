@@ -10,7 +10,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
 ENV PATH="/root/.local/bin:${PATH}"
 # --- skill deps ---
-RUN mkdir -p /opt/node && cd /opt/node && npm init -y >/dev/null 2>&1 && npm install pptxgenjs@^4 --no-audit --no-fund
+# Node deps for the deck builders come from the engine's COMMITTED lockfile, never from a
+# package name on a RUN line (see webapp/Dockerfile for the incident this rule was earned by:
+# `^4` is a version nobody wrote down and the layer cache freezes it). ONE HOME.
+COPY hermes-skills/shodan-assessment/package.json \
+     hermes-skills/shodan-assessment/package-lock.json \
+     /opt/node/
+RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
 ENV NODE_PATH=/opt/node/node_modules
 COPY hermes-skills/shodan-assessment/requirements.txt /tmp/engine-requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/engine-requirements.txt

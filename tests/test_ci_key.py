@@ -577,15 +577,23 @@ def test_no_upload_path_uses_subprocess_text_mode(tmp_path):
             stderr = stdout
         return _R()
 
+    # CAPTURE BEFORE CLOBBERING. The restore here used to be `import shutil as _sh;
+    # ci_key.shutil.which = _sh.which` — but `ci_key.shutil` IS the one global `shutil` module
+    # object, so by the time that line ran `_sh.which` was already the lambda and the restore
+    # assigned the stub back to itself. It looked like care and did nothing, and because the stub
+    # answers "/usr/bin/gh" to EVERY query, every later test in the same process that called
+    # shutil.which() got the wrong tool. tests/test_js_supply_chain.py was the first to ask (for
+    # node) and it failed with FileNotFoundError('/usr/bin/gh') — a defect in this file reported as
+    # a defect in that one. Class 1, inside the test suite itself.
     real_run = ci_key.subprocess.run
+    real_which = ci_key.shutil.which
     ci_key.subprocess.run = windows_like_run
     try:
         ci_key.shutil.which = lambda n: "/usr/bin/gh"
         ok, detail = ci_key.push(str(p), "feranicus/electronic")
     finally:
         ci_key.subprocess.run = real_run
-        import shutil as _sh
-        ci_key.shutil.which = _sh.which
+        ci_key.shutil.which = real_which
     assert ok, detail
     assert captured["bytes"] == p.read_bytes(), (
         "on a Windows box the upload would have mangled the key: %r"

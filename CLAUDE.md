@@ -197,14 +197,12 @@ explaining them (class 4, sixth time), and the node_error tests never touched th
 (class 9). All four mutations now fail.
 [2026-10-15] `tests/test_gate_diagnostics.py`
 
-**HIS GREEN SUITE WAS TESTING A STACK THAT DOES NOT SHIP.** Four tests passed on his PC and failed
-in CI, one root cause each — the laptop is not the runner. **(a) A FLOOR IS NOT A PIN**: a test
-forbids `>=` on anything serving HTTP, and `_receive_for()` is the ONE HOME for the ASGI receive
-contract. **(b)** `ensure_app_requirements()` installs MISSING, never upgrades, so
-`report_requirement_drift()` NAMES each mismatch in ship.py and never blocks. **(c) A TZ-MIXED
-DATE IS A PRODUCTION BUG**: parse and format in the SAME zone (`calendar.timegm`), because a UTC
-droplet hides it. **(d)** `jobhuntwow-app/` is GITIGNORED, so asserting its paths answers "wiring
-is wrong" when the truth is "not in this checkout" (class 1) - skip with a reason.
+**HIS GREEN SUITE WAS TESTING A STACK THAT DOES NOT SHIP** - four tests green on his PC, red in CI,
+one root cause each; the laptop is not the runner. **A FLOOR IS NOT A PIN** (no `>=` on anything
+serving HTTP; `_receive_for()` is the ONE HOME for the ASGI receive contract); requirement drift is
+NAMED, never blocking; **a TZ-MIXED DATE IS A PRODUCTION BUG** (one zone, `calendar.timegm` - a UTC
+droplet hides it); `jobhuntwow-app/` is GITIGNORED, so asserting its paths answers "wiring is wrong"
+when the truth is "not in this checkout" (class 1) - skip with a reason.
 [2026-10-15] `docs/decisions/2026-10-laptop-is-not-the-runner.md`
 **A CREDENTIAL IS PER-HOST AND PER-ACCOUNT.** `provision()` authorized the CI key on its DEFAULT
 host only, so the twin never had it. `deploy_hosts()` DERIVES the list (production `ci_key.HOST`,
@@ -249,22 +247,24 @@ login are ONE message with opposite repairs. `ghcr.py` is the one home for the r
 `report()`, which asks anonymously AND with a token and makes the DIFFERENCE the diagnosis, naming
 the tags that do exist. Pass BOTH halves, give the job `packages: read`, token on **stdin**, and
 SAY SO when pulling anonymously (class 37).
-**A STALE CREDENTIAL IS WORSE THAN NONE** [#10]: `GHCR_TOKEN` reached staging only, so
-production pulled anonymously, met the droplet's expired ghcr login from the retired
-web-deploy.yml and said `denied` for an image the diagnosis proved pullable (`anonymous HTTP
-200`). docker sends whatever `~/.docker/config.json` holds, so the anonymous path must
-`docker logout ghcr.io` FIRST. The guard DERIVES every GHCR-pulling step and demands a token.
-`tests/test_image_ref.py`
+**A STALE CREDENTIAL IS WORSE THAN NONE** [#10]: `GHCR_TOKEN` reached staging only, so production
+pulled anonymously, met the droplet's expired ghcr login and said `denied` for an image the
+diagnosis proved pullable. docker sends whatever `~/.docker/config.json` holds, so the anonymous
+path must `docker logout ghcr.io` FIRST. The guard DERIVES every GHCR-pulling step and demands a
+token. `tests/test_image_ref.py`
 
 **AN UNEXPECTED VHOST NAMES ITS FRAGMENT** (`_declared_in()`), or says none does. MEASURED: 2 of 5
 fragments have a committed source; 138 proxy lines live only on the droplet. [2026-10-16]
 `tests/test_vhost_attribution.py`
 
 **A PACKAGE NAME ON A `RUN` LINE IS A VERSION NOBODY WROTE DOWN; THE CACHE FREEZES IT.** Run #12:
-certifi 2026.7.22 CRITICAL in colttechbot, 2026.10.19 in colt-web, same commit. Every
-image installs `-r` a committed exact-pinned manifest (certifi BY NAME though transitive); the
-root requirements.txt no Dockerfile read is retired; dependabot/SBOM lists are DERIVED.
-[2026-10-22] `tests/test_image_dependencies.py`
+certifi 2026.7.22 vs 2026.10.19 in two images, same commit. Every image installs `-r` a committed
+exact-pinned manifest; dependabot/SBOM lists are DERIVED. **pip AND npm**: 5 images ran `npm
+install pptxgenjs@^4` while the gate pinned 4.0.1 - CI tested one tree, production
+another. `npm ci` from the committed lockfile, never `npm install`. React2Shell is NOT ours
+(18.3.1+Vite, no RSC/Next, asserted architecturally); its PAYLOAD needs no CVE, so NO dotfile may
+reach `dist/` - the catch-all serves it.
+[2026-12-01] `tests/test_js_supply_chain.py` · `docs/decisions/2026-12-react2shell-exposure.md`
 
 ## STANDING RULE — always end with the exact command to run — and it is ONE command
 

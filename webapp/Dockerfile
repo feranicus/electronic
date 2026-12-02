@@ -1,8 +1,15 @@
 # ---- stage 1: build the React cabinet ----
 FROM node:20-slim AS fe
 WORKDIR /fe
-COPY webapp/frontend/package.json webapp/frontend/package-lock.json* ./
-RUN npm install --no-audit --no-fund
+COPY webapp/frontend/package.json webapp/frontend/package-lock.json ./
+# `npm ci`, NOT `npm install`, and the lockfile is NOT optional (it used to be copied with a `*`,
+# which means a missing one is silently fine and `npm install` is then free to resolve every caret
+# afresh and rewrite the lock inside the image). This is the frontend that the internet downloads,
+# so the tree it is built from has to be the tree we committed and the gate tested. `npm ci` also
+# FAILS when package.json and the lockfile disagree, which is the whole point: a dependency added
+# without updating the lock should break the build here rather than ship an untested tree.
+# MEASURED in sync before this was switched: `npm ci --dry-run` -> 113 packages, rc 0.
+RUN npm ci --no-audit --no-fund
 COPY webapp/frontend/ ./
 # i18n GATE — it lives HERE, not in ship.py, and that is deliberate.
 #
@@ -37,8 +44,20 @@ FROM python:3.12-slim
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl nodejs npm \
  && rm -rf /var/lib/apt/lists/*
-# deck builders need pptxgenjs (same as assess-bot)
-RUN mkdir -p /opt/node && cd /opt/node && npm init -y >/dev/null 2>&1 && npm install pptxgenjs@^4 --no-audit --no-fund
+# THE DECK BUILDERS' NODE DEPENDENCIES COME FROM A COMMITTED LOCKFILE, NEVER FROM A PACKAGE NAME
+# ON THIS LINE. This used to read `npm install pptxgenjs@^4`, which is a version nobody wrote down:
+# the caret resolves to whatever the registry serves on the day the layer is built, and the layer
+# cache then freezes that answer for months. The repo already paid for this exact class with Python
+# ("A PACKAGE NAME ON A `RUN` LINE IS A VERSION NOBODY WROTE DOWN; THE CACHE FREEZES IT", run #12,
+# certifi 2026.7.22 in one image and 2026.10.19 in another from the SAME commit) and the rule was
+# applied to pip and not to npm. Dockerfile.ci already does it right, so the QUALITY GATE rendered
+# every deck with pptxgenjs 4.0.1 while this internet-facing image rendered them with whatever
+# `^4` meant that day — CI testing one tree and production shipping another.
+# ONE HOME is the engine's own manifest, the same two files the gate copies.
+COPY hermes-skills/shodan-assessment/package.json \
+     hermes-skills/shodan-assessment/package-lock.json \
+     /opt/node/
+RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
 ENV NODE_PATH=/opt/node/node_modules
 WORKDIR /app
 COPY webapp/backend/requirements.txt ./requirements.txt
