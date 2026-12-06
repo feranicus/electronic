@@ -418,6 +418,36 @@ def environments_used_by_workflows(root=None):
     return out
 
 
+def secret_names(repo=REPO, runner=None):
+    """The repository secret NAMES (never values - GitHub cannot return them). None = unknown."""
+    d = _gh_json(["api", "repos/%s/actions/secrets?per_page=100" % repo], runner=runner)
+    if not isinstance(d, dict):
+        return None
+    return {s.get("name") for s in d.get("secrets") or [] if s.get("name")}
+
+
+def push_value(name, value, repo=REPO, runner=None):
+    """gh secret set NAME, for a plain value. Same doctrine as push(): BYTES on stdin, never argv
+    (argv is visible in `ps` and shell history) and never text mode (a TextIOWrapper rewrites
+    "\\n" as "\\r\\n" on Windows - the 2026-10-15 libcrypto incident). (ok, detail)."""
+    if not value:
+        return False, "no value to push for %s" % name
+    data = value.encode("utf-8") if isinstance(value, str) else value
+    if runner is None:
+        if not shutil.which("gh"):
+            return False, "the GitHub CLI 'gh' is not installed here"
+        if subprocess.run(["gh", "auth", "status"], capture_output=True).returncode != 0:
+            return False, "gh is installed but not authenticated (gh auth login)"
+
+        def runner(cmd, stdin_bytes):
+            r = subprocess.run(cmd, input=stdin_bytes, capture_output=True, timeout=120)
+            return r.returncode, ((r.stdout or b"") + (r.stderr or b"")).decode("utf-8", "replace")
+    rc, out = runner(["gh", "secret", "set", name, "--repo", repo], data)
+    if rc != 0:
+        return False, (out or "gh exited %d" % rc).strip()[:300]
+    return True, "%s set on %s" % (name, repo)
+
+
 def push(path, repo=REPO, runner=None, env=None):
     """gh secret set, VALUE ON STDIN. Returns (ok, detail). `env` targets one environment."""
     if runner is None:

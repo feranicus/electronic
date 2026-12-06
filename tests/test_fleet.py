@@ -22,6 +22,22 @@ sys.path.insert(0, ROOT)
 from app import fleet  # noqa: E402
 
 
+
+
+# jev.best WAS the real instance of "a project on the SHARED log whose lines nothing carries" - the
+# case that must read BLIND, never zero. It was retired and removed from PROJECTS on 6 Dec 2026.
+# The category still matters, so a THROWAWAY project stands in for it (class 8: the negative
+# control goes on a throwaway, where proving it is free and no real project is implicated).
+_PROBE_PROJECT = {"key": "probe-web", "name": "probe.example", "service": "probe-web"}
+
+
+def _with_probe(monkeypatch, mod):
+    rows = list(mod.PROJECTS)
+    probe = (_PROBE_PROJECT if rows and isinstance(rows[0], dict)
+             else (_PROBE_PROJECT["service"], _PROBE_PROJECT["name"]))
+    monkeypatch.setattr(mod, "PROJECTS", rows + [probe])
+
+
 def _events(tmp, rows):
     p = os.path.join(tmp, "events.log")
     with open(p, "w", encoding="utf-8") as fh:
@@ -445,15 +461,16 @@ def test_a_project_with_no_logs_is_silent_not_quiet(monkeypatch, tmp_path):
     """THE ASSERTION THIS FILE EXISTS FOR. A project shipping no logs must never render as a
     healthy one with zero attacks -- that is the same defect as a backup reporting success while
     copying nothing."""
+    _with_probe(monkeypatch, fleet)
     now = int(time.time())
     _setup(monkeypatch, tmp_path,
            [{"ts": now - 60, "evt": "http", "service": "colt-web", "ip": "1.2.3.4", "path": "/"}],
            {})
     st = fleet.status()
     by = {p["service"]: p for p in st["projects"]}
-    assert by["jev-web"]["state"] == "silent"
-    assert "BLIND" in by["jev-web"]["why"]
-    assert by["jev-web"]["attacks_24h"] == 0 and by["jev-web"]["requests_24h"] == 0
+    assert by["probe-web"]["state"] == "silent"
+    assert "BLIND" in by["probe-web"]["why"]
+    assert by["probe-web"]["attacks_24h"] == 0 and by["probe-web"]["requests_24h"] == 0
     assert st["blind"] >= 1
     assert "never that it is safe" in st["caveat"]
 
@@ -501,7 +518,11 @@ def test_the_project_list_is_committed_so_an_absence_can_be_noticed(monkeypatch,
     _setup(monkeypatch, tmp_path, [], {})
     got = {p["service"] for p in fleet.status()["projects"]}
     assert got == {p["service"] for p in fleet.PROJECTS}
-    assert "jev-web" in got and "polara-web" in got
+    assert "polara-web" in got
+    # REWRITTEN 6 Dec 2026: this also asserted "jev-web" in got. jev.best was retired on 19 Nov and
+    # removed from PROJECTS today. A retired project leaves the list EXPLICITLY, which is the
+    # opposite of the drift this test guards against: absence by decision, not by silence.
+    assert "jev-web" not in got
 
 
 def test_attack_counting_uses_the_one_shield_implementation(monkeypatch, tmp_path):
@@ -1270,7 +1291,10 @@ def test_the_service_names_match_what_each_project_actually_stamps():
     """jev-api is the CONTAINER; it stamps `service=jev-web`. Looking for the container name is why
     a project with lines in the log read as unseeable. The list must hold the STAMPED value."""
     svcs = {p["service"] for p in fleet.PROJECTS}
-    assert "jev-web" in svcs and "jev-api" not in svcs
+    # REWRITTEN 6 Dec 2026, reasoning kept above: jev.best (the case that taught it) is retired and
+    # gone from the list. The rule outlives it - no CONTAINER name may stand in for a stamped one.
+    assert "jev-api" not in svcs and "jev-web" not in svcs
+    assert all(not s.endswith("-api") for s in svcs), svcs
 
 
 def test_cybergods_deploy_never_depends_on_a_sibling_project():
@@ -1299,6 +1323,7 @@ def test_cybergods_deploy_never_depends_on_a_sibling_project():
 def test_a_project_that_keeps_its_own_log_is_ELSEWHERE_not_blind(monkeypatch, tmp_path):
     """Collapsing this into SILENT would repeat the error the page exists to prevent: reporting
     where WE looked as a fact about THEM. klima and s4biz write to their own event volumes."""
+    _with_probe(monkeypatch, fleet)
     now = int(time.time())
     _setup(monkeypatch, tmp_path,
            [{"ts": now - 30, "evt": "http", "service": "colt-web", "ip": "1.1.1.1", "path": "/"}],
@@ -1312,8 +1337,8 @@ def test_a_project_that_keeps_its_own_log_is_ELSEWHERE_not_blind(monkeypatch, tm
         assert "fleet.py" in by[svc]["why"], "it must say how to actually read them"
         assert "BLIND" not in by[svc]["why"]
     assert st["elsewhere"] == 2
-    # jev.best writes to the SHARED volume, so its absence really is blindness.
-    assert by["jev-web"]["state"] == "silent"
+    # probe.example writes to the SHARED volume, so its absence really is blindness.
+    assert by["probe-web"]["state"] == "silent"
 
 
 # ------------------------------------------------------- the namespace-package trap (2026-09-07)
@@ -1538,15 +1563,28 @@ def test_the_rollout_proves_itself_from_the_heartbeat(tmp_path, monkeypatch, cap
     assert "own event volumes" in low and "fleet.py" in low
 
 
-def test_jev_rebuilds_the_container_that_actually_holds_the_middleware():
-    """`jev.py deploy` builds jev-web (the Caddy front). The wired module is webapp/main.py, which
-    Dockerfile.api builds into jev-api -- so deploy ALONE rebuilds the one container that does not
-    carry the sidecar, and the Fleet page kept reading 'not installed' after a green run."""
-    perseus = _perseus_script()
-    verbs = [tuple(a) for n, _r, a in perseus.ROLLOUT if n.startswith("jev.best")]
-    assert ("jev.py", "api") in verbs, "jev-api is never rebuilt, so the middleware never ships"
-    assert ("jev.py", "deploy") in verbs
+def test_no_retired_project_is_one_command_away_from_coming_back():
+    """REWRITTEN 6 Dec 2026 (was test_jev_rebuilds_the_container_that_actually_holds_the_middleware).
 
+    That test pinned jev.best's two rollout steps - `jev.py deploy` AND `jev.py api` - because
+    deploy alone rebuilt the container without the sidecar and the Fleet page kept reading 'not
+    installed' after a green run. The lesson stands: read the compose file, not the name.
+
+    But jev.best was RETIRED on 19 Nov and still sat in ROLLOUT, so `perseus.py --rollout` would have
+    rebuilt and restarted it - including a public, unmetered /api/chat on the shared inference key.
+    The property now: nothing in estate.RETIRED is a rollout target. DERIVED from estate.py, so
+    retiring a site there is enough to make this test demand it leaves the rollout too.
+    """
+    import estate
+    perseus = _perseus_script()
+    retired = {h for h in estate.RETIRED if not h.startswith("www.")}
+    # klimaanlage-preise.de was a named exception here for one ship, until the operator decided
+    # it goes too (6 Dec 2026). There are no exceptions now.
+    in_rollout = {n.split(" (")[0] for n, _r, _a in perseus.ROLLOUT}
+    resurrectable = retired & in_rollout
+    assert not resurrectable, ("retired project(s) still in perseus.ROLLOUT: %s"
+                               % sorted(resurrectable))
+    assert not any(n.startswith(("jev.best", "klimaanlage")) for n in in_rollout)
 
 def test_the_heartbeat_directory_is_created_writable_for_non_root_containers():
     """jobhuntwow and s4biz run as uid 10001; os.makedirs() in a root-owned 0755 directory on the

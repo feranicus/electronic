@@ -844,7 +844,7 @@ def cmd_admin():
     ip = (sh(["docker", "inspect", "-f",
               "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", c]).stdout or "").split()
     probe_from = None
-    for cand in ("colt-web", "jhw-web", "polara-web", "s4biz-web"):
+    for cand in ("colt-web", "jhw-web", "s4biz-web"):
         if (sh(["docker", "inspect", "-f", "{{.State.Running}}", cand]).stdout or "").strip() == "true":
             probe_from = cand
             break

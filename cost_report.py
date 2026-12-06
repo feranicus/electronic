@@ -249,12 +249,14 @@ def do_billing(token):
                                  "period": prev.get("invoice_period"),
                                  "uuid": prev.get("invoice_uuid")}
         out["by_product"] = _invoice_products(prev.get("invoice_uuid"), token)
+        out["ai_items"] = _invoice_ai_items(prev.get("invoice_uuid"), token)
         # The PREVIOUS closed invoice is the baseline that makes "a spike" measurable. A single
         # month's number tells you nothing about whether it is unusual.
         past = [i for i in (inv.get("invoices") or [])][:3]
         out["previous_invoices"] = [
             {"period": i.get("invoice_period"), "amount": i.get("amount"),
-             "by_product": _invoice_products(i.get("invoice_uuid"), token)} for i in past]
+             "by_product": _invoice_products(i.get("invoice_uuid"), token),
+             "ai_items": _invoice_ai_items(i.get("invoice_uuid"), token)} for i in past]
     except Exception as e:
         out["invoice_error"] = _http_reason(e)
     try:
@@ -301,6 +303,34 @@ def _http_reason(e):
             return "403 forbidden - the token has no billing read permission"
         return "HTTP %d" % e.code
     return str(e)[:120]
+
+
+def _invoice_ai_items(uuid, token):
+    """[(product, description, amount)] for the AI lines of one invoice, VERBATIM.
+
+    The product summary says "AI" and one number. The line items are where DigitalOcean splits that
+    number by model and by key - the only source that can say WHICH credential spent it, which is
+    the whole question when four projects and an unknown fifth share an account. The description
+    is printed as DO wrote it: its format is theirs, and parsing a guess at it would turn their
+    evidence into ours. [] when it cannot be read, never a guess.
+    """
+    if not uuid:
+        return []
+    try:
+        d = _do_get("/customers/my/invoices/%s?per_page=200" % uuid, token)
+        out = []
+        for it in d.get("invoice_items") or []:
+            prod = str(it.get("product") or "")
+            if not _is_ai(prod) and not _is_ai(it.get("description")):
+                continue
+            try:
+                amt = float(it.get("amount") or 0)
+            except (TypeError, ValueError):
+                amt = 0.0
+            out.append((prod, str(it.get("description") or it.get("group_description") or ""), amt))
+        return sorted(out, key=lambda r: -r[2])
+    except Exception:
+        return []
 
 
 def _invoice_products(uuid, token):
@@ -384,109 +414,294 @@ def duplicate_rows_from(out):
 
 
 # ---------------------------------------------------------------------------------------------
-# THE OTHER PROJECT ON THE SAME INVOICE
+# EVERY PROJECT ON THE INVOICE  (rebuilt 6 Dec 2026)
 #
-# jobhuntwow (jobhw.org since 6 Dec 2026) runs the SAME four models against the SAME DigitalOcean
-# serverless inference endpoint, from its own container on this droplet. It has its own meter
-# (jobhuntwow-app/backend/app/llm_meter.py, sqlite at /data/llm_meter.sqlite inside jhw-web) with
-# its own gate, budget and ledger - so its spend is measured, and it has never once been READ by
-# this report. "Where is the cost coming from" was being answered over one project's books while
-# a second project billed the same account.
+# THE QUESTION: "count all our projects that are using the DO serverless" - and the answer was
+# always going to be wrong if it came from a list. The first version of this section held a dict
+# of three containers and the env var each reads, and within the hour it was measured to be
+# missing a project: a list is wrong the moment a project is added, retired or forgotten, and a
+# RETIRED project whose container still holds the key is exactly the case a list cannot see.
 #
-# TWO QUESTIONS, AND ONLY ONE OF THEM IS ABOUT MONEY:
-#   1. Is it the SAME KEY? If the fingerprints match, both projects' spend lands in one line on
-#      DigitalOcean's per-key invoice breakdown and no invoice can ever separate them. If they
-#      differ, the invoice itself does the attribution and we only have to read it.
-#   2. What does jhw's own meter say it spent?
+# So the inventory is DERIVED FROM THE DROPLET, never from repos and never from a list (class 35):
+#   1. WHO HOLDS THE KEY  - `docker inspect` on every container, running or stopped. A key in a
+#      container's env is the capability to spend, whatever its code says. Fingerprinted ON THE
+#      DROPLET; the secret never crosses the wire (the repo is public).
+#   2. WHO CAN BE REACHED - published ports. A retired site with no proxy route is still a public
+#      endpoint if it publishes on 0.0.0.0, and a scanner does not need a hostname.
+#   3. WHO SPENT IT       - every evt=llm_call (jobhuntwow) and evt=chat (Cassandra, others) line
+#      in every events.log any container MOUNTS. The paths come from the mounts, because compose
+#      prefixes volume names and an assumed path is how a check reads an empty file and reports
+#      innocence (classes 1, 39).
 #
-# NEVER THE KEY ITSELF. This repo is PUBLIC. The remote shell computes a sha256 and sends back
-# twelve hex characters; the secret does not cross the wire, does not enter a log and does not
-# enter this process. That is the same discipline ship.py already uses for the CI key fingerprint.
-JHW_CONTAINER = os.environ.get("JHW_CONTAINER", "jhw-web")
-# Which env var each project reads for the inference key. NAMED, because they differ: cybergod
-# uses the OpenAI-compatible name, jobhuntwow its own.
-KEY_VARS = {"colt-web": "OPENAI_API_KEY", "colt-cassandra": "OPENAI_API_KEY",
-            "jhw-web": "DO_INFERENCE_KEY"}
+# What this CANNOT do, said up front: a caller that neither logs nor meters leaves no trace here.
+# It shows up in section 1 as a key holder with no matching spender, and that row is the gap.
+WINDOW_DAYS = 30
+# Assumed output length for an UPPER BOUND on a call whose event carries no token count. 1200 is
+# the max_tokens both assistants send (assistant.py, cassandra_bot.py). Used only to label a
+# ceiling, never added to a measured total.
+_UPPER_OUT_TOKENS = 1200
 
 
-def _estate_spend_script():
-    """ONE ssh: key fingerprints per container, plus jhw's own meter totals. Read-only."""
-    parts = ["set +e"]
-    for ct, var in sorted(KEY_VARS.items()):
-        # printenv inside the container, hashed inside the container. An absent var prints the
-        # word none rather than an empty line, so "no key" and "no container" stay distinguishable.
-        parts.append(
-            'echo "#### KEY %s"; '
-            'docker exec %s sh -lc \'if [ -n "$%s" ]; then printf "%%s" "$%s" '
-            '| sha256sum | cut -c1-12; else echo none; fi\' 2>/dev/null || echo unreachable'
-            % (ct, ct, var, var))
-    parts.append('echo "#### JHW_METER"')
-    # The meter module knows its own schema; asking IT beats guessing a table name from here.
-    parts.append(
-        "docker exec %s python3 -c \"import json,sys;sys.path.insert(0,'/app');"
-        "from app import llm_meter as m;"
-        "print(json.dumps({'db':m.DB_PATH,'today_usd':m.spent_today(),'usage':m.usage()},"
-        "default=str))\" 2>&1 | tail -3" % JHW_CONTAINER)
-    return "\n".join(parts)
-
-
-def estate_spend():
-    """{'keys': {container: fp|none|unreachable}, 'jhw': {...}|{'error':...}} - never raises."""
-    out = {"keys": {}, "jhw": {}}
+def inference_key_vars():
+    """The env var names that hold the inference key. ONE HOME: set_secret.TWINS."""
     try:
-        cmd = SSH + ["%s@%s" % (USER, HOST), "bash -s"]
-        r = subprocess.run(cmd, input=_estate_spend_script(), capture_output=True, text=True,
-                           timeout=90)
-        body = (r.stdout or "") + (r.stderr or "")
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import set_secret as _ss
+        names = sorted(getattr(_ss, "TWINS", ()) or ())
+        if names:
+            return names
+    except Exception:
+        pass
+    return ["DO_INFERENCE_KEY", "OPENAI_API_KEY"]
+
+
+def _prices():
+    """model -> (input $/M, output $/M). ONE HOME: model_watch.PRICES. {} if unavailable."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        "hermes-skills", "shodan-assessment", "scripts"))
+        import model_watch as _mw
+        return dict(getattr(_mw, "PRICES", {}) or {})
+    except Exception:
+        return {}
+
+
+_INVENTORY_PY = r'''
+import json, subprocess, hashlib, time, os
+NAMES = __NAMES__
+SINCE = time.time() - __DAYS__ * 86400
+out = {"containers": [], "logs": {}, "since": SINCE, "errors": []}
+
+def run(argv, t):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=t).stdout
     except Exception as e:
-        out["jhw"] = {"error": "%s: %s" % (type(e).__name__, e)}
-        return out
-    for block in body.split("#### ")[1:]:
-        head, _, rest = block.partition("\n")
-        head, rest = head.strip(), rest.strip()
-        if head.startswith("KEY "):
-            out["keys"][head[4:].strip()] = (rest.splitlines() or [""])[0].strip() or "unreachable"
-        elif head == "JHW_METER":
-            objs = json_objects(rest)
-            out["jhw"] = objs[-1] if objs else {"error": rest[:200] or "no answer"}
-    return out
+        out["errors"].append("%s: %s" % (" ".join(argv[:2]), e))
+        return ""
+
+ids = run(["docker", "ps", "-aq"], 30).split()
+try:
+    insp = json.loads(run(["docker", "inspect"] + ids, 90) or "[]") if ids else []
+except ValueError as e:
+    insp = []
+    out["errors"].append("docker inspect did not return JSON: %s" % e)
+
+logfiles = set()
+for c in insp:
+    cfg = c.get("Config") or {}
+    st = c.get("State") or {}
+    env = {}
+    for e in cfg.get("Env") or []:
+        if "=" in e:
+            k, v = e.split("=", 1)
+            env[k] = v
+    keys = {n: hashlib.sha256(env[n].encode()).hexdigest()[:12] for n in NAMES if env.get(n)}
+    ports = []
+    for p, binds in ((c.get("NetworkSettings") or {}).get("Ports") or {}).items():
+        for b in binds or []:
+            ports.append([b.get("HostIp") or "", b.get("HostPort") or "", p])
+    for m in c.get("Mounts") or []:
+        src = m.get("Source") or ""
+        cand = os.path.join(src, "events.log") if os.path.isdir(src) else src
+        if cand.endswith("events.log") and os.path.isfile(cand):
+            logfiles.add(os.path.realpath(cand))
+    out["containers"].append({
+        "name": (c.get("Name") or "").lstrip("/"),
+        "state": st.get("Status") or "?",
+        "started": st.get("StartedAt") or "",
+        "project": (cfg.get("Labels") or {}).get("com.docker.compose.project", ""),
+        "keys": keys, "ports": ports})
+
+agg = {}
+for f in sorted(logfiles):
+    seen = matched = 0
+    try:
+        with open(f, "rb") as fh:
+            for raw in fh:
+                seen += 1
+                if b"llm_call" not in raw and b'"chat"' not in raw:
+                    continue
+                try:
+                    e = json.loads(raw)
+                except ValueError:
+                    continue
+                ev = e.get("evt")
+                if ev not in ("llm_call", "chat"):
+                    continue
+                try:
+                    ts = float(e.get("ts") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if ts < SINCE:
+                    continue
+                matched += 1
+                who = str(e.get("service") or "?")
+                if e.get("bot"):
+                    who += "/" + str(e["bot"])
+                key = "%s|%s|%s" % (who, ev, e.get("model") or "-")
+                a = agg.setdefault(key, {"calls": 0, "ok": 0, "usd": 0.0, "usd_rows": 0,
+                                         "tin": 0, "tout": 0, "tok": 0, "first": ts, "last": ts,
+                                         "days": [], "day_usd": {}, "day_calls": {}})
+                a["calls"] += 1
+                okv = e.get("ok")
+                if okv is True or e.get("result") == "ok" or str(e.get("status")) in ("ok", "stop", "200"):
+                    a["ok"] += 1
+                d = time.strftime("%Y-%m-%d", time.gmtime(ts))
+                a["day_calls"][d] = a["day_calls"].get(d, 0) + 1
+                if e.get("cost_usd") is not None and e.get("priced", True):
+                    try:
+                        c = float(e["cost_usd"])
+                        a["usd"] += c; a["usd_rows"] += 1
+                        a["day_usd"][d] = a["day_usd"].get(d, 0.0) + c
+                    except (TypeError, ValueError):
+                        pass
+                for src, dst in (("tokens_in", "tin"), ("tokens_out", "tout"), ("tokens", "tok")):
+                    try:
+                        a[dst] += int(e.get(src) or 0)
+                    except (TypeError, ValueError):
+                        pass
+                a["first"] = min(a["first"], ts)
+                a["last"] = max(a["last"], ts)
+                if d not in a["days"]:
+                    a["days"].append(d)
+    except OSError as e:
+        out["errors"].append("%s: %s" % (f, e))
+    out["logs"][f] = {"lines": seen, "matched": matched,
+                      "bytes": os.path.getsize(f) if os.path.exists(f) else 0}
+out["spend"] = agg
+print("INVENTORY_JSON " + json.dumps(out))
+'''
 
 
-def render_estate_spend(est):
-    """Printed with the mechanism table, because the question it answers is the same question."""
-    print("\n  " + "-" * 68)
-    print("  THE OTHER PROJECTS ON THIS INVOICE")
-    keys = est.get("keys") or {}
-    if not keys:
-        print("    could not read any container's key - UNKNOWN, not zero.")
-    fps = {}
-    for ct in sorted(keys):
-        fp = keys[ct]
-        print("    %-18s inference key sha256 %s" % (ct, fp))
-        if fp not in ("none", "unreachable"):
-            fps.setdefault(fp, []).append(ct)
-    shared = {fp: cts for fp, cts in fps.items() if len(cts) > 1}
-    if shared:
-        for fp, cts in shared.items():
-            print("    [!] %s share ONE key (%s)." % (" and ".join(cts), fp))
-        print("        DigitalOcean itemises per KEY, so their spend is one invoice line and no")
-        print("        invoice can separate them. A per-project key is a console job and it is the")
-        print("        only thing that makes the question answerable from the vendor's side.")
-    elif len(fps) > 1:
-        print("    Each project holds a DIFFERENT key, so DO's per-key breakdown attributes them")
-        print("    for us - read the invoice rather than inferring.")
-    j = est.get("jhw") or {}
-    if j.get("error"):
-        print("    jobhw.org meter: UNREADABLE (%s) - UNKNOWN, not zero." % str(j["error"])[:120])
-    elif j:
-        u = j.get("usage") or {}
-        print("    jobhw.org own meter: %s" % j.get("db", "?"))
-        print("      today $%s" % j.get("today_usd"))
-        for k in ("calls", "usd", "spent_usd", "total_usd", "day"):
-            if k in u:
-                print("      %-10s %s" % (k, u[k]))
-    else:
-        print("    jobhw.org meter: no answer - UNKNOWN, not zero.")
+def _inventory_script(names=None, days=WINDOW_DAYS):
+    """The droplet-side program. Built with .replace(), never %-formatting: it carries its own
+    %-strings and a stray `%` here is a crash nobody sees until the remote end (class 44)."""
+    return (_INVENTORY_PY.replace("__NAMES__", json.dumps(list(names or inference_key_vars())))
+                         .replace("__DAYS__", str(int(days))))
+
+
+def parse_inventory(out):
+    """The JSON the droplet printed, or {"error": why}. The marker makes a half-run detectable:
+    ssh's own error text is never mistaken for an answer (class 1)."""
+    for line in (out or "").splitlines():
+        if line.startswith("INVENTORY_JSON "):
+            try:
+                return json.loads(line[len("INVENTORY_JSON "):])
+            except ValueError as e:
+                return {"error": "inventory JSON did not parse: %s" % e}
+    tail = (out or "").strip().splitlines()[-1:] or ["no output at all"]
+    return {"error": "the droplet never printed the inventory marker - last line: %s" % tail[0][:160]}
+
+
+def estate_inventory(days=WINDOW_DAYS):
+    """ONE ssh session (class 43). Read-only. Never raises."""
+    try:
+        r = subprocess.run(SSH + ["%s@%s" % (USER, HOST), "python3 -"],
+                           input=_inventory_script(days=days), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=300)
+        return parse_inventory((r.stdout or "") + "\n" + (r.stderr or ""))
+    except Exception as e:
+        return {"error": "%s: %s" % (type(e).__name__, e)}
+
+
+def reachable_without_proxy(ports):
+    """True when a published port listens on a public address. 127.0.0.1 is the proxy's door."""
+    for host_ip, _port, _inner in ports or []:
+        if host_ip in ("", "0.0.0.0", "::"):
+            return True
+    return False
+
+
+def price_row(model, row, prices=None):
+    """(usd, how). MEASURED when the events carried cost; ESTIMATED from token counts and
+    model_watch.PRICES; CEILING when only the call count is known. None when nothing is."""
+    if row.get("usd_rows"):
+        return float(row.get("usd") or 0.0), "measured"
+    prices = _prices() if prices is None else prices
+    p = prices.get(model)
+    if p and (row.get("tin") or row.get("tout")):
+        return (row["tin"] * p[0] + row["tout"] * p[1]) / 1e6, "estimated"
+    if p and row.get("tok"):
+        return row["tok"] * max(p) / 1e6, "ceiling (total tokens at the dearer rate)"
+    if p and row.get("calls"):
+        return row["calls"] * _UPPER_OUT_TOKENS * p[1] / 1e6, (
+            "ceiling (%d out-tokens per call, input unknown)" % _UPPER_OUT_TOKENS)
+    return None, "unpriced - %s is not in model_watch.PRICES" % model
+
+
+def render_estate_inventory(inv):
+    """Printed with the mechanism table: same question, every project."""
+    print("\n" + "=" * 72)
+    print("  EVERY PROJECT ON THE INVOICE  (derived from the droplet, %dd)" % WINDOW_DAYS)
+    print("=" * 72)
+    if inv.get("error"):
+        print("  UNKNOWN, not zero - %s" % inv["error"])
+        return
+    for e in inv.get("errors") or []:
+        print("  [!] %s" % e)
+
+    holders = [c for c in inv.get("containers") or [] if c.get("keys")]
+    fps = sorted({fp for c in holders for fp in c["keys"].values()})
+    print("\n  1. WHO HOLDS AN INFERENCE KEY  (%d of %d containers; %d distinct key(s): %s)"
+          % (len(holders), len(inv.get("containers") or []), len(fps), ", ".join(fps) or "-"))
+    print("     %-20s %-14s %-9s %-14s %s" % ("container", "project", "state", "key sha256",
+                                              "published"))
+    exposed = []
+    for c in sorted(holders, key=lambda x: (x.get("state") != "running", x.get("name"))):
+        pub = ", ".join("%s:%s->%s" % tuple(p) for p in c.get("ports") or []) or "-"
+        risky = c.get("state") == "running" and reachable_without_proxy(c.get("ports"))
+        if risky:
+            exposed.append(c["name"])
+        print("     %-20s %-14s %-9s %-14s %s%s"
+              % (c["name"][:20], (c.get("project") or "-")[:14], c.get("state"),
+                 ",".join(sorted(set(c["keys"].values()))), pub,
+                 "   <- reachable WITHOUT the proxy" if risky else ""))
+    if len(fps) == 1 and len(holders) > 1:
+        print("     ONE key across %d containers: DigitalOcean bills per key, so its invoice can"
+              % len(holders))
+        print("     never separate these projects. Only the evidence below can.")
+
+    logs = inv.get("logs") or {}
+    print("\n  2. EVENT LOGS READ  (%d, found through the containers' own mounts)" % len(logs))
+    if not logs:
+        print("     NONE - nothing below can be measured; every spender is UNKNOWN, not zero.")
+    for f, m in sorted(logs.items()):
+        print("     %-52s %6.0f MB  %9d lines  %6d model events"
+              % (f[-52:], (m.get("bytes") or 0) / 1e6, m.get("lines") or 0, m.get("matched") or 0))
+
+    spend = inv.get("spend") or {}
+    print("\n  3. WHO SPENT IT  (evt=llm_call / evt=chat, last %d days)" % WINDOW_DAYS)
+    if not spend:
+        print("     no model events in any log read.")
+    prices = _prices()
+    rows, measured, estimated = [], 0.0, 0.0
+    for key, r in spend.items():
+        who, ev, model = (key.split("|") + ["", "", ""])[:3]
+        usd, how = price_row(model, r, prices)
+        rows.append((who, ev, model, r, usd, how))
+        if usd is not None:
+            if how == "measured":
+                measured += usd
+            else:
+                estimated += usd
+    print("     %-26s %-8s %-26s %6s %6s %5s %10s  %s"
+          % ("service", "evt", "model", "calls", "ok", "days", "USD", "how"))
+    for who, ev, model, r, usd, how in sorted(rows, key=lambda x: -(x[4] or 0)):
+        print("     %-26s %-8s %-26s %6d %6d %5d %10s  %s"
+              % (who[:26], ev, model[:26], r.get("calls") or 0, r.get("ok") or 0,
+                 len(r.get("days") or []), ("%.4f" % usd) if usd is not None else "?", how))
+    print("     " + "-" * 66)
+    print("     measured from events  $%.4f   |   estimated/ceilings  $%.4f" % (measured, estimated))
+    print("     (cybergod's own meter is the table above this one; it does not write these events)")
+
+    if exposed:
+        print("\n  [!] %s hold(s) the key, run, and publish a port on a public address." % ", ".join(exposed))
+        print("      No hostname is needed to reach them. Check what they serve before anything else.")
+    silent = [c["name"] for c in holders if c.get("state") == "running"
+              and not any(c["name"].split("-")[0] in k for k in spend)]
+    if silent:
+        print("\n  [i] running key holders with NO model events in the window: %s" % ", ".join(silent))
+        print("      Either idle, or calling without logging. This report cannot tell those apart.")
 
 
 def _remote(args):
@@ -842,9 +1057,12 @@ def meter_report():
 # inference endpoint, and sorts them by whether they go through the chokepoint.
 _LLM_ENDPOINT = ("inference.do-ai.run", "OPENAI_BASE_URL", "DO_MODEL_ACCESS", "MODEL_ACCESS_KEY")
 _OWN_HTTP = ("urllib.request", "requests.post", "HTTPSConnection", "http.client", "OpenAI(")
-# jobhuntwow-app is a SEPARATE project with its own key and its own ship command; shodan-out is
-# scratch output; venv/node_modules are not ours. Counting them here would attribute another
-# project's spend to this invoice.
+# jobhuntwow-app is a SEPARATE project with its own ship command, so its source is not scanned here
+# - but it does NOT have its own key. MEASURED 6 Dec 2026: OPENAI_API_KEY and DO_INFERENCE_KEY are
+# one credential (set_secret.TWINS, sha256 b4bb02748df6) across colt-web, colt-cassandra and
+# jhw-web. This comment said "its own key" until then. Cross-project spend is counted from the
+# droplet by estate_inventory(), not by scanning other repos. shodan-out is scratch; venv and
+# node_modules are not ours.
 _SCAN_SKIP = ("venv", ".venv", "node_modules", "jobhuntwow-app", "shodan-out", ".git",
               "__pycache__", "tests")
 
@@ -967,7 +1185,7 @@ def mechanisms(meter):
     return rows, total, unlabelled
 
 
-def render_mechanisms(meter, days=30):
+def render_mechanisms(meter, days=30, estate=None):
     """The deep dive: every place the four models are used, what fires it, and what it costs."""
     print("\n" + "=" * 72)
     print("  WHERE THE FOUR MODELS ARE USED  (every mechanism, not just assessments)")
@@ -1011,8 +1229,10 @@ def render_mechanisms(meter, days=30):
     # SAME QUESTION, SECOND PROJECT. Not behind a flag: a report that answers "where did the
     # money go" over one project's books while another bills the same account is not incomplete,
     # it is wrong, and it reads as complete either way.
-    if not _LOCAL_ONLY[0]:
-        render_estate_spend(estate_spend())
+    # ONE SNAPSHOT (class 56): main() reads the droplet once and hands the same answer to this
+    # table and to the verdict, so the two can never describe different moments.
+    if estate is not None:
+        render_estate_inventory(estate)
 
 
 def render_unmetered():
@@ -1099,8 +1319,15 @@ def render_spend(do, meter, ledger):
             for name, amt in rows:
                 mark = "  <-- AI" if _is_ai(name) else ""
                 print("  %-46s %12.2f%s" % (name[:46], amt, mark))
+        items = do.get("ai_items") or []
+        if items:
+            print("\n  AI LINE ITEMS THIS PERIOD (DigitalOcean's own split - per key and per model)")
+            for prod, desc, amt in items[:20]:
+                print("    %10.4f  %-22s %s" % (amt, prod[:22], desc[:80]))
         for inv in (do.get("previous_invoices") or []):
             print("\n  PREVIOUS %s : %s" % (inv.get("period") or "", inv.get("amount")))
+            for prod, desc, amt in (inv.get("ai_items") or [])[:12]:
+                print("    AI %10.4f  %-20s %s" % (amt, prod[:20], desc[:76]))
             for name, amt in (inv.get("by_product") or [])[:8]:
                 print("    %-44s %12.2f%s" % (name[:44], amt, "  <-- AI" if _is_ai(name) else ""))
         hist = do.get("history") or []
@@ -1141,26 +1368,116 @@ def render_spend(do, meter, ledger):
                 print("    $%.4f  %-20s %-20s %s out"
                       % (w["usd"], w["caller"][:20], w["model"][:20], f"{w['tout']:,}"))
 
-    # THE RECONCILIATION. The gap is the finding.
-    ai = sum(a for n, a in (do.get("by_product") or []) if _is_ai(n)) if do else None
-    ours = sum(c["usd"] for c in (meter.get("per_caller") or []))
-    print("\n  " + "-" * 68)
-    if ai is None:
-        print("  RECONCILIATION: not possible without DO_API_TOKEN.")
-    else:
-        print("  DO charges for AI this period : $%.2f" % ai)
-        print("  our meter accounts for        : $%.4f" % ours)
-        gap = ai - ours
-        print("  UNEXPLAINED                   : $%.2f" % gap)
-        if gap > max(1.0, ai * 0.25):
-            print("\n  A LARGE GAP HERE IS ITSELF THE ANSWER and it has three possible causes,")
-            print("  in the order worth checking:")
-            print("    1. the meter was deployed AFTER the spend happened (compare the dates above)")
-            print("    2. something outside this repository is using the same API key")
-            print("       -> rotate it: https://cloud.digitalocean.com/account/api/tokens")
-            print("    3. the charge is not inference at all. Read the per-product table above")
-            print("       before assuming it is: droplets, Spaces and bandwidth share one invoice.")
+    # THE RECONCILIATION moved to render_reconciliation(): it compared a calendar month with a
+    # rolling 30 days, and one project's meter with a key four projects share (6 Dec 2026).
     print()
+
+
+# =================================================================================================
+# THE RECONCILIATION - "are we being overcharged, or is somebody else using our key?"
+#
+# One question, asked the only way that can answer it: DigitalOcean's AI charge for a period,
+# against EVERYTHING we measured over the SAME period, from every source.
+#
+# Until 6 Dec 2026 this compared DO's CALENDAR-MONTH charge with our ROLLING-30-DAY meter (two
+# different periods, so the gap described when we started looking - class 31), and it compared it
+# with cybergod's meter alone while jobhuntwow and Cassandra bill the SAME key. Either
+# fault on its own made "UNEXPLAINED" a meaningless number.
+#
+# FOUR VERDICTS, and only four:
+#   MATCH        DO's charge is within tolerance of what we measured.
+#   EXPLAINABLE  the gap is larger, but no larger than the CEILING our own unpriced callers could
+#                have spent (calls we logged without a token count). Our blind spot, not a thief:
+#                the repair is to meter them.
+#   UNEXPLAINED  DO charged more than everything we measured AND everything we could have spent
+#                unmeasured. Either DO overcharged, or something we do not run holds the key.
+#                This is the alarm. It names both candidates and the evidence for each.
+#   UNKNOWN      one side could not be measured. NEVER rendered as a zero or a pass (class 1).
+TOLERANCE_USD = 0.50       # absolute floor: DO rounds, and a day of lag is a few cents
+TOLERANCE_FRAC = 0.20      # relative: inference billing posts with a delay of hours
+
+
+def period_start(today=None):
+    """First day of the current UTC month as YYYY-MM-DD - DigitalOcean's billing period."""
+    t = today or datetime.datetime.now(datetime.timezone.utc).date()
+    return "%04d-%02d-01" % (t.year, t.month)
+
+
+def measured_in_period(meter, inv, since_day, prices=None):
+    """Everything we measured from since_day on, by source. Pure, so the test needs no network.
+
+    -> {"meter": usd, "events": usd, "ceiling": usd, "unpriced_calls": n, "sources": [...]}
+    `meter`   cybergod's llm_meter (enrich._call), per_day rows.
+    `events`  cost carried on evt=llm_call lines (jobhuntwow) - MEASURED by the caller itself.
+    `ceiling` the most our UNPRICED callers could have spent: calls with no cost on the event,
+              priced at max_tokens out at the model's output rate. A bound, never a measurement.
+    """
+    out = {"meter": 0.0, "events": 0.0, "ceiling": 0.0, "unpriced_calls": 0, "sources": []}
+    if not (meter or {}).get("error"):
+        out["meter"] = sum(float(r.get("usd") or 0) for r in (meter or {}).get("per_day") or []
+                           if str(r.get("day") or "") >= since_day)
+        out["sources"].append("cybergod llm_meter")
+    prices = _prices() if prices is None else prices
+    for key, r in ((inv or {}).get("spend") or {}).items():
+        model = (key.split("|") + ["", "", ""])[2]
+        out["events"] += sum(float(v) for d, v in (r.get("day_usd") or {}).items()
+                             if d >= since_day)
+        if not r.get("usd_rows"):
+            calls = sum(int(v) for d, v in (r.get("day_calls") or {}).items() if d >= since_day)
+            if calls:
+                out["unpriced_calls"] += calls
+                usd, _how = price_row(model, {"calls": calls}, prices)
+                out["ceiling"] += usd or 0.0
+    if (inv or {}).get("spend") is not None and not (inv or {}).get("error"):
+        out["sources"].append("events.log (%d log file(s))" % len((inv or {}).get("logs") or {}))
+    return out
+
+
+def reconcile(do_ai, measured):
+    """(verdict, gap). Pure. The thresholds live above, in one place."""
+    if do_ai is None:
+        return "UNKNOWN", None
+    accounted = measured["meter"] + measured["events"]
+    gap = do_ai - accounted
+    if gap <= max(TOLERANCE_USD, do_ai * TOLERANCE_FRAC):
+        return "MATCH", gap
+    if gap <= measured["ceiling"] + TOLERANCE_USD:
+        return "EXPLAINABLE", gap
+    return "UNEXPLAINED", gap
+
+
+def render_reconciliation(do, meter, inv, today=None):
+    """KISS: the verdict on the first line at column zero (class 6), the arithmetic under it."""
+    since = period_start(today)
+    do_ai = (sum(a for n, a in (do.get("by_product") or []) if _is_ai(n))
+             if do and do.get("by_product") is not None and not do.get("invoice_error") else None)
+    m = measured_in_period(meter, inv, since)
+    verdict, gap = reconcile(do_ai, m)
+    print("\n" + "=" * 72)
+    print("VERDICT: %s" % verdict)
+    print("=" * 72)
+    print("  period                      : %s .. today (DigitalOcean's billing period)" % since)
+    print("  DigitalOcean charged for AI : %s" % ("$%.4f" % do_ai if do_ai is not None else
+                                                 "UNKNOWN - %s" % ((do or {}).get("invoice_error")
+                                                                   or "no DO_API_TOKEN")))
+    print("  our meter (cybergod)        : $%.4f" % m["meter"])
+    print("  our events (other projects) : $%.4f" % m["events"])
+    print("  unpriced calls we logged    : %d   (ceiling $%.4f)" % (m["unpriced_calls"], m["ceiling"]))
+    if gap is not None:
+        print("  gap (DO minus measured)     : $%.4f" % gap)
+    if verdict == "UNEXPLAINED":
+        print("\n  DigitalOcean charged more than everything we measured AND everything our own")
+        print("  unmetered callers could have spent. Two candidates, in the order to check:")
+        print("    1. something we do not run holds the key - see WHO HOLDS AN INFERENCE KEY above,")
+        print("       then any copy of the key OUTSIDE this droplet (old projects, other machines)")
+        print("    2. DigitalOcean billed for usage that did not happen - the invoice line items")
+        print("       above are the evidence for a support ticket")
+    elif verdict == "EXPLAINABLE":
+        print("\n  The gap fits inside what our own UNMETERED callers could have spent. Not a thief")
+        print("  - a blind spot. Meter them and this becomes MATCH or UNEXPLAINED, never a guess.")
+    elif verdict == "UNKNOWN":
+        print("\n  One side could not be measured. This is NOT a pass.")
+    return verdict
 
 
 def _is_ai(name):
@@ -1947,7 +2264,30 @@ def _wrap(text, width):
     return out
 
 
+def reconcile_main():
+    """`--reconcile`: the verdict only, as an EXIT CODE a schedule can alarm on.
+
+        0  MATCH or EXPLAINABLE (the second still prints its warning)
+        3  UNEXPLAINED  - DO charged more than everything we measured or could have spent
+        2  UNKNOWN      - one side could not be measured; never silently a pass
+
+    Three reads, each its own session: DO's billing API (from this machine), the cybergod meter
+    and the estate inventory (one ssh each). Read-only throughout.
+    """
+    tok, src = _do_token()
+    _TOKEN_SOURCE[0] = src
+    do = do_billing(tok) if tok else None
+    meter = meter_report()
+    inv = estate_inventory()
+    if inv.get("error"):
+        print("[!] estate inventory: %s" % inv["error"])
+    verdict = render_reconciliation(do, meter, inv)
+    return {"MATCH": 0, "EXPLAINABLE": 0, "UNEXPLAINED": 3}.get(verdict, 2)
+
+
 def main():
+    if "--reconcile" in sys.argv:
+        sys.exit(reconcile_main())
     if "--whodunit" in sys.argv:
         days = 10
         if "--days" in sys.argv:
@@ -2056,7 +2396,8 @@ def main():
     if "--ledger-only" not in sys.argv and not local:
         tok, tok_src = _do_token()
         _TOKEN_SOURCE[0] = tok_src
-        spend = {"do": do_billing(tok) if tok else None, "meter": meter_report()}
+        spend = {"do": do_billing(tok) if tok else None, "meter": meter_report(),
+                 "estate": estate_inventory()}
     if "--json" in sys.argv:
         print(json.dumps({"ledger": d, "spend": spend}, indent=2, default=str))
     else:
@@ -2065,8 +2406,11 @@ def main():
             # MECHANISMS FIRST. The assessment ledger above is ONE spender; this is all of them,
             # and on this estate the AI SOC usually outspends assessments. Printing it before the
             # per-caller dump means the first thing read is the complete picture.
-            render_mechanisms(spend["meter"])
+            render_mechanisms(spend["meter"], estate=spend.get("estate"))
             render_spend(spend["do"], spend["meter"], d)
+            # THE VERDICT IS THE LAST THING PRINTED, because it is the one line that answers the
+            # question somebody opened this report to ask.
+            render_reconciliation(spend["do"], spend["meter"], spend.get("estate") or {})
 
 
 if __name__ == "__main__":

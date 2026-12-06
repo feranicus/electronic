@@ -50,6 +50,22 @@ LOCALES = ("en", "de", "it", "fr", "es", "pl")
 SIDECAR_BADGES = ("active", "stale", "not installed", "unverifiable")
 
 
+
+
+# jev.best WAS the real instance of "a project on the SHARED log whose lines nothing carries" - the
+# case that must read BLIND, never zero. It was retired and removed from PROJECTS on 6 Dec 2026.
+# The category still matters, so a THROWAWAY project stands in for it (class 8: the negative
+# control goes on a throwaway, where proving it is free and no real project is implicated).
+_PROBE_PROJECT = {"key": "probe-web", "name": "probe.example", "service": "probe-web"}
+
+
+def _with_probe(monkeypatch, mod):
+    rows = list(mod.PROJECTS)
+    probe = (_PROBE_PROJECT if rows and isinstance(rows[0], dict)
+             else (_PROBE_PROJECT["service"], _PROBE_PROJECT["name"]))
+    monkeypatch.setattr(mod, "PROJECTS", rows + [probe])
+
+
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
     """TESTS MUST NOT REACH THE INTERNET. Every path below is supposed to degrade without a Loki;
@@ -256,11 +272,12 @@ def test_a_missing_blocklist_leaves_the_rule_count_unknown_not_zero(monkeypatch,
 def test_alerting_coverage_is_stated_per_project(monkeypatch, tmp_path):
     """watch() pages from exactly the rows this page counts, so coverage is not a new measurement --
     it is the live/silent distinction said in the vocabulary the operator asked the question in."""
+    _with_probe(monkeypatch, fleet)
     rows = _rows(monkeypatch, tmp_path, rows=[_http("colt-web"), _http("jhw-web")])
     assert rows["colt-web"]["alerting"] == "self", "cybergod runs the rules and the notifier itself"
     assert rows["jhw-web"]["alerting"] == "covered", "its lines reach colt-web, which pages"
-    assert rows["jev-web"]["alerting"] == "blind", \
-        "nothing carries jev's lines here, so an attack on it pages nobody"
+    assert rows["probe-web"]["alerting"] == "blind", \
+        "nothing carries the probe's lines here, so an attack on it pages nobody"
 
 
 def test_an_own_log_project_is_BLIND_only_when_that_is_provable(monkeypatch, tmp_path):
@@ -284,6 +301,7 @@ def test_an_own_log_project_is_BLIND_only_when_that_is_provable(monkeypatch, tmp
 def test_refusals_are_counted_only_where_the_lines_can_be_read(monkeypatch, tmp_path):
     """A 0 in an enforcement column reads as 'the defence ran and nothing got past'. For a project
     whose log we cannot open, that is manufactured reassurance."""
+    _with_probe(monkeypatch, fleet)
     now = int(time.time())
     rows = _rows(monkeypatch, tmp_path, rows=[
         _http("colt-web", "/.env", 429, ts=now),
@@ -295,9 +313,9 @@ def test_refusals_are_counted_only_where_the_lines_can_be_read(monkeypatch, tmp_
     assert c["refused_429_24h"] == 2, "429 is the only answer perseus_client gives when it denies"
     assert c["refused_shield_24h"] == 1
     assert c["refused_24h"] == 3
-    assert rows["jev-web"]["refused_24h"] is None, \
-        "we read no line at all from jev, so 'nothing was refused' is not a thing we know"
-    assert rows["jev-web"]["refused_429_24h"] is None
+    assert rows["probe-web"]["refused_24h"] is None, \
+        "we read no line at all from the probe, so 'nothing was refused' is not a thing we know"
+    assert rows["probe-web"]["refused_429_24h"] is None
     assert rows["colt-web"]["requests_24h"] == 3, "the refusals are still requests"
 
 
@@ -445,6 +463,7 @@ def test_status_with_the_MODULE_DEFAULTS_still_answers_with_the_soc_fields(monke
 def test_the_fleet_totals_separate_GUARDED_from_ENFORCING(monkeypatch, tmp_path):
     """`5 guarded` sat above five rows that blocked nothing, and it was not wrong -- it was
     answering a different question. Both numbers now exist, and they disagree on purpose."""
+    _with_probe(monkeypatch, fleet)
     _setup(monkeypatch, tmp_path,
            rows=[_http("colt-web"), _http("jhw-web")],
            beats={"colt-web": _beat("colt-web", 0), "jhw-web": _beat("jhw-web", 0)})
@@ -458,6 +477,7 @@ def test_the_fleet_totals_separate_GUARDED_from_ENFORCING(monkeypatch, tmp_path)
 def test_the_page_reports_its_own_soc_state_on_every_call(monkeypatch, tmp_path):
     """THE OBSERVER MUST BE OBSERVED. `enforcing` moving from 0 to 5 is the most important state
     change on this estate; discovering it by opening a page is how it stayed at 0 for weeks."""
+    _with_probe(monkeypatch, fleet)
     seen = []
     monkeypatch.setattr(fleet, "_emit", lambda **k: seen.append(k))
     _setup(monkeypatch, tmp_path, rows=[_http("colt-web")],

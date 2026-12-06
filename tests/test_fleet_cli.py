@@ -54,16 +54,21 @@ def test_a_stale_heartbeat_is_never_called_active():
     assert "STALE" in out and "heartbeat   : active" not in out
 
 
-def test_no_log_lines_is_blindness_not_safety():
-    """The assertion this file exists for. A project shipping nothing must never read as quiet."""
-    out = F.render(F.analyse(_sec(containers="jev-api\tUp 5 days"), 24))
+def test_no_log_lines_is_blindness_not_safety(monkeypatch):
+    """The assertion this file exists for. A project shipping nothing must never read as quiet.
+
+    jev.best was the real example and was removed from PROJECTS on 6 Dec 2026 (retired 19 Nov); a
+    THROWAWAY project stands in for it, because the category - a project on the list that ships
+    nothing - is what the assertion protects."""
+    monkeypatch.setattr(F, "PROJECTS", list(F.PROJECTS) + [("probe-web", "probe.example")])
+    out = F.render(F.analyse(_sec(containers="probe-api\tUp 5 days"), 24))
     # Pin the HEADLINE as well as the explanation. A mutation that softened the headline to
     # "traffic: none" left the explanation untouched and went unnoticed -- a partial mutation
     # proves only that the part you asserted is still there.
     assert "NO LOG LINES AT ALL" in out
     assert "CANNOT SEE this project" in out
     assert "does not mean it is safe" in out
-    assert "WE ARE BLIND TO" in out and "jev.best" in out
+    assert "WE ARE BLIND TO" in out and "probe.example" in out
 
 
 def test_a_missing_event_log_reports_nothing_rather_than_zeroes():
@@ -88,7 +93,8 @@ def test_an_unimportable_classifier_is_admitted_not_counted_as_zero():
 def test_the_project_list_is_committed():
     """A list derived from the log could never report a project as missing."""
     svcs = {s for s, _ in F.PROJECTS}
-    assert {"jhw-web", "jev-web", "polara-web", "colt-web"} <= svcs
+    assert {"jhw-web", "polara-web", "colt-web"} <= svcs
+    assert "jev-web" not in svcs, "jev.best was retired 19 Nov and removed 6 Dec 2026"
 
 
 def test_it_never_writes_to_the_droplet():

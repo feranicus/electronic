@@ -778,7 +778,7 @@ framework set on the findings deck is chosen from `d.target.country` — UNKNOWN
 - DKIM is presence-only: a selector cannot be enumerated, so "not found" is NOT DETERMINABLE.
 - view-source cannot be disabled by anyone. The boundary is the SERVER; what was worth fixing was
   source maps, secrets in the bundle and shipped HTML comments, and all three are now gated.
-- **DO ITEMISES THE INVOICE PER KEY AND PER MODEL** (Nov 2026: 3 keys, $2.34) - read it before
-  theorising. **`llm_meter`'s total is a FLOOR**: it lives in `enrich._call`, so the 4 sites that
-  POST the endpoint themselves (both assistants, patchwatch) spend unmetered and uncapped;
-  `cost_report.py` DERIVES them. [2026-12-06] `tests/test_unmetered_spenders.py`
+- **THE BILL CHECK IS `cost_report.py --reconcile`** (daily off-box: `finops-daily.yml`; every ship
+  prints it): DO's AI charge vs EVERY project's evidence, over DO's CALENDAR month. Projects come
+  from `docker inspect`, never a list: one key, 5+ projects. `llm_meter` alone is a FLOOR.
+  [2026-12-06] `tests/test_finops_estate.py`

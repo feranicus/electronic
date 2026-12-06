@@ -630,7 +630,8 @@ def test_a_project_we_cannot_read_reports_null_and_not_zero(monkeypatch, tmp_pat
     """Same rule `refused_24h` already obeys. 'We counted and found none' and 'we could not look'
     are the two facts this whole module exists to keep apart."""
     rows = _fleet_rows(monkeypatch, tmp_path, [])
-    for svc in ("jhw-web", "jev-web"):
+    # jev-web was the second example until jev.best was removed from PROJECTS (6 Dec 2026).
+    for svc in ("jhw-web", "polara-web"):
         assert rows[svc]["visitors_24h"] is None and rows[svc]["clients_24h"] is None
         assert rows[svc]["addresses_24h"] == 0 and rows[svc]["visitor_split"] == "none"
 

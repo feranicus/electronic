@@ -41,9 +41,10 @@ sys.path.insert(0, HERE)
 # The `service` value each project STAMPS on its own events -- not the container name. jev-api is
 # the container; it stamps service=jev-web, and looking for "jev-api" is why this tool reported a
 # project as unseeable while its lines sat in the log under another name.
-PROJECTS = [("colt-web", "cybergod.ai"), ("jhw-web", "jobhuntwow.com"),
-            ("polara-web", "klimaanlage-preise.de"), ("jev-web", "jev.best"),
+PROJECTS = [("colt-web", "cybergod.ai"), ("jhw-web", "jobhw.org"),
             ("s4biz-web", "s4biz.io")]
+# Removed 6 Dec 2026: jev.best and klimaanlage-preise.de (polara-web), both retired 19 Nov
+# (estate.RETIRED). jhw-web is named jobhw.org since the domain move the same day.
 STALE_BEAT_S = 15 * 60
 
 

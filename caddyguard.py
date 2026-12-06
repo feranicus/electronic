@@ -104,6 +104,9 @@ def build(restore, check_only):
     # Retired names go with it: the agent converges the proxy onto estate.py on
     # every run, so a site that ended stops being served without a second command.
     _retire = ",".join(_estate.retire_headers())
+    # Apexes only: a www variant presents the same certificate as its apex, so probing it
+    # adds a line and no information. DERIVED from LIVE (class 35), never typed.
+    _certs = " ".join(sorted(h for h in _estate.LIVE if not h.startswith("www.")))
     svc = _b64(os.path.join(GUARD, "caddyguard.service"))
     tmr = _b64(os.path.join(GUARD, "caddyguard.timer"))
     jhw_path, jhw_ok = jhw_snippet()
@@ -132,6 +135,12 @@ chmod 755 /opt/caddyguard/agent.py
 # duplicated there. Retiring a site is then one edit in estate.py, not two that drift.
 export CADDY_EXPECT='%s'
 export CADDY_RETIRE='%s'
+# THE CERT GATE'S SUBJECT, DERIVED. It read `cybergod.ai jobhuntwow.com s4biz.io` as a
+# literal, so the moment jobhuntwow.com was retired the gate printed `no certificate
+# presented` and CERT GATE FAILED on every single run - for a domain we do not own and
+# Caddy correctly stopped serving. A warning that fires every time is the one that trains
+# you to read past the real one, and a lapsed cert here takes every domain down together.
+export CERT_HOSTS='%s'
 echo '%s' | base64 -d > /etc/systemd/system/caddyguard.service
 echo '%s' | base64 -d > /etc/systemd/system/caddyguard.timer
 python3 -c "import ast;ast.parse(open('/opt/caddyguard/agent.py').read())" \
@@ -296,7 +305,7 @@ echo "-- listeners:"
 echo "-- proxy:"
 docker ps -a --filter name=caddy --format '{{.Names}}\t{{.Status}}'
 echo "-- TLS certificate expiry (a lapsed cert takes EVERY domain down together):"
-for d in cybergod.ai jobhuntwow.com s4biz.io; do
+for d in $CERT_HOSTS; do
   END=$(echo | openssl s_client -connect 127.0.0.1:443 -servername "$d" 2>/dev/null \
         | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
   if [ -n "$END" ]; then
@@ -341,7 +350,7 @@ for u in https://cybergod.ai/api/me https://cybergod.ai/observe/ https://www.job
   printf '   %%-42s %%s  %%s bytes%%s\n' "$u" "$CODE" "$BYTES" "$FLAG"
 done
 echo "END"
-""" % (agent, _expect, _retire, svc, tmr, "check" if check_only else "install",
+""" % (agent, _expect, _retire, _certs, svc, tmr, "check" if check_only else "install",
        "yes" if restore else "no", jhw, colt, pw)
 
 

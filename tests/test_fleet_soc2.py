@@ -60,6 +60,22 @@ LOCALES = ("en", "de", "it", "fr", "es", "pl")
 NOT_ACTIVE = ("off", "partial", "unknown")
 
 
+
+
+# jev.best WAS the real instance of "a project on the SHARED log whose lines nothing carries" - the
+# case that must read BLIND, never zero. It was retired and removed from PROJECTS on 6 Dec 2026.
+# The category still matters, so a THROWAWAY project stands in for it (class 8: the negative
+# control goes on a throwaway, where proving it is free and no real project is implicated).
+_PROBE_PROJECT = {"key": "probe-web", "name": "probe.example", "service": "probe-web"}
+
+
+def _with_probe(monkeypatch, mod):
+    rows = list(mod.PROJECTS)
+    probe = (_PROBE_PROJECT if rows and isinstance(rows[0], dict)
+             else (_PROBE_PROJECT["service"], _PROBE_PROJECT["name"]))
+    monkeypatch.setattr(mod, "PROJECTS", rows + [probe])
+
+
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
     """TESTS MUST NOT REACH THE INTERNET, and this one also COUNTS. status() is not allowed to make
@@ -380,15 +396,16 @@ def test_a_project_that_ships_no_line_at_all_gets_a_different_next_action(monkey
     """TWO GAPS, ONE WORD. An own-log project is blind because the lookup is off; anything else is
     blind because it ships nothing this container can read. Naming the env var for the second would
     be a remedy for a state it is not in -- an invented finding, one column over."""
+    _with_probe(monkeypatch, fleet)
     _shield(monkeypatch, armed=True)
     _loops(monkeypatch)
     r = _rows(monkeypatch, tmp_path,
               rows=[_http("colt-web")],
-              beats={"jev-web": _beat("jev-web", local=True, enforcing=True)})["jev-web"]
+              beats={"probe-web": _beat("probe-web", local=True, enforcing=True)})["probe-web"]
     assert r["alerting"] == "blind" and r["soc"] == "partial"
     assert "PERSEUS_LOKI_EVENTS" not in r["soc_next"], \
-        "jev.best writes to the SHARED log; that switch would not clear it"
-    assert "jev-web" in r["soc_next"] and "evt=http" in r["soc_next"]
+        "probe.example writes to the SHARED log; that switch would not clear it"
+    assert "probe-web" in r["soc_next"] and "evt=http" in r["soc_next"]
 
 
 # ================================================================= 5. soc_next, as a whole property

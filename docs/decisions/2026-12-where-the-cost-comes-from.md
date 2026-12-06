@@ -102,3 +102,58 @@ remove; a NEXT item must come from something measured, never from "monitor this"
 prompt now specifies exactly that JSON shape and the renderer prints `none` rather than letting an
 empty bucket vanish, because a heading that disappears leaves the reader unable to tell a skipped
 bucket from an empty one.
+
+## 7. Later the same day: every project, the right period, and a daily alarm
+
+The operator: *"we definitely need mechanism to count all our projects that are using the DO
+serverless, and for now I still do not have answer to any of my finops questions"*, and then
+*"every day ... end of day correlation between what we used and what DO is counting ... to be sure
+we are not being overcharged or there is no hack that is using our Serverless DO LLM"*.
+
+### What measuring found before anything was built
+
+- **jobhuntwow shares the key.** `OPENAI_API_KEY` and `DO_INFERENCE_KEY` are twins
+  (`set_secret.TWINS`, sha256 `b4bb02748df6`). A comment in `cost_report.py` said jobhuntwow had
+  "its own key"; it was corrected.
+- **A retired project can still hold the key.** Retiring a site removes its proxy route; it
+  does not stop its container or remove the key from its env. The inventory reports every
+  container that holds the key, running or stopped, and whether it publishes a public port.
+  (A retired project's names were removed from this record on 6 Dec 2026 at the operator's
+  request. It was also removed from `perseus.py`'s rollout, which would otherwise have redeployed
+  it, and from both fleet lists. Its `estate.RETIRED` entry stays: that is what keeps it off the
+  proxy.)
+- **The only DigitalOcean API token found was a personal access token** of unknown scope, kept
+  outside the repo. It was copied to the gitignored `.do.env` on the operator's PC so the billing
+  reader can run, and put in no container. It should be replaced by a read-scoped billing token.
+- **The sandbox cannot reach `api.digitalocean.com`** (allow-list). The DO numbers therefore come
+  from the first run on the operator's PC, not from this session. Nothing here states them.
+
+### Three defects in the existing reconciliation
+
+1. **The project list was a list** (`KEY_VARS`, three containers). Replaced by `estate_inventory()`:
+   `docker inspect` on every container, running or stopped, fingerprinting the key ON the droplet.
+2. **The periods did not match** - DO's calendar month against a rolling 30-day meter, so the gap
+   described when we started looking (class 31). Both sides are now summed from the first of the
+   UTC month, from per-day figures.
+3. **One project's meter against a shared key.** Every `evt=llm_call` (jobhuntwow) and `evt=chat`
+   (Cassandra and any other project) in every events log a container mounts is now counted, by service and
+   model. Paths come from the mounts, never a guessed volume name (class 39).
+
+### Four verdicts
+
+`MATCH` · `EXPLAINABLE` (the gap fits inside what our own unpriced callers could have spent - a
+blind spot, not a thief) · `UNEXPLAINED` (DO charged more than all of that - the alarm) ·
+`UNKNOWN` (never a pass). `--reconcile` exits 0 / 0 / 3 / 2.
+
+### Why the daily check is off-box
+
+The billing token cannot safely live in colt-web, the internet-facing container: a web compromise
+would become an account compromise. `.github/workflows/finops-daily.yml` runs the operator's own
+`cost_report.py --reconcile` at 06:20 UTC with the token as an encrypted GitHub secret and the
+deploy key CI already holds. Any non-zero exit fails the run and GitHub emails the owner.
+`ship.py` uploads the secret from `.do.env` when the repository lacks it (`ci_key.push_value`,
+bytes on stdin) and prints the verdict on every ship, never fatally.
+
+Proven: 33 tests, 12 mutations caught. One first ran MISSED - deleting the `evt` filter changed
+nothing, because the byte prefilter in front of it already dropped the fixture's line (class 13).
+The fixture now carries a line that survives the prefilter.

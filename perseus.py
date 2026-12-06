@@ -67,9 +67,9 @@ _PARENT = os.path.dirname(HERE)
 CLIENT_TARGETS = [
     (os.path.join(HERE, "webapp", "backend", "app"), "perseus_client.py"),
     (os.path.join(HERE, "jobhuntwow-app", "backend", "app"), "perseus_client.py"),
-    (os.path.join(_PARENT, "Klima", "klima-shop", "backend", "app"), "perseus_client.py"),
-    # jev.best lives in a different tree; PERSEUS_JEV overrides when it is not here.
-    (os.environ.get("PERSEUS_JEV", r"C:\React SW\yantar\jev-best\webapp"), "perseus_client.py"),
+    # klimaanlage-preise.de and jev.best were REMOVED from this list on 6 Dec 2026: retired 19 Nov (estate.RETIRED), so
+    # copying the client into its tree on every ship was maintenance on a project that no longer
+    # runs.
     # s4biz.io was MISSING from this list entirely, so it never received the client and never
     # appeared as anything but "not installed". A target that is absent from the list is a project
     # that silently never gets the control.
@@ -501,18 +501,14 @@ def copy_clients():
 # rows needed was in the repo and not in the running container.
 # LAST, deliberately: the page should be rebuilt after the things it describes, not before.
 ROLLOUT = [
-    ("jobhuntwow.com",         os.path.join(HERE, "jobhuntwow-app"),          ["ship.py"]),
-    # TWO STEPS FOR jev.best, and that is not padding. `jev.py deploy` builds jev-web (the Caddy
-    # front). The wired module is `webapp/main.py`, which Dockerfile.api builds into **jev-api** --
-    # so deploy alone rebuilds the one container that does NOT carry the middleware, and the Fleet
-    # page kept reading "not installed" after a green run. Read the compose file, not the name.
-    ("jev.best",               os.environ.get("PERSEUS_JEV_ROOT",
-                                              r"C:\React SW\yantar\jev-best"), ["jev.py", "deploy"]),
-    ("jev.best (api)",         os.environ.get("PERSEUS_JEV_ROOT",
-                                              r"C:\React SW\yantar\jev-best"), ["jev.py", "api"]),
-    ("klimaanlage-preise.de",  os.environ.get("PERSEUS_KLIMA_ROOT",
-                                              os.path.join(_PARENT, "Klima", "klima-shop")),
-     ["ship.py"]),
+    # jobhw.org since 6 Dec 2026; the old label was the expired domain (estate.RETIRED).
+    ("jobhw.org",              os.path.join(HERE, "jobhuntwow-app"),          ["ship.py"]),
+    # jev.best REMOVED 6 Dec 2026. It was retired on 19 Nov (estate.RETIRED) and stayed here, so
+    # `perseus.py --rollout` would have run `jev.py deploy` and `jev.py api` - rebuilding and
+    # restarting a retired project, including a public, unmetered /api/chat on the shared
+    # inference key. A retired project must not be one command away from coming back.
+    # klimaanlage-preise.de REMOVED 6 Dec 2026 on the operator's word ("needs to be gone as
+    # well"), for the same reason: retired 19 Nov, still one --rollout away from a redeploy.
     # s4biz has a have-you-looked gate on its frontend. This rollout changes no UI there, so the gate
     # is waived with --no-preview rather than allowed to block a headless run. (This comment used to
     # say s4biz was "skipped explicitly" while the entry below deployed it -- a comment that
@@ -607,7 +603,7 @@ def cmd_rollout():
     say((out or "").replace("END", "").strip() or "  (no beats yet - allow ~60s for the first one)")
     if rc != 0 and err.strip():
         say("  [!] could not read the beats: %s" % err.strip()[-200:])
-    say("  NOTE klima and s4biz write to their OWN event volumes, so their beat FILE never lands")
+    say("  NOTE s4biz writes to its OWN event volume, so its beat FILE never lands")
     say("       here and never will: mounting a sibling's volume is the `external:` coupling the")
     say("       staging gate refused, and a status page is not worth an undeployable deploy.")
     say("       They are still PROVEN, by the second channel: the sidecar prints its heartbeat to")

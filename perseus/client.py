@@ -459,6 +459,14 @@ LOCAL = _on("PERSEUS_LOCAL", "0" if _shield_sibling() else "1")
 # still emitted as `perseus_shield_would_block`, which is how a new project is watched before it
 # is armed -- and it is a state that must be visible, so shield_state() reports it.
 ENFORCE = _on("PERSEUS_ENFORCE", "1")
+# WHO WRITES THE evt=http LINE. A project where the application ALSO logs every request
+# (jobhuntwow's observability middleware does) gets TWO lines for one request, and every
+# consumer that counts them - traffic, attack rates, the fleet page - reads double. The
+# compose file for jhw-web has set PERSEUS_OBSERVE_HTTP=0 for months to nominate one
+# writer; the switch it names did not exist here, so it has been silently doing nothing.
+# Default ON: a project that nominates nobody must keep its telemetry (class 37 - the
+# silent half of this is what made it invisible).
+OBSERVE_HTTP = _on("PERSEUS_OBSERVE_HTTP", "1")
 
 # Paths that must always work NO MATTER WHAT. Identical to shield.py::NEVER_BLOCK_PREFIXES.
 #   /.well-known/ — ACME/TLS renewal and RFC 9116. Blocking it turns a scanner into a CERTIFICATE
@@ -1857,6 +1865,10 @@ def observe(ip, path, status=200, ms=0, ua="", ref="", method="GET", hv=None, hv
     inline page all sit at zero. Absent means nobody looked, same rule as `sf`.
     """
     if not ENABLED:
+        return
+    if not OBSERVE_HTTP:
+        # The application is the nominated writer for this service. Blocking, watching and every
+        # other verb in this file are unaffected - only the duplicate access line is suppressed.
         return
     ev = {"evt": "http", "ts": int(time.time()), "service": SERVICE,
           "ip": _ident(ip), "method": method, "path": (path or "")[:200],

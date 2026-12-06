@@ -309,6 +309,56 @@ def ensure_app_requirements(py=None):
         print("    installed %s" % spec)
 
 
+def finops_verdict_line(run_reconcile=True, runner=None):
+    """Keep the daily bill check armed, and print today's verdict. Returns the verdict string.
+
+    TWO JOBS, BOTH NON-FATAL:
+      1. The daily workflow reads DO_API_TOKEN from GitHub. If the repository does not have it and
+         this machine does (the gitignored .do.env), upload it - value on stdin, never argv. A
+         schedule whose secret is missing fails every morning with UNKNOWN, and a warning that
+         fires every day is the one that trains you to read past it.
+      2. Run `cost_report.py --reconcile` as a building block and print its verdict. The exit code
+         is the contract (0 MATCH/EXPLAINABLE, 3 UNEXPLAINED, 2 UNKNOWN); it is reported here and
+         never fails the release.
+    """
+    import cost_report as _crf
+    import ci_key as _ck
+    tok, src = _crf._do_token(allow_remote=False)
+    names = _ck.secret_names()
+    if names is None:
+        print('  [i] finops: cannot list GitHub secrets from here (gh missing or not signed in) - '
+              'the daily workflow\'s DO_API_TOKEN is UNVERIFIED')
+    elif 'DO_API_TOKEN' not in names:
+        if tok:
+            ok, why = _ck.push_value('DO_API_TOKEN', tok)
+            print('  [%s] finops: DO_API_TOKEN %s (from %s)'
+                  % ('ok' if ok else '!', 'uploaded for the daily check' if ok else why, src))
+        else:
+            print('  [!] finops: the daily bill check has no DO_API_TOKEN, and none exists on this '
+                  'machine either - it will report UNKNOWN every morning until one does')
+    if not run_reconcile:
+        return 'SKIPPED'
+    cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        'cost_report.py'), '--reconcile']
+    try:
+        r = (runner or subprocess.run)(cmd, capture_output=True, text=True, encoding='utf-8',
+                                       errors='replace', timeout=420)
+        out, rc = (r.stdout or '') + (r.stderr or ''), r.returncode
+    except Exception as e:
+        out, rc = '%s: %s' % (type(e).__name__, e), 2
+    verdict = next((ln.split(':', 1)[1].strip() for ln in out.splitlines()
+                    if ln.startswith('VERDICT:')), 'UNKNOWN')
+    mark = {'MATCH': 'ok', 'EXPLAINABLE': 'i', 'UNEXPLAINED': 'X'}.get(verdict, '!')
+    print('  [%s] finops: the bill check says %s (exit %d)' % (mark, verdict, rc))
+    for ln in out.splitlines():
+        if ln.startswith('  ') and any(k in ln for k in ('DigitalOcean charged', 'our meter',
+                                                         'our events', 'unpriced calls', 'gap (')):
+            print('      ' + ln.strip())
+    if verdict == 'UNEXPLAINED':
+        print('      Read it in full:  python cost_report.py')
+    return verdict
+
+
 def report_requirement_drift(py=None):
     """Say so when the testing interpreter holds a DIFFERENT version than requirements.txt declares.
 
@@ -2503,6 +2553,16 @@ def main():
         # it was.
         print('  [!] cost-ledger duplicate check could not run - UNKNOWN, not clean.')
         print('      %s: %s' % (type(_e).__name__, _e))
+
+    # ---- IS THE BILL RIGHT? (6 Dec 2026) -----------------------------------------------------
+    #      The operator: "every day ... correlation between what we used and what DO is counting
+    #      ... to be sure we are not being overcharged or there is no hack using our Serverless".
+    #      The DAILY check is .github/workflows/finops-daily.yml (off-box, so the billing token
+    #      never sits in the internet-facing container). ship.py does the two things only this
+    #      machine can: keep that workflow's DO_API_TOKEN secret in place from the gitignored
+    #      local copy, and print today's verdict on every release. Both are reported, never fatal:
+    #      spend is not a deploy fault, and a release must not wait on DigitalOcean's billing API.
+    finops_verdict_line(run_reconcile=not DRY)
 
     # ---- DOES THE CHAIN WE ARE ABOUT TO SHIP EXIST? -----------------------------------------
     #      modelcheck.py is a BUILDING BLOCK, not a second command (operating principle 7).

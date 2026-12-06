@@ -1,0 +1,62 @@
+# THE DAILY BILL CHECK - "are we being overcharged, or is somebody else using our key?"
+#
+# The operator, 6 Dec 2026: "every day we will have ... end of day correlation between what we used
+# and what DO is counting ... to be sure we are not being overcharged or there is no hack that is
+# using our Serverless DO LLM".
+#
+# WHY OFF-BOX. The check needs a DigitalOcean API token to read the bill. The only token found on
+# the estate is a dop_v1_ personal token whose scopes are unknown and may include writing to the
+# account. Putting it inside colt-web - the one container that faces the internet - would turn a
+# web compromise into an account compromise. Here it is an encrypted GitHub secret, read by a
+# throwaway runner that faces nobody. The droplet is read with the deploy key CI already holds.
+#
+# WHAT IT RUNS. `python cost_report.py --reconcile` - the same code the operator runs, never a
+# YAML copy of it (ONE HOME). Exit codes are the contract:
+#     0  MATCH or EXPLAINABLE    3  UNEXPLAINED (the alarm)    2  UNKNOWN (cannot measure)
+# Any non-zero fails the job, and GitHub emails the repository owner on a failed scheduled run.
+# UNKNOWN fails too: a check that cannot see its subject must never read as a pass (class 1).
+name: finops-daily
+
+on:
+  schedule:
+    - cron: "20 6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finops-daily
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: ./.github/actions/ssh-key
+        with: { key: "${{ secrets.DROPLET_SSH_KEY }}" }
+
+      - name: Reconcile DigitalOcean's AI charge against every project we measure
+        env:
+          DO_API_TOKEN: ${{ secrets.DO_API_TOKEN }}
+          SSH_KEY: /home/runner/.ssh/deploy_key
+          DROPLET_USER: ${{ secrets.DROPLET_USER || 'root' }}
+          PYTHONIOENCODING: utf-8
+        # Never judge success through a pipe (class 42): pipefail carries the script's own code.
+        run: |
+          set -o pipefail
+          python cost_report.py --reconcile 2>&1 | tee reconcile.log
+
+      - name: Verdict into the run summary
+        if: always()
+        run: |
+          {
+            echo '### DigitalOcean bill check'
+            echo '```'
+            cat reconcile.log 2>/dev/null || echo "no output - the reconcile step did not run"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
