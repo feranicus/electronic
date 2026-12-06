@@ -718,6 +718,96 @@ def meter_report():
 # is missing here is printed as UNKNOWN rather than dropped (class 1: silence is not absence).
 # Keys match `enrich._caller()`: an explicit `LLM_CALLER` (see `enrich.as_caller`) or the script
 # name for a process that runs one job.
+# ---------------------------------------------------------------------------------------------
+# THE SPENDERS THE METER CANNOT SEE
+#
+# MECHANISMS below explains the callers the meter DID report. That is a different set from "every
+# place this estate spends money on the four models", and until 2026-12-06 the report printed a
+# TOTAL over the first set and let it read as the second. `enrich._call` is the metered
+# chokepoint, so anything that POSTs to the inference endpoint itself is invisible to
+# `llm_meter`, invisible to `allow()` (so no budget stops it), and absent from the table -- and
+# its absence looked like a zero, not like a gap.
+#
+# DERIVED, NEVER LISTED (class 35). A hand-written list of unmetered callers would be wrong the
+# first time somebody adds a fifth one. This walks the tree, finds every file that reaches the DO
+# inference endpoint, and sorts them by whether they go through the chokepoint.
+_LLM_ENDPOINT = ("inference.do-ai.run", "OPENAI_BASE_URL", "DO_MODEL_ACCESS", "MODEL_ACCESS_KEY")
+_OWN_HTTP = ("urllib.request", "requests.post", "HTTPSConnection", "http.client", "OpenAI(")
+# jobhuntwow-app is a SEPARATE project with its own key and its own ship command; shodan-out is
+# scratch output; venv/node_modules are not ours. Counting them here would attribute another
+# project's spend to this invoice.
+_SCAN_SKIP = ("venv", ".venv", "node_modules", "jobhuntwow-app", "shodan-out", ".git",
+              "__pycache__", "tests")
+
+
+def llm_call_sites(root=None):
+    """Every file in THIS project that can reach the DO inference endpoint, classified.
+
+    -> list of {"path", "metered", "own_http", "shipped"} sorted by path. `metered` means it goes
+    through `enrich._call`, which is where llm_meter and the budget live. `shipped` means the file
+    runs by itself on the droplet (a container image or a systemd unit references it), as opposed
+    to an operator tool that only spends when somebody runs it -- the distinction between a daily
+    cost and a cost you chose.
+    """
+    root = root or os.path.dirname(os.path.abspath(__file__))
+    # What is shipped: derived from the files that do the shipping, not from a list here.
+    shipped_text = ""
+    for rel in ("docker-compose.yml", "deploy.py", "deploy/", ".github/workflows/"):
+        p = os.path.join(root, rel)
+        if os.path.isdir(p):
+            for d, _dirs, fs in os.walk(p):
+                for f in fs:
+                    if f.endswith((".yml", ".yaml", ".py", ".service", ".timer")):
+                        try:
+                            shipped_text += open(os.path.join(d, f), encoding="utf-8",
+                                                 errors="replace").read()
+                        except OSError:
+                            pass
+        elif os.path.isfile(p):
+            try:
+                shipped_text += open(p, encoding="utf-8", errors="replace").read()
+            except OSError:
+                pass
+
+    out = []
+    for d, dirs, fs in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in _SCAN_SKIP]
+        for f in fs:
+            if not f.endswith(".py"):
+                continue
+            p = os.path.join(d, f)
+            rel = os.path.relpath(p, root).replace("\\", "/")
+            try:
+                src = open(p, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            if not any(k in src for k in _LLM_ENDPOINT):
+                continue
+            if rel == "cost_report.py":
+                continue                       # this file NAMES the endpoint; it never calls it
+            metered = "_call(" in src and ("import enrich" in src or "enrich as" in src)
+            own = any(k in src for k in _OWN_HTTP)
+            # enrich.py IS the chokepoint: it defines _call, and llm_meter sits inside it. Its own
+            # HTTP is the metered path, so scoring it "unmetered" would report the meter itself as
+            # the gap -- and then the one file that CANNOT be the gap would head the list.
+            if "def _call(" in src and "llm_meter" in src:
+                metered, own = True, False
+            if not (metered or own):
+                continue                       # reads the config, spends nothing
+            # A container's Dockerfile sits beside its code; a systemd unit names the script.
+            folder = rel.split("/")[0]
+            shipped = (os.path.basename(rel) in shipped_text or folder in shipped_text
+                       or os.path.isfile(os.path.join(d, "Dockerfile")))
+            out.append({"path": rel, "metered": bool(metered), "own_http": bool(own),
+                        "shipped": bool(shipped)})
+    return sorted(out, key=lambda r: r["path"])
+
+
+def unmetered_spenders(root=None):
+    """The subset of llm_call_sites() that never passes the meter. These are the gap."""
+    return [r for r in llm_call_sites(root) if not r["metered"]]
+
+
 MECHANISMS = {
     "perseus-incident":    ("AI SOC - live incident panel", "every 10 min (144/day)",
                             "12 incidents + $0.30/day"),
@@ -808,6 +898,45 @@ def render_mechanisms(meter, days=30):
         print("\n  [!] caller(s) the meter reports but MECHANISMS does not describe: %s"
               % ", ".join(unknown))
         print("      A spender nobody can name is the first thing to look at on a surprise bill.")
+    render_unmetered()
+
+
+def render_unmetered():
+    """The spenders the table above STRUCTURALLY cannot show. Printed with it, always.
+
+    Everything above is a join onto what `llm_meter` recorded, and llm_meter lives inside
+    `enrich._call`. A file that POSTs to the inference endpoint itself therefore contributes to
+    the invoice and contributes NOTHING to that table -- and until 2026-12-06 the table's TOTAL
+    line was the last thing printed, so a partial sum read as the whole bill. The operator was
+    comparing it against a balance that drains faster and asking which of the two was lying.
+    Neither was: they measure different sets.
+
+    This is defect class 1 one level up. The check could not see part of its subject, and the part
+    it could not see rendered as a zero instead of as a gap.
+    """
+    try:
+        sites = llm_call_sites()
+    except Exception as e:                     # a report that cannot scan must say so, not omit
+        print("\n  [!] could not scan the tree for unmetered spenders: %s" % e)
+        return
+    gap = [r for r in sites if not r["metered"]]
+    print("\n  " + "-" * 68)
+    print("  SPENDERS THIS TABLE CANNOT SEE  (derived from the tree, %d of %d call sites)"
+          % (len(gap), len(sites)))
+    if not gap:
+        print("    none - every call site reaches enrich._call, so the total above is the bill.")
+        return
+    print("    These POST to the inference endpoint directly, so they bypass llm_meter AND the")
+    print("    budget check in allow(). Their cost is real and is NOT in the total above.")
+    for r in sorted(gap, key=lambda x: (not x["shipped"], x["path"])):
+        print("      %-56s %s" % (r["path"],
+                                  "RUNS BY ITSELF - daily cost" if r["shipped"]
+                                  else "operator-run - costs only when you run it"))
+    n_shipped = sum(1 for r in gap if r["shipped"])
+    if n_shipped:
+        print("    %d of them run unattended. Until they are routed through enrich._call, the"
+              % n_shipped)
+        print("    honest reading of the total above is a FLOOR, never the bill.")
 
 
 def render_spend(do, meter, ledger):

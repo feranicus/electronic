@@ -221,3 +221,55 @@ def test_the_console_names_the_model_that_did_not_answer():
         assert alive not in out.split("models answered", 1)[1], (
             "only the silent model is named; listing the healthy ones re-creates the hunt")
 
+
+
+# ------------------------------------------------------------------ SUPER KISS (6 Dec 2026)
+
+def test_the_notes_have_exactly_three_buckets():
+    """THE OPERATOR'S INSTRUCTION, verbatim: *"I want in super KISS format each time to understand
+    both in release notes and here what we fixed, what features we introduced if any, what are our
+    next steps if any. otherwise its all bla bla bla"*.
+
+    The old contract was headline + summary + customer_value + watch: four keys, one of them free
+    prose and one of them an invitation to pad ("monitor this"). Three buckets, fixed order."""
+    src = _read(REMOTE)
+    i = src.index("Return STRICT JSON")
+    contract = src[i:i + 500]
+    for k in ('"fixed"', '"new"', '"next"'):
+        assert k in contract, "%s is not in the JSON contract: %s" % (k, contract[:300])
+    assert '"customer_value"' not in contract and '"watch"' not in contract, (
+        "the old four-key contract is back in the prompt")
+
+
+def test_an_empty_bucket_says_none_instead_of_vanishing():
+    """A heading that disappears when empty leaves the reader unable to tell "the model skipped
+    it" from "there was nothing to say" - and those need opposite reactions."""
+    rn = _rn()
+    out = rn.compose({"tag": "t", "commit": "c", "result": "GO"},
+                     [{"model": "m", "headline": "h", "fixed": ["one thing"], "new": [],
+                       "next": []}])
+    assert "FIXED one thing" in out, out
+    assert "NEW   none" in out and "NEXT  none" in out, out
+
+
+def test_the_three_buckets_are_rendered_in_the_fixed_order():
+    rn = _rn()
+    out = rn.compose({"tag": "t", "commit": "c", "result": "GO"},
+                     [{"model": "m", "headline": "h", "fixed": ["f"], "new": ["n"],
+                       "next": ["x"]}])
+    assert out.index("FIXED") < out.index("NEW") < out.index("NEXT"), out
+
+
+def test_a_model_answering_in_the_old_shape_is_still_readable():
+    """RECALL. The four models are not redeployed with the prompt; one may answer in the previous
+    shape for a release or two. Dropping its text would read as a silent model, which is a
+    different finding with a different repair."""
+    rn = _rn()
+    got = rn._shape({"headline": "h", "summary": ["s1"], "customer_value": ["c1"],
+                     "watch": ["w1"]}, "m", 0) if hasattr(rn, "_shape") else None
+    if got is None:
+        src = _read(REMOTE)
+        assert 'j.get("fixed") or j.get("summary")' in src, (
+            "an old-shape answer is dropped on the floor")
+        assert 'j.get("new") or j.get("customer_value")' in src
+        assert 'j.get("next") or j.get("watch")' in src

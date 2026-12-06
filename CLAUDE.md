@@ -114,9 +114,9 @@ reading a byte: let it CREATE the file, rewrite only the content, run the contro
 [2026-10-14/15] `tests/test_ci_key.py`
 
 **A PROBE THAT CANNOT SEE ITS SUBJECT MUST NOT ANSWER.** `deploy.run()` folds stderr into stdout,
-so a failed ssh made `sshout()` return ssh's own error text as the probe's ANSWER: `ensure_docker()`
-read it as "docker is missing" and ran `apt-get install docker-ce` against production. `sshout` now
-appends a sentinel only a shell that really ran can echo, and exits otherwise.
+so a failed ssh made `sshout()` return ssh's error text as the ANSWER: `ensure_docker()` read it as
+"docker is missing" and ran `apt-get install docker-ce` against production. `sshout` now appends a
+sentinel only a real shell can echo, and exits otherwise.
 [2026-10-14] `tests/test_probe_fail_closed.py`
 
 ## THE PIPELINE (2026-10-15) — CI runs the orchestrator, it does not re-implement it
@@ -174,13 +174,11 @@ skipped on Windows and was never reached in CI, so two red tests sat unseen for 
 fixture's own path and the test asserts the stub WAS consulted. Module gate is
 `shell_harness_allowed()` (ONE HOME), never `shutil.which("bash")`.
 [2026-10-15] `tests/test_caddy_wiring.py` · `docs/decisions/2026-10-caddy-wiring-harness.md`
-**124 FILES "BROKEN", NONE OF THEM BROKEN.** `py_compile` writes the .pyc beside the source and the
-gate container cannot write there, so EACCES rendered as a syntax verdict on every file (classes 1
-and 26). Compile IN-PROCESS from BYTES — no write, no subprocess, and `compile()` raises on exactly
-what the gate is for. `do_tests()` also mutates the tree (git index, SBOM), so CI mounts the
-checkout **`:ro`** and the gate runs against a copy it owns (`GATE_WORKDIR`) — side-effect freedom
-as a mount option, not a comment. [2026-10-15] `tests/test_pipeline_architecture.py` ·
-`docs/decisions/2026-10-pipeline-architecture.md`
+**124 FILES "BROKEN", NONE OF THEM BROKEN.** `py_compile` writes the .pyc beside the source, the
+gate container cannot, so EACCES rendered as a syntax verdict on every file (classes 1 and 26).
+Compile IN-PROCESS from BYTES. `do_tests()` mutates the tree (git index, SBOM), so CI mounts the
+checkout **`:ro`** and the gate works on a copy it owns (`GATE_WORKDIR`). [2026-10-15]
+`tests/test_pipeline_architecture.py` · `docs/decisions/2026-10-pipeline-architecture.md`
 
 **"NO node_modules ARE NEEDED" WAS MEASURED OVER ONE DIRECTORY.** True of
 `webapp/frontend/tools/*.mjs` (builtins only), false of the engine's five deck builders, which all
@@ -288,6 +286,9 @@ change instead of telling the user about it. If there is genuinely nothing to ru
   errors there; demanding it anyway teaches `--no-preview` on every ship and kills the gate for
   the CSS tweak it is good at. Measured from the diff, never a flag; unknown = still ask.
   [2026-11-23] `tests/test_preview_proxy.py`
+- **SUPER KISS — three buckets, FIXED / NEW / NEXT, in the notes AND in every reply.** One line
+  each; empty NEW is normal and padding it is the bla bla bla; NEXT only from something measured.
+  Reasoning goes in the month file. [2026-12-06] `tests/test_release_notes.py`
 - **Every release, the four models write the release notes and they are SENT** (Gmail API to
   feranicus@s4biz.io + Telegram). Same four as the staging panel; asserted identical by test.
 - **The staging panel's findings get ACTED ON.** When the panel is right, it becomes a check or a
@@ -777,7 +778,7 @@ framework set on the findings deck is chosen from `d.target.country` — UNKNOWN
 - DKIM is presence-only: a selector cannot be enumerated, so "not found" is NOT DETERMINABLE.
 - view-source cannot be disabled by anyone. The boundary is the SERVER; what was worth fixing was
   source maps, secrets in the bundle and shipped HTML comments, and all three are now gated.
-- **DO ITEMISES THE INVOICE PER KEY AND PER MODEL** - this file claimed the opposite and the Nov
-  2026 invoice disproves it: 3 keys named, every model's tokens priced to the token, $2.34 for the
-  month. READ THE INVOICE before theorising about spend. VPC-scoped keys are still a console job.
-  [2026-12-06] `docs/decisions/2026-12-inference-spend.md`
+- **DO ITEMISES THE INVOICE PER KEY AND PER MODEL** (Nov 2026: 3 keys, $2.34) - read it before
+  theorising. **`llm_meter`'s total is a FLOOR**: it lives in `enrich._call`, so the 4 sites that
+  POST the endpoint themselves (both assistants, patchwatch) spend unmetered and uncapped;
+  `cost_report.py` DERIVES them. [2026-12-06] `tests/test_unmetered_spenders.py`

@@ -79,11 +79,24 @@ RULES:
 - If "Deploy result" is FAIL, LEAD with that: say what failed and what the operator should check.
   A failed release is the one he most needs to understand, not the one to gloss over.
 
+THE SHAPE IS FIXED AND IT IS SHORT (operator, 6 Dec 2026: "I want in super KISS format each time
+to understand ... what we fixed, what features we introduced if any, what are our next steps if
+any. Otherwise its all bla bla bla"). Three buckets, one line each, no paragraphs:
+
+- FIXED: what was broken and is not any more. Name the behaviour, not the file alone.
+- NEW: features or capabilities that did not exist before. EMPTY LIST if this release only fixed
+  things. A release with no new feature is normal; padding this is the bla bla bla.
+- NEXT: what remains to be done. Take these ONLY from facts that name unfinished work, a failure,
+  a flagged item or something explicitly left open. If the facts name none, return an empty list.
+  Never invent a next step, and never turn "this works" into "monitor this".
+
+One line per item. Under 20 words each. No preamble, no sign-off, no restating the headline.
+
 Return STRICT JSON, no prose outside it:
 {"headline": "one sentence, under 120 characters, what this release is",
- "summary": ["2 to 4 sentences of plain English for the operator"],
- "customer_value": ["0 to 3 items: what a customer or partner gets that they did not have before"],
- "watch": ["0 to 3 items: what could go wrong, or what is unproven and should be checked"]}
+ "fixed": ["0 to 5 items: what was broken and now works"],
+ "new": ["0 to 3 items: capabilities that did not exist before, or [] if none"],
+ "next": ["0 to 3 items: unfinished work the facts actually name, or [] if none"]}
 
 FACTS ABOUT THIS RELEASE:
 %s
@@ -106,9 +119,13 @@ def _ask(model, facts_text):
         clip = lambda xs, n: [str(x)[:400] for x in (xs if isinstance(xs, list) else [xs])][:n]  # noqa: E731
         return {"model": model,
                 "headline": str(j.get("headline") or "")[:200],
-                "summary": clip(j.get("summary") or [], 4),
-                "customer_value": clip(j.get("customer_value") or [], 3),
-                "watch": clip(j.get("watch") or [], 3),
+                # THE THREE BUCKETS. `summary`/`customer_value`/`watch` are accepted as the old
+                # names so a model that answers in the previous shape is still readable rather
+                # than silently dropped - but nothing re-emits them, and the renderer only knows
+                # the three. A model's prose paragraph is not a bucket and is not kept.
+                "fixed": clip(j.get("fixed") or j.get("summary") or [], 5),
+                "new": clip(j.get("new") or j.get("customer_value") or [], 3),
+                "next": clip(j.get("next") or j.get("watch") or [], 3),
                 "tokens_out": (usage or {}).get("completion_tokens", 0)}
     except Exception as e:
         # A model that 429s or times out is DATA. The notes still go out with the other three,
@@ -166,12 +183,17 @@ def compose(facts, reviews):
             L.append("[%s] did not answer: %s" % (r["model"], r["error"]))
             continue
         L.append("[%s] %s" % (r["model"], r.get("headline") or ""))
-        for s in r.get("summary") or []:
-            L.append("   %s" % s)
-        for s in r.get("customer_value") or []:
-            L.append("   + %s" % s)
-        for s in r.get("watch") or []:
-            L.append("   ! watch: %s" % s)
+        # SUPER KISS: three labelled buckets, always in this order, and a bucket with nothing in
+        # it SAYS "none" rather than vanishing. A heading that disappears when empty makes the
+        # reader wonder whether the model skipped it or there was nothing to say - and those need
+        # opposite reactions.
+        for label, key in (("FIXED", "fixed"), ("NEW", "new"), ("NEXT", "next")):
+            items = r.get(key) or []
+            if not items:
+                L.append("   %-5s none" % label)
+                continue
+            for n, s in enumerate(items):
+                L.append("   %-5s %s" % (label if n == 0 else "", s))
 
     L.append("")
     L.append("=" * 68)
