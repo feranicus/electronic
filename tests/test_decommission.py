@@ -223,8 +223,17 @@ def test_the_survivors_are_verified_and_the_list_is_not_empty():
     fails. The check has to be able to fail, so the list has to be non-empty."""
     assert D.SURVIVORS, "an empty survivor list makes verify() a check that cannot fail"
     assert any("cybergod.ai" in s for s in D.SURVIVORS)
-    assert any("jobhuntwow" in s for s in D.SURVIVORS), \
-        "jobhuntwow shares this proxy and was one of the sites lost on 2026-08-07"
+    # REWRITTEN 6 Dec 2026, ORIGINAL REASONING KEPT. This asserted `any("jobhuntwow" in s)`,
+    # because jobhuntwow shares this proxy and was one of the sites lost on 2026-08-07 - the
+    # property is that EVERY co-tenant of the shared proxy is verified, never that one particular
+    # string appears. jobhuntwow.com was retired that day (the domain is no longer ours) and the
+    # project now answers on jobhw.org, so the literal made this test fail for a correct estate.
+    # SURVIVORS derives from estate.watch_list(); so does the expectation.
+    import estate as _est
+    for _host in _est.LIVE:
+        assert any(_host in s for s in D.SURVIVORS), (
+            "%s shares this proxy and is not verified after a decommission - 2026-08-07 is what "
+            "that costs" % _host)
 
 
 def test_naming_a_site_always_takes_its_www_partner_with_it():
@@ -456,8 +465,12 @@ def test_the_survivors_are_derived_from_what_is_actually_served():
     hosts = [u.split("/")[2] for u in urls]
     assert "godeyes.ai" in hosts and "s4biz.io" in hosts
     assert "jev.best" not in hosts, "a site being removed must not be probed as a survivor"
-    for floor in ("cybergod.ai", "www.jobhuntwow.com"):
-        assert floor in hosts, "the pinned floor must survive derivation"
+    # The floor is SURVIVORS, which estate.watch_list() derives - so the floor is whatever the
+    # estate currently holds, not two names typed here. (This read ("cybergod.ai",
+    # "www.jobhuntwow.com") until 6 Dec 2026, when the second was retired.)
+    import estate as _est
+    for floor in sorted(_est.LIVE):
+        assert floor in hosts, "the derived floor lost %s" % floor
 
 
 PLAN_OUT = ("#### FRAGMENTS\n"

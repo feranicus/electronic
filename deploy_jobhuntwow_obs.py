@@ -200,7 +200,7 @@ def main():
     print("  Open Grafana:  https://cybergod.ai/observe  -> Dashboards -> 'JobHuntWOW'")
     print("  (provisioning auto-loads it in ~10-30s; or:  docker restart videodead-grafana-1)")
     print("  Generate some traffic to see data:")
-    print("     for i in $(seq 30); do curl -s -o /dev/null https://jobhuntwow.com/; done")
+    print("     for i in $(seq 30); do curl -s -o /dev/null https://jobhw.org/; done")
     print("  Raw logs in Grafana Explore (Loki):")
     print('     {container="%s"} | json | request_host="%s"\n' % (CONTAINER, HOST))
 

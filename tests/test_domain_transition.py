@@ -79,11 +79,27 @@ def test_the_canonical_host_is_the_one_we_still_own(jhw):
         % jhw.CANONICAL)
 
 
-def test_the_departing_names_redirect_inward_not_outward(jhw):
-    for h in ("jobhuntwow.com", "www.jobhuntwow.com", "www.jobhw.org"):
+def test_every_alias_we_still_serve_redirects_inward(jhw):
+    """REWRITTEN 6 Dec 2026, ORIGINAL REASONING KEPT.
+
+    This asserted that jobhuntwow.com and www.jobhuntwow.com redirect to jobhw.org, which was the
+    point of the hand-over: for as long as the old names still resolved here, bouncing them was
+    the only way to carry our own visitors to the new address.
+
+    MEASURED hours later, from the droplet's own probe and from outside: https://jobhuntwow.com/
+    answers 114 bytes and 301s apex -> www. Our app serves 259898 and never redirected its own
+    apex, so the name does not resolve here any more. The window had already closed, and the
+    assertion was describing an intention rather than a reachable state. The names are now in
+    estate.RETIRED, out of the proxy block and out of REDIRECT_HOSTS.
+    """
+    for h in sorted(jhw.REDIRECT_HOSTS):
         got = jhw.target(h, "/dashboard", "a=1")
         assert got == "https://jobhw.org/dashboard?a=1", "%s -> %r" % (h, got)
     assert jhw.target("jobhw.org", "/") is None, "the canonical host must not redirect to itself"
+    for gone in ("jobhuntwow.com", "www.jobhuntwow.com"):
+        assert gone not in jhw.REDIRECT_HOSTS, (
+            "%s is a domain we no longer control; listing it in a redirect table is how it becomes "
+            "a destination by accident" % gone)
 
 
 def test_the_canonical_host_can_never_be_a_departing_name(jhw):
@@ -161,13 +177,36 @@ def test_landing_ok_decides_on_where_the_request_ended(est, start, landed, want_
 
 
 def test_the_departing_test_runs_before_the_owned_set_test(est):
-    """CLASS 13, and the whole reason DEPARTING exists. jobhuntwow.com is still in LIVE, so an
-    owned-set test alone passes the exact redirect this file is about. Prove the ordering by
-    asserting the departing name IS in the owned set and STILL fails as a destination."""
-    assert "jobhuntwow.com" in est.owned_hosts(), (
-        "jobhuntwow.com left LIVE - if its DNS is gone, move it to RETIRED and update this test")
+    """CLASS 13, and the whole reason DEPARTING exists.
+
+    REWRITTEN 6 Dec 2026. The original form asserted `"jobhuntwow.com" in est.owned_hosts()` and
+    said so for a good reason: while the name sat in LIVE it WAS "ours", so an owned-set test
+    alone would pass the exact redirect this file is about, and only the DEPARTING branch running
+    first could fail it. That was the real masking (class 13) and it is why the ordering exists.
+
+    The name has since moved to RETIRED, so it is no longer in the owned set and the RETIRED
+    branch would also catch it. The ordering property is now proven on a SYNTHETIC departing name
+    that IS in the owned set - a throwaway, where proving the negative is free - rather than on
+    whichever real domain happens to be mid-transition today.
+    """
     ok, why = est.landing_ok("https://jobhw.org/", "https://jobhuntwow.com/")
-    assert ok is False and "LEAVING" in why, why
+    assert ok is False, why
+
+    # The ordering itself, on a name that is in BOTH sets. Without the DEPARTING branch running
+    # first, owned_hosts() would pass this.
+    real = dict(est.DEPARTING)
+    try:
+        est.DEPARTING["cybergod.ai"] = ("2099-01-01", "synthetic, for this test only")
+        assert "cybergod.ai" in est.owned_hosts(), "sanity: the synthetic name is owned"
+        ok2, why2 = est.landing_ok("https://jobhw.org/", "https://cybergod.ai/")
+        assert ok2 is False and "LEAVING" in why2, (
+            "a departing name that is ALSO in the owned set was passed - the owned-set test is "
+            "running first, which is the masking this ordering exists to prevent: %s" % why2)
+    finally:
+        est.DEPARTING.clear()
+        est.DEPARTING.update(real)
+    assert est.landing_ok("https://jobhw.org/", "https://cybergod.ai/")[0], (
+        "the fixture did not restore DEPARTING")
 
 
 def test_the_outside_view_folds_an_off_estate_redirect_into_its_verdict():
@@ -179,8 +218,17 @@ def test_the_outside_view_folds_an_off_estate_redirect_into_its_verdict():
     seg = code[i:i + 1400]
     assert "probe_landing(" in seg, "the outside view still uses the status-only probe"
     assert "landing_ok(" in seg, "the landing host is fetched but never judged"
-    assert "and land_ok" in seg, "the landing verdict does not reach the healthy/unhealthy count"
-    assert "off_estate.append" in seg, "an off-estate redirect is not collected as a warning"
+    # CORRECTED 6 Dec 2026, ORIGINAL REASONING KEPT. This asserted `"and land_ok" in seg`, i.e.
+    # that the landing verdict was folded into the healthy/unhealthy COUNT - the point being that
+    # a correct landing_ok nobody consults would have let the deploy keep printing 10/10.
+    #
+    # Folding it into that particular number was wrong for two reasons, both found by running it:
+    # the count then meant two things at once (class 8), reporting "7/10 endpoints answering" when
+    # all ten answered; and it dragged the finding into THIS run's exit code even when only
+    # another project could repair it, which stuck cybergod.ai's pipeline. The verdict must still
+    # be CONSULTED and must still reach an exit code - just the right one.
+    assert "off_estate.append" in seg, "an off-estate redirect is not collected at all"
+    assert "repair_command(" in code, "the finding is no longer routed to whoever can fix it"
     assert 'warn.append("DOMAIN: "' in code, (
         "an off-estate redirect is printed but not folded into the exit code - which is how the "
         "six-day www.jobhw.org outage stayed unread")
@@ -196,9 +244,86 @@ def test_both_repos_agree_on_which_names_are_departing(est, jhw):
         % (sorted(est.DEPARTING), sorted(jhw.DEPARTING)))
 
 
-def test_the_departing_names_are_still_served_while_their_dns_points_here(est):
-    """RECALL. Dropping them from LIVE the moment the canonical moves would stop probing them and
-    silently end the hand-over - the same shape as www.jobhw.org being absent from the roster for
-    six days while it served ERR_SSL_PROTOCOL_ERROR."""
+def test_a_departing_name_is_either_probed_or_retired_never_merely_forgotten(est):
+    """REWRITTEN 6 Dec 2026, ORIGINAL REASONING KEPT.
+
+    The original asserted every DEPARTING name is still in LIVE, because dropping a name from the
+    roster the moment the canonical moves stops probing it and silently ends the hand-over - the
+    same shape as www.jobhw.org sitting outside the roster for six days while it served
+    ERR_SSL_PROTOCOL_ERROR. That argument holds for a name whose DNS still points here.
+
+    It does NOT hold once the name is gone: probing somebody else's server tells us nothing and
+    its 200 would be counted as our own health. So the rule is weaker and still closes the hole -
+    a departing name must be accounted for in exactly one of the two rosters, never dropped from
+    both, which is the only state nobody would notice.
+    """
     for h in est.DEPARTING:
-        assert h in est.LIVE, "%s is departing but no longer probed at all" % h
+        assert (h in est.LIVE) != (h in est.RETIRED), (
+            "%s is departing but is %s - it must be either probed (LIVE) or recorded as gone "
+            "(RETIRED), never both and never neither"
+            % (h, "in both rosters" if h in est.LIVE else "in neither roster"))
+
+
+def test_a_retired_name_is_not_served_by_the_proxy_block(jhw):
+    """BEHAVIOUR AND WIRING. Retiring a name in estate.py is a declaration; the proxy block is
+    what actually serves it. A name in RETIRED that is still a vhost means Caddy holds a
+    certificate it cannot renew for a domain somebody else controls."""
+    blk = os.path.join(ROOT, "jobhuntwow-app", "deploy", "caddy", "jobhuntwow.caddy")
+    if not os.path.isfile(blk):
+        pytest.skip("jobhuntwow-app/ is not in this checkout (gitignored)")
+    served = []
+    for raw in open(blk, encoding="utf-8").read().splitlines():
+        ln = raw.strip()
+        if ln and not ln.startswith("#") and ln.endswith("{") and "." in ln.split("{")[0]:
+            served += [t.strip().lower() for t in ln[:-1].split(",") if "." in t]
+    assert "jobhw.org" in served, "the canonical host is not served at all: %s" % served
+    for gone in ("jobhuntwow.com", "www.jobhuntwow.com"):
+        assert gone not in served, (
+            "%s is retired but the proxy still serves it: %s" % (gone, served))
+
+
+# ------------------------------------------------- who a finding BLOCKS is not who it concerns
+
+def test_a_finding_about_another_project_names_that_project_and_its_command(est):
+    """THE STUCK PIPELINE (6 Dec 2026, run 47673817854).
+
+    The landing check fired correctly on jobhw.org and then failed cybergod.ai's `production
+    (approval + teamlock)` job - on a CI runner whose own log says `jhw block: the authoritative
+    file is NOT on this machine`, because jobhuntwow-app/ is gitignored and not checked out there.
+    Nothing in a cybergod.ai release could repair it, so the pipeline would have stayed red until
+    somebody shipped a different project, blocking every unrelated change in between.
+
+    The finding keeps its volume. What changes is who it stops."""
+    owner, cmd = est.repair_command("https://www.jobhw.org/")
+    assert owner == "jobhuntwow" and owner != est.THIS_PROJECT, (owner, cmd)
+    assert "jobhuntwow-app" in cmd and "ship.py" in cmd, cmd
+
+    own, own_cmd = est.repair_command("https://cybergod.ai/api/me")
+    assert own == est.THIS_PROJECT, own
+    assert "ship.py" in own_cmd and "jobhuntwow-app" not in own_cmd, own_cmd
+
+
+def test_owner_walks_up_from_a_subdomain(est):
+    assert est.owner_of("www.cybergod.ai") == est.THIS_PROJECT
+    assert est.owner_of("a.b.jobhw.org") == "jobhuntwow"
+    assert est.owner_of("nothing.example") is None, "an unclaimed host must not be attributed"
+
+
+def test_an_unowned_host_still_blocks(est):
+    """FAIL CLOSED. A finding nobody owns cannot be delegated, so it must stop the run here
+    rather than be printed as somebody else's problem and forgotten."""
+    src = open(os.path.join(ROOT, "caddyguard.py"), encoding="utf-8").read()
+    code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
+    assert "if owner == _est.THIS_PROJECT or not owner:" in code, (
+        "an unowned off-estate redirect is no longer treated as this project's problem")
+
+
+def test_the_endpoint_count_measures_reachability_only(est):
+    """ONE NUMBER, ONE MEANING (class 8). `ok = ... and land_ok` made '7/10 endpoints answering'
+    claim three dead endpoints when all ten replied - the redirect was the fault, not the reach."""
+    src = open(os.path.join(ROOT, "caddyguard.py"), encoding="utf-8").read()
+    code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
+    i = code.index("--- OUTSIDE VIEW ---")
+    seg = code[i:i + 1200]
+    assert "ok = bool(st and st < 500)" in seg, seg[:400]
+    assert "and land_ok" not in seg, "the landing verdict is folded back into the reach count"

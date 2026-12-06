@@ -212,8 +212,8 @@ def main():
     print("   1) DNS: point jobhuntwow.com (A @) -> this droplet IP, and www -> jobhuntwow.com")
     print("      (remove the GitHub Pages 185.199.x A-records; remove custom domain in GitHub Pages)")
     print("   2) Watch the cert:   docker logs -f videodead-caddy-1")
-    print("      look for: certificate obtained successfully (jobhuntwow.com)")
-    print("   3) Open https://jobhuntwow.com in incognito.")
+    print("      look for: certificate obtained successfully (jobhw.org)")
+    print("   3) Open https://jobhw.org in incognito.")
     print("  Caddy keeps retrying the cert until DNS points here - that's normal.\n")
 
 if __name__ == "__main__":

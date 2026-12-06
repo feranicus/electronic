@@ -313,7 +313,7 @@ done
 # Caddy renews at 30 days; still under 7 means renewal has been FAILING for three weeks.
 if [ -n "$CERTBAD" ]; then echo "   [X] CERT GATE FAILED — renewal is not working, this is days from an outage"; fi
 echo "-- local probes (code + BYTES: an empty 200 is what 'the site is dead' looks like):"
-for u in https://cybergod.ai/api/me https://cybergod.ai/observe/ https://www.jobhuntwow.com/ https://jobhuntwow.com/ https://s4biz.io/api/health; do
+for u in https://cybergod.ai/api/me https://cybergod.ai/observe/ https://www.jobhw.org/ https://jobhw.org/ https://s4biz.io/api/health; do
   R=$(curl -sk -o /tmp/body -w '%%{http_code} %%{size_download}' --max-time 12 "$u")
   CODE=${R%% *}; BYTES=${R##* }
   FLAG=""
@@ -412,15 +412,18 @@ def main():
         # check that printed 10/10 while jobhw.org handed every visitor to jobhuntwow.com.
         st, note, landed = _probe_landing(u)
         land_ok, land_why = _est.landing_ok(u, landed)
+        # REACHABILITY ONLY in this count. A host that answers but redirects off the estate IS
+        # answering, and folding the two together made one number mean two things - so "7/10
+        # endpoints answering" claimed three dead endpoints when every one of them replied.
         # 401 from /api/me is the HEALTHY answer for the authenticated endpoint.
-        ok = bool(st and st < 500) and land_ok
+        ok = bool(st and st < 500)
         good += 1 if ok else 0
         extra = ""
         if st and landed and landed.rstrip("/") != u.rstrip("/"):
             extra = "  -> %s" % landed          # always SHOW the hop, healthy or not (class 5)
         print("   %-42s %s%s" % (u, ("HTTP %d" % st) if st else note, extra))
         if not land_ok:
-            off_estate.append(land_why)
+            off_estate.append((u, land_why))
             print("      [!] %s" % land_why)
 
     # THE REMOTE SCRIPT'S OWN VERDICTS, SURFACED. A line printed into a 400-line deploy log is
@@ -437,10 +440,31 @@ def main():
     if "reboot gate MISSING" in body and "reboot gate INSTALLED" not in body:
         warn.append("PATCHWATCH: the reboot gate is still absent — an unattended kernel reboot "
                     "could detonate a damaged proxy config, exactly as on 6 Aug 2026.")
-    for why in off_estate:
-        # A REDIRECT OFF THE ESTATE IS A WARNING, NOT A FOOTNOTE. It was invisible for the whole
-        # transition because the probe followed it and graded the destination instead.
-        warn.append("DOMAIN: " + why)
+    # A REDIRECT OFF THE ESTATE IS A WARNING, NOT A FOOTNOTE. It was invisible for the whole
+    # transition because the probe followed it and graded the destination instead.
+    #
+    # WHO IT BLOCKS IS NOT WHO IT CONCERNS. The first version appended every one of these to
+    # `warn`, which fails this run - and the first thing it did was fail cybergod.ai's production
+    # pipeline over jobhw.org, on a runner with no jobhuntwow-app checked out. Nothing in that
+    # release could have fixed it, so it would have stayed red until somebody shipped a different
+    # project, blocking unrelated work. Reported against another project it names that project's
+    # own command; against this one it still fails, because here it is repairable.
+    other = []
+    for u, why in off_estate:
+        owner, cmd = _est.repair_command(u)
+        if owner == _est.THIS_PROJECT or not owner:
+            warn.append("DOMAIN: " + why)
+        else:
+            other.append((owner, cmd, why))
+    if other:
+        print("\n" + "-" * 78)
+        for owner, cmd, why in other:
+            print("[!] DOMAIN (%s, not this project): %s" % (owner, why))
+        cmds = sorted({c for _o, c, _w in other if c})
+        for c in cmds:
+            print("    Fix it where it lives:  %s" % c)
+        print("    Not failing this run: nothing in a %s release can repair it."
+              % _est.THIS_PROJECT)
 
     print("\n" + "=" * 78)
     if warn:

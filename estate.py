@@ -28,13 +28,10 @@ HOW TO RETIRE A SITE
 LIVE = {
     "cybergod.ai":        ("https://cybergod.ai/", ("200",)),
     "www.cybergod.ai":    ("https://www.cybergod.ai/", ("200", "301", "302", "308")),
-    # DEPARTING, 6 Dec 2026. The canonical host is now jobhw.org (jobhuntwow-app/backend/app/
-    # hosts.py). These two still resolve here, and are kept in the roster for exactly as long as
-    # that is true, because the window in which their DNS still points at us is the only chance to
-    # hand our own visitors to the new address. When the DNS stops answering to us, move them to
-    # RETIRED: Caddy will otherwise keep failing the ACME challenge for a name we cannot prove.
-    "jobhuntwow.com":     ("https://jobhuntwow.com/", ("200", "301", "302", "308")),
-    "www.jobhuntwow.com": ("https://www.jobhuntwow.com/", ("200", "301", "302", "308")),
+    # jobhuntwow.com and www.jobhuntwow.com were here until 6 Dec 2026 — see RETIRED below. They
+    # were kept during the move to jobhw.org on the assumption that their DNS still pointed at this
+    # droplet, which is the only window in which our own visitors can be handed to the new address.
+    # MEASURED the same day: that window had already closed.
     # THE SHORT DOMAIN. Served since before the roster existed and absent from it until now,
     # which is exactly why `www.jobhw.org` answered ERR_SSL_PROTOCOL_ERROR for SIX DAYS in
     # October before anyone noticed: nothing probed it, and the vhost_roster check had to report
@@ -123,6 +120,20 @@ LIVE_PATHS = {
 # name -> (date retired, why). Kept, not deleted: it is the difference between "gone" and
 # "never ours", and every diagnostic that reads a stale roster needs to be able to tell them apart.
 RETIRED = {
+    # MEASURED 6 Dec 2026, from the droplet's own probe and from outside: https://jobhuntwow.com/
+    # answers 114 bytes and 301s apex -> www. Our app serves 259898 bytes and the old code did not
+    # redirect the apex at all, so the name no longer resolves to this droplet. The domain is gone.
+    #
+    # Two consequences, which is why they are RETIRED and not merely DEPARTING:
+    #   · nothing can be handed over any more - a visitor typing the old name never reaches us;
+    #   · Caddy was still serving a vhost for somebody else's domain and would keep failing the
+    #     ACME challenge for it until the existing certificate simply expired.
+    # They stay in DEPARTING too: that list is "never a redirect DESTINATION", and a domain
+    # somebody else now controls is the strongest possible case for that rule.
+    "jobhuntwow.com":               ("2026-12-06", "domain no longer ours; canonical host moved "
+                                                    "to jobhw.org"),
+    "www.jobhuntwow.com":           ("2026-12-06", "domain no longer ours; canonical host moved "
+                                                    "to jobhw.org"),
     "godeyes.ai":                   ("2026-11-21", "domain not renewed; Grafana moved to "
                                                    "cybergod.ai/observe"),
     "jev.best":                     ("2026-11-19", "project ended"),
@@ -137,9 +148,50 @@ RETIRED = {
 # project writes on its OWN event lines, never the container name: jev-api was the container and
 # it stamped service=jev-web, and looking for the container name is why fleet.py once reported a
 # live project as silent.
+# WHICH PROJECT OWNS A HOSTNAME, AND THE ONE COMMAND THAT REPAIRS IT.
+#
+# A finding about a domain is only actionable from the project that deploys it. cybergod.ai's
+# pipeline found, correctly, that jobhw.org was redirecting off the estate - and then failed its
+# own production run over it, on a CI runner that does not even have jobhuntwow-app checked out
+# ("the authoritative file is NOT on this machine"). A guard that fails a release for a fault that
+# release cannot repair is not a guard, it is a stuck pipeline: it blocks every unrelated
+# cybergod.ai change until somebody ships a different project.
+#
+# So the finding stays loud and keeps naming the fault; what changes is WHO it blocks. Reported
+# against another project it carries that project's own command. Reported against this one it
+# fails the run, because here it can actually be fixed.
+THIS_PROJECT = "cybergod.ai"
+_OWNER_BY_APEX = {"cybergod.ai": "cybergod.ai", "jobhw.org": "jobhuntwow",
+                  "jobhuntwow.com": "jobhuntwow", "s4biz.io": "s4biz.io"}
+REPAIR_COMMAND = {
+    "cybergod.ai": 'cd "C:\\Python SW\\Linkedin Scraper" && python ship.py',
+    "jobhuntwow":  'cd "C:\\Python SW\\Linkedin Scraper\\jobhuntwow-app" && python ship.py',
+    "s4biz.io":    'cd "...\\S4biz new website" && python ship.py',
+}
+
+
+def owner_of(url_or_host):
+    """The project that deploys this hostname, or None when nothing here claims it."""
+    h = (str(url_or_host or "").split("//", 1)[-1].split("/")[0].split(":")[0]).lower()
+    while h:
+        if h in _OWNER_BY_APEX:
+            return _OWNER_BY_APEX[h]
+        if "." not in h:
+            return None
+        h = h.split(".", 1)[1]          # walk up: www.jobhw.org -> jobhw.org
+    return None
+
+
+def repair_command(url_or_host):
+    """(owner, command) for whoever can fix a finding about this host. ('', '') if unknown."""
+    owner = owner_of(url_or_host)
+    return (owner or ""), REPAIR_COMMAND.get(owner or "", "")
+
+
 PROJECTS = [
     {"key": "colt-web", "name": "cybergod.ai",    "service": "colt-web"},
-    {"key": "jhw-web",  "name": "jobhuntwow.com", "service": "jhw-web"},
+    # RENAMED 6 Dec 2026: the project's canonical host is jobhw.org. jobhuntwow.com is retired.
+    {"key": "jhw-web",  "name": "jobhw.org",      "service": "jhw-web"},
     {"key": "s4biz-web", "name": "s4biz.io",      "service": "s4biz-web", "own_log": "s4biz_events"},
 ]
 

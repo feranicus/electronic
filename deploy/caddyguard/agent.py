@@ -783,7 +783,10 @@ EXPECT = [d for d in os.environ.get(
     # check reported them as unexpected on every run (the warning you learn to ignore) and could
     # never have reported them MISSING - which is why www.jobhw.org was dark for six days in
     # October before anyone noticed.
-    "cybergod.ai,www.cybergod.ai,jobhuntwow.com,www.jobhuntwow.com,"
+    # jobhuntwow.com / www.jobhuntwow.com RETIRED 6 Dec 2026: the domain is no longer ours
+    # (measured - it answers 114 bytes from somebody else's server) and the canonical host
+    # moved to jobhw.org. Left here they would be reported MISSING on every single run.
+    "cybergod.ai,www.cybergod.ai,"
     "jobhw.org,www.jobhw.org,s4biz.io,www.s4biz.io"
 ).split(",") if d.strip()]
 

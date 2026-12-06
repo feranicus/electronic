@@ -355,7 +355,7 @@ def render(res, an, abuse):
         P("To: %s" % (", ".join(info.get("abuse") or []) or "<abuse desk of the holder above>"))
         P("Subject: Abuse report - unauthorised use of an LLM API endpoint from %s" % ip)
         P("")
-        P("The address %s, in your allocation %s, made %d requests to https://jobhuntwow.com" % (
+        P("The address %s, in your allocation %s, made %d requests to https://jobhw.org" % (
             ip, info.get("holder") or "", sum(p.get("fams", {}).values())))
         P("between %s and %s, consuming paid inference on our DigitalOcean" % (_utc(p.get("first", 0)), _utc(p.get("last", 0))))
         P("account through an endpoint that was not intended for public use. Requests by day:")
