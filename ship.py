@@ -2477,23 +2477,32 @@ def main():
         # LOCAL IMPORT, aliased, like the rest of this file — `json` is not a module-level name
         # here and the static gate (F821) caught that before it could reach a deploy. That is the
         # angermann NameError class: the name exists in my head, not in this module.
-        import json as _json
         _out = ssh('docker exec colt-web python3 /opt/shodan-skill/scripts/cost_ledger.py '
                    '--duplicates', echo=False)
-        _j = _json.loads(_out[_out.index('{'):]) if '{' in (_out or '') else {}
-        _n = int(_j.get('rows_to_delete') or 0)
+        # duplicate_rows_from() demands the `rows_to_delete` KEY and raises otherwise, because the
+        # container may be running an image that does not know the flag and answers a DIFFERENT
+        # question. See its docstring: coercing that answer to zero is what printed a false clean.
+        # ONE HOME for reading cost_ledger's output, and it is cost_report's: ship.py had its own
+        # copy for about ten minutes, which is how `rfind('{\n  "ledger"')` and this parser would
+        # have drifted (class 32). `_cr` is a LOCAL name in two other functions here and a
+        # CompletedProcess in a third - it does not exist in main(), so import it here.
+        import cost_report as _costrep
+        _n, _groups, _over = _costrep.duplicate_rows_from(_out)
         if _n:
             print('  [!] cost ledger: %d re-inserted row(s) across %d group(s), overstating '
-                  'lifetime by $%.4f' % (_n, _j.get('groups', 0), _j.get('cost_usd_overstated', 0)))
+                  'lifetime by $%.4f' % (_n, _groups, _over))
             print('      These were manufactured by the old self-writing report, not by work '
                   'anybody did.')
             print('      Remove them when you want to: python cost_report.py --duplicates --apply')
         else:
             print('  [ok] cost ledger: no re-inserted rows')
     except Exception as _e:
-        # A ledger we cannot read is UNKNOWN, not clean (class 1).
-        print('  [!] cost-ledger duplicate check could not run (%s) - UNKNOWN, not clean.'
-              % type(_e).__name__)
+        # A ledger we cannot read is UNKNOWN, not clean (class 1) - and the reason must be the
+        # REASON, not just its exception class: `ValueError` alone names nothing (class 26), and
+        # the one thing worth knowing here is WHICH of "no ssh", "no container" and "old image"
+        # it was.
+        print('  [!] cost-ledger duplicate check could not run - UNKNOWN, not clean.')
+        print('      %s: %s' % (type(_e).__name__, _e))
 
     # ---- DOES THE CHAIN WE ARE ABOUT TO SHIP EXIST? -----------------------------------------
     #      modelcheck.py is a BUILDING BLOCK, not a second command (operating principle 7).

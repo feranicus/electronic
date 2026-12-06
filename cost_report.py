@@ -322,19 +322,80 @@ CT   = os.environ.get("COLT_CONTAINER", "colt-web")
 SCRIPT = "/opt/shodan-skill/scripts/cost_ledger.py"
 
 
+_DUP = [None]        # the --duplicates object from the last _remote() call, or None
+
+
+def json_objects(out):
+    """Every top-level JSON object in `out`, in order. ONE HOME for reading cost_ledger output.
+
+    cost_ledger.py's __main__ prints a SEQUENCE of objects: the --snapshot result, then
+    --backfill, then --duplicates, and ALWAYS its ordinary report last. So `json.loads(whole
+    thing)` dies on "Extra data" and `out[out.index('{'):]` is only ever right by luck. Decode
+    them one at a time and let the caller pick the one it asked for.
+    """
+    i = (out or "").find("{")
+    if i < 0:
+        return []
+    dec, text, objs = json.JSONDecoder(), out[i:], []
+    while True:
+        text = text.lstrip()
+        if not text.startswith("{"):
+            break
+        try:
+            obj, end = dec.raw_decode(text)
+        except ValueError:
+            break
+        objs.append(obj)
+        text = text[end:]
+    return objs
+
+
+def duplicate_rows_from(out):
+    """(rows, groups, cost_overstated) from a `--duplicates` run. Raises if it cannot be read.
+
+    WHY THIS IS A FUNCTION, AND WHY IT RAISES. On 6 Dec 2026 ship.py printed `[ok] cost ledger:
+    no re-inserted rows` over a ledger holding 689 of them. Its check runs BEFORE the deploy, so
+    it questions the container running the PREVIOUS image - and an image from before --duplicates
+    existed ignores the unknown flag and prints only its ordinary report, which has no
+    `rows_to_delete` key anywhere in it. `.get('rows_to_delete') or 0` scored that as zero.
+
+    The container answered a different question and the answer was read as an all-clear: defect
+    class 1, a check that cannot see its subject reporting innocence about it, and class 3,
+    because nothing in the ledger could have made that line say otherwise.
+
+    So the test is for the KEY, not the value - present means the remote understood the question,
+    whatever the number is. Absent raises, rather than returning a sentinel, because a caller who
+    forgets to check a sentinel prints the same false clean again.
+    """
+    objs = json_objects(out)
+    if not objs:
+        raise ValueError("no JSON in the answer: %r" % (out or "").strip()[:160])
+    for j in objs:
+        if isinstance(j, dict) and "rows_to_delete" in j:
+            return (int(j.get("rows_to_delete") or 0), int(j.get("groups") or 0),
+                    float(j.get("cost_usd_overstated") or 0.0))
+    keys = sorted(k for j in objs if isinstance(j, dict) for k in j)
+    raise ValueError(
+        "the running %s image predates --duplicates: it answered with %s instead. It will "
+        "understand after the next deploy." % (CT, ", ".join(keys[:6]) or "no object keys"))
+
+
 def _remote(args):
     cmd = SSH + ["%s@%s" % (USER, HOST), "docker exec %s python3 %s %s" % (CT, SCRIPT, args)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit("[X] remote read failed:\n%s" % (r.stderr.strip()[:500] or r.stdout.strip()[:500]))
     out = r.stdout
-    i = out.rfind('{\n  "ledger"')          # the report object is printed last
-    if i < 0:
-        i = out.find("{")
-    try:
-        return json.loads(out[i:])
-    except Exception:
-        sys.exit("[X] could not parse ledger output:\n%s" % out[:500])
+    objs = json_objects(out)
+    # KEEP THE OTHER OBJECTS. This used to rfind('{\n  "ledger"') and return that alone, so
+    # `--duplicates` sent the flag, the droplet did the work, and the answer was discarded on the
+    # way home: the operator saw the ordinary report and not one word about duplicates. Class 34 -
+    # follow the value end to end, assert it at each hop.
+    _DUP[0] = next((j for j in objs if isinstance(j, dict) and "rows_to_delete" in j), None)
+    for j in reversed(objs):                       # the report object is printed LAST
+        if isinstance(j, dict) and "ledger" in j:
+            return j
+    sys.exit("[X] could not parse ledger output:\n%s" % out[:500])
 
 
 def _local(path):
@@ -1725,6 +1786,25 @@ def main():
             if "--apply" in sys.argv:
                 args = (args + " --apply").strip()
         d = _remote(args)
+        if "--duplicates" in sys.argv:
+            # ASKED, SO IT MUST BE ANSWERED. A container whose image predates the flag ignores it
+            # silently; saying nothing here would read as "there are none".
+            if _DUP[0] is None:
+                sys.exit("[X] %s ran, but its image does not know --duplicates (no "
+                         "rows_to_delete in the answer). UNKNOWN, not clean - deploy first."
+                         % CT)
+            _d = _DUP[0]
+            print("")
+            print("RE-INSERTED LEDGER ROWS%s" % ("  (REMOVED)" if _d.get("applied") else
+                                                 "  (dry run)"))
+            print("  groups ............. %s" % _d.get("groups"))
+            print("  rows %s ....... %s" % ("removed" if _d.get("applied") else "to delete",
+                                            _d.get("rows_to_delete")))
+            print("  lifetime cost overstated by $%.4f" % float(_d.get("cost_usd_overstated") or 0))
+            if not _d.get("applied") and _d.get("rows_to_delete"):
+                print("  These were manufactured by the old self-writing report, not by work "
+                      "anybody did.")
+                print("  Remove them: python cost_report.py --duplicates --apply")
     # The spend investigation runs by DEFAULT, because the question it answers ("where did the
     # money go") is the one somebody actually has when they open this script. --ledger-only skips
     # it for the narrow per-assessment view this file originally had.
