@@ -34,28 +34,174 @@ import os, sys, json, subprocess, datetime, urllib.request, urllib.error
 DO_API = "https://api.digitalocean.com/v2"
 
 
-def _do_token():
-    """DO_API_TOKEN from the environment, or from a local gitignored env file.
+# Where the token came from, so the DigitalOcean section can SAY so instead of printing a bare
+# SKIPPED. One mutable cell rather than threading it through four render functions.
+_TOKEN_SOURCE = [""]
+# Whether the RUNNING colt-web carries the token. spend_watch lives in that process, so this is
+# the difference between "the alarm is armed" and "the alarm has never been able to fire".
+_CONTAINER_TOKEN = [""]
 
-    The token is the ONE irreducible human input here: only the account owner can mint it, exactly
-    as CLAUDE.md records for the GoDaddy key. Without it this half is skipped with an explanation
-    rather than a traceback, because the ledger half is still worth reading on its own.
+
+def _do_token(allow_remote=True):
+    """DO_API_TOKEN: this machine first, then THE DROPLET, where it actually lives.
+
+    THE BUG THIS FIXES (2026-12-06). The token has been present in the droplet's env files for
+    months. This function only ever looked on the operator's PC, found nothing, and printed
+    `SKIPPED - no DO_API_TOKEN` with instructions to mint one that already existed. So the
+    DigitalOcean half of the report and the whole reconciliation never ran, and the operator was
+    told the one irreducible human input was outstanding when it was not. A credential that is
+    DEPLOYED is not a credential that is MISSING; the script was looking in the wrong place and
+    reporting its own blindness as the user's to-do (class 1, and class 26 - it never said WHERE
+    it looked).
+
+    Searched in order, and the caller is told which one answered:
+      1. this process's environment
+      2. a local gitignored env file (the laptop path, kept for offline use)
+      3. the DROPLET's own env files, over the ssh this script already opens elsewhere
+
+    The remote list is DERIVED from `deploy.BOTS_SECRETS` + `deploy.REMOTE` (the same files compose
+    feeds colt-web through `env_file:`), never retyped here — class 32, and the reason
+    cassandra-bot/.env was once invisible to set_secret.py.
+
+    -> (token, source). Returns ("", why) rather than raising; the ledger half stands alone.
     """
     t = os.environ.get("DO_API_TOKEN", "").strip()
     if t:
-        return t
-    here = os.path.dirname(os.path.abspath(__file__))
-    for name in ("golive.secrets.env", ".do.env", "assess-bot/.env"):
-        p = os.path.join(here, name)
+        return t, "this shell's environment"
+    for name, p in _local_env_candidates():
         if not os.path.exists(p):
             continue
         try:
             for line in open(p, encoding="utf-8", errors="replace"):
                 if line.strip().startswith("DO_API_TOKEN="):
-                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+                    v = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if v:
+                        return v, "local file %s" % name
         except Exception:
             pass
-    return ""
+    if not allow_remote:
+        return "", "not on this machine (remote lookup disabled)"
+    return _do_token_from_droplet()
+
+
+def _local_env_candidates():
+    """[(label, path)] for the gitignored files on THIS machine that may hold the token.
+
+    A function rather than an inline loop so a test can control it. These tests passed in a Linux
+    sandbox where no `assess-bot/.env` exists and failed on the operator's Windows box where one
+    does - the local branch short-circuited and the remote stub was never reached, so the suite was
+    measuring a different code path on each machine (class 19, and class 12: the fixture no longer
+    reproduced the condition under test).
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    return [(n, os.path.join(here, n))
+            for n in ("golive.secrets.env", ".do.env", "assess-bot/.env")]
+
+
+def _remote_env_files():
+    """The droplet paths that may hold the token — DERIVED from deploy.py, never retyped."""
+    try:
+        import deploy as _dp
+        root = getattr(_dp, "REMOTE", "/opt/colt-stack").rstrip("/")
+        rels = list(getattr(_dp, "BOTS_SECRETS", []) or [])
+    except Exception:
+        return []
+    rels = rels + [".env"]           # compose feeds colt-web this one too (docker-compose.web.yml)
+    seen, out = set(), []
+    for r in rels:
+        p = "%s/%s" % (root, str(r).lstrip("/"))
+        if p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
+
+
+def _do_token_from_droplet():
+    """Read DO_API_TOKEN off the droplet in ONE ssh session.  -> (token, source)
+
+    Never prints the value: this repo is PUBLIC and this output gets pasted into chats. The
+    caller prints a sha256 prefix at most.
+    """
+    paths = _remote_env_files()
+    if not paths:
+        return "", "could not derive the droplet's env files from deploy.py"
+    try:
+        from recover import ssh_script
+    except Exception as e:
+        return "", "recover.py not importable (%s)" % repr(e)[:60]
+    # First match wins, and the FILE is echoed so the operator knows which home answered.
+    # ONE SESSION, TWO QUESTIONS (class 43: never add an ssh to a step that already opens one).
+    # The second question is why `spend_watch`'s unattributed-spend alarm has never fired: it runs
+    # INSIDE colt-web, and a container's environment is baked at CREATION. A token added to
+    # assess-bot/.env after the container was last recreated is on the droplet and NOT in the
+    # process that needs it. Presence only — the value is never echoed, this repo is public.
+    script = "\n".join(
+        ['for f in %s; do' % " ".join('"%s"' % p for p in paths),
+         '  [ -r "$f" ] || continue',
+         '  v="$(grep -m1 -E "^[[:space:]]*(export[[:space:]]+)?DO_API_TOKEN=" "$f" 2>/dev/null '
+         '| head -1 | sed -E "s/^[^=]*=//; s/^[\\"\x27]//; s/[\\"\x27]$//")"',
+         '  if [ -n "$v" ]; then echo "SRC=$f"; echo "TOK=$v"; break; fi',
+         'done',
+         # WIDEN IF THE DERIVED HOMES MISS. Measured 6 Dec: the token was in none of the three
+         # files compose feeds colt-web, yet the operator was certain it was deployed "in all the
+         # needed .env files and other places on the DO". Both can be true - it may live in a
+         # stack this repo does not own. So when the precise answer is "no", sweep the env files
+         # under /opt and NAME the file. Bounded (depth 3, our own box) and the value is never
+         # echoed: only the path, so the operator can decide whether that home should feed
+         # colt-web at all.
+         'if [ -z "$v" ]; then',
+         '  for f in $(find /opt -maxdepth 3 -name "*.env" -o -maxdepth 3 -name ".env" '
+         '2>/dev/null | head -40); do',
+         '    grep -qE "^[[:space:]]*(export[[:space:]]+)?DO_API_TOKEN=" "$f" 2>/dev/null '
+         '&& echo "ELSEWHERE=$f"',
+         '  done',
+         'fi',
+         'if docker inspect colt-web >/dev/null 2>&1; then',
+         '  if docker inspect -f "{{range .Config.Env}}{{println .}}{{end}}" colt-web 2>/dev/null '
+         '| grep -q "^DO_API_TOKEN="; then echo "CTR=yes"; else echo "CTR=no"; fi',
+         '  echo "CTRSTART=$(docker inspect -f "{{.State.StartedAt}}" colt-web 2>/dev/null)"',
+         'else echo "CTR=absent"; fi'])
+    try:
+        out, _err, rc = ssh_script(script, timeout=60)
+    except Exception as e:
+        return "", "ssh to the droplet failed (%s)" % repr(e)[:60]
+    if rc != 0:
+        return "", "ssh returned %s while reading the droplet's env files" % rc
+    tok, src, ctr, started, elsewhere = "", "", "", "", []
+    for line in (out or "").splitlines():
+        if line.startswith("TOK="):
+            tok = line[4:].strip()
+        elif line.startswith("SRC="):
+            src = line[4:].strip()
+        elif line.startswith("ELSEWHERE="):
+            p = line[10:].strip()
+            if p and p not in elsewhere:
+                elsewhere.append(p)
+        elif line.startswith("CTR="):
+            ctr = line[4:].strip()
+        elif line.startswith("CTRSTART="):
+            started = line[9:].strip()[:19]
+    if ctr == "no":
+        _CONTAINER_TOKEN[0] = (
+            "colt-web does NOT carry DO_API_TOKEN in its environment (container started %s). "
+            "A container's env is baked at CREATION, so spend_watch - which runs inside it - "
+            "cannot read the account balance and its unattributed-spend alarm (>$1.00/day) has "
+            "never been able to fire. RECREATE colt-web to pick it up." % (started or "?"))
+    elif ctr == "yes":
+        _CONTAINER_TOKEN[0] = "colt-web carries DO_API_TOKEN (started %s)" % (started or "?")
+    elif ctr == "absent":
+        _CONTAINER_TOKEN[0] = "colt-web is not running on this host"
+    if not tok:
+        why = "not in any of %s on the droplet" % ", ".join(paths)
+        if elsewhere:
+            # FOUND, BUT NOT WHERE colt-web READS. That is a different problem from "absent" and
+            # has a different repair: move or copy it into a home compose actually feeds, rather
+            # than minting a new one.
+            why += ("; BUT DO_API_TOKEN *is* present in %s - that file is not one compose feeds "
+                    "colt-web, so neither this report nor spend_watch can use it from there"
+                    % ", ".join(elsewhere))
+        return "", why
+    return tok, "the droplet: %s" % src
 
 
 def _do_get(path, token):
@@ -489,6 +635,110 @@ def meter_report():
         return {"error": "could not parse the meter output"}
 
 
+# EVERY MECHANISM THAT SPENDS ON THE FOUR MODELS, and what makes it fire.
+#
+# The operator's point, 6 Dec 2026: "except for assessments we have release notes and all the
+# perseus AI SOC is using also our AI models". He is right and the report led with the wrong
+# number — an ASSESSMENT ledger headline ($3.41 lifetime) above a meter whose single biggest
+# spender is perseus-incident, which is not an assessment at all.
+#
+# `what` is knowledge and cannot be derived from the meter, so it lives here — but this table is
+# NEVER the list of mechanisms. The meter's own per-caller rows are, and anything it reports that
+# is missing here is printed as UNKNOWN rather than dropped (class 1: silence is not absence).
+# Keys match `enrich._caller()`: an explicit `LLM_CALLER` (see `enrich.as_caller`) or the script
+# name for a process that runs one job.
+MECHANISMS = {
+    "perseus-incident":    ("AI SOC - live incident panel", "every 10 min (144/day)",
+                            "12 incidents + $0.30/day"),
+    "perseus-rule-review": ("AI SOC - weekly re-vet of live rules", "Sun 05:20", "within $3.00/day"),
+    "run_assessment":      ("customer assessment - finding write-ups", "per run you start",
+                            "ENRICH_BUDGET_S 380s"),
+    "enrich":              ("assessment enrichment called directly", "per run", "same budget"),
+    "author_geopol":       ("geopolitical report prose", "per run", "same budget"),
+    "audit_fp":            ("false-positive auditor over a finished estate", "per run", "advisory"),
+    "release_notes":       ("four models write the release notes", "every release", "-"),
+    "release-notes":       ("four models write the release notes (in-app)", "every release", "-"),
+    "shield-panel":        ("defence - four-vendor view of blocked traffic", "panel refresh", "-"),
+    "attack-digest":       ("defence - digest of unknown paths seen", "digest loop", "-"),
+    "dealreg-panel":       ("channel - duplicate deal registration check", "per submission",
+                            "5 comparisons"),
+    "assistant":           ("the in-app assistant answering a person", "per question", "-"),
+    "modelcheck":          ("chain health probe before a ship", "every ship", "1 token each"),
+    "model_watch":         ("model availability watch", "scheduled", "1 token each"),
+    "compare_models":      ("manual bake-off", "only when you run it", "-"),
+}
+
+# A caller that names the PROCESS instead of the job. These are not mechanisms; they are the
+# absence of a label, and they must be called out rather than listed as if they explained anything.
+_PROCESS_NAMES = {"uvicorn", "python", "python3", "gunicorn", "unknown", "hub", "main", "-", ""}
+
+
+def mechanisms(meter):
+    """Join the meter's per-caller rows to what each mechanism IS.  -> list of rows + totals.
+
+    Returns (rows, total_usd, unlabelled_usd). Every row the meter produced appears exactly once:
+    known ones annotated, unknown ones marked, process-name buckets flagged as unattributed.
+    """
+    rows, total, unlabelled = [], 0.0, 0.0
+    for c in (meter.get("per_caller") or []):
+        name = str(c.get("caller") or "").strip()
+        usd = float(c.get("usd") or 0.0)
+        total += usd
+        if name.lower() in _PROCESS_NAMES:
+            what, when, cap, kind = ("NOT A MECHANISM - the process name", "-", "-", "unlabelled")
+            unlabelled += usd
+        elif name in MECHANISMS:
+            what, when, cap = MECHANISMS[name]
+            kind = "known"
+        else:
+            what, when, cap, kind = ("UNKNOWN - not in MECHANISMS", "?", "?", "unknown")
+        rows.append({"caller": name, "calls": int(c.get("calls") or 0), "usd": usd,
+                     "what": what, "when": when, "cap": cap, "kind": kind})
+    return rows, total, unlabelled
+
+
+def render_mechanisms(meter, days=30):
+    """The deep dive: every place the four models are used, what fires it, and what it costs."""
+    print("\n" + "=" * 72)
+    print("  WHERE THE FOUR MODELS ARE USED  (every mechanism, not just assessments)")
+    print("=" * 72)
+    if meter.get("error") or not meter.get("per_caller"):
+        print("  no meter data - nothing can be attributed to a mechanism from here.")
+        return
+    rows, total, unlabelled = mechanisms(meter)
+    print("  %-21s %6s %9s %8s %7s  %s" % ("mechanism", "calls", "USD/30d", "USD/day", "share",
+                                           "what fires it"))
+    for r in sorted(rows, key=lambda x: -x["usd"]):
+        share = (100.0 * r["usd"] / total) if total else 0.0
+        print("  %-21s %6d %9.4f %8.4f %6.1f%%  %s"
+              % (r["caller"][:21], r["calls"], r["usd"], r["usd"] / max(1, days), share, r["when"]))
+        print("  %-21s %34s  %s" % ("", "", r["what"]))
+    print("  " + "-" * 68)
+    print("  %-21s %6s %9.4f %8.4f" % ("TOTAL (all mechanisms)", "",
+                                       total, total / max(1, days)))
+    # THE HEADLINE THE REPORT USED TO BURY. The assessment ledger is one mechanism among many, and
+    # leading with it understated the AI SOC, which is usually the biggest spender here.
+    soc = sum(r["usd"] for r in rows if r["caller"].startswith("perseus"))
+    ass = sum(r["usd"] for r in rows if r["caller"] in ("run_assessment", "enrich",
+                                                        "author_geopol", "audit_fp"))
+    if total:
+        print("    AI SOC (perseus)      $%.4f  %4.1f%%" % (soc, 100.0 * soc / total))
+        print("    customer assessments  $%.4f  %4.1f%%" % (ass, 100.0 * ass / total))
+        print("    everything else       $%.4f  %4.1f%%"
+              % (total - soc - ass, 100.0 * (total - soc - ass) / total))
+    if unlabelled:
+        print("\n  [!] $%.4f (%.0f%%) is filed under a PROCESS NAME, not a mechanism."
+              % (unlabelled, 100.0 * unlabelled / total if total else 0))
+        print("      Those calls happened inside the web container and did not set LLM_CALLER, so")
+        print("      the panels, digests and the assistant are indistinguishable from each other.")
+        print("      `enrich.as_caller(\"<name>\")` at the call site is what splits them.")
+    unknown = [r["caller"] for r in rows if r["kind"] == "unknown"]
+    if unknown:
+        print("\n  [!] caller(s) the meter reports but MECHANISMS does not describe: %s"
+              % ", ".join(unknown))
+        print("      A spender nobody can name is the first thing to look at on a surprise bill.")
+
+
 def render_spend(do, meter, ledger):
     """DO's own numbers, ours, and THE GAP BETWEEN THEM.
 
@@ -498,11 +748,25 @@ def render_spend(do, meter, ledger):
     print("\n" + "=" * 72)
     print("  DIGITALOCEAN SPEND  (the vendor's own numbers, read-only)")
     print("=" * 72)
+    if _TOKEN_SOURCE[0]:
+        print("  token read from     : %s" % _TOKEN_SOURCE[0])
+    if _CONTAINER_TOKEN[0]:
+        # THE ALARM'S OWN HEALTH, on the one report that is about spend. A watchdog nobody has
+        # seen working is off (class 53), and this one was off for months without saying so.
+        print("  spend_watch arming  : %s" % _CONTAINER_TOKEN[0])
     if not do:
-        print("  SKIPPED - no DO_API_TOKEN.")
-        print("  Mint a READ-scoped token at https://cloud.digitalocean.com/account/api/tokens")
-        print("  and put DO_API_TOKEN=... in golive.secrets.env (gitignored), then re-run.")
-        print("  This is the one thing no script can do for you: only the account owner can mint it.")
+        # NAME WHERE IT LOOKED (class 26). This used to say "no DO_API_TOKEN - mint one", and the
+        # token had been deployed on the droplet for months: the script searched only the
+        # operator's PC, so it was reporting its own blindness as his outstanding task. It now
+        # searches the droplet too, and when it still finds nothing it says exactly which homes
+        # were read rather than prescribing a fix for a problem that may not exist.
+        print("  SKIPPED - %s" % (_TOKEN_SOURCE[0] or "DO_API_TOKEN not found"))
+        print("  Looked in: this shell's environment; local golive.secrets.env / .do.env /")
+        print("             assess-bot/.env; then on the droplet: %s"
+              % ", ".join(_remote_env_files() or ["(could not derive)"]))
+        print("  If it is genuinely absent, mint a READ-scoped token at")
+        print("  https://cloud.digitalocean.com/account/api/tokens and `python set_secret.py "
+              "DO_API_TOKEN` writes it to every home.")
     else:
         b = do.get("balance") or {}
         if b:
@@ -1380,7 +1644,10 @@ def main():
                 except ValueError:
                     pass
         w = whodunit(os.environ.get("DROPLET_HOST", "64.225.108.200"), days=days)
-        w["keys"] = key_audit(_do_token())
+        _tok, _tok_src = _do_token()
+        print("  DO_API_TOKEN: %s" % (("found in " + _tok_src) if _tok
+                                      else ("NOT FOUND - " + _tok_src)))
+        w["keys"] = key_audit(_tok)
         if "--json" in sys.argv:
             print(json.dumps(w, indent=2, default=str))
         else:
@@ -1414,7 +1681,9 @@ def main():
             p = sib if os.path.isabs(sib) else os.path.join(here, sib)
             if os.path.isdir(p) and p not in roots:
                 roots.append(p)
-        tok = _do_token()
+        tok, tok_src = _do_token()
+        print("  DO_API_TOKEN: %s" % (("found in " + tok_src) if tok
+                                      else ("NOT FOUND - " + tok_src)))
         render_trace(trace_remote(os.environ.get("DROPLET_HOST", "64.225.108.200"), "production"),
                      trace_remote(os.environ.get("STAGING_HOST", "165.245.244.174"), "staging"),
                      trace_local(roots),
@@ -1436,13 +1705,18 @@ def main():
     # it for the narrow per-assessment view this file originally had.
     spend = None
     if "--ledger-only" not in sys.argv and not local:
-        tok = _do_token()
+        tok, tok_src = _do_token()
+        _TOKEN_SOURCE[0] = tok_src
         spend = {"do": do_billing(tok) if tok else None, "meter": meter_report()}
     if "--json" in sys.argv:
         print(json.dumps({"ledger": d, "spend": spend}, indent=2, default=str))
     else:
         render(d)
         if spend is not None:
+            # MECHANISMS FIRST. The assessment ledger above is ONE spender; this is all of them,
+            # and on this estate the AI SOC usually outspends assessments. Printing it before the
+            # per-caller dump means the first thing read is the complete picture.
+            render_mechanisms(spend["meter"])
             render_spend(spend["do"], spend["meter"], d)
 
 

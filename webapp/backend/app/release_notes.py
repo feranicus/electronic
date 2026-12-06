@@ -97,7 +97,9 @@ def _ask(model, facts_text):
     except Exception as e:                                  # pragma: no cover - import guard
         return {"model": model, "error": "enrich unavailable: %s" % e}
     try:
-        raw, usage = E._call(PROMPT % facts_text, model=model, max_tokens=900, timeout=90)
+        # NAME THE MECHANISM, not the process (enrich.as_caller).
+        with E.as_caller("release-notes"):
+            raw, usage = E._call(PROMPT % facts_text, model=model, max_tokens=900, timeout=90)
         j = E._json(raw)
         if not isinstance(j, dict):
             raise ValueError("model returned %s, not an object" % type(j).__name__)

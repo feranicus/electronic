@@ -106,7 +106,11 @@ def ask(a, b, chain=None, call=None):
             if call is not None:
                 raw = call(m, prompt)
             else:
-                raw = enrich._call(m, prompt)            # the ONE metered chokepoint
+                # NAME THE MECHANISM, not the process (enrich.as_caller). `call` is the
+                # injected test double and does not reach the meter, so only this branch
+                # needs the label.
+                with enrich.as_caller("dealreg-panel"):
+                    raw = enrich._call(m, prompt)     # the ONE metered chokepoint
             txt = raw if isinstance(raw, str) else json.dumps(raw)
             d = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
             same = d.get("same")

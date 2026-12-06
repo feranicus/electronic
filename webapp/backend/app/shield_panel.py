@@ -106,8 +106,11 @@ def _ask(model, evidence_text, bounds_text):
     except Exception as e:                                    # pragma: no cover
         return {"model": model, "error": "enrich unavailable: %s" % e}
     try:
-        raw, usage = E._call(PROMPT % (bounds_text, evidence_text), model=model,
-                             max_tokens=900, timeout=90)
+        # NAME THE MECHANISM, not the process. Without this the spend lands on `uvicorn`
+        # together with every other panel in this container (see enrich.as_caller).
+        with E.as_caller("shield-panel"):
+            raw, usage = E._call(PROMPT % (bounds_text, evidence_text), model=model,
+                                 max_tokens=900, timeout=90)
         # A MODEL ANSWER THAT LEAKED A SECRET IS AN ANSWER THE INJECTION PARTLY WON. Drop it rather
         # than parse it: the proposals it carries cannot be trusted, and the same doctrine already
         # governs enrich stripping an unverifiable CVE. The deterministic gate downstream (quorum +

@@ -113,6 +113,114 @@ What does help, from DigitalOcean's own documentation:
 
 - **December's per-key itemisation has not been read.** It is the one measurement that converts the
   hypothesis above into a finding, and it needs the billing page, not the droplet.
+
+### Postscript: the token was never missing (6 Dec)
+
+`cost_report.py` printed `SKIPPED - no DO_API_TOKEN` and told the operator to mint one. The token
+had been deployed in the droplet's env files for months. `_do_token()` searched this process's
+environment and three files **on the operator's PC** and nowhere else, so a deployed credential read
+as an absent one, the DigitalOcean half never ran, and the reconciliation that would have settled
+this on day one was never attempted. Three defects in eight lines: class 1 (it reported its own
+blindness as a finding about the account), class 26 (it never said where it looked), and a
+prescribed remedy that was the one thing already done.
+
+It now searches the droplet as well, over the ssh this script already opens, reading the paths
+DERIVED from `deploy.BOTS_SECRETS` + `deploy.REMOTE` — the same files compose feeds colt-web
+through `env_file:`. It names which home answered, and never prints the value (public repo).
+
+**And it asks a second question in the same session, which may matter more:** whether the RUNNING
+`colt-web` carries the token. `spend_watch` lives in that process and a container's environment is
+baked at CREATION, so a token added to `assess-bot/.env` after the last recreate is present on the
+droplet and invisible to the watchdog. If the report says `does NOT carry`, that is the full
+explanation for why a >$1.00/day unattributed-spend alarm stayed silent through a $1.50/day drain,
+and the repair is to recreate the container, not to mint anything.
+
+`tests/test_do_token_lookup.py`, five mutations, all caught.
+
+**Measured 6 Dec:** the token is in NONE of the three files compose feeds colt-web
+(`assess-bot/.env`, `cassandra-bot/.env`, `/opt/colt-stack/.env`), and colt-web — recreated that
+morning at 10:37 — does not carry it. So the alarm is genuinely unarmed. The lookup now also
+sweeps `*.env` under `/opt` (depth 3) and, if it finds the token in a file compose does *not*
+feed, says so by path: "present here, but not where colt-web reads" is a different problem from
+"absent", with a different repair.
+
+### Postscript 2: the report was leading with the wrong number (6 Dec)
+
+The operator again: *"except for assessments we have release notes and all the perseus AI SOC is
+using also our AI models — it needs to provide deep dive assessment for all of the mechanisms."*
+
+Correct, and the report was actively misleading. It opened with `LIFETIME COST : $3.4069 over 664
+assessment(s)` — one mechanism — while the meter underneath showed the biggest single spender was
+`perseus-incident`. Over his 30-day window:
+
+| | 30 days | share |
+|---|---|---|
+| AI SOC (`perseus-incident` + `perseus-rule-review`) | $0.9430 | **50.9%** |
+| Customer assessments (`run_assessment`, `enrich`, `author_geopol`, `audit_fp`) | $0.4806 | 25.9% |
+| Everything else (release notes + the unlabelled bucket) | $0.4286 | 23.1% |
+| **Total** | **$1.8522** | $0.0617/day |
+
+The AI SOC costs twice what assessments do, and the report had no section that said so.
+
+**And 18% of it had no mechanism at all.** `enrich._caller()` falls back to `__main__.__file__`,
+which is right for a script and useless inside a long-lived server: every in-process mechanism —
+shield panel, attack digest, dealreg panel, assistant, in-app release notes — recorded itself as
+**`uvicorn`**, $0.3413 of $1.8522 attributed to "the web server".
+
+`enrich.as_caller(name)` is now the one home for that label (perseus had hand-rolled the same
+stash/set/restore idiom twice; a third copy is how the pop-versus-restore asymmetry gets quietly
+wrong). The five in-process sites use it, so the next deploy splits that bucket by mechanism.
+
+`cost_report.py` gained a `WHERE THE FOUR MODELS ARE USED` section printed **before** the
+assessment ledger: every mechanism with calls, cost, cost/day, share, and **what fires it** — a
+cost without a trigger cannot be acted on, and "every 10 min (144/day)" is what explains a steady
+daily drip. The join runs over the METER's rows, never over the description table, so a spender
+nobody has described is printed as UNKNOWN rather than dropped.
+
+`tests/test_mechanisms_report.py`, four mutations, all caught.
+
+### Postscript 3: the fix wrote garbage into a credential file (6 Dec)
+
+Changing `_do_token()` from returning a string to returning `(token, source)` broke a caller I
+never looked for. I derived the call sites from **one file** instead of the repo — class 35, in a
+change whose whole subject was deriving things properly — and missed `ship.py:828`:
+
+```python
+_tok = _cr._do_token()          # now a 2-tuple, and a tuple is TRUTHY
+...
+_ss.run('DO_API_TOKEN', _tok)   # writes str(tuple) into assess-bot/.env
+```
+
+So the operator's `assess-bot/.env` — the file `deploy.py` ships to the droplet — acquired
+
+```
+DO_API_TOKEN=('', 'not in any of <stack>/assess-bot/.env, ... on the droplet')
+```
+
+126 characters of Python repr, one green ship away from production. His ship failed at the unit
+suite, which is the only reason it stopped there. The line was removed by an atomic rewrite that
+left the other 55 lines byte-identical; measured afterwards: 25 keys, no `DO_API_TOKEN`, no
+malformed keys. No real token was lost, because none had ever been in that file.
+
+Three further things it exposed:
+
+1. **The gate phase could have opened an ssh.** `do_tests()` is asserted by AST to make zero ssh
+   calls and runs in CI with `--network none`; the droplet fallback would have sat inside it.
+   `ship.py` now calls `_do_token(allow_remote=False)`, and a test pins that rather than a comment.
+2. **The suite was machine-dependent.** All eight failures were green in a Linux sandbox and red on
+   Windows, because no `assess-bot/.env` exists in the sandbox: the local branch returned first on
+   his box and the remote stub was never reached. A fixture that reproduces a different condition
+   on each machine is a test of the machine (class 19 + class 12). `_local_env_candidates()` is now
+   a function the fixture empties, with one test that exercises the real branch so it cannot rot.
+3. **`set_secret` wrote it without looking.** "A credential nobody can read back must be proven
+   before it is written" already existed as `VALIDATORS`, but that asks the *vendor* and only for
+   keys that have one. `credential_shape()` now runs first for every name and refuses what is
+   obviously not a secret — whitespace, parentheses, commas, quotes, a non-string. It carries **no
+   length or alphabet rule**: a first draft had a 12-character floor, which both invented a format
+   and pre-empted the vendor check that actually knows whether a key is real, and an existing test
+   caught it. The refusal says *BUG IN THE CALLER*, because that is what it is.
+
+Five mutations, all caught, including both halves of the ship.py call.
 - The `cost_report.py --whodunit` verdict bug found alongside this is fixed and mutation-proved in
   `tests/test_whodunit_verdict.py`; it had named the jobhuntwow proxy as the spender on the
   strength of twelve GET probes.

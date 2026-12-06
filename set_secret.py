@@ -369,8 +369,47 @@ def _shodan_probe(value, fetch=None):
 VALIDATORS = {"SHODAN_API_KEY": _shodan_probe}
 
 
+def credential_shape(value):
+    """(ok, why) - is this even the SHAPE of a secret, before anyone asks a vendor about it?
+
+    THE INCIDENT (6 Dec 2026). `cost_report._do_token()` changed from returning a string to
+    returning `(token, source)`. ship.py's call site was not updated, the TUPLE IS TRUTHY, and
+    this module wrote
+
+        DO_API_TOKEN=('', 'not in any of <stack>/assess-bot/.env, ... on the droplet')
+
+    into assess-bot/.env - the file deploy.py ships to the droplet. A caller's type error became a
+    corrupted credential on disk, one green ship away from production.
+
+    VALIDATORS asks the VENDOR, which is the right check and needs a network. This asks a question
+    no network is needed for and that no real credential ever fails: a secret is ONE opaque token.
+    Whitespace, parentheses, commas and quotes mean a Python repr, a shell fragment or a pasted
+    line - never a key. It is deliberately permissive about alphabet and length, because inventing
+    a format for every vendor is how a legitimate key gets refused.
+    """
+    if not isinstance(value, str):
+        return False, "value is %s, not a string - a caller passed the wrong type" % type(value).__name__
+    v = value.strip()
+    if not v:
+        return False, "value is empty"
+    if re.search(r"[\s]", v):
+        return False, "value contains whitespace - that is a line or a repr, not a token"
+    if re.search(r"[()',]", v):
+        return False, "value contains ( ) ' or , - that is a Python/shell repr, not a token"
+    # NO LENGTH FLOOR. Inventing a format is how a legitimate key gets refused, and it would
+    # also pre-empt VALIDATORS - the vendor, not this function, decides whether a key is real.
+    # The value that caused this (a 126-char tuple repr) is caught by the two tests above.
+    return True, ""
+
+
 def prove(name, value, fetch=None):
     """(write_it, lines[]) - whether to proceed, and what to tell the operator either way."""
+    # SHAPE FIRST, and for EVERY name - a key with no VALIDATORS still must not be a tuple repr.
+    ok, why = credential_shape(value)
+    if not ok:
+        return False, ["   [X] %s will not be written: %s" % (name, why),
+                       "       (this is a BUG IN THE CALLER, not a bad credential - the value "
+                       "never had the shape of a secret)"]
     v = VALIDATORS.get(name)
     if not v:
         return True, []

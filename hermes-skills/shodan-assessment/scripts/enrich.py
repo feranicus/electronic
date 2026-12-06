@@ -977,6 +977,43 @@ def _call(text, model=None, timeout=None, max_tokens=None):
 # WHO IS CALLING is inferred from the process, because passing a caller argument through nine
 # call sites is nine chances to forget one and the ones that forget are exactly the ones nobody
 # is watching. LLM_CALLER overrides it where a process runs more than one job.
+class as_caller(object):
+    """ONE HOME for "this block's spend belongs to <mechanism>".  `with enrich.as_caller("x"):`
+
+    WHY THIS EXISTS (6 Dec 2026). `_caller()` falls back to `__main__.__file__`, which is the
+    right default for a script and useless inside a long-lived server: every mechanism running in
+    the web process - the shield panel, the attack digest, the deal-registration panel, the
+    assistant, release notes - recorded itself as **uvicorn**. The operator asked where his model
+    spend was going and the answer for $0.34 of a $1.85 month was "the web server", which names
+    no mechanism and so cannot be acted on (class 26).
+
+    perseus/hub.py and perseus/incident.py had already solved it by hand, identically, twice:
+    stash LLM_CALLER, set it, restore or pop in a finally. A third hand-rolled copy is how the
+    pop/restore asymmetry gets subtly wrong somewhere nobody looks, so it lives here once.
+
+    Re-entrant and exception-safe: the previous value is restored, and POPPED when there was none,
+    because leaving a stale label behind misattributes whatever runs next in the same process.
+    """
+
+    def __init__(self, name):
+        self.name = str(name)[:40]
+        self._prev = None
+        self._had = False
+
+    def __enter__(self):
+        self._prev = os.environ.get("LLM_CALLER")
+        self._had = self._prev is not None
+        os.environ["LLM_CALLER"] = self.name
+        return self
+
+    def __exit__(self, *exc):
+        if self._had:
+            os.environ["LLM_CALLER"] = self._prev
+        else:
+            os.environ.pop("LLM_CALLER", None)
+        return False
+
+
 def _caller():
     v = os.environ.get("LLM_CALLER")
     if v:

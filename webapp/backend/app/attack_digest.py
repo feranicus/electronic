@@ -439,7 +439,9 @@ def ask_panel(unk, models=None):
     prompt = PROMPT % (paths, srcs)
     for m in (models or sp.MODELS):
         try:
-            raw, _usage = E._call(prompt, model=m, max_tokens=1200, timeout=90)
+            # NAME THE MECHANISM, not the process (enrich.as_caller).
+            with E.as_caller("attack-digest"):
+                raw, _usage = E._call(prompt, model=m, max_tokens=1200, timeout=90)
             j = E._json(raw)
             if isinstance(j, dict):
                 out.append({"model": m, "ok": True, "assessment": str(j.get("assessment", ""))[:600],

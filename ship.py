@@ -825,7 +825,17 @@ def do_tests():
     try:
         sys.path.insert(0, HERE)
         import cost_report as _cr
-        _tok = _cr._do_token()
+        # allow_remote=False IS LOAD-BEARING, twice over.
+        #
+        # (1) THE GATE PHASE MAKES ZERO SSH CALLS. `do_tests()` runs in CI with `--network none`
+        #     and no secrets, and that invariant is asserted by AST. On 6 Dec `_do_token()` grew a
+        #     droplet fallback, which would have put an ssh inside this phase.
+        # (2) It returns (token, source) since the same change — a 2-tuple, which is TRUTHY. This
+        #     line read `_tok = _cr._do_token()` and the tuple sailed into `set_secret.run()`,
+        #     which wrote the string "('', 'not in any of ...')" into assess-bot/.env as the
+        #     operator's DO_API_TOKEN. Class 36, and the exact shape it warns about: I changed a
+        #     signature and derived the call sites from ONE file instead of the repo (class 35).
+        _tok, _tok_src = _cr._do_token(allow_remote=False)
         _has = False
         if os.path.exists(_lenv):
             _has = any(l.strip().startswith('DO_API_TOKEN=')
