@@ -179,6 +179,64 @@ nobody has described is printed as UNKNOWN rather than dropped.
 
 `tests/test_mechanisms_report.py`, four mutations, all caught.
 
+### Postscript 4: the report was manufacturing the history it reported (6 Dec)
+
+The operator: *"I hadn't made any assessments today. According to my colt bot the last assessment
+was done on 02/12 and it was done by me. So what kind of 50 assessments are we talking about?"*
+
+None. He made none. The report created them.
+
+`cost_report.py` ran `--backfill --snapshot` on **every** invocation, two lines under a docstring
+promising it "reads it READ-ONLY ... it changes nothing on the droplet". And
+`cost_ledger.backfill_from_events()`, whose docstring said *"idempotent -- re-running never
+double-counts"*, contained:
+
+```python
+ts = float(ts or 0) or time.time()
+```
+
+An `assess_done` event with no usable timestamp was given **the moment the backfill ran**. The
+dedupe key is `(ts, company)`, so such a row could never match an existing one and was re-inserted
+every single time — dated **today**, because `day` comes from the same invented timestamp.
+
+Three of his report runs, with no assessments in between:
+
+| run | lifetime | "today" |
+|---|---|---|
+| 10:21 | 639 | 25 runs, $0.0949 |
+| 10:55 | 664 | 50 runs, $0.1898 |
+| 11:54 | 689 | 75 runs, $0.2848 |
+
+Exactly **+25 per run**. The 11:54 output names them outright: `honda`, `Volkswagen AG`,
+`renishaw.com`, `aok.de`, `co.uk`, all stamped `2026-12-06 11:54`. `honda` is the example the
+backfill docstring gives for *pre-ledger* history; `Volkswagen AG` is ship.py's sample command.
+Ancient undated events, re-dated to now.
+
+**And the assistant made it worse, twice.** It told him to run `cost_report.py` repeatedly during
+a spend investigation — each run adding 25 rows — and then read those rows back to him as "50
+assessment runs today, that's your testing". He had to produce his own Telegram log to refute it.
+A measurement tool that mutates its subject (class 1), reporting numbers nothing could contradict
+(class 3), used as evidence about the very thing it was corrupting.
+
+What changed:
+
+- **No invented timestamp.** An undated event is SKIPPED and COUNTED, and the count is printed. A
+  row dated "whenever somebody ran the report" is indistinguishable from real work.
+- **The report is read-only by default.** `--backfill` is an explicit one-off; `--snapshot` too.
+  The instrument you reach for *because* the numbers look wrong must not change the numbers.
+- **`--duplicates`** finds the re-inserted rows (exact match on company + cost + all four severity
+  counts + `total_ms`, keeping the earliest), reports how much lifetime cost is overstated, and
+  deletes only with `--apply`. Dry run by default: these are the operator's books.
+- **ship.py reports the count** every ship, never removes.
+
+Scope of the damage: assessment COUNTS and lifetime COST in `cost_ledger.sqlite`. It does **not**
+touch `llm_meter`, which records actual model calls at `enrich._call` and is the number the spend
+investigation rests on. The meter's picture is unchanged: ~$0.06/day measured against a balance
+draining ~$1.50/day.
+
+`tests/test_cost_ledger_backfill.py`, five mutations, all caught — including re-introducing the
+`time.time()` fallback.
+
 ### Postscript 3: the fix wrote garbage into a credential file (6 Dec)
 
 Changing `_do_token()` from returning a string to returning `(token, source)` broke a caller I

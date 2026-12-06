@@ -133,13 +133,33 @@ def per_day(days=90):
         print("[warn] cost_ledger.per_day: %s" % e); return []
 
 def backfill_from_events(path=None):
-    """Seed the ledger from the existing events.log history (idempotent).
+    """Seed the ledger from the existing events.log history.
 
     Lets 'lifetime' include assessments that ran BEFORE the ledger existed (Honda, Rosatom, ...).
-    Dedupes on (ts, company), so it is safe to run repeatedly."""
+    Dedupes on (ts, company).
+
+    IT WAS NOT IDEMPOTENT, AND THE DOCSTRING SAID IT WAS (6 Dec 2026). The line was
+
+        ts = float(ts or 0) or time.time()
+
+    so an `assess_done` event with no usable timestamp was given **the moment the backfill ran**.
+    The dedupe key is (ts, company), and that ts is different on every run, so those events could
+    never match an existing row and were RE-INSERTED EVERY TIME - dated today, because `day` is
+    derived from the same invented ts.
+
+    The operator ran `cost_report.py` twice in 34 minutes while making no assessments at all. The
+    ledger went 639 -> 664 and reported "2026-12-06: 50 runs, $0.1898" for a day on which he ran
+    nothing. His own Telegram log showed the last real assessment was 2 December. The report
+    manufactured the history it then reported, and the cost on those rows inflated lifetime too.
+
+    A MEASUREMENT TOOL MUST NOT MUTATE ITS SUBJECT (class 1, the same family as the coverage metric
+    that graded its own homework). An event with no timestamp is now SKIPPED and COUNTED - a row
+    whose date is "whenever somebody ran the report" is worse than no row, because it is indistin-
+    guishable from real work and it lands on today.
+    """
     import json
     path = path or os.environ.get("EVENTS_LOG", "/var/log/colt/events.log")
-    added = skipped = 0
+    added = skipped = undated = 0
     try:
         c = _conn()
         with open(path, "r", errors="replace") as fh:
@@ -160,7 +180,15 @@ def backfill_from_events(path=None):
                         ts = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
                     except Exception:
                         ts = None
-                ts = float(ts or 0) or time.time()
+                # NO INVENTED TIMESTAMP. `float(ts or 0) or time.time()` is what made this
+                # function re-insert the same events forever and date them today.
+                try:
+                    ts = float(ts or 0)
+                except (TypeError, ValueError):
+                    ts = 0.0
+                if ts <= 0:
+                    undated += 1
+                    continue
                 co = e.get("company") or "?"
                 if c.execute("SELECT 1 FROM assessments WHERE ts=? AND company=?", (ts, co)).fetchone():
                     skipped += 1
@@ -181,7 +209,71 @@ def backfill_from_events(path=None):
         print("[warn] backfill: no events log at %s" % path)
     except Exception as e:
         print("[warn] backfill: %s" % e)
-    return {"added": added, "already_present": skipped}
+    if undated:
+        # SAY IT (class 37). A silent skip is how the operator would discover the gap by noticing
+        # a number is missing, which is exactly how this bug stayed invisible in the other
+        # direction for months.
+        print("[backfill] %d event(s) carried no usable timestamp and were SKIPPED. They are not "
+              "lost - they are in events.log - but a row dated 'when the report ran' is not "
+              "history." % undated)
+    return {"added": added, "already_present": skipped, "undated_skipped": undated}
+
+
+def duplicate_groups():
+    """Rows that look like the SAME assessment recorded more than once.  -> list of groups.
+
+    Each group is (keep_id, keep_ts, [victim ids], company, n). A genuine re-run of the same
+    company differs in `total_ms` - it is a millisecond wall-clock - so an EXACT match on company
+    + cost + all four severity counts + total_ms is the signature of a re-insert, not of work
+    somebody did twice. The EARLIEST row in each group is kept, because that is the one whose
+    timestamp came from the event itself rather than from a backfill run.
+    """
+    out = []
+    try:
+        c = _conn()
+        rows = c.execute(
+            "SELECT company, cost_usd, crit, high, med, low, total_ms, COUNT(*) n"
+            "  FROM assessments"
+            " GROUP BY company, cost_usd, crit, high, med, low, total_ms"
+            " HAVING n > 1").fetchall()
+        for co, cost, cr, hi, me, lo, ms, n in rows:
+            ids = c.execute(
+                "SELECT id, ts FROM assessments"
+                " WHERE company=? AND cost_usd=? AND crit=? AND high=? AND med=? AND low=?"
+                "   AND total_ms=? ORDER BY ts ASC, id ASC",
+                (co, cost, cr, hi, me, lo, ms)).fetchall()
+            if len(ids) > 1:
+                out.append({"company": co, "keep_id": ids[0][0], "keep_ts": ids[0][1],
+                            "victims": [r[0] for r in ids[1:]], "n": len(ids),
+                            "cost_usd": cost})
+        c.close()
+    except Exception as e:
+        print("[warn] duplicate_groups: %s" % e)
+    return out
+
+
+def prune_duplicates(apply=False):
+    """Report (and optionally delete) the re-inserted rows.  -> summary dict.
+
+    DRY RUN BY DEFAULT. This deletes from the operator's books; `apply=True` is a decision a
+    person makes after reading the numbers, never a side effect of asking the question.
+    """
+    groups = duplicate_groups()
+    victims = [i for g in groups for i in g["victims"]]
+    refund = round(sum(g["cost_usd"] * (g["n"] - 1) for g in groups), 6)
+    summary = {"groups": len(groups), "rows_to_delete": len(victims),
+               "cost_usd_overstated": refund, "applied": False}
+    if apply and victims:
+        try:
+            c = _conn()
+            with c:
+                c.execute("DELETE FROM assessments WHERE id IN (%s)"
+                          % ",".join("?" * len(victims)), victims)
+            c.close()
+            summary["applied"] = True
+        except Exception as e:
+            print("[warn] prune_duplicates: %s" % e)
+    return summary
 
 
 def emit_snapshot():
@@ -209,5 +301,8 @@ if __name__ == "__main__":
         i = _s.argv.index("--backfill")
         src = _s.argv[i + 1] if len(_s.argv) > i + 1 and not _s.argv[i + 1].startswith("-") else None
         print(json.dumps(backfill_from_events(src), indent=2))
+    if "--duplicates" in _s.argv:
+        # DRY RUN unless --apply is ALSO given. This deletes from the books.
+        print(json.dumps(prune_duplicates(apply="--apply" in _s.argv), indent=2))
     print(json.dumps({"ledger": LEDGER, "totals": totals(),
                       "per_day": per_day(30), "per_company": per_company(50)}, indent=2))

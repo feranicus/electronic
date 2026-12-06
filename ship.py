@@ -2460,6 +2460,41 @@ def main():
         print('  [!] credential-home check skipped (%s) - UNVERIFIED, not verified.'
               % type(_e).__name__)
 
+    # ---- PHANTOM ROWS IN THE COST LEDGER ------------------------------------------------------
+    #      REPORTED, NEVER REMOVED. Until 6 Dec 2026 `cost_report.py` ran `--backfill` on every
+    #      invocation, and the backfill gave any undated `assess_done` event `time.time()` — so it
+    #      could never dedupe and was re-inserted, dated TODAY, once per run. Three report runs on
+    #      6 Dec took the ledger 639 -> 664 -> 689 and showed "75 assessments today" on a day the
+    #      operator ran none. The write path is fixed; the rows it already created are still in the
+    #      books, and lifetime cost is overstated by exactly their cost.
+    #
+    #      Deleting from the operator's books is HIS decision, so this prints the number and the
+    #      command. It is the same shape as report_requirement_drift(): name it, never block.
+    try:
+        # ship.py's OWN helper (one home, hard timeout, DRY-aware). It returns stdout as a STRING
+        # — read, not assumed: an earlier draft of this block invented SSH_BIN/DROPLET_USER and a
+        # subprocess call, none of which exist in this file.
+        # LOCAL IMPORT, aliased, like the rest of this file — `json` is not a module-level name
+        # here and the static gate (F821) caught that before it could reach a deploy. That is the
+        # angermann NameError class: the name exists in my head, not in this module.
+        import json as _json
+        _out = ssh('docker exec colt-web python3 /opt/shodan-skill/scripts/cost_ledger.py '
+                   '--duplicates', echo=False)
+        _j = _json.loads(_out[_out.index('{'):]) if '{' in (_out or '') else {}
+        _n = int(_j.get('rows_to_delete') or 0)
+        if _n:
+            print('  [!] cost ledger: %d re-inserted row(s) across %d group(s), overstating '
+                  'lifetime by $%.4f' % (_n, _j.get('groups', 0), _j.get('cost_usd_overstated', 0)))
+            print('      These were manufactured by the old self-writing report, not by work '
+                  'anybody did.')
+            print('      Remove them when you want to: python cost_report.py --duplicates --apply')
+        else:
+            print('  [ok] cost ledger: no re-inserted rows')
+    except Exception as _e:
+        # A ledger we cannot read is UNKNOWN, not clean (class 1).
+        print('  [!] cost-ledger duplicate check could not run (%s) - UNKNOWN, not clean.'
+              % type(_e).__name__)
+
     # ---- DOES THE CHAIN WE ARE ABOUT TO SHIP EXIST? -----------------------------------------
     #      modelcheck.py is a BUILDING BLOCK, not a second command (operating principle 7).
     #      do_verify() already asserts this - in STEP 5, after the image is built, scanned, pushed

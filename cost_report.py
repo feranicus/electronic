@@ -4,15 +4,25 @@ cost_report.py -- TRUE lifetime cost report from the persistent ledger (not Loki
 
 The ledger (SQLite) lives on the droplet's persistent `colt_events` volume at
 /var/log/colt/cost_ledger.sqlite, shared by the Telegram bots and colt-web. This script reads it
-READ-ONLY over SSH (`docker exec`) -- it changes nothing on the droplet.
+READ-ONLY over SSH (`docker exec`) -- and as of 2026-12-06 that sentence is finally true.
 
-  python cost_report.py              # backfill history + snapshot + print the report
-  python cost_report.py --no-backfill
+  python cost_report.py              # read-only: the report, the mechanisms, the reconciliation
   python cost_report.py --json       # machine-readable
   python cost_report.py --local /path/ledger.sqlite   # read a local copy instead
+  python cost_report.py --duplicates           # DRY RUN: what re-inserted rows are in the books
+  python cost_report.py --duplicates --apply   # ...and remove them
+  python cost_report.py --backfill             # one-off: seed from events.log (writes)
 
-Backfill seeds the ledger from the existing events.log so pre-ledger runs (Honda, Rosatom, ...)
-count towards lifetime. It is idempotent -- re-running never double-counts.
+UNTIL 6 DEC 2026 IT WROTE ON EVERY RUN. The default was `--backfill --snapshot`, and backfill was
+not idempotent: an `assess_done` event with no usable timestamp got `time.time()`, so it could
+never match the dedupe key (ts, company) and was re-inserted on every invocation, dated TODAY.
+Running the report twice in 34 minutes took the ledger from 639 to 664 assessments and produced
+"2026-12-06: 50 runs, $0.1898" on a day the operator ran nothing - his Telegram log showed the
+last real assessment was 2 December. The report manufactured history and then reported it as
+evidence, during an investigation into unexplained spend.
+
+So: backfill is a one-off seeding job, by explicit flag. `--duplicates` finds and (with --apply)
+removes the rows that were re-inserted. Lifetime cost is overstated until that is run.
 """
 import os, sys, json, subprocess, datetime, urllib.request, urllib.error
 
@@ -1697,8 +1707,23 @@ def main():
     if local:
         d = _local(local)
     else:
-        args = "" if "--no-backfill" in sys.argv else "--backfill"
-        args = (args + " --snapshot").strip()   # refresh the Grafana lifetime snapshot too
+        # READ-ONLY BY DEFAULT, SINCE 2026-12-06. This used to run `--backfill --snapshot` on
+        # every invocation while the docstring two lines up promised it "changes nothing on the
+        # droplet". Backfill was not idempotent (cost_ledger.backfill_from_events: an event with
+        # no timestamp was given time.time(), so it could never dedupe and was re-inserted dated
+        # TODAY). The operator ran this report twice in 34 minutes, made no assessments, and the
+        # ledger went 639 -> 664 with "50 runs today" - numbers this script had manufactured and
+        # then reported back to him as evidence.
+        #
+        # An instrument you reach for BECAUSE the numbers look wrong must not change the numbers.
+        # Backfill is a one-off seeding job and is now an explicit choice.
+        args = "--backfill" if "--backfill" in sys.argv else ""
+        if "--snapshot" in sys.argv:
+            args = (args + " --snapshot").strip()
+        if "--duplicates" in sys.argv:
+            args = (args + " --duplicates").strip()
+            if "--apply" in sys.argv:
+                args = (args + " --apply").strip()
         d = _remote(args)
     # The spend investigation runs by DEFAULT, because the question it answers ("where did the
     # money go") is the one somebody actually has when they open this script. --ledger-only skips
