@@ -50,6 +50,9 @@ _TOKEN_SOURCE = [""]
 # Whether the RUNNING colt-web carries the token. spend_watch lives in that process, so this is
 # the difference between "the alarm is armed" and "the alarm has never been able to fire".
 _CONTAINER_TOKEN = [""]
+# Whether this run may touch the droplet at all. --local reads a ledger FILE and makes zero ssh
+# calls; an estate-wide read would turn that into a hang on a machine with no key (class 19).
+_LOCAL_ONLY = [False]
 
 
 def _do_token(allow_remote=True):
@@ -378,6 +381,112 @@ def duplicate_rows_from(out):
     raise ValueError(
         "the running %s image predates --duplicates: it answered with %s instead. It will "
         "understand after the next deploy." % (CT, ", ".join(keys[:6]) or "no object keys"))
+
+
+# ---------------------------------------------------------------------------------------------
+# THE OTHER PROJECT ON THE SAME INVOICE
+#
+# jobhuntwow (jobhw.org since 6 Dec 2026) runs the SAME four models against the SAME DigitalOcean
+# serverless inference endpoint, from its own container on this droplet. It has its own meter
+# (jobhuntwow-app/backend/app/llm_meter.py, sqlite at /data/llm_meter.sqlite inside jhw-web) with
+# its own gate, budget and ledger - so its spend is measured, and it has never once been READ by
+# this report. "Where is the cost coming from" was being answered over one project's books while
+# a second project billed the same account.
+#
+# TWO QUESTIONS, AND ONLY ONE OF THEM IS ABOUT MONEY:
+#   1. Is it the SAME KEY? If the fingerprints match, both projects' spend lands in one line on
+#      DigitalOcean's per-key invoice breakdown and no invoice can ever separate them. If they
+#      differ, the invoice itself does the attribution and we only have to read it.
+#   2. What does jhw's own meter say it spent?
+#
+# NEVER THE KEY ITSELF. This repo is PUBLIC. The remote shell computes a sha256 and sends back
+# twelve hex characters; the secret does not cross the wire, does not enter a log and does not
+# enter this process. That is the same discipline ship.py already uses for the CI key fingerprint.
+JHW_CONTAINER = os.environ.get("JHW_CONTAINER", "jhw-web")
+# Which env var each project reads for the inference key. NAMED, because they differ: cybergod
+# uses the OpenAI-compatible name, jobhuntwow its own.
+KEY_VARS = {"colt-web": "OPENAI_API_KEY", "colt-cassandra": "OPENAI_API_KEY",
+            "jhw-web": "DO_INFERENCE_KEY"}
+
+
+def _estate_spend_script():
+    """ONE ssh: key fingerprints per container, plus jhw's own meter totals. Read-only."""
+    parts = ["set +e"]
+    for ct, var in sorted(KEY_VARS.items()):
+        # printenv inside the container, hashed inside the container. An absent var prints the
+        # word none rather than an empty line, so "no key" and "no container" stay distinguishable.
+        parts.append(
+            'echo "#### KEY %s"; '
+            'docker exec %s sh -lc \'if [ -n "$%s" ]; then printf "%%s" "$%s" '
+            '| sha256sum | cut -c1-12; else echo none; fi\' 2>/dev/null || echo unreachable'
+            % (ct, ct, var, var))
+    parts.append('echo "#### JHW_METER"')
+    # The meter module knows its own schema; asking IT beats guessing a table name from here.
+    parts.append(
+        "docker exec %s python3 -c \"import json,sys;sys.path.insert(0,'/app');"
+        "from app import llm_meter as m;"
+        "print(json.dumps({'db':m.DB_PATH,'today_usd':m.spent_today(),'usage':m.usage()},"
+        "default=str))\" 2>&1 | tail -3" % JHW_CONTAINER)
+    return "\n".join(parts)
+
+
+def estate_spend():
+    """{'keys': {container: fp|none|unreachable}, 'jhw': {...}|{'error':...}} - never raises."""
+    out = {"keys": {}, "jhw": {}}
+    try:
+        cmd = SSH + ["%s@%s" % (USER, HOST), "bash -s"]
+        r = subprocess.run(cmd, input=_estate_spend_script(), capture_output=True, text=True,
+                           timeout=90)
+        body = (r.stdout or "") + (r.stderr or "")
+    except Exception as e:
+        out["jhw"] = {"error": "%s: %s" % (type(e).__name__, e)}
+        return out
+    for block in body.split("#### ")[1:]:
+        head, _, rest = block.partition("\n")
+        head, rest = head.strip(), rest.strip()
+        if head.startswith("KEY "):
+            out["keys"][head[4:].strip()] = (rest.splitlines() or [""])[0].strip() or "unreachable"
+        elif head == "JHW_METER":
+            objs = json_objects(rest)
+            out["jhw"] = objs[-1] if objs else {"error": rest[:200] or "no answer"}
+    return out
+
+
+def render_estate_spend(est):
+    """Printed with the mechanism table, because the question it answers is the same question."""
+    print("\n  " + "-" * 68)
+    print("  THE OTHER PROJECTS ON THIS INVOICE")
+    keys = est.get("keys") or {}
+    if not keys:
+        print("    could not read any container's key - UNKNOWN, not zero.")
+    fps = {}
+    for ct in sorted(keys):
+        fp = keys[ct]
+        print("    %-18s inference key sha256 %s" % (ct, fp))
+        if fp not in ("none", "unreachable"):
+            fps.setdefault(fp, []).append(ct)
+    shared = {fp: cts for fp, cts in fps.items() if len(cts) > 1}
+    if shared:
+        for fp, cts in shared.items():
+            print("    [!] %s share ONE key (%s)." % (" and ".join(cts), fp))
+        print("        DigitalOcean itemises per KEY, so their spend is one invoice line and no")
+        print("        invoice can separate them. A per-project key is a console job and it is the")
+        print("        only thing that makes the question answerable from the vendor's side.")
+    elif len(fps) > 1:
+        print("    Each project holds a DIFFERENT key, so DO's per-key breakdown attributes them")
+        print("    for us - read the invoice rather than inferring.")
+    j = est.get("jhw") or {}
+    if j.get("error"):
+        print("    jobhw.org meter: UNREADABLE (%s) - UNKNOWN, not zero." % str(j["error"])[:120])
+    elif j:
+        u = j.get("usage") or {}
+        print("    jobhw.org own meter: %s" % j.get("db", "?"))
+        print("      today $%s" % j.get("today_usd"))
+        for k in ("calls", "usd", "spent_usd", "total_usd", "day"):
+            if k in u:
+                print("      %-10s %s" % (k, u[k]))
+    else:
+        print("    jobhw.org meter: no answer - UNKNOWN, not zero.")
 
 
 def _remote(args):
@@ -899,6 +1008,11 @@ def render_mechanisms(meter, days=30):
               % ", ".join(unknown))
         print("      A spender nobody can name is the first thing to look at on a surprise bill.")
     render_unmetered()
+    # SAME QUESTION, SECOND PROJECT. Not behind a flag: a report that answers "where did the
+    # money go" over one project's books while another bills the same account is not incomplete,
+    # it is wrong, and it reads as complete either way.
+    if not _LOCAL_ONLY[0]:
+        render_estate_spend(estate_spend())
 
 
 def render_unmetered():
@@ -1894,6 +2008,7 @@ def main():
     if "--local" in sys.argv:
         i = sys.argv.index("--local")
         local = sys.argv[i + 1] if len(sys.argv) > i + 1 else "/var/log/colt/cost_ledger.sqlite"
+        _LOCAL_ONLY[0] = True
     if local:
         d = _local(local)
     else:

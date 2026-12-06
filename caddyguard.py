@@ -403,13 +403,25 @@ def main():
         print("\n[stderr] " + err.strip()[:500])
 
     print("\n--- OUTSIDE VIEW ---")
-    good = 0
+    import estate as _est
+    from recover import probe_landing as _probe_landing
+    good, off_estate = 0, []
     for u in SITES:
-        st, note = probe(u)
+        # WHERE IT LANDED, NOT JUST WHAT ANSWERED. urlopen follows redirects, so a 200 here can be
+        # a different domain's 200. See estate.landing_ok and recover.probe_landing: this is the
+        # check that printed 10/10 while jobhw.org handed every visitor to jobhuntwow.com.
+        st, note, landed = _probe_landing(u)
+        land_ok, land_why = _est.landing_ok(u, landed)
         # 401 from /api/me is the HEALTHY answer for the authenticated endpoint.
-        ok = st and st < 500
+        ok = bool(st and st < 500) and land_ok
         good += 1 if ok else 0
-        print("   %-42s %s" % (u, ("HTTP %d" % st) if st else note))
+        extra = ""
+        if st and landed and landed.rstrip("/") != u.rstrip("/"):
+            extra = "  -> %s" % landed          # always SHOW the hop, healthy or not (class 5)
+        print("   %-42s %s%s" % (u, ("HTTP %d" % st) if st else note, extra))
+        if not land_ok:
+            off_estate.append(land_why)
+            print("      [!] %s" % land_why)
 
     # THE REMOTE SCRIPT'S OWN VERDICTS, SURFACED. A line printed into a 400-line deploy log is
     # not a warning; it is a fact nobody reads. Both of these were only ever printed:
@@ -425,6 +437,10 @@ def main():
     if "reboot gate MISSING" in body and "reboot gate INSTALLED" not in body:
         warn.append("PATCHWATCH: the reboot gate is still absent — an unattended kernel reboot "
                     "could detonate a damaged proxy config, exactly as on 6 Aug 2026.")
+    for why in off_estate:
+        # A REDIRECT OFF THE ESTATE IS A WARNING, NOT A FOOTNOTE. It was invisible for the whole
+        # transition because the probe followed it and graded the destination instead.
+        warn.append("DOMAIN: " + why)
 
     print("\n" + "=" * 78)
     if warn:

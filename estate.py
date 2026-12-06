@@ -28,6 +28,11 @@ HOW TO RETIRE A SITE
 LIVE = {
     "cybergod.ai":        ("https://cybergod.ai/", ("200",)),
     "www.cybergod.ai":    ("https://www.cybergod.ai/", ("200", "301", "302", "308")),
+    # DEPARTING, 6 Dec 2026. The canonical host is now jobhw.org (jobhuntwow-app/backend/app/
+    # hosts.py). These two still resolve here, and are kept in the roster for exactly as long as
+    # that is true, because the window in which their DNS still points at us is the only chance to
+    # hand our own visitors to the new address. When the DNS stops answering to us, move them to
+    # RETIRED: Caddy will otherwise keep failing the ACME challenge for a name we cannot prove.
     "jobhuntwow.com":     ("https://jobhuntwow.com/", ("200", "301", "302", "308")),
     "www.jobhuntwow.com": ("https://www.jobhuntwow.com/", ("200", "301", "302", "308")),
     # THE SHORT DOMAIN. Served since before the roster existed and absent from it until now,
@@ -45,6 +50,69 @@ LIVE = {
     "s4biz.io":           ("https://s4biz.io/api/health", ("200",)),
     "www.s4biz.io":       ("https://www.s4biz.io/", ("200", "301", "302", "308")),
 }
+
+# ------------------------------------------------------------------------------------------
+# WHERE A PROBE IS ALLOWED TO LAND
+#
+# Every LIVE entry above accepts 3xx as healthy, for a good reason: www.* and the departing names
+# are SUPPOSED to redirect. But `urlopen` follows redirects, so "healthy" was being decided by the
+# status of whatever the last hop answered - and on 6 Dec 2026 the last hop for jobhw.org was
+# jobhuntwow.com, a domain the company no longer owns. The deploy printed 10/10 and the operator
+# was told the transition was ready.
+#
+# So a 3xx is healthy only if it lands on a host that is still OURS. The owned set is DERIVED from
+# LIVE, never retyped (class 32/35): adding a domain to the roster is the only edit needed.
+# NAMES WE SERVE BUT ARE LEAVING. They are legitimate redirect SOURCES and never legitimate
+# redirect DESTINATIONS, and that distinction is the whole check: while jobhuntwow.com sits in
+# LIVE it is "ours", so a landing-host test against the owned set alone still passes the exact
+# redirect that caused this - another guard (the roster) masking the one being added (class 13).
+#
+# ONE HOME per side of the fence: jobhuntwow-app/backend/app/hosts.py::DEPARTING is the app's copy
+# for the project that owns the hostnames; this is the estate's. test_domain_transition.py asserts
+# they agree, rather than either of them being retyped prose.
+DEPARTING = {
+    "jobhuntwow.com":     ("2026-12-06", "canonical host moved to jobhw.org"),
+    "www.jobhuntwow.com": ("2026-12-06", "canonical host moved to jobhw.org"),
+}
+
+
+def owned_hosts():
+    """Every hostname this estate currently serves, from LIVE + LIVE_PATHS."""
+    out = set(LIVE)
+    for url, _codes in LIVE_PATHS.values():
+        h = url.split("//", 1)[-1].split("/")[0].split(":")[0].lower()
+        if h:
+            out.add(h)
+    return out
+
+
+def landing_ok(url, landed):
+    """(ok, why) - did this probe end up somewhere we still control?
+
+    `landed` is the post-redirect URL from recover.probe_landing(). A probe that did not move, or
+    moved within the estate, is fine. One that left it is a finding and NAMES both ends.
+    """
+    def _host(u):
+        return (str(u or "").split("//", 1)[-1].split("/")[0].split(":")[0]).lower()
+    start, end = _host(url), _host(landed)
+    if not end:
+        return True, "no landing URL recorded - nothing to check"
+    if end == start:
+        return True, "served by %s itself" % start
+    if end in DEPARTING:
+        # Checked BEFORE the owned-set test, deliberately: a departing name is still in LIVE, so
+        # the owned-set test would pass it. This ordering is what makes the check able to fail.
+        when, why = DEPARTING[end]
+        return False, ("%s redirects to %s, which this estate is LEAVING (%s: %s). A visitor who "
+                       "types the live domain is being sent to the old one"
+                       % (start, end, when, why))
+    if end in owned_hosts():
+        return True, "%s -> %s (both ours)" % (start, end)
+    retired = RETIRED.get(end)
+    return False, ("%s redirects OFF THE ESTATE to %s%s - visitors who type our domain are being "
+                   "handed to a name we do not control"
+                   % (start, end, (" (retired %s: %s)" % retired) if retired else ""))
+
 
 # Routes that are not their own host but must still answer. Grafana moved here from godeyes.ai.
 LIVE_PATHS = {

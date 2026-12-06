@@ -185,16 +185,39 @@ _BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KH
                "Chrome/127.0.0.0 Safari/537.36 cybergod-monitor/1.0")
 
 
-def probe(url, timeout=12, ua=_BROWSER_UA):
-    """(status, note) for a public URL. A 401 from /api/me is a HEALTHY answer."""
+def probe_landing(url, timeout=12, ua=_BROWSER_UA):
+    """(status, note, landed_url) for a public URL. WHERE IT LANDED IS PART OF THE ANSWER.
+
+    THE SIX-DAY BUG, AND THEN A WORSE ONE (6 Dec 2026). `urlopen` FOLLOWS REDIRECTS by default,
+    and probe() returned only the final status. So when jobhw.org still 301'd to jobhuntwow.com -
+    a domain the company no longer owns - this probe reported `HTTP 200`, the outside view counted
+    it, and the deploy printed `10/10 endpoints answering`. The operator asked whether the
+    transition to the new domain was ready and was told yes, by a check that had followed the
+    redirect off our own estate and graded the destination's health as ours.
+
+    A probe that discards the URL it ended on cannot answer "is this domain serving our site". It
+    can only answer "did something, somewhere, answer" - which is not the question anybody asks.
+    Defect class 1 (the check could not see its subject) wearing class 26 (it named nothing).
+
+    `landed` is the absolute URL of the response that was finally read, or the original URL when
+    nothing redirected. On an HTTPError it is the URL that errored.
+    """
     try:
         req = urllib.request.Request(url, headers={"User-Agent": ua})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return int(getattr(r, "status", 0) or 0), "ok"
+            # geturl() is the post-redirect URL; it is the whole point of this function.
+            return int(getattr(r, "status", 0) or 0), "ok", (r.geturl() or url)
     except urllib.error.HTTPError as e:
-        return int(e.code), "http"                       # an HTTP error IS a live listener
+        return int(e.code), "http", (getattr(e, "url", None) or url)
     except Exception as e:
-        return 0, type(e).__name__
+        return 0, type(e).__name__, url
+
+
+def probe(url, timeout=12, ua=_BROWSER_UA):
+    """(status, note). Kept at two values because several callers unpack exactly two (class 36);
+    anything that cares where the request landed calls probe_landing() instead."""
+    st, note, _landed = probe_landing(url, timeout=timeout, ua=ua)
+    return st, note
 
 
 DIAGNOSE = r"""
