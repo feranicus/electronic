@@ -683,17 +683,25 @@ LOKI_QUERIES = [
      "the stream that survives the permission bug; zero here means the docker scrape is off"),
     ("WHO called the jobhuntwow LLM proxy (by source IP, from docker stdout)",
      'sum by (ip) (count_over_time({container=~".*jhw-web.*"} | json | evt="http"'
-     ' | path=~"/v1/chat/completions.*" [%(step)s]))',
-     "same question as the row below, answered from the stream jhw could actually write to"),
+     ' | path=~"/v1/chat/completions.*" | method="POST" | status=~"2.."  [%(step)s]))',
+     "same question as the row below, answered from the stream jhw could actually write to;"
+     " BILLABLE SHAPE ONLY (POST answered 2xx) - see the row below for why"),
     # FIRST SUBSTANTIVE ROW, because it is the one that names a SOURCE. jhw-web's telemetry logs
     # every request with its client IP and skips only static assets, so the OpenAI-compatible proxy
     # at /v1/chat/completions -- the endpoint that forwarded ANY model slug to DigitalOcean on our
     # key -- has been queryable since day one. It needed the right label, not a deploy.
+    # BILLABLE SHAPE ONLY, since 2026-12-06. This row used to count every request to the path, and
+    # the verdict read "any row here" as "somebody spent". On 6 Dec that turned twelve GET probes
+    # from two scanners into a named attacker while the real cause was elsewhere. A completion is a
+    # POST with a body answered 2xx; a GET returns a route. The filter is applied in the QUERY so
+    # a row here is billable BY CONSTRUCTION rather than by an assumption downstream. The raw
+    # events.log section still reports TOTAL hits, so scanner noise stays visible - it just no
+    # longer votes.
     ("WHO called the jobhuntwow LLM proxy (by source IP)",
      'sum by (ip) (count_over_time({job="coltbots"} | json | service="jhw-web" | evt="http"'
-     ' | path=~"/v1/chat/completions.*" [%(step)s]))',
-     "each row is an address that spent on the shared key through the proxy; match the hours"
-     " against DigitalOcean's Insights and the spender has a source address"),
+     ' | path=~"/v1/chat/completions.*" | method="POST" | status=~"2.."  [%(step)s]))',
+     "each row is an address that SPENT on the shared key through the proxy (POST answered 2xx);"
+     " match the hours against DigitalOcean's Insights and the spender has a source address"),
     ("jobhuntwow model calls, per model (NEW - emitted since 2026-09-06)",
      'sum by (model) (count_over_time({job="coltbots"} | json | service="jhw-web"'
      ' | evt="llm_call" [%(step)s]))',
@@ -870,8 +878,13 @@ def file_evidence(text, start_ts=0):
                 continue
             ip = str(d.get("ip") or "?")
             day = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d") if ts else "?"
+            # THE METHOD DECIDES WHETHER MONEY COULD HAVE MOVED, so it is kept. It was in the line
+            # all along and discarded here, which is why the verdict below could not tell a scanner
+            # walking paths from a client buying tokens: an inference call is a POST carrying a JSON
+            # body, and a GET on the same path returns a route, not a completion. [2026-12-06]
             fe["proxy"].append({"ts": ts, "day": day, "ip": ip,
                                 "status": str(d.get("status") or "?"),
+                                "method": str(d.get("method") or "?").upper(),
                                 "path": str(d.get("path") or "")[:60]})
             fe["per_ip"][ip] = fe["per_ip"].get(ip, 0) + 1
             fe["per_day"][day] = fe["per_day"].get(day, 0) + 1
@@ -1032,19 +1045,34 @@ def whodunit(host, days=10):
     these logs and cross-reference the console". That is not a test. This is: it gathers the three
     evidence sources, applies the decision rule, and prints the action.
 
-    The rule is a genuine fork and both branches are decisive:
-      * PROXY HITS in the window  -> the spender came through jobhuntwow's OpenAI-compatible proxy
-        on our key. The IP names them. The allowlist has already closed that path, so the next
-        attempt is a 403 that pages immediately.
+    THE FORK, CORRECTED 2026-12-06. It used to be "any proxy hit -> the proxy is the path", and on
+    6 Dec that fired on TWELVE GET requests from two scanners on a single day while the account was
+    burning ~$1.70/day. A GET on /v1/chat/completions returns a route; a completion is a POST with
+    a JSON body. The old verdict could not tell a doorknob rattle from a purchase, so it named an
+    attacker who did not exist and recommended rotating a token that was never used. The old
+    reasoning is kept here deliberately (class 17) because "hits on the proxy path" IS the right
+    thing to look at - it was the THRESHOLD that was wrong, not the subject.
+
+      * A BILLABLE hit (POST answered 2xx) -> the spender came through jobhuntwow's
+        OpenAI-compatible proxy on our key. The IP names them. The allowlist has already closed
+        that path, so the next attempt is a 403 that pages immediately.
+      * HITS but NONE billable -> scanners. This path is a known-valuable URL and is walked
+        constantly. That is noise. It is NOT evidence of spend, and rotating changes nothing.
+      * HITS but no method recorded -> we cannot see the shape, so we have learned nothing.
+        UNKNOWN, never innocence.
       * NO PROXY HITS, and jhw is demonstrably visible in Loki -> nothing came through the proxy,
         so the raw DO_INFERENCE_KEY is being used from somewhere we do not run. No code change can
         fix that. ROTATE THE KEY.
       * NO PROXY HITS and jhw NOT visible -> the query is BLIND. Decide nothing; fix the shipper.
+
+    And in every branch: the account's OWN runs are the first thing to rule out, because our meter
+    knows them per day and per company. `python cost_report.py` prints that ledger.
     """
     c = loki_correlate(host, days=days)
     fe = c.get("file") or {}
     out = {"loki": c.get("error") or c.get("loki"), "days": days, "file": fe,
            "visible": {}, "proxy_hits": 0, "proxy_sources": [], "measured": True,
+           "billable_hits": 0, "method_known": False, "models_named": 0,
            "verdict": "", "action": "",
            "note": ""}
     # A CUT SECTION IS NOT A ZERO. If the events.log scan was cut, the proxy count below is an
@@ -1067,7 +1095,11 @@ def whodunit(host, days=10):
         elif t.startswith("WHO called"):
             # TWO streams can answer this (the shared file via service=, and docker stdout via
             # container=); the same hit is never in both, because jhw cannot write the file.
+            # These queries filter to POST answered 2xx, so a row here is BILLABLE by construction
+            # and the shape IS known — that is why both counters move together here and only here.
             out["proxy_hits"] += total
+            out["billable_hits"] += total
+            out["method_known"] = True
             merged = {x["ip"]: x["hits"] for x in out["proxy_sources"]}
             for r in rows:
                 merged[r["name"]] = merged.get(r["name"], 0) + r["total"]
@@ -1086,8 +1118,27 @@ def whodunit(host, days=10):
         out["note"] = "proxy hits read from events.log directly (Loki indexed %d of them)" % \
                       int(sum(r["total"] for s in c.get("series", []) if s.get("title", "")
                               .startswith("WHO called") for r in (s.get("rows") or [])))
+    # BILLABLE SHAPE. Only a POST answered 2xx can have returned a completion, and only the raw
+    # events.log rows carry the method (the Loki aggregation returns ip+count, nothing else). So
+    # `method_known` is tracked separately from the count: with no method data we have not learned
+    # that the hits were harmless, we have learned nothing, and that must not render as innocence.
+    _rows = fe.get("proxy") or []
+    _with_method = [p for p in _rows if p.get("method") and p["method"] != "?"]
+    _file_billable = sum(1 for p in _with_method
+                         if p["method"] == "POST" and str(p.get("status", "")).startswith("2"))
+    # MERGE, never clobber. The Loki rows above are billable by construction and the file rows are
+    # judged here; both are real sources and the loop above already ran. Taking the MAX rather than
+    # the sum mirrors "the file outranks the index" used for proxy_hits a few lines down: the same
+    # hit can appear in either source, so adding them would invent spend that did not happen.
+    out["method_known"] = out["method_known"] or bool(_with_method)
+    out["billable_hits"] = max(out["billable_hits"], _file_billable)
     out["samples"] = c.get("samples") or []
     out["hourly"] = c.get("hourly") or []
+    # Did ANY stream name a model id? The September abuse was found exactly this way: two ids that
+    # appear in none of our config files. Zero named models is weak evidence on its own, but it is
+    # the difference between "someone ran completions here" and "someone knocked on the door".
+    out["models_named"] = sum(len(x.get("lines") or []) for x in out["samples"]
+                              if "naming" in x.get("title", "").lower())
     # SUBSTRING EVIDENCE OUTRANKS PARSED EVIDENCE. If jhw stdout holds lines mentioning the proxy
     # path but the JSON-parsed WHO row found none, the lines are wrapped and the parsed row is
     # blind by shape, not by absence.
@@ -1125,13 +1176,43 @@ def whodunit(host, days=10):
                          "that (python ship.py in "
                          "jobhuntwow-app redeploys it from docker-compose.web.yml, which sets both) "
                          "and re-run this command." % "; ".join(why))
-    elif out["proxy_hits"] > 0:
+    elif out["billable_hits"] > 0:
         out["verdict"] = "THE PROXY IS THE PATH"
-        out["action"] = ("the addresses above spent on the shared key through jobhuntwow's proxy. "
-                         "The model allowlist now refuses anything outside DEFAULT_MODELS and "
-                         "pages on every refusal, so that path is closed and the next attempt "
-                         "names them again. Decide whether each address should hold "
-                         "AGENT_PROXY_TOKEN at all; rotate it to cut off the ones that should not.")
+        out["action"] = ("%d of the %d proxy hit(s) are BILLABLE-SHAPED (a POST answered 2xx); the "
+                         "addresses above spent on the shared key through jobhuntwow's proxy. The "
+                         "model allowlist now refuses anything outside DEFAULT_MODELS and pages on "
+                         "every refusal, so that path is closed and the next attempt names them "
+                         "again. Decide whether each address should hold AGENT_PROXY_TOKEN at all; "
+                         "rotate it to cut off the ones that should not."
+                         % (out["billable_hits"], out["proxy_hits"]))
+    elif out["proxy_hits"] > 0 and not out["method_known"]:
+        # HITS WITHOUT SHAPE. We saw requests and cannot see whether any was a POST, so we have not
+        # learned they were harmless. Say so instead of picking either neighbouring verdict.
+        out["verdict"] = "HITS SEEN, SHAPE UNKNOWN - CANNOT DECIDE"
+        out["action"] = ("%d hit(s) reached the proxy path but no line carried an HTTP method, so "
+                         "whether any of them was a billable POST is UNMEASURED. Do not read this "
+                         "as innocence and do not rotate on it. The methods live in events.log on "
+                         "the droplet; if that file is unreadable, fix that first and re-run."
+                         % out["proxy_hits"])
+    elif out["proxy_hits"] > 0:
+        # PROBED IS NOT BILLED. This branch exists because the one above used to be `proxy_hits > 0`
+        # and fired on ANY hit: on 2026-12-06 it declared "THE PROXY IS THE PATH" over TWELVE GET
+        # requests on a single day, none of which can produce a completion, while the operator was
+        # being charged ~$1.70/day. It nearly sent him to rotate tokens and to write to the vendor
+        # about an attacker that did not exist. A check that cannot tell a probe from a payment is
+        # not a check (class 3), and a verdict that names the wrong subject sends the next
+        # investigation down the wrong road (class 26).
+        out["verdict"] = "PROBED, NOT BILLED - THE PROXY IS NOT THE PATH"
+        out["action"] = ("%d hit(s) reached the proxy path and NONE is billable-shaped (no POST "
+                         "answered 2xx)%s. Scanners walk this path constantly because it is a "
+                         "known-valuable URL; that is noise, not spend. This window therefore "
+                         "contains NO evidence that the proxy moved money, and rotating "
+                         "AGENT_PROXY_TOKEN would change nothing. Read the per-day ledger "
+                         "(`python cost_report.py`) to see what our OWN runs cost on those days "
+                         "before looking for an outsider." % (
+                             out["proxy_hits"],
+                             "" if out["models_named"] else " and no line in any stream names a "
+                             "model id"))
     else:
         out["verdict"] = "NOT THE PROXY - ROTATE THE KEY"
         out["action"] = ("jobhuntwow IS visible in Loki and shows ZERO calls to its proxy in this "
@@ -1266,7 +1347,8 @@ def render_whodunit(w):
     if fe.get("proxy"):
         print("    last proxy hits (UTC, ip, status, path):")
         for p in fe["proxy"][-12:]:
-            print("      %s  %-18s %-4s %s" % (_d(p["ts"]), p["ip"], p["status"], p["path"]))
+            print("      %s  %-18s %-5s %-4s %s" % (_d(p["ts"]), p["ip"],
+                                                    p.get("method", "?"), p["status"], p["path"]))
     print()
     print("  VERDICT: %s" % w.get("verdict"))
     print()

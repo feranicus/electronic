@@ -504,7 +504,14 @@ _FILE_OK = ("jhw_mount=/var/lib/docker/volumes/colt-stack_colt_events/_data\n"
             "jhw_lines=1234\n"
             'jhw_first={"evt": "http", "service": "jhw-web", "ts": 1756000000}\n'
             'jhw_last={"evt": "http", "service": "jhw-web", "ts": 1757000000}\n')
-_HIT = ('proxy={"evt": "http", "service": "jhw-web", "ip": "203.0.113.9", '
+# "method": "POST" ADDED 2026-12-06, and it is load-bearing now rather than decoration. Until that
+# date the verdict treated ANY hit on the proxy path as spend, so this fixture did not need to say
+# how the request was made; on 6 Dec that cost a false accusation against two scanners sending GETs
+# (see tests/test_whodunit_verdict.py for the run). A completion is a POST answered 2xx, so a
+# fixture meant to represent REAL abuse has to look like real abuse or it tests the wrong branch
+# (class 12). Dropping the method here makes these tests assert "CANNOT DECIDE", which is the
+# correct answer to a differently-shaped question.
+_HIT = ('proxy={"evt": "http", "service": "jhw-web", "ip": "203.0.113.9", "method": "POST", '
         '"path": "/v1/chat/completions", "status": 200, "ts": 1756800000}\n')
 
 

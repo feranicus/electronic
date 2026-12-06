@@ -211,17 +211,14 @@ staging `stagegate.STAGING`, neither retyped) and says so aloud if staging canno
 `--push`. **The repair must fit the fault**: `ensure_usable()` authorizes first and mints only when
 OpenSSH refuses the key. [2026-10-15] `tests/test_ci_key.py`
 
-**FOUR LINES IS NOT A FAILURE REPORT.** That staging job printed `staging unreachable: ***@…:
-Permission denied (publickey).` and stopped — a 200-char SLICE of stderr with the account masked,
-since DROPLET_USER is a secret. Dead droplet, shut port, missing key, wrong key and unauthorized
-key all look identical in that line. `unreachable_report()` MEASURES instead: tcp/22 open or not
-(network vs auth, which share no cause), the FINGERPRINT of the identity offered (public — never
-key material, this repo is public), ssh's own lines in FULL, then a reading only where the evidence
-supports one, naming the repair. **Plus GitHub-native output, emitted BY stagegate.py so the gate
-keeps one home and the console is unchanged off Actions**: `::error::` naming the gate, a
-`$GITHUB_STEP_SUMMARY` table from `last_evidence()` (same numbers, failures first, appended never
-clobbered), and the log tee'd to an artifact (`set -o pipefail`, class 42) because GitHub truncates
-long runs. [2026-10-15] `tests/test_gate_diagnostics.py`
+**FOUR LINES IS NOT A FAILURE REPORT.** `staging unreachable: ***@…: Permission denied` is a
+200-char slice of stderr in which a dead droplet, a shut port, a missing key, a wrong key and an
+unauthorized key all look identical. `unreachable_report()` MEASURES: tcp/22 open or not (network
+vs auth share no cause), the FINGERPRINT offered (public only - this repo is public), ssh's own
+lines in FULL, then a reading only where the evidence supports one, naming the repair. **GitHub
+output is emitted BY stagegate.py** so the gate keeps one home: `::error::`, a
+`$GITHUB_STEP_SUMMARY` table from `last_evidence()` (failures first, appended never clobbered),
+log tee'd to an artifact (`set -o pipefail`, class 42). [2026-10-15] `tests/test_gate_diagnostics.py`
 
 **ASSERT THE REMOTE STATE, NEVER DEDUCE IT FROM A DOOR THAT OPENS FOR YOU.** `--fix-ci-key`
 re-authorizes BEFORE `check()`, which only proves THIS machine can log in; asserted on source ORDER.
@@ -780,5 +777,7 @@ framework set on the findings deck is chosen from `d.target.country` — UNKNOWN
 - DKIM is presence-only: a selector cannot be enumerated, so "not found" is NOT DETERMINABLE.
 - view-source cannot be disabled by anyone. The boundary is the SERVER; what was worth fixing was
   source maps, secrets in the bundle and shipped HTML comments, and all three are now gated.
-- The five projects share ONE DigitalOcean model access key, so DO's own per-key usage cannot
-  attribute the invoice. Scoped, VPC-restricted per-project keys are a console job.
+- **DO ITEMISES THE INVOICE PER KEY AND PER MODEL** - this file claimed the opposite and the Nov
+  2026 invoice disproves it: 3 keys named, every model's tokens priced to the token, $2.34 for the
+  month. READ THE INVOICE before theorising about spend. VPC-scoped keys are still a console job.
+  [2026-12-06] `docs/decisions/2026-12-inference-spend.md`
