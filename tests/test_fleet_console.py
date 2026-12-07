@@ -33,11 +33,24 @@ sys.path.insert(0, ROOT)
 
 from app import fleet, notify, shield_console  # noqa: E402
 
+
+# STAND-IN for an own-log project. klimaanlage-preise.de (polara-web) was the real one until it was
+# removed from PROJECTS on 6 Dec 2026 (retired 19 Nov). s4biz.io is the only live own-log project
+# left; these tests need a SECOND one so a property about the category is not a property of one
+# row, so a throwaway is added per test and the committed list stays honest.
+_OWNLOG = {"key": "ownlog-web", "name": "ownlog.example", "service": "ownlog-web",
+           "own_log": "ownlog_events"}
+
+
+@pytest.fixture(autouse=True)
+def _ownlog_project(monkeypatch):
+    monkeypatch.setattr(fleet, "PROJECTS", list(fleet.PROJECTS) + [dict(_OWNLOG)])
+
 OPERATOR_CHAT = "1234567"
 ADMIN = "feranicus@s4biz.io"
 IP = "104.28.222.17"
 SVC = "jhw-web"
-NAME = "jobhuntwow.com"
+NAME = "jobhw.org"   # the project's name since the 6 Dec 2026 domain move
 PROBES = ["/.env", "/wp-login.php", "/.git/config", "/phpinfo", "/vendor/phpunit"]
 
 

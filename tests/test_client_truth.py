@@ -33,6 +33,19 @@ sys.path.insert(0, ROOT)
 
 from app import client_truth as ct          # noqa: E402
 from app import fleet                       # noqa: E402
+
+
+# STAND-IN for an own-log project. klimaanlage-preise.de (polara-web) was the real one until it was
+# removed from PROJECTS on 6 Dec 2026 (retired 19 Nov). s4biz.io is the only live own-log project
+# left; these tests need a SECOND one so a property about the category is not a property of one
+# row, so a throwaway is added per test and the committed list stays honest.
+_OWNLOG = {"key": "ownlog-web", "name": "ownlog.example", "service": "ownlog-web",
+           "own_log": "ownlog_events"}
+
+
+@pytest.fixture(autouse=True)
+def _ownlog_project(monkeypatch):
+    monkeypatch.setattr(fleet, "PROJECTS", list(fleet.PROJECTS) + [dict(_OWNLOG)])
 from app import telemetry                   # noqa: E402
 
 CLIENT_SRC = os.path.join(ROOT, "perseus", "client.py")
@@ -631,7 +644,7 @@ def test_a_project_we_cannot_read_reports_null_and_not_zero(monkeypatch, tmp_pat
     are the two facts this whole module exists to keep apart."""
     rows = _fleet_rows(monkeypatch, tmp_path, [])
     # jev-web was the second example until jev.best was removed from PROJECTS (6 Dec 2026).
-    for svc in ("jhw-web", "polara-web"):
+    for svc in ("jhw-web", "ownlog-web"):
         assert rows[svc]["visitors_24h"] is None and rows[svc]["clients_24h"] is None
         assert rows[svc]["addresses_24h"] == 0 and rows[svc]["visitor_split"] == "none"
 

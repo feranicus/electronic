@@ -121,7 +121,10 @@ we are not being overcharged or there is no hack that is using our Serverless DO
   (A retired project's names were removed from this record on 6 Dec 2026 at the operator's
   request. It was also removed from `perseus.py`'s rollout, which would otherwise have redeployed
   it, and from both fleet lists. Its `estate.RETIRED` entry stays: that is what keeps it off the
-  proxy.)
+  proxy. klimaanlage-preise.de followed the same day on the operator's word: out of the rollout,
+  the client targets, both fleet lists and the Perseus hub's Loki selectors. Two tests derived
+  from `estate.RETIRED` now fail the build if any retired site is back in the rollout or on a
+  fleet page; both were proved by putting Klima back.)
 - **The only DigitalOcean API token found was a personal access token** of unknown scope, kept
   outside the repo. It was copied to the gitignored `.do.env` on the operator's PC so the billing
   reader can run, and put in no container. It should be replaced by a read-scoped billing token.
@@ -147,8 +150,11 @@ blind spot, not a thief) · `UNEXPLAINED` (DO charged more than all of that - th
 
 ### Why the daily check is off-box
 
-The billing token cannot safely live in colt-web, the internet-facing container: a web compromise
-would become an account compromise. `.github/workflows/finops-daily.yml` runs the operator's own
+It runs off the box so it still runs when the box is down. The same token is also installed into
+colt-web, as ship.py has done since 1 Sep 2026 for the spend watcher's account-wide half; that
+mechanism existed all along and fired for the first time on 6 Dec, when a token was found locally.
+The operator chose to keep the existing token rather than mint a read-only one (7 Dec).
+`.github/workflows/finops-daily.yml` runs the operator's own
 `cost_report.py --reconcile` at 06:20 UTC with the token as an encrypted GitHub secret and the
 deploy key CI already holds. Any non-zero exit fails the run and GitHub emails the owner.
 `ship.py` uploads the secret from `.do.env` when the repository lacks it (`ci_key.push_value`,

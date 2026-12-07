@@ -77,10 +77,9 @@ import incident as INC                    # noqa: E402  (per-incident consensus;
 PROJECTS = {
     "cybergod":   '{job="coltbots"} | json | service!="jhw-web"',
     "jobhuntwow": '{container=~".*jhw-web.*"}',
-    "polara":     '{job=~".*polara.*"}',
     "s4biz":      '{job=~".*s4biz.*"}',
-    "jev":        '{container=~".*jev-.*"}',
-    "godeyes":    '{container=~".*godeyes.*"}',
+    # polara (klimaanlage-preise.de), jev and godeyes removed 6 Dec 2026: retired projects
+    # (estate.RETIRED). A selector for a project that no longer runs is a query nobody needs.
 }
 
 BLOCKLIST = os.environ.get("PERSEUS_BLOCKLIST", "/var/log/colt/perseus_blocklist.json")

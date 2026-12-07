@@ -32,7 +32,7 @@ def test_present_but_unwired_is_reported_as_unguarded():
         containers="jhw-web\tUp 3 days",
         wired="jhw-web\t/app/app/perseus_client.py\tnone"), 24))
     assert "NO — nothing calls add_middleware" in out
-    assert "UNGUARDED" in out and "jobhuntwow.com" in out
+    assert "UNGUARDED" in out and "jobhw.org" in out
 
 
 def test_wired_and_beating_is_not_reported_as_unguarded():
@@ -93,8 +93,9 @@ def test_an_unimportable_classifier_is_admitted_not_counted_as_zero():
 def test_the_project_list_is_committed():
     """A list derived from the log could never report a project as missing."""
     svcs = {s for s, _ in F.PROJECTS}
-    assert {"jhw-web", "polara-web", "colt-web"} <= svcs
-    assert "jev-web" not in svcs, "jev.best was retired 19 Nov and removed 6 Dec 2026"
+    assert {"jhw-web", "s4biz-web", "colt-web"} <= svcs
+    assert not {"jev-web", "polara-web"} & svcs, \
+        "jev.best and klimaanlage-preise.de were retired 19 Nov and removed 6 Dec 2026"
 
 
 def test_it_never_writes_to_the_droplet():
@@ -160,7 +161,7 @@ def test_an_unreadable_size_is_not_read_as_a_missing_log():
     out = F.render(a)
     assert "not found on the droplet" not in out
     assert "size unreadable" in out
-    assert "jobhuntwow.com" in out
+    assert "jobhw.org" in out
 
 
 def test_an_explicit_NOLOG_still_reports_nothing():

@@ -603,7 +603,7 @@ def cmd_rollout():
     say((out or "").replace("END", "").strip() or "  (no beats yet - allow ~60s for the first one)")
     if rc != 0 and err.strip():
         say("  [!] could not read the beats: %s" % err.strip()[-200:])
-    say("  NOTE s4biz writes to its OWN event volume, so its beat FILE never lands")
+    say("  NOTE s4biz writes to its own event volumes, so its beat FILE never lands")
     say("       here and never will: mounting a sibling's volume is the `external:` coupling the")
     say("       staging gate refused, and a status page is not worth an undeployable deploy.")
     say("       They are still PROVEN, by the second channel: the sidecar prints its heartbeat to")

@@ -15,11 +15,26 @@ import re
 import sys
 import time
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
 sys.path.insert(0, ROOT)
 
 from app import fleet  # noqa: E402
+
+
+# STAND-IN for an own-log project. klimaanlage-preise.de (polara-web) was the real one until it was
+# removed from PROJECTS on 6 Dec 2026 (retired 19 Nov). s4biz.io is the only live own-log project
+# left; these tests need a SECOND one so a property about the category is not a property of one
+# row, so a throwaway is added per test and the committed list stays honest.
+_OWNLOG = {"key": "ownlog-web", "name": "ownlog.example", "service": "ownlog-web",
+           "own_log": "ownlog_events"}
+
+
+@pytest.fixture(autouse=True)
+def _ownlog_project(monkeypatch):
+    monkeypatch.setattr(fleet, "PROJECTS", list(fleet.PROJECTS) + [dict(_OWNLOG)])
 
 
 
@@ -204,9 +219,9 @@ def test_an_own_log_project_is_proven_by_its_stdout_beat(monkeypatch, tmp_path):
     prints the beat and promtail ships stdout to the shared Loki. That is the only way this page can
     ever say more than 'we cannot see it' without coupling cybergod's deploy to a sibling."""
     _setup(monkeypatch, tmp_path, [], {})
-    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("polara-web", time.time())))
+    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("ownlog-web", time.time())))
     rows = _rows_after_refresh()
-    r = rows["polara-web"]
+    r = rows["ownlog-web"]
     assert r["sidecar"] == "active", "a heartbeat seen on stdout proves the sidecar is running"
     assert r["state"] == "elsewhere", "traffic counts are still unreachable; only the beat is proven"
     assert "stdout" in r["why"]
@@ -220,7 +235,7 @@ def test_a_dead_loki_degrades_to_unverifiable_and_never_raises(monkeypatch, tmp_
     _setup(monkeypatch, tmp_path, [], {})
     _arm_loki(monkeypatch, boom)
     rows = _rows_after_refresh()
-    assert rows["polara-web"]["sidecar"] == "unverifiable"
+    assert rows["ownlog-web"]["sidecar"] == "unverifiable"
     assert rows["s4biz-web"]["sidecar"] == "unverifiable"
 
 
@@ -271,7 +286,7 @@ def _loki_router(traffic):
     """One stub Loki: the heartbeat query gets a beat, a service query gets that service's lines."""
     def h(url, timeout=0):
         if "perseus_beat" in url:
-            return _Resp(_loki_body("polara-web", time.time()))
+            return _Resp(_loki_body("ownlog-web", time.time()))
         for svc, lines in traffic.items():
             if svc in url:
                 return _Resp(_loki_lines(lines))
@@ -282,12 +297,12 @@ def _loki_router(traffic):
 def test_an_own_log_project_gets_REAL_counts_from_loki_not_zeros(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path, [], {})
     _enable_traffic(monkeypatch)
-    _arm_loki(monkeypatch, _loki_router({"polara-web": [
-        _http_line("polara-web", "203.0.113.5", "/"),
-        _http_line("polara-web", "203.0.113.6", "/produkte"),
-        _http_line("polara-web", "45.148.10.5", "/.env"),
+    _arm_loki(monkeypatch, _loki_router({"ownlog-web": [
+        _http_line("ownlog-web", "203.0.113.5", "/"),
+        _http_line("ownlog-web", "203.0.113.6", "/produkte"),
+        _http_line("ownlog-web", "45.148.10.5", "/.env"),
     ]}))
-    r = _rows_after_refresh()["polara-web"]
+    r = _rows_after_refresh()["ownlog-web"]
     assert r["requests_24h"] == 3, "a project we CAN read must not render as zero"
     assert r["attacks_24h"] == 1, "the same probe_shape classifier must run over its paths"
     # THE DOCTRINE THIS ASSERTION ENCODED WAS WRONG, AND IT IS KEPT HERE SO THE WHY SURVIVES.
@@ -314,14 +329,14 @@ def test_one_request_logged_twice_is_counted_once(monkeypatch, tmp_path):
     holds two lines for one request. Doubling every number is a confident wrong figure, which is
     worse than the zero it replaces."""
     ts = int(time.time())
-    app = json.dumps({"evt": "http", "service": "polara-web", "ip": "203.0.113.5", "method": "GET",
+    app = json.dumps({"evt": "http", "service": "ownlog-web", "ip": "203.0.113.5", "method": "GET",
                       "path": "/", "ts": ts, "browser": "Chrome", "bot": False, "country": "DE"})
-    side = json.dumps({"evt": "http", "service": "polara-web", "ip": "203.0.113.5", "method": "GET",
+    side = json.dumps({"evt": "http", "service": "ownlog-web", "ip": "203.0.113.5", "method": "GET",
                        "path": "/", "ts": ts, "ms": 3})
     _setup(monkeypatch, tmp_path, [], {})
     _enable_traffic(monkeypatch)
-    _arm_loki(monkeypatch, _loki_router({"polara-web": [app, side]}))
-    r = _rows_after_refresh()["polara-web"]
+    _arm_loki(monkeypatch, _loki_router({"ownlog-web": [app, side]}))
+    r = _rows_after_refresh()["ownlog-web"]
     assert r["requests_24h"] == 1, "the same request was counted twice (%d)" % r["requests_24h"]
     # Was `visitors_24h == 1`. The app line here carries `bot: False` but neither `hv` nor `sf`,
     # and the sidecar line carries nothing at all -- the pre-change shape on both sides. The
@@ -336,11 +351,11 @@ def test_a_dead_loki_never_renders_an_own_log_project_as_a_confident_zero(monkey
     does not print a number that reads as 'no attacks'."""
     def boom(url, timeout=0):
         raise OSError("connection refused")
-    _setup(monkeypatch, tmp_path, [], {"polara-web": {"service": "polara-web",
+    _setup(monkeypatch, tmp_path, [], {"ownlog-web": {"service": "ownlog-web",
                                                       "ts": int(time.time()), "cycle": 3}})
     _enable_traffic(monkeypatch)
     _arm_loki(monkeypatch, boom)
-    r = _rows_after_refresh()["polara-web"]
+    r = _rows_after_refresh()["ownlog-web"]
     assert r["requests_24h"] == 0
     assert r["state"] == "elsewhere", "a project we cannot read is never reported as live"
     low = r["why"].lower()
@@ -355,14 +370,14 @@ def test_the_alerting_loop_pages_on_an_own_log_project_scanner(monkeypatch, tmp_
     ip = "185.177.72.56"
     _setup(monkeypatch, tmp_path, [], {})
     _enable_traffic(monkeypatch)
-    _arm_loki(monkeypatch, _loki_router({"polara-web": [
-        _http_line("polara-web", ip, p)
+    _arm_loki(monkeypatch, _loki_router({"ownlog-web": [
+        _http_line("ownlog-web", ip, p)
         for p in ("/.env", "/wp-login.php", "/.git/config", "/phpinfo", "/admin/config.php")
     ]}))
     pages = []
     fleet.watch(0, pages.append)
     assert pages, "a five-path scanner on klima produced no alert at all"
-    assert "klimaanlage-preise.de" in pages[0] and ip in pages[0], pages[0]
+    assert "ownlog.example" in pages[0] and ip in pages[0], pages[0]
 
 
 def test_a_heartbeat_line_is_never_counted_as_traffic(monkeypatch, tmp_path):
@@ -371,8 +386,8 @@ def test_a_heartbeat_line_is_never_counted_as_traffic(monkeypatch, tmp_path):
     the line budget that real requests need."""
     _setup(monkeypatch, tmp_path, [], {})
     _enable_traffic(monkeypatch)
-    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("polara-web", time.time())))
-    r = _rows_after_refresh()["polara-web"]
+    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("ownlog-web", time.time())))
+    r = _rows_after_refresh()["ownlog-web"]
     assert r["requests_24h"] == 0 and r["attacks_24h"] == 0
     assert r["sidecar"] == "active", "...but it is still proof the sidecar is running"
 
@@ -438,10 +453,10 @@ def test_the_counts_and_the_badge_come_from_ONE_snapshot(monkeypatch, tmp_path):
     Asserted deterministically rather than by racing a thread: the cache read is stubbed to hand
     back a DIFFERENT answer every time it is called, which is the strongest form of that
     interleaving, and the count of reads is the property itself."""
-    _setup(monkeypatch, tmp_path, [], {"polara-web": {"service": "polara-web",
+    _setup(monkeypatch, tmp_path, [], {"ownlog-web": {"service": "ownlog-web",
                                                       "ts": int(time.time()), "cycle": 3}})
     answers = [([], False, False),
-               ([{"evt": "http", "service": "polara-web", "ip": "203.0.113.9", "path": "/",
+               ([{"evt": "http", "service": "ownlog-web", "ip": "203.0.113.9", "path": "/",
                   "ts": int(time.time())}], True, False)]
     calls = [0]
 
@@ -450,7 +465,7 @@ def test_the_counts_and_the_badge_come_from_ONE_snapshot(monkeypatch, tmp_path):
         return answers[min(calls[0] - 1, len(answers) - 1)]
 
     monkeypatch.setattr(fleet, "_loki_events", flip)
-    r = {x["service"]: x for x in fleet.status()["projects"]}["polara-web"]
+    r = {x["service"]: x for x in fleet.status()["projects"]}["ownlog-web"]
     assert calls[0] == 1, \
         "status() read the traffic cache %d times; one response must be built from one snapshot" % calls[0]
     assert not (r["state"] == "live" and r["requests_24h"] == 0), \
@@ -518,7 +533,7 @@ def test_the_project_list_is_committed_so_an_absence_can_be_noticed(monkeypatch,
     _setup(monkeypatch, tmp_path, [], {})
     got = {p["service"] for p in fleet.status()["projects"]}
     assert got == {p["service"] for p in fleet.PROJECTS}
-    assert "polara-web" in got
+    assert "ownlog-web" in got
     # REWRITTEN 6 Dec 2026: this also asserted "jev-web" in got. jev.best was retired on 19 Nov and
     # removed from PROJECTS today. A retired project leaves the list EXPLICITLY, which is the
     # opposite of the drift this test guards against: absence by decision, not by silence.
@@ -719,8 +734,8 @@ def test_the_beat_lookup_survives_the_retreat(monkeypatch, tmp_path):
     was already working in production - it is what proves klima's and s4biz's sidecars are alive -
     and removing it would make the page worse than the version being retreated to."""
     _setup(monkeypatch, tmp_path, [], {})
-    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("polara-web", time.time())))
-    r = {x["service"]: x for x in fleet.status()["projects"]}["polara-web"]
+    _arm_loki(monkeypatch, lambda url, timeout=0: _Resp(_loki_body("ownlog-web", time.time())))
+    r = {x["service"]: x for x in fleet.status()["projects"]}["ownlog-web"]
     assert r["sidecar"] == "active", "the heartbeat must still be read from stdout via Loki"
     assert r["state"] == "elsewhere"
 
@@ -899,7 +914,7 @@ def test_a_project_the_brain_cannot_read_is_PARTIAL_and_its_telegram_is_OFF(monk
     # polara-web keeps its own event volume, so with the traffic lookup off (the shipped default)
     # and no rows, fleet.py reports alerting="blind" - a measured gap, not our blindness.
     r = _soc(monkeypatch, tmp_path, local=True, enforcing=True,
-             daily=True, weekly=True, watch=True, svc="polara-web", rows=[])
+             daily=True, weekly=True, watch=True, svc="ownlog-web", rows=[])
     assert r["alerting"] == "blind", "the fixture did not reach the blind branch (%s)" % r["alerting"]
     assert r["soc"] == "partial", r["soc_why"]
     assert r["telegram"] == "off"
@@ -1129,7 +1144,7 @@ def test_the_brain_alerts_on_another_projects_scanner(tmp_path, monkeypatch):
     sent = []
     fleet.watch(0, lambda m: sent.append(m))
     assert sent and "SCANNER" in sent[0] and "9.9.9.9" in sent[0]
-    assert "jobhuntwow.com" in sent[0], "the alert must name the project, not the service id"
+    assert "jobhw.org" in sent[0], "the alert must name the project, not the service id"
 
 
 def test_a_real_visitor_on_another_project_is_not_alerted(tmp_path, monkeypatch):
@@ -1260,7 +1275,7 @@ def test_a_project_with_its_OWN_event_volume_is_still_seen(monkeypatch, tmp_path
     now = int(time.time())
     shared = os.path.join(str(tmp_path), "colt.log")
     polara = os.path.join(str(tmp_path), "polara.log")
-    for path, svc in ((shared, "colt-web"), (polara, "polara-web")):
+    for path, svc in ((shared, "colt-web"), (polara, "ownlog-web")):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(json.dumps({"ts": now - 30, "evt": "http", "service": svc,
                                  "ip": "1.1.1.1", "path": "/"}) + "\n")
@@ -1268,9 +1283,9 @@ def test_a_project_with_its_OWN_event_volume_is_still_seen(monkeypatch, tmp_path
     monkeypatch.setattr(fleet, "EXTRA_EVENTS", [polara])
     monkeypatch.setattr(fleet, "BEAT_DIR", os.path.join(str(tmp_path), "beats"))
     by = {p["service"]: p for p in fleet.status()["projects"]}
-    assert by["polara-web"]["state"] != "silent", \
+    assert by["ownlog-web"]["state"] != "silent", \
         "a project on its own volume must not read as unseeable once we mount it"
-    assert by["polara-web"]["requests_24h"] == 1
+    assert by["ownlog-web"]["requests_24h"] == 1
     assert by["colt-web"]["requests_24h"] == 1, "the shared log must still be read"
 
 
@@ -1331,7 +1346,7 @@ def test_a_project_that_keeps_its_own_log_is_ELSEWHERE_not_blind(monkeypatch, tm
     monkeypatch.setattr(fleet, "EXTRA_EVENTS", [])
     st = fleet.status()
     by = {p["service"]: p for p in st["projects"]}
-    for svc in ("polara-web", "s4biz-web"):
+    for svc in ("ownlog-web", "s4biz-web"):
         assert by[svc]["state"] == "elsewhere", by[svc]
         assert "own event volume" in by[svc]["why"]
         assert "fleet.py" in by[svc]["why"], "it must say how to actually read them"
@@ -1627,3 +1642,18 @@ def test_the_rollout_installs_the_heartbeat_directory_before_it_deploys():
 def inspect_source(mod):
     import inspect as _i
     return _i.getsource(mod)
+
+
+def test_no_retired_site_is_a_row_on_either_fleet_page():
+    """6 Dec 2026: jev.best and klimaanlage-preise.de were retired on 19 Nov and still had rows on
+    both fleet pages, where a dead project reads as an outage. DERIVED from estate.RETIRED, so a
+    site retired there must leave both lists too."""
+    import importlib.util
+    import estate
+    spec = importlib.util.spec_from_file_location("fleetcli_r", os.path.join(ROOT, "fleet.py"))
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    retired = set(estate.RETIRED)
+    committed = [p for p in fleet.PROJECTS if p.get("key") != "ownlog-web"]   # the test stand-in
+    assert not retired & {p["name"] for p in committed}, committed
+    assert not retired & {name for _s, name in cli.PROJECTS}, cli.PROJECTS

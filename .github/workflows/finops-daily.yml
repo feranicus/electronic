@@ -4,11 +4,10 @@
 # and what DO is counting ... to be sure we are not being overcharged or there is no hack that is
 # using our Serverless DO LLM".
 #
-# WHY OFF-BOX. The check needs a DigitalOcean API token to read the bill. The only token found on
-# the estate is a dop_v1_ personal token whose scopes are unknown and may include writing to the
-# account. Putting it inside colt-web - the one container that faces the internet - would turn a
-# web compromise into an account compromise. Here it is an encrypted GitHub secret, read by a
-# throwaway runner that faces nobody. The droplet is read with the deploy key CI already holds.
+# WHY OFF-BOX. A check that runs on the box it is checking goes quiet when that box does. The same
+# DO_API_TOKEN also lives in colt-web, by the 1 Sep 2026 design (ship.py, "THE SPEND WATCHER'S
+# ACCOUNT-WIDE HALF"), so the in-container spend watcher can see callers we do not control. Here it
+# is an encrypted GitHub secret; the droplet is read with the deploy key CI already holds.
 #
 # WHAT IT RUNS. `python cost_report.py --reconcile` - the same code the operator runs, never a
 # YAML copy of it (ONE HOME). Exit codes are the contract:

@@ -39,6 +39,19 @@ sys.path.insert(0, ROOT)
 
 from app import fleet  # noqa: E402
 
+
+# STAND-IN for an own-log project. klimaanlage-preise.de (polara-web) was the real one until it was
+# removed from PROJECTS on 6 Dec 2026 (retired 19 Nov). s4biz.io is the only live own-log project
+# left; these tests need a SECOND one so a property about the category is not a property of one
+# row, so a throwaway is added per test and the committed list stays honest.
+_OWNLOG = {"key": "ownlog-web", "name": "ownlog.example", "service": "ownlog-web",
+           "own_log": "ownlog_events"}
+
+
+@pytest.fixture(autouse=True)
+def _ownlog_project(monkeypatch):
+    monkeypatch.setattr(fleet, "PROJECTS", list(fleet.PROJECTS) + [dict(_OWNLOG)])
+
 FLEET_PY = os.path.join(ROOT, "webapp", "backend", "app", "fleet.py")
 FLEET_JSX = os.path.join(ROOT, "webapp", "frontend", "src", "pages", "Fleet.jsx")
 LOCALE_DIR = os.path.join(ROOT, "webapp", "frontend", "src", "locales")
@@ -286,13 +299,13 @@ def test_an_own_log_project_is_BLIND_only_when_that_is_provable(monkeypatch, tmp
     lookup is switched OFF, in which case _loki_events returns nothing to EVERY caller including the
     blocking one, and 'blind' is a deduction rather than a description of our own cold cache."""
     off = _rows(monkeypatch, tmp_path, rows=[_http("colt-web")])
-    assert off["polara-web"]["alerting"] == "blind", \
+    assert off["ownlog-web"]["alerting"] == "blind", \
         "with the traffic lookup off, watch() gets nothing either: that IS provable"
 
     _setup(monkeypatch, tmp_path, rows=[_http("colt-web")])
     monkeypatch.setattr(fleet, "LOKI_EVENTS_ON", True)
     on = {p["service"]: p for p in fleet.status()["projects"]}
-    assert on["polara-web"]["alerting"] == "unknown", \
+    assert on["ownlog-web"]["alerting"] == "unknown", \
         "with the lookup on, a cold cache here is OUR blind spot, not the project's"
 
 

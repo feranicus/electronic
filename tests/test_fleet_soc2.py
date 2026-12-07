@@ -51,6 +51,19 @@ sys.path.insert(0, ROOT)
 
 from app import fleet  # noqa: E402
 
+
+# STAND-IN for an own-log project. klimaanlage-preise.de (polara-web) was the real one until it was
+# removed from PROJECTS on 6 Dec 2026 (retired 19 Nov). s4biz.io is the only live own-log project
+# left; these tests need a SECOND one so a property about the category is not a property of one
+# row, so a throwaway is added per test and the committed list stays honest.
+_OWNLOG = {"key": "ownlog-web", "name": "ownlog.example", "service": "ownlog-web",
+           "own_log": "ownlog_events"}
+
+
+@pytest.fixture(autouse=True)
+def _ownlog_project(monkeypatch):
+    monkeypatch.setattr(fleet, "PROJECTS", list(fleet.PROJECTS) + [dict(_OWNLOG)])
+
 FLEET_JSX = os.path.join(ROOT, "webapp", "frontend", "src", "pages", "Fleet.jsx")
 LOCALE_DIR = os.path.join(ROOT, "webapp", "frontend", "src", "locales")
 LOCALES = ("en", "de", "it", "fr", "es", "pl")
@@ -371,7 +384,7 @@ def test_a_blind_own_log_project_names_the_env_var_and_says_it_is_off_pending_ve
     _loops(monkeypatch)
     r = _rows(monkeypatch, tmp_path,
               rows=[_http("colt-web")],
-              beats={"polara-web": _beat("polara-web", local=True, enforcing=True)})["polara-web"]
+              beats={"ownlog-web": _beat("ownlog-web", local=True, enforcing=True)})["ownlog-web"]
     assert r["alerting"] == "blind", "the fixture did not reach the blind branch (%s)" % r["alerting"]
     assert r["soc"] == "partial"
     assert "PERSEUS_LOKI_EVENTS" in r["soc_why"] and "pending verification" in r["soc_why"]
@@ -430,7 +443,7 @@ def _battery(monkeypatch, tmp_path):
         # partial: blind because the traffic lookup is off
         (dict(armed=True), dict(),
          dict(rows=[_http("colt-web")],
-              beats={"polara-web": _beat("polara-web", local=True, enforcing=True)})),
+              beats={"ownlog-web": _beat("ownlog-web", local=True, enforcing=True)})),
         # partial: a loop that ran, but not recently
         (dict(armed=True), dict(weekly=False),
          dict(rows=[_http("colt-web")],
