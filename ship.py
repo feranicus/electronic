@@ -350,10 +350,13 @@ def finops_verdict_line(run_reconcile=True, runner=None):
                     if ln.startswith('VERDICT:')), 'UNKNOWN')
     mark = {'MATCH': 'ok', 'EXPLAINABLE': 'i', 'UNEXPLAINED': 'X'}.get(verdict, '!')
     print('  [%s] finops: the bill check says %s (exit %d)' % (mark, verdict, rc))
+    # THE WHOLE REPORT, not a picked list of lines. The picked list ('DigitalOcean charged', ...)
+    # showed only the AI comparison against the invoice preview, so on 6 Dec the ship printed MATCH
+    # while the prepaid AI balance was draining ~10x faster than in November. The bill by product,
+    # the per-key AI split and the lag warning are the answer; filtering them out hid it.
     for ln in out.splitlines():
-        if ln.startswith('  ') and any(k in ln for k in ('DigitalOcean charged', 'our meter',
-                                                         'our events', 'unpriced calls', 'gap (')):
-            print('      ' + ln.strip())
+        if ln.strip():
+            print('      ' + ln.rstrip())
     if verdict == 'UNEXPLAINED':
         print('      Read it in full:  python cost_report.py')
     return verdict

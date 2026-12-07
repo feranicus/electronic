@@ -1446,6 +1446,61 @@ def reconcile(do_ai, measured):
     return "UNEXPLAINED", gap
 
 
+def render_bill(do):
+    """THE WHOLE BILL, per month, per product - the question behind "why do we keep topping up".
+
+    Added 7 Dec 2026. The reconciliation compares only the AI line, and the operator's question was
+    about the money leaving his card. The November invoice answered it: $76.08 of usage, of which
+    AI was $2.34 (3%), paid from a SEPARATE prepaid "Agent and Inference Balance"; the card paid
+    $73.74 for two droplets, patchwatch snapshots and Spaces. A report that shows only the 3% makes
+    the other 97% invisible, which is how a day went on the wrong line. Returns the rows it printed
+    so the caller (and the tests) can see what was measured; [] when DO could not be read.
+    """
+    print("\n" + "=" * 72)
+    print("THE WHOLE DIGITALOCEAN BILL, BY PRODUCT (DigitalOcean's own numbers)")
+    print("=" * 72)
+    if not do:
+        print("  UNKNOWN - no DO_API_TOKEN, so the bill could not be read")
+        return []
+    months = []
+    cur = do.get("current_period") or {}
+    if do.get("by_product"):
+        months.append(("%s (so far)" % (cur.get("period") or "this month"), do["by_product"],
+                       do.get("ai_items") or []))
+    for inv in (do.get("previous_invoices") or []):
+        if inv.get("by_product"):
+            months.append((inv.get("period") or "?", inv["by_product"], inv.get("ai_items") or []))
+    if not months:
+        print("  UNKNOWN - %s" % (do.get("invoice_error") or "no product breakdown returned"))
+        return []
+    out = []
+    for label, rows, ai_items in months:
+        total = sum(a for _n, a in rows)
+        ai = sum(a for n, a in rows if _is_ai(n))
+        print("  %-22s total $%8.2f   AI $%6.2f (%.0f%%)"
+              % (label, total, ai, (100.0 * ai / total) if total else 0.0))
+        for name, amt in rows:
+            print("      %-40s $%8.2f%s" % (name[:40], amt, "  <-- AI" if _is_ai(name) else ""))
+        # WHICH KEY SPENT IT. The November invoice named three keys; only one is on our droplet.
+        # A key that spends and is not ours is the question this section exists to answer.
+        for prod, desc, amt in ai_items[:12]:
+            print("        AI %8.4f  %-24s %s" % (amt, prod[:24], desc[:60]))
+        out.append((label, total, ai))
+    # THE INVOICE PREVIEW LAGS THE MONEY. On 6 Dec 2026 the preview said $0.44 of AI for the month
+    # while DigitalOcean's own reload e-mails showed the AI balance falling $5.09 -> $3.10 between
+    # 3 Dec 13:42 and 6 Dec 01:44 UTC - $1.99 in 60 hours. The reload e-mails are what left the
+    # card; read them before calling any comparison against the preview a MATCH.
+    print("  NOTE: the preview can lag the prepaid AI balance by days. The AI balance reloads")
+    print("        (Gmail: 'We topped up your Inference & Agents balance') are the money that left.")
+    hist = do.get("history") or []
+    if hist:
+        print("  payments and top-ups DigitalOcean recorded:")
+        for x in hist[:10]:
+            print("      %-10s %-10s %10s  %s" % (str(x.get("date"))[:10], str(x.get("type"))[:10],
+                                                 x.get("amount"), str(x.get("description"))[:40]))
+    return out
+
+
 def render_reconciliation(do, meter, inv, today=None):
     """KISS: the verdict on the first line at column zero (class 6), the arithmetic under it."""
     since = period_start(today)
@@ -1457,7 +1512,7 @@ def render_reconciliation(do, meter, inv, today=None):
     print("VERDICT: %s" % verdict)
     print("=" * 72)
     print("  period                      : %s .. today (DigitalOcean's billing period)" % since)
-    print("  DigitalOcean charged for AI : %s" % ("$%.4f" % do_ai if do_ai is not None else
+    print("  DO AI, invoice PREVIEW     : %s" % ("$%.4f" % do_ai if do_ai is not None else
                                                  "UNKNOWN - %s" % ((do or {}).get("invoice_error")
                                                                    or "no DO_API_TOKEN")))
     print("  our meter (cybergod)        : $%.4f" % m["meter"])
@@ -2281,6 +2336,7 @@ def reconcile_main():
     inv = estate_inventory()
     if inv.get("error"):
         print("[!] estate inventory: %s" % inv["error"])
+    render_bill(do)
     verdict = render_reconciliation(do, meter, inv)
     return {"MATCH": 0, "EXPLAINABLE": 0, "UNEXPLAINED": 3}.get(verdict, 2)
 

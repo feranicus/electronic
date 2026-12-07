@@ -366,3 +366,42 @@ def test_the_daily_workflow_runs_the_same_code_and_fails_loudly():
     assert "secrets.DO_API_TOKEN" in code and "secrets.DROPLET_SSH_KEY" in code
     assert "|| true" not in code and "continue-on-error" not in code, (
         "a failing verdict is swallowed - the alarm could never reach anyone")
+
+
+# --- the whole bill, not just the AI line (7 Dec 2026) -----------------------------------------
+# November's real invoice, as DigitalOcean itemised it. AI was 3% of it; a report that shows only
+# the AI line hides where the money actually goes.
+_NOV = [("Droplets", 56.00), ("Droplet Snapshots", 12.74), ("Spaces", 5.00),
+        ("GenAI Serverless Inference", 2.34)]
+
+
+def test_the_bill_shows_every_product_and_the_ai_share(cr, capsys):
+    rows = cr.render_bill({"previous_invoices": [{"period": "2026-11", "by_product": _NOV}]})
+    out = capsys.readouterr().out
+    assert rows == [("2026-11", 76.08, 2.34)] or (
+        rows[0][0] == "2026-11" and abs(rows[0][1] - 76.08) < 1e-6 and abs(rows[0][2] - 2.34) < 1e-6)
+    for name, _a in _NOV:
+        assert name in out, "a product vanished from the bill: %s" % name
+    assert "(3%)" in out
+
+
+def test_an_unreadable_bill_is_unknown_never_empty_success(cr, capsys):
+    assert cr.render_bill(None) == []
+    assert "UNKNOWN" in capsys.readouterr().out
+    assert cr.render_bill({"invoice_error": "HTTP 403"}) == []
+    assert "HTTP 403" in capsys.readouterr().out
+
+
+def test_the_daily_check_prints_the_whole_bill(cr):
+    import inspect
+    src = inspect.getsource(cr.reconcile_main)
+    assert "render_bill(do)" in src and src.index("render_bill(do)") < src.index("render_reconciliation(")
+
+
+def test_the_bill_names_which_key_spent_the_ai(cr, capsys):
+    """The November invoice named three keys and only one is on our droplet (7 Dec 2026)."""
+    cr.render_bill({"previous_invoices": [{"period": "2026-11", "by_product": _NOV,
+                    "ai_items": [("Keycybergod", "Kimi K2.6 Output tokens", 0.19)]}]})
+    out = capsys.readouterr().out
+    assert "Keycybergod" in out and "0.1900" in out
+    assert "lag" in out, "the preview-lags-the-balance warning must reach the operator"
