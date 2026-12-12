@@ -31,7 +31,7 @@ Browser ──HTTPS──> cybergod.ai (A-record → droplet 64.225.108.200)
    - appends the committed `deploy/caddy/cybergod.caddy` block into `videodead`'s Caddyfile
      between `# colt:cybergod BEGIN/END` markers (idempotent — old block removed first),
    - `caddy reload` (graceful; other sites keep serving),
-   - verifies `https://cybergod.ai/api/me` returns `401` (up + auth working).
+   - verifies `https://herkos.net/api/me` returns `401` (up + auth working).
 
 Rollback = re-run the workflow pinned to an older image `:<sha>`.
 

@@ -74,7 +74,7 @@ MIN_LOGO_PX = 24              # smaller than this is a bullet glyph or a spacer,
 # rebuilt to hit. Read from here rather than restated in brand.js: one home.
 REF = {"light": "00D7BD", "mid": "00A49A", "dark": "0C544E"}
 
-POWERED_BY = os.environ.get("BRAND_POWERED_BY", "Powered by cybergod.ai")
+POWERED_BY = os.environ.get("BRAND_POWERED_BY", "Powered by herkos.net")
 
 # WHO AUTHORED A FILE IS NOT WHO OWNS THE BRAND. Measured on real uploads: the first two templates
 # tested reported `cp:lastModifiedBy` as "PptxGenJS" and "Steve Canny" — a rendering library and the

@@ -569,7 +569,7 @@ export const keyed = {
   "wl.voteNone": "sin respuesta",
   "wl.warnings": "Conviene saber",
   "wl.severityNote": "Crítico, alto y medio mantienen el rojo, el naranja y el ámbar. Esos colores tienen significado para quien lee y nunca se recolorean.",
-  "wl.poweredNote": "Cada portada lleva una pequeña línea “Powered by cybergod.ai”.",
+  "wl.poweredNote": "Cada portada lleva una pequeña línea “Powered by herkos.net”.",
   "wl.panelOff": "Omitir el panel de IA y leer la plantilla de forma determinista (más rápido)",
   "wl.netFail": "La solicitud no llegó al servidor.",
   "wl.starting": "iniciando…",

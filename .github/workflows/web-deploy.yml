@@ -1,4 +1,4 @@
-name: Deploy web (cybergod.ai)
+name: Deploy web (herkos.net)
 
 # Build the colt-web image IN GitHub, push to GHCR, then ship it to the droplet.
 # Nothing is built on the droplet. The cybergod.ai vhost comes from the committed
@@ -149,7 +149,7 @@ jobs:
             sed -i '/cybergod/,/^}/d' "$CF"
             cat deploy/caddy/cybergod.caddy >> "$CF"
             # normalize the cybergod site line (defeats any markdown/paste corruption)
-            sed -i 's#^cybergod.ai,.*{$#cybergod.ai, www.cybergod.ai {#' "$CF"
+            sed -i 's#^herkos.net,.*{$#herkos.net, www.herkos.net {#' "$CF"
             # validate before reload so a bad config can never 502 the site
             if docker exec "$CADDY_CT" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>/dev/null; then
               docker exec "$CADDY_CT" caddy reload --config /etc/caddy/Caddyfile --force 2>/dev/null \
@@ -165,8 +165,8 @@ jobs:
 
           # 3) verify locally on the droplet
           sleep 3
-          code="$(curl -k -s -o /dev/null -w '%{http_code}' https://localhost/api/me -H 'Host: cybergod.ai' || true)"
-          echo "[verify] https://cybergod.ai/api/me (from droplet) -> $code   (401 = up + auth working)"
+          code="$(curl -k -s -o /dev/null -w '%{http_code}' https://localhost/api/me -H 'Host: herkos.net' || true)"
+          echo "[verify] https://herkos.net/api/me (from droplet) -> $code   (401 = up + auth working)"
           docker compose -p colt-stack -f docker-compose.web.yml ps
           REMOTE
 

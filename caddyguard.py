@@ -322,7 +322,7 @@ done
 # Caddy renews at 30 days; still under 7 means renewal has been FAILING for three weeks.
 if [ -n "$CERTBAD" ]; then echo "   [X] CERT GATE FAILED — renewal is not working, this is days from an outage"; fi
 echo "-- local probes (code + BYTES: an empty 200 is what 'the site is dead' looks like):"
-for u in https://cybergod.ai/api/me https://cybergod.ai/observe/ https://www.jobhw.org/ https://jobhw.org/ https://s4biz.io/api/health; do
+for u in https://herkos.net/api/me https://herkos.net/observe/ https://www.jobhw.org/ https://jobhw.org/ https://s4biz.io/api/health; do
   R=$(curl -sk -o /tmp/body -w '%%{http_code} %%{size_download}' --max-time 12 "$u")
   CODE=${R%% *}; BYTES=${R##* }
   FLAG=""

@@ -1,10 +1,10 @@
-# cybergod.ai — security & monitoring notice (RFC 9116)
+# herkos.net (formerly cybergod.ai) — security & monitoring notice (RFC 9116)
 # This host is actively monitored. All access is logged (IP, timestamp, request, user-agent)
 # for security purposes under GDPR Art. 6(1)(f). Automated scanning, probing and brute-force
 # attempts are detected, recorded, and may be reported to IP-reputation services and the relevant
-# network's abuse contact. See https://cybergod.ai/privacy for data handling and retention.
+# network's abuse contact. See https://herkos.net/privacy for data handling and retention.
 Contact: mailto:feranicus@s4biz.io
 Preferred-Languages: en, de
-Canonical: https://cybergod.ai/.well-known/security.txt
-Policy: https://cybergod.ai/.well-known/disclosure-policy.txt
+Canonical: https://herkos.net/.well-known/security.txt
+Policy: https://herkos.net/.well-known/disclosure-policy.txt
 Expires: 2027-08-22T00:00:00.000Z

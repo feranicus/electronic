@@ -197,7 +197,7 @@ def main():
         ok("wrote " + DASH_PATH)
 
     print("\n=== done ===")
-    print("  Open Grafana:  https://cybergod.ai/observe  -> Dashboards -> 'JobHuntWOW'")
+    print("  Open Grafana:  https://herkos.net/observe  -> Dashboards -> 'JobHuntWOW'")
     print("  (provisioning auto-loads it in ~10-30s; or:  docker restart videodead-grafana-1)")
     print("  Generate some traffic to see data:")
     print("     for i in $(seq 30); do curl -s -o /dev/null https://jobhw.org/; done")

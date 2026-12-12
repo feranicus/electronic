@@ -178,7 +178,7 @@ function mark(slide, opts) {
 const poweredBy = () => {
   const t = theme();
   if (!t) return "";
-  const s = String(t.powered_by === undefined ? "Powered by cybergod.ai" : t.powered_by).trim();
+  const s = String(t.powered_by === undefined ? "Powered by herkos.net" : t.powered_by).trim();
   return s;
 };
 

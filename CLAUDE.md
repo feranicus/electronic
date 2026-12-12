@@ -324,7 +324,7 @@ nameservers, and making a GHCR package public.
 | Staging twin | **165.245.244.174**, FRA1, same size/image/region deliberately |
 | Public sites on the shared proxy | **`estate.py` is the ONE HOME** - it had NINE, and the ninth (`recover.SITES`) kept godeyes.ai after retirement and failed the CI gate on `4/5 endpoints answering`: a stale health check does not fail safe, it fails loud and blocks the release it protects. Read the file, never a list here. `LIVE` must answer; `RETIRED` is what caddyguard takes OFF the proxy every ship - declarative, idempotent. |
 | Shared reverse proxy | `videodead-caddy-1` owns :443 for EVERY site. Its death is a total outage and never an application fault. |
-| cybergod.ai DNS | **GoDaddy**, and there is NO credential for it anywhere in this repo (MEASURED 19 Nov 2026: no env file holds one, `golive.secrets.env` does not exist, `cloudflare_setup.py` was never run). A new record is a console job. The only registrar this estate automates is INWX, in the Klima project. |
+| Canonical host | **herkos.net** from 13 Dec 2026, DNS at **Squarespace** (no DNS API: records are a console job). cybergod.ai NOT renewed: `estate.DEPARTING`, a 308 to herkos.net until it stops resolving here, then `estate.RETIRED`. Never link to it. `docs/migration/HERKOS_NET_MIGRATION.md` |
 | Engine images | The engine lives in BOTH `webapp/Dockerfile` (colt-web) and `assess-bot/Dockerfile` (colt-assessbot). Two delivery paths; update both. |
 | Event volumes | colt_events (cybergod, jobhuntwow) · s4biz_events (s4biz). Compose PREFIXES volume names with the project; ASK docker, never assume. |
 | Loki | ONE instance, `videodead-loki-1`. Every promtail pushes to it. It is the shared substrate and the only thing that holds the PAST. |
@@ -332,7 +332,7 @@ nameservers, and making a GHCR package public.
 
 ## The one command per project
 
-    cybergod.ai          cd "C:\Python SW\Linkedin Scraper"        python ship.py
+    herkos.net           cd "C:\Python SW\Linkedin Scraper"        python ship.py
     jobhuntwow.com       cd jobhuntwow-app                          python ship.py
     s4biz.io             cd "...\S4biz new website"                python ship.py
     the whole fleet      cd "C:\Python SW\Linkedin Scraper"        python perseus.py --rollout

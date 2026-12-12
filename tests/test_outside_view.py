@@ -59,8 +59,9 @@ def test_the_front_page_itself_is_monitored():
     """/api/me proves the backend and auth. It is EXEMPT from the bot gate, so it can pass while
     every human-facing page is broken. The page a customer actually opens needs its own target."""
     s = _src(".github/workflows/uptime.yml")
-    assert "https://cybergod.ai/|^(200)$" in s.replace('"', ""), \
-        "nothing monitors the cybergod.ai front page itself"
+    # Host moved 13 Dec 2026 (cybergod.ai not renewed); the property is unchanged.
+    assert "https://herkos.net/|^(200)$" in s.replace('"', ""), \
+        "nothing monitors the herkos.net front page itself"
 
 
 def test_the_roster_matches_the_estate_exactly():

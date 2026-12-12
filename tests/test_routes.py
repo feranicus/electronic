@@ -63,7 +63,7 @@ def test_every_route_is_known_to_the_backend():
 def test_every_public_route_is_in_the_sitemap():
     """A page absent from the sitemap is a page Google is never told about."""
     sm = _read(SITEMAP)
-    listed = set(re.findall(r"<loc>https://cybergod\.ai/([^<]*)</loc>", sm))
+    listed = set(re.findall(r"<loc>https://herkos\.net/([^<]*)</loc>", sm))
     listed = {x.strip("/") for x in listed}
     want = {_seg(r) for r in _routes()} - PRIVATE
     missing = sorted(want - listed)

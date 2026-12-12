@@ -333,7 +333,11 @@ def test_verify_catches_a_hand_edited_theme():
 
 def test_the_powered_by_line_is_present_by_default():
     t = P.build_theme(P.extract(make_pptx()), P._heuristic(P.extract(make_pptx())))
-    assert "cybergod" in t["powered_by"].lower()
+    # Was `"cybergod" in ...` until 12 Dec 2026: cybergod.ai was not renewed and the attribution
+    # now names the address the platform answers on. A deck must never point a customer at a
+    # domain we no longer hold (the next registrant would own that line).
+    assert "herkos.net" in t["powered_by"].lower()
+    assert "cybergod.ai" not in t["powered_by"].lower()
 
 
 def test_a_photograph_is_not_a_logo():

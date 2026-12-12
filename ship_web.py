@@ -7,7 +7,7 @@ It automates every step so there are no manual clicks:
   1) release the domain from GitHub Pages (remove CNAME + disable Pages)   [webapp/unpublish_pages.py + gh]
   2) commit + push this repo  -> triggers .github/workflows/web-deploy.yml
   3) trigger + watch the workflow (build image -> GHCR -> deploy to droplet -> wire Caddy)  [gh]
-  4) verify https://cybergod.ai/api/me returns 401 (up + auth working)
+  4) verify https://herkos.net/api/me returns 401 (up + auth working)
 
 Requirements (one-time): the GitHub CLI `gh` installed and logged in (`gh auth login`).
 Everything else -- build, push, deploy, TLS, Caddy -- happens in GitHub Actions on push.
@@ -19,7 +19,7 @@ HERE   = os.path.dirname(os.path.abspath(__file__))
 OWNER  = "feranicus"
 PAGES  = "feranicus/feranicus"     # the GitHub Pages repo that used to claim cybergod.ai
 WORKFLOW = "web-deploy.yml"
-DOMAIN = "cybergod.ai"
+DOMAIN = "herkos.net"
 
 def sh(a, cap=False, check=False):
     print("  $ " + " ".join(a))

@@ -26,7 +26,17 @@ HOW TO RETIRE A SITE
 # host -> (url to probe, codes that mean healthy). The probe is part of the definition: a site
 # nobody checks is a site that can die quietly, which is how klimaanlage sat at 502.
 LIVE = {
-    "cybergod.ai":        ("https://cybergod.ai/", ("200",)),
+    # THE CANONICAL HOST since 13 Dec 2026. cybergod.ai was not renewed (GoDaddy asked ~EUR 300
+    # for the .ai term) and the platform moved to herkos.net, which is held at Squarespace.
+    # Squarespace has no public DNS API, so its records are a console job (THE ONE IRREDUCIBLE
+    # HUMAN INPUT): A @ and A www -> the production droplet, Squarespace website defaults deleted.
+    "herkos.net":         ("https://herkos.net/", ("200",)),
+    "www.herkos.net":     ("https://www.herkos.net/", ("200", "301", "302", "308")),
+    # DEPARTING (see below). Served ONLY to hand visitors to herkos.net for as long as the name
+    # still resolves here; the vhost answers 308 -> https://herkos.net{uri}. The day it stops
+    # resolving to this droplet (MEASURE it, never assume the registrar's calendar) both names
+    # move to RETIRED and the redirect block leaves deploy/caddy/cybergod.caddy in the same change.
+    "cybergod.ai":        ("https://cybergod.ai/", ("200", "301", "308")),
     "www.cybergod.ai":    ("https://www.cybergod.ai/", ("200", "301", "302", "308")),
     # jobhuntwow.com and www.jobhuntwow.com were here until 6 Dec 2026 — see RETIRED below. They
     # were kept during the move to jobhw.org on the assumption that their DNS still pointed at this
@@ -68,6 +78,8 @@ LIVE = {
 # for the project that owns the hostnames; this is the estate's. test_domain_transition.py asserts
 # they agree, rather than either of them being retyped prose.
 DEPARTING = {
+    "cybergod.ai":        ("2026-12-13", "not renewed; canonical host moved to herkos.net"),
+    "www.cybergod.ai":    ("2026-12-13", "not renewed; canonical host moved to herkos.net"),
     "jobhuntwow.com":     ("2026-12-06", "canonical host moved to jobhw.org"),
     "www.jobhuntwow.com": ("2026-12-06", "canonical host moved to jobhw.org"),
 }
@@ -111,10 +123,11 @@ def landing_ok(url, landed):
                    % (start, end, (" (retired %s: %s)" % retired) if retired else ""))
 
 
-# Routes that are not their own host but must still answer. Grafana moved here from godeyes.ai.
+# Routes that are not their own host but must still answer. Grafana moved here from godeyes.ai
+# (19 Nov 2026) and from cybergod.ai/observe to herkos.net/observe (13 Dec 2026).
 LIVE_PATHS = {
-    "cybergod.ai/api/me":  ("https://cybergod.ai/api/me", ("401",)),
-    "cybergod.ai/observe": ("https://cybergod.ai/observe/", ("200", "301", "302")),
+    "herkos.net/api/me":  ("https://herkos.net/api/me", ("401",)),
+    "herkos.net/observe": ("https://herkos.net/observe/", ("200", "301", "302")),
 }
 
 # name -> (date retired, why). Kept, not deleted: it is the difference between "gone" and
@@ -161,7 +174,8 @@ RETIRED = {
 # against another project it carries that project's own command. Reported against this one it
 # fails the run, because here it can actually be fixed.
 THIS_PROJECT = "cybergod.ai"
-_OWNER_BY_APEX = {"cybergod.ai": "cybergod.ai", "jobhw.org": "jobhuntwow",
+_OWNER_BY_APEX = {"herkos.net": "cybergod.ai", "cybergod.ai": "cybergod.ai",
+                  "jobhw.org": "jobhuntwow",
                   "jobhuntwow.com": "jobhuntwow", "s4biz.io": "s4biz.io"}
 REPAIR_COMMAND = {
     "cybergod.ai": 'cd "C:\\Python SW\\Linkedin Scraper" && python ship.py',

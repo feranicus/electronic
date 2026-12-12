@@ -45,7 +45,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FE = ROOT / "webapp" / "frontend"
-LIVE = "https://cybergod.ai"
+LIVE = "https://herkos.net"
 
 
 def say(msg=""):

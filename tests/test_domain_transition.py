@@ -194,19 +194,56 @@ def test_the_departing_test_runs_before_the_owned_set_test(est):
 
     # The ordering itself, on a name that is in BOTH sets. Without the DEPARTING branch running
     # first, owned_hosts() would pass this.
+    #
+    # REWRITTEN 13 Dec 2026, ORIGINAL REASONING KEPT (class 17). The synthetic name used to be
+    # cybergod.ai, chosen because it was owned and NOT departing. On 13 Dec 2026 cybergod.ai
+    # became genuinely DEPARTING (not renewed; canonical host herkos.net), so the throwaway moved
+    # to herkos.net, which is now the name that is owned and not departing.
     real = dict(est.DEPARTING)
     try:
-        est.DEPARTING["cybergod.ai"] = ("2099-01-01", "synthetic, for this test only")
-        assert "cybergod.ai" in est.owned_hosts(), "sanity: the synthetic name is owned"
-        ok2, why2 = est.landing_ok("https://jobhw.org/", "https://cybergod.ai/")
+        est.DEPARTING["herkos.net"] = ("2099-01-01", "synthetic, for this test only")
+        assert "herkos.net" in est.owned_hosts(), "sanity: the synthetic name is owned"
+        ok2, why2 = est.landing_ok("https://jobhw.org/", "https://herkos.net/")
         assert ok2 is False and "LEAVING" in why2, (
             "a departing name that is ALSO in the owned set was passed - the owned-set test is "
             "running first, which is the masking this ordering exists to prevent: %s" % why2)
     finally:
         est.DEPARTING.clear()
         est.DEPARTING.update(real)
-    assert est.landing_ok("https://jobhw.org/", "https://cybergod.ai/")[0], (
+    assert est.landing_ok("https://jobhw.org/", "https://herkos.net/")[0], (
         "the fixture did not restore DEPARTING")
+
+
+def test_cybergod_ai_hands_over_to_herkos_and_is_never_a_destination(est):
+    """13 Dec 2026: cybergod.ai was not renewed. It is still SERVED (a 308 to herkos.net) for as
+    long as it resolves here, so it sits in LIVE and in DEPARTING at once - exactly the masking
+    case the ordering above exists for. The hand-over direction must pass; the reverse, and any
+    sibling redirecting INTO the departing name, must fail and name both ends."""
+    assert "cybergod.ai" in est.DEPARTING and "www.cybergod.ai" in est.DEPARTING
+    assert "herkos.net" in est.LIVE and "www.herkos.net" in est.LIVE
+    assert est.landing_ok("https://cybergod.ai/", "https://herkos.net/")[0]
+    assert est.landing_ok("https://www.cybergod.ai/observe/", "https://herkos.net/observe/")[0]
+    for start in ("https://herkos.net/", "https://www.herkos.net/", "https://jobhw.org/"):
+        ok, why = est.landing_ok(start, "https://cybergod.ai/")
+        assert ok is False and "LEAVING" in why and "cybergod.ai" in why, (start, why)
+    # Every watched PATH is on the new host: a probe aimed at the departing name would go red
+    # the morning the registrar parks it, for a reason no deploy can repair.
+    for label, url, _codes in est.watch_list():
+        if label.endswith(("/api/me", "/observe")):
+            assert "//herkos.net/" in url, (label, url)
+
+
+def test_the_committed_block_serves_herkos_and_only_redirects_cybergod():
+    """The proxy half of the hand-over, read from the committed fragment (comments stripped)."""
+    raw = open(os.path.join(ROOT, "deploy", "caddy", "cybergod.caddy"), encoding="utf-8").read()
+    src = "\n".join(l.split("#", 1)[0] for l in raw.splitlines())
+    assert "herkos.net, www.herkos.net {" in src
+    import re
+    m = re.search(r"^cybergod\.ai, www\.cybergod\.ai \{\n(.*?)^\}", src, re.S | re.M)
+    assert m, "the departing names have no block of their own"
+    block = m.group(1)
+    assert "redir https://herkos.net{uri} 308" in block, block
+    assert "reverse_proxy" not in block, "the departing name must hand over, not serve the app"
 
 
 def test_the_outside_view_folds_an_off_estate_redirect_into_its_verdict():
@@ -239,9 +276,16 @@ def test_the_outside_view_folds_an_off_estate_redirect_into_its_verdict():
 def test_both_repos_agree_on_which_names_are_departing(est, jhw):
     """The app decides the redirect; the estate decides the health verdict. If those two lists
     disagree, one of them is wrong and the other one is the reason nobody notices."""
-    assert set(est.DEPARTING) == set(jhw.DEPARTING), (
-        "estate.DEPARTING=%s but hosts.DEPARTING=%s"
-        % (sorted(est.DEPARTING), sorted(jhw.DEPARTING)))
+    # REWRITTEN 13 Dec 2026, ORIGINAL REASONING KEPT (class 17). This compared the WHOLE of
+    # estate.DEPARTING with jhw's list, which was right while jobhuntwow was the only project
+    # leaving a name. cybergod.ai -> herkos.net added departing names that belong to THIS repo and
+    # are handed over by Caddy (deploy/caddy/cybergod.caddy), not by jhw's app, so the property is
+    # per owner: the names estate says jobhuntwow is leaving are exactly the ones its app treats
+    # as departing.
+    mine = {h for h in est.DEPARTING if est.owner_of(h) == "jobhuntwow"}
+    assert mine == set(jhw.DEPARTING), (
+        "estate.DEPARTING (jobhuntwow's) = %s but hosts.DEPARTING = %s"
+        % (sorted(mine), sorted(jhw.DEPARTING)))
 
 
 def test_a_departing_name_is_either_probed_or_retired_never_merely_forgotten(est):

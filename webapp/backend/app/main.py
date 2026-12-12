@@ -202,10 +202,10 @@ try:
                             changed.append("%s: %s -> %s" % (p["name"], was, p["state"]))
                     if changed:
                         _nt.telegram("FLEET STATE CHANGED\n" + "\n".join(changed) +
-                                     "\n\ncybergod.ai/app/admin -> Fleet")
+                                     "\n\nherkos.net/app/admin -> Fleet")
                     # THE PAGE CAME BACK. Only worth saying if we had reported it broken.
                     if page_ok is False:
-                        _nt.telegram("FLEET PAGE RECOVERED\ncybergod.ai/app/admin -> Fleet is "
+                        _nt.telegram("FLEET PAGE RECOVERED\nherkos.net/app/admin -> Fleet is "
                                      "computing again.")
                     page_ok = True
                 except Exception as exc:
@@ -219,7 +219,7 @@ try:
                             import traceback as _tb
                             _nt.telegram(
                                 "FLEET PAGE IS BROKEN\n"
-                                "cybergod.ai/app/admin -> Fleet cannot compute its status.\n\n"
+                                "herkos.net/app/admin -> Fleet cannot compute its status.\n\n"
                                 + repr(exc)[:300] + "\n\n"
                                 + "\n".join(_tb.format_exc().strip().splitlines()[-3:]))
                         except Exception:

@@ -786,7 +786,7 @@ EXPECT = [d for d in os.environ.get(
     # jobhuntwow.com / www.jobhuntwow.com RETIRED 6 Dec 2026: the domain is no longer ours
     # (measured - it answers 114 bytes from somebody else's server) and the canonical host
     # moved to jobhw.org. Left here they would be reported MISSING on every single run.
-    "cybergod.ai,www.cybergod.ai,"
+    "herkos.net,www.herkos.net,cybergod.ai,www.cybergod.ai,"
     "jobhw.org,www.jobhw.org,s4biz.io,www.s4biz.io"
 ).split(",") if d.strip()]
 

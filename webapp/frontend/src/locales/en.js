@@ -572,7 +572,7 @@ export const keyed = {
   "wl.voteNone": "no answer",
   "wl.warnings": "Worth knowing",
   "wl.severityNote": "Critical, high and medium keep their red, orange and amber. Those colours carry meaning for the reader and are never re-coloured.",
-  "wl.poweredNote": "Each cover carries one small “Powered by cybergod.ai” line.",
+  "wl.poweredNote": "Each cover carries one small “Powered by herkos.net” line.",
   "wl.panelOff": "Skip the AI panel and read the template deterministically (faster)",
   "wl.netFail": "The request never reached the server.",
   "wl.starting": "starting…",

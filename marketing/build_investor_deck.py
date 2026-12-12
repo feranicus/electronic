@@ -209,7 +209,7 @@ def build(template, out):
                  ("THEN WE DEFEND IT.", VIOLET)],
                 footer=FOOT, hero=True)
     rule(s, 4.62, w=4.20, col=VIOLET)
-    line(s, 4.92, "S4biz Group  ·  Two products in production  ·  Raising EUR 20,000,000",
+    line(s, 4.92, "S4biz Group  ·  Two products in production  ·  Raising EUR 4,500,000",
          16, BODY, h=0.50)
 
     # ============================================================= 02 FOUNDER
@@ -238,8 +238,9 @@ def build(template, out):
     # 20 Nov 2026: a distributor HAS now signed, so "no customer has signed yet" was true of
     # customers and read as "nothing has moved". Record the move without inflating it - a signed
     # distributor is not revenue, and saying so here is what makes the rest of the deck credible.
-    line(s, 4.85, "Pre-revenue. One distributor signed, no end customer yet, and the round is "
-                  "what changes that.", 16, WHITE, h=0.50)
+    # 7 Dec 2026: the founder's update. Still pre-revenue; the first customer is in proof of value.
+    line(s, 4.85, "Pre-revenue. One distributor signed, the first customer in proof of value, two "
+                  "more in final negotiation.", 16, WHITE, h=0.50)
 
     # ============================================================= 04 PROBLEM
     # One focal point, centred, because the number IS the argument and the sentence under it is a
@@ -551,24 +552,109 @@ def build(template, out):
     # actually travelled, and the STAGE WORD stays precise - signed, signing, advanced - because
     # the whole value of this slide is that it is the one place the deck under-claims.
     s = d.slide("APPENDIX A5 · CHANNEL", "CHANNEL", " STATUS.",
-                "Three partners, each labelled with the stage it is genuinely at.", FOOT)
+                "Four partners, each labelled with the stage it is genuinely at.", FOOT)
     rows2(s, X, BODY_TOP, 11.60, ("Where", "Actual stage, precisely"),
-          [("Projectale, Switzerland",
+          [("Objectale, Switzerland",
             "SIGNED. The distribution agreement is executed. Nothing has been sold under it "
             "yet, which is the next milestone rather than a claim.", CYAN),
-           ("New Cognito, Angola",
-            "SIGNING. Terms agreed and a proof of value about to begin. Not revenue, and the "
-            "Angolan compliance mapping is deliberately out of its scope.", CYAN),
-           ("Paratus, Africa",
-            "ADVANCED. A regional carrier conversation at partnership terms, not yet an "
-            "agreement.", WHITE)],
-          rh=0.66, size=12.5, lw=2.60)
-    rule(s, 4.95, col=LINE, th=0.012)
-    line(s, 5.20,
-         "ONE SIGNED DISTRIBUTOR, ONE SIGNING, ONE ADVANCED. None is yet revenue and none is a "
-         "running pilot. The first reference call establishes exactly this, so the deck says it "
+           ("New Cognito",
+            "PROOF OF VALUE, FINALISING. Set to become the first paying customer. Not revenue "
+            "until it signs.", CYAN),
+           ("TechMaster, Angola", "FINAL NEGOTIATION. Partnership terms, not yet signed.", WHITE),
+           ("Paratus, Angola", "FINAL NEGOTIATION. Regional carrier, partnership terms, not yet "
+                               "signed.", WHITE)],
+          rh=0.62, size=12.5, lw=2.60)
+    rule(s, 5.15, col=LINE, th=0.012)
+    line(s, 5.40,
+         "ONE SIGNED DISTRIBUTOR, ONE CUSTOMER IN PROOF OF VALUE, TWO IN FINAL NEGOTIATION. None "
+         "is yet revenue. The first reference call establishes exactly this, so the deck says it "
          "first.",
          13, MUTED, bold=True, h=0.80, space=1.34)
+
+
+    # =========================================================================================
+    # APPENDIX B · INVESTOR Q&A. Added 7 Dec 2026 from the questions an introducer asked before
+    # forwarding the deck to JTech, so the deck answers them itself. Every number below is either
+    # the deck's own (slide 14) or measured from the repository on 7 Dec 2026:
+    #   147,885 lines of Python/JavaScript (git ls-files, jobhuntwow excluded), 369 commits since
+    #   9 Jul 2026, 1,681 automated tests passing, 255 engine regression checks, 15 ownership gates.
+    # Ownership, structure, team, customers and status are the founder's own statements.
+    # =========================================================================================
+    s = d.slide("APPENDIX B1 · INVESTOR Q&A", "HOW EUR 21M", " IS BUILT.",
+                "A seed price from the market it is raised in. Pre-revenue, so not a revenue "
+                "multiple, and we do not pretend otherwise.", FOOT)
+    for i, (val, cap, col) in enumerate([
+            ("4.5m", "EUR raised, sized by the\nuse of funds on slide 15", CYAN),
+            ("~21%", "dilution offered\nto the round", VIOLET),
+            ("21m", "EUR post-money\n= 4.5 / 0.214. Pre-money 16.5m", GREEN)]):
+        bigstat(s, X3[i], BODY_TOP, W3, val, cap, col, vsize=48)
+    rule(s, 4.15, w=W, col=LINE, th=0.012)
+    rows2(s, X, 4.35, W, None, [
+        ("MARKET BAND", "Cybersecurity seeds price at USD 16-22m post-money in the same "
+                        "sources as slide 14. 21m sits inside it, not above it.", CYAN),
+        ("THE LEVER", "The round size is fixed by the plan. The price moves with dilution: "
+                      "25% gives 18m, 18% gives 25m.", VIOLET),
+        ("WHY THE TOP", "Two products already in production. B2 lists what the price buys.",
+         GREEN)], rh=0.58, size=12, lw=2.30)
+
+    s = d.slide("APPENDIX B2 · INVESTOR Q&A", "WHAT THE PRICE", " BUYS.",
+                "The IP, measured from the repository on 7 December 2026. Technical diligence "
+                "can re-measure every line.", FOOT)
+    rows2(s, X, BODY_TOP, W, ("Asset", "What exists today"), [
+        ("TWO PRODUCTS", "cybergod.ai assessment and Perseus AI SOC, both running in "
+                         "production on live traffic.", CYAN),
+        ("147,885 LINES", "Python and JavaScript, 369 commits since 9 July 2026. Engine, "
+                          "web platform, SOC, deploy pipeline.", CYAN),
+        ("1,681 TESTS", "Automated and passing, plus 255 engine regression checks. Every "
+                        "release is gated on them.", VIOLET),
+        ("15 GATES", "Ownership refusals, each bought by a named incident. The part a "
+                     "competitor cannot copy from a public index.", VIOLET),
+        ("4 VENDORS", "AI models from four vendors propose. Deterministic code decides. No "
+                      "single vendor can stop the product.", GREEN),
+        ("READY TO SELL", "Six interface languages, partner and legal pack signed off, "
+                          "four entities incorporated.", GREEN)],
+          rh=0.62, size=12, lw=2.40)
+
+    s = d.slide("APPENDIX B3 · INVESTOR Q&A", "STRUCTURE AND", " OWNERSHIP.",
+                "How CyberGod relates to S4biz, what each entity does, and who owns it.", FOOT)
+    rows2(s, X, BODY_TOP, W, ("Question", "Answer"), [
+        ("OWNERSHIP", "Evgeny Vainshtein, founder, owns 100% of all four entities. No other "
+                      "shareholders, no options granted.", CYAN),
+        ("CYBERGOD LLC", "Delaware. Holds the IP today, because US investors expect the IP in "
+                         "a US company.", CYAN),
+        ("STARS4BUSINESS", "Estonia. EU hub and the contracting party for every partner "
+                           "agreement.", VIOLET),
+        ("S4BIZ UG", "Germany. Software development.", VIOLET),
+        ("S4BIZ LDA", "Portugal. Iberia operations.", VIOLET),
+        ("WHY FOUR", "One per market the round staffs. The IP can sit in any of them; the "
+                     "lead investor's preference decides where.", GREEN)],
+          rh=0.62, size=12, lw=2.40)
+
+    s = d.slide("APPENDIX B4 · INVESTOR Q&A", "WHO DOES", " THE WORK.",
+                "The team beyond the founders, and how introducers are rewarded.", FOOT)
+    rows2(s, X, BODY_TOP, W, ("Role", "Who"), [
+        ("ARCHITECTURE", "Valery Levchenko, lead architect", CYAN),
+        ("BUSINESS DEV", "Dima Diall and Kondakji", VIOLET),
+        ("CUSTOMER SUCCESS", "Nick B.", VIOLET)], rh=0.52, size=12.5, lw=2.80)
+    rule(s, 4.15, col=LINE, th=0.012)
+    _tb(s, X, 4.40, W, 0.26, "PARTNERS AND INTRODUCERS", 10, MUTED, MONO, True)
+    line(s, 4.75, "Open to a proposal. Two forms, alone or together: a percentage of revenue from "
+                  "the customers you bring, and equity. Tell us which, and at what level.",
+         14, WHITE, h=1.00, space=1.32)
+
+    s = d.slide("APPENDIX B5 · INVESTOR Q&A", "WHAT RUNS", " TODAY.",
+                "Operating status and customers, as of 7 December 2026.", FOOT)
+    labelled(s, X, BODY_TOP, 5.70, "Working today",
+             "cybergod.ai: the SaaS risk and cyber assessment platform. Perseus: the AI SOC, "
+             "defending live properties. Both in production.", CYAN, tsize=13, h=1.40)
+    labelled(s, 6.95, BODY_TOP, 5.83, "Funded by the round",
+             "Continuous monitoring, customer-held keys, enforcement and takedown, ISO 27001 and "
+             "SOC 2, a second region.", VIOLET, tsize=13, h=1.40)
+    rule(s, 4.30, col=LINE, th=0.012)
+    labelled(s, X, 4.55, W, "Customers, what can be said aloud",
+             "Pre-revenue. New Cognito is finalising its proof of value and is set to be the "
+             "first paying customer. TechMaster and Paratus in Angola are in final negotiation. "
+             "One distributor, Objectale, is signed.", GREEN, tsize=13, h=1.30)
 
     assert_layout(d)
     return d.save(out)
@@ -686,7 +772,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     p = build(a.template, a.out)
     print("built: %s (%.1f KB, %d slides)"
-          % (p, os.path.getsize(p) / 1024.0, MAIN_SLIDES + 5))
+          % (p, os.path.getsize(p) / 1024.0, len(__import__("pptx").Presentation(p).slides)))
     if a.no_audit:
         return 0
     return audit(p)

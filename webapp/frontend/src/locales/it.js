@@ -553,7 +553,7 @@ export const keyed = {
   "wl.voteNone": "nessuna risposta",
   "wl.warnings": "Da sapere",
   "wl.severityNote": "Critico, alto e medio mantengono rosso, arancione e ambra. Questi colori hanno un significato per chi legge e non vengono mai ricolorati.",
-  "wl.poweredNote": "Ogni copertina riporta una piccola riga “Powered by cybergod.ai”.",
+  "wl.poweredNote": "Ogni copertina riporta una piccola riga “Powered by herkos.net”.",
   "wl.panelOff": "Salta il panel AI e leggi il modello in modo deterministico (più rapido)",
   "wl.netFail": "La richiesta non ha raggiunto il server.",
   "wl.starting": "avvio…",

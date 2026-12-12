@@ -56,7 +56,8 @@ def test_every_origin_the_frontend_loads_is_permitted():
     # it: removing the fonts origin from the policy changed nothing, because the check could not
     # see it. Anchor on the element, never on the attribute.
     linked = set(re.findall(r'<a\s[^>]*href="(https://[a-z0-9.-]+\.[a-z]{2,})', blob))
-    schema_only = {"https://schema.org", "https://cybergod.ai", "https://www.cybergod.ai"}
+    # Our own origin appears only as JSON-LD / canonical identifiers, never as a fetch.
+    schema_only = {"https://schema.org", "https://herkos.net", "https://www.herkos.net"}
     loaded = {o for o in origins if o not in linked and o not in schema_only}
     for o in loaded:
         assert o in SH.CSP, (

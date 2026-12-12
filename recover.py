@@ -111,7 +111,7 @@ def _sites():
         # A PROBE THAT CANNOT SEE ITS SUBJECT MUST NOT ANSWER (class 1). If the roster cannot be
         # read, return the production pair only rather than inventing a list: a short list that
         # is true beats a long one that is guessed.
-        return ["https://cybergod.ai/api/me", "https://cybergod.ai/"]
+        return ["https://herkos.net/api/me", "https://herkos.net/"]
 
 
 SITES = _sites()

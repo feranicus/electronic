@@ -431,7 +431,7 @@ if [ -f /opt/caddyguard/agent.py ] && docker ps --format '{{.Names}}' | grep -qi
   CGOUT=$(grep -v -i 'telegram' /tmp/cg.out | tr '\n' ' | ' | cut -c1-1200)
   [ "$CGRC" -eq 0 ] && chk proxy_config yes "agent.py check (the SAME code the 10-minute production watchdog runs; it validates, checks the mount, and runs the cmd_drift comparison - it does not reload). MEASURED: $CGOUT" \
                     || chk proxy_config no "caddyguard: $CGOUT"
-  P=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' --max-time 15 -H 'Host: cybergod.ai' http://127.0.0.1:8080/api/me)
+  P=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' --max-time 15 -H 'Host: herkos.net' http://127.0.0.1:8080/api/me)
   [ "$P" = "401" ] && chk proxy_routes yes "proxy -> colt-web -> 401 (the production path)" \
                    || chk proxy_routes no "through the proxy /api/me -> $P (want 401)"
 else
@@ -627,8 +627,10 @@ if docker ps --format '{{.Names}}' | grep -qi caddy; then
   # is not a check; that lesson is written in CLAUDE.md three times over.
   #
   # Staging serves exactly one vhost: the committed deploy/caddy/cybergod.caddy block on :8080,
-  # which is why the probes above send `Host: cybergod.ai`. So that IS the expected roster here.
-  RO=$(CADDY_EXPECT="cybergod.ai" python3 /opt/caddyguard/agent.py roster 2>&1 | tr '\n|' '  ' | cut -c1-800)
+  # which is why the probes above send `Host: herkos.net`. So that IS the expected roster here.
+  # cybergod.ai stays listed while it is DEPARTING (estate.py): the block still serves its
+  # 308 hand-over, and a roster that did not expect it would warn on every staging run.
+  RO=$(CADDY_EXPECT="herkos.net,cybergod.ai" python3 /opt/caddyguard/agent.py roster 2>&1 | tr '\n|' '  ' | cut -c1-800)
   # ADMIN API EXPOSURE. Raised by kimi-k2.6 and checked by nobody: every drift/roster check READS
   # the admin API and the deploy WRITES through it, so if it were ever bound off-loopback or the
   # port published, whoever reached it would own the shared proxy while every check stayed green.

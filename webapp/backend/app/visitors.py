@@ -177,7 +177,7 @@ _REF_EXEMPT = (
     "google.", "bing.", "duckduckgo.", "yandex.", "baidu.", "ecosia.", "startpage.",
     "linkedin.", "lnkd.in", "t.co", "twitter.", "x.com", "facebook.", "reddit.", "news.ycombinator",
     "github.", "telegram.", "t.me", "whatsapp.", "web.whatsapp.com",
-    "cybergod.ai", "s4biz.io", "jobhuntwow.com",
+    "herkos.net", "cybergod.ai", "s4biz.io", "jobhw.org", "jobhuntwow.com",
 )
 _ref_nets = {}          # referrer URL -> {/24 or /48: last seen}
 

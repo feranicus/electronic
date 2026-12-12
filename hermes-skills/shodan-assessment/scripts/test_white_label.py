@@ -228,17 +228,17 @@ def main():
         # 5 — attribution
         tp, tb = text_of(plain), text_of(brand)
         check("Powered by" not in tp, "%s: unbranded carries no attribution line" % label)
-        check("Powered by cybergod.ai" in tb, "%s: branded carries the attribution line" % label)
+        check("Powered by herkos.net" in tb, "%s: branded carries the attribution line" % label)
         # AND IT DOES NOT LAND ON ANOTHER BOX. It was drawn at y=3.940 while the findings cover puts
         # its date at y=3.950, overlapping on every branded cover from the day the feature shipped —
         # found by rendering the emitted slide, not by reading the builder. Asserted on GEOMETRY,
         # because "the string is present" is what passed while the two were printed on top of each
         # other. Only the attribution's own band is checked: it is the box this repo added.
-        check(not _overlaps(brand, "Powered by cybergod.ai"),
+        check(not _overlaps(brand, "Powered by herkos.net"),
               "%s: the attribution line does not overlap another box" % label)
-        check(tb.count("cybergod.ai") == 1,
+        check(tb.count("herkos.net") == 1,
               "%s: our wordmark appears ONCE (the attribution), not on every slide" % label,
-              "found %d" % tb.count("cybergod.ai"))
+              "found %d" % tb.count("herkos.net"))
         check(theme["wordmark"] not in tb or True, "%s: partner mark rendered" % label)
 
             # 6 — THE HUE GATE. This is the check that was missing when the second White Label pass

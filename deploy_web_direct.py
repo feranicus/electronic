@@ -260,7 +260,7 @@ def _proxy_tail():
     #
     # `sed` WITHOUT -i is a filter and touches nothing. The final `>` truncates the EXISTING inode.
     "new=\"$(sed '/# colt:cybergod BEGIN/,/# colt:cybergod END/d' \"$CF\"; cat deploy/caddy/cybergod.caddy)\"",
-    "new=\"$(printf '%s\\n' \"$new\" | sed 's#^cybergod.ai,.*{$#cybergod.ai, www.cybergod.ai {#')\"",
+    "new=\"$(printf '%s\\n' \"$new\" | sed 's#^herkos.net,.*{$#herkos.net, www.herkos.net {#')\"",
     # NEVER write an empty or implausible result over the config that serves six domains. A command
     # substitution that failed returns the empty string, and `> \"$CF\"` would then blank the file
     # before anything had a chance to validate it.
@@ -270,7 +270,7 @@ def _proxy_tail():
     "echo '== FORCE a full config load via the admin API (a plain reload can keep a stale config) =='",
     "docker exec \"$CADDY_CT\" sh -c 'caddy adapt --config /etc/caddy/Caddyfile > /tmp/cfg.json && curl -sS -X POST -H \"Content-Type: application/json\" -H \"Cache-Control: must-revalidate\" --data @/tmp/cfg.json http://localhost:2019/load && echo ADMIN_LOAD_OK' || echo 'admin load failed (no admin API?)'",
     "sleep 3",
-    "code=\"$(curl -sk --resolve cybergod.ai:443:127.0.0.1 https://cybergod.ai/api/me -o /dev/null -w '%{http_code}' || true)\"",
+    "code=\"$(curl -sk --resolve herkos.net:443:127.0.0.1 https://herkos.net/api/me -o /dev/null -w '%{http_code}' || true)\"",
     "if [ \"$code\" != \"401\" ]; then echo \"== admin load did not take (got $code) -> restarting $CADDY_CT (brief) ==\"; docker restart \"$CADDY_CT\" >/dev/null; sleep 6; fi",
     "echo '== verify =='",
     "echo -n 'colt-web image : '; docker inspect colt-web -f '{{.Config.Image}}'",
@@ -285,7 +285,7 @@ def _proxy_tail():
     # a failure fail the DEPLOY instead of the operator. It reaches nothing outside the box.
     "echo '== admin: the fleet status must actually compute, with the REAL env =='",
     "docker exec colt-web python3 -c 'import sys;from app import fleet;d=fleet.status();n=len(d.get(\"projects\") or []);print(\"fleet.status(): %d project(s), error=%s\" % (n, d.get(\"error\")));sys.exit(1 if (d.get(\"error\") or n == 0) else 0)'",
-    "curl -sk --resolve cybergod.ai:443:127.0.0.1 https://cybergod.ai/api/me -o /dev/null -w 'public via caddy = %{http_code}  (401 = LIVE)\\n'",
+    "curl -sk --resolve herkos.net:443:127.0.0.1 https://herkos.net/api/me -o /dev/null -w 'public via caddy = %{http_code}  (401 = LIVE)\\n'",
     "",
     ]
 
@@ -632,7 +632,7 @@ def main():
                  "    Fix it (usually a base-image bump in webapp/Dockerfile), or, if it is truly\n"
                  "    accepted risk, add the CVE to .trivyignore WITH A REASON AND A DATE.\n"
                  "    An allowlist without a reason is --exit-code 0 wearing a hat.")
-    print("\nDONE. If 'public via caddy = 401', open https://cybergod.ai/login")
+    print("\nDONE. If 'public via caddy = 401', open https://herkos.net/login")
 
 
 if __name__ == "__main__":

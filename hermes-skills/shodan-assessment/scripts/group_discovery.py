@@ -66,7 +66,7 @@ try:                                    # registrable domain via the Public Suff
 except Exception:
     _PSL = None
 
-UA = "Mozilla/5.0 (compatible; cybergod-recon/1.0; +https://cybergod.ai)"
+UA = "Mozilla/5.0 (compatible; cybergod-recon/1.0; +https://herkos.net)"
 TIMEOUT = 8
 MAX_PAGES = 4           # structure pages to read (a company has ONE structure page)
 MAX_CANDIDATES = 25     # hard cap: a group page cannot legitimately name 200 companies

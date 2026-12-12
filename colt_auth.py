@@ -279,17 +279,17 @@ class Auth:
                 # The bots have no password-change screen. Say so plainly rather than leaving the
                 # user to discover that the password they were given is meant to be temporary.
                 msg += ("\n\n⚠ This password was issued to you and must be changed. "
-                        "Sign in at https://cybergod.ai to set your own.")
+                        "Sign in at https://herkos.net to set your own.")
             return (True, msg)
         self.log(evt="auth", bot=self.bot, result="otp_bad", email=p["email"], user=u, ts=int(_now()))
         return (False, "❌ Wrong code. %d attempt(s) left." % max(0, OTP_MAX - p["tries"]))
 
     def _build_msg(self, email, code):
         msg = EmailMessage()
-        msg["Subject"] = "Your cybergod.ai access code"
+        msg["Subject"] = "Your Cybergod access code (herkos.net)"
         msg["From"] = SMTP_FROM or GMAIL_SENDER; msg["To"] = email
         msg.set_content("Your one-time access code is: %s\n\nIt expires in %d minutes.\n"
-                        "If you did not request this, ignore this email.\n\n- Cybergod.ai" % (code, OTP_TTL // 60))
+                        "If you did not request this, ignore this email.\n\n- Cybergod, https://herkos.net" % (code, OTP_TTL // 60))
         return msg
 
     def _send_otp(self, email, code):

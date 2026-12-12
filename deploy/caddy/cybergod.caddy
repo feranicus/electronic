@@ -1,5 +1,5 @@
 # colt:cybergod BEGIN — managed by CI (web-deploy.yml). Edit here, not on the droplet.
-cybergod.ai, www.cybergod.ai {
+herkos.net, www.herkos.net {
 	encode zstd gzip
 
 	# Grafana, moved off godeyes.ai on 19 Nov 2026 when that domain was given up. It keeps the
@@ -13,5 +13,13 @@ cybergod.ai, www.cybergod.ai {
 	handle {
 		reverse_proxy colt-web:8000
 	}
+}
+
+# DEPARTING (estate.DEPARTING). cybergod.ai was not renewed; for as long as it still resolves
+# here, every request is handed to the same path on herkos.net. 308 keeps the method and body.
+# Remove this block, and move both names to estate.RETIRED, the day the name stops resolving
+# to this droplet. Left in place after that, Caddy keeps failing ACME for a name we do not own.
+cybergod.ai, www.cybergod.ai {
+	redir https://herkos.net{uri} 308
 }
 # colt:cybergod END

@@ -113,12 +113,17 @@ def draft_complaint(record, holder=None, abuse_email=None):
     first = time.strftime("%Y-%m-%d", time.gmtime(record.get("first", time.time())))
     last = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(record.get("last", time.time())))
     lines = [
-        "Subject: Abuse report - automated vulnerability scanning of cybergod.ai",
+        "Subject: Abuse report - automated vulnerability scanning of herkos.net",
         "",
         "To: %s" % (abuse_email or "the network's published abuse contact"),
-        "From: security@cybergod.ai (Cybergod LLC / S4Biz Group)",
+        # cybergod.ai was not renewed (13 Dec 2026): a reply to security@cybergod.ai would reach
+        # whoever registers it next. herkos.net is mail-locked at Squarespace (SPF -all, DMARC
+        # reject, no MX), so a herkos.net mailbox would bounce. The address is the RFC 9116
+        # Contact already published in .well-known/security.txt - one home for "where security
+        # mail goes".
+        "From: feranicus@s4biz.io (Cybergod LLC / S4Biz Group)",
         "",
-        "We operate cybergod.ai (Frankfurt, DE). The addresses below, on your network%s, have"
+        "We operate herkos.net, formerly cybergod.ai (Frankfurt, DE). The addresses below, on your network%s, have"
         % ((" (%s)" % holder) if holder else ""),
         "repeatedly probed our service for exposed secrets and known vulnerable paths. This is",
         "unsolicited automated scanning, not legitimate traffic.",
@@ -136,7 +141,7 @@ def draft_complaint(record, holder=None, abuse_email=None):
         "on your customer under your acceptable-use policy. Full request logs are available on",
         "request. This report is filed under GDPR Art. 6(1)(f) (network and information security).",
         "",
-        "-- Cybergod LLC / S4Biz Group, security@cybergod.ai",
+        "-- Cybergod LLC / S4Biz Group, feranicus@s4biz.io",
     ]
     return "\n".join(lines)
 

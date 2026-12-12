@@ -1,4 +1,4 @@
-# cybergod.ai — Cybergod LLC · S4Biz Group
+# herkos.net — Cybergod LLC · S4Biz Group
 #
 # NOTE: robots.txt is a REQUEST, not a control. The real enforcement is the bot gate in
 # webapp/backend/app/visitors.py: BOT_404=1 serves a 404 to bots on page routes, and only the
@@ -19,7 +19,7 @@ Allow: /
 User-agent: DuckDuckBot
 Allow: /
 
-# Link unfurlers: these render the card when someone shares cybergod.ai in a chat.
+# Link unfurlers: these render the card when someone shares herkos.net in a chat.
 User-agent: LinkedInBot
 Allow: /
 
@@ -58,4 +58,4 @@ Allow: /
 # The authenticated cabinet must never be indexed: /app and /login are owner-scoped and a crawler
 # there only ever produces a 401 page in the index.
 
-Sitemap: https://cybergod.ai/sitemap.xml
+Sitemap: https://herkos.net/sitemap.xml

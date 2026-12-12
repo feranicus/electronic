@@ -77,7 +77,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HOST = os.environ.get("DROPLET_HOST", "64.225.108.200")
 USER = os.environ.get("DROPLET_USER", "root")
 KEY  = os.environ.get("SSH_KEY", os.path.expanduser("~/.ssh/id_ed25519"))
-DOMAIN = "cybergod.ai"
+DOMAIN = "herkos.net"   # cybergod.ai until 13 Dec 2026; see estate.DEPARTING
 
 # Every ssh MUST fail fast — a silent 40-minute hang is the failure mode we already paid for.
 SSH = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "LogLevel=ERROR",
@@ -1928,7 +1928,7 @@ def warn_if_tree_moved_since_commit():
 
 
 def do_web(use_ci):
-    say("3/5  DEPLOY WEB — cybergod.ai (colt-web)")
+    say("3/5  DEPLOY WEB — %s (colt-web)" % DOMAIN)
     warn_if_tree_moved_since_commit()
     # DEFAULT = deploy straight from this PC over SSH.
     # There is no firewall between here and the droplet (port 22 is open to the internet), so the
@@ -2609,6 +2609,23 @@ def main():
         print('  [!] model check skipped (%s) - the chain is UNVERIFIED, not verified.'
               % type(_e).__name__)
 
+    # ---- DOES THE NAME WE SERVE POINT HERE? (domainmove.py, 12 Dec 2026) --------------------
+    #      cybergod.ai -> herkos.net. The A records are a Squarespace console job, and shipping a
+    #      vhost before they exist is not harmless: Caddy cannot get a certificate, and the web
+    #      deploy's own verify reads that as a dead proxy and restarts it for EVERY domain on the
+    #      box. So the check runs before anything moves. Not ready = stop, with the exact records
+    #      to set. UNKNOWN (no resolver here) = say so and continue: a check that cannot see its
+    #      subject must not refuse a release on its behalf (class 1).
+    if web and not DRY:
+        say("DOMAINS — the names this release serves must resolve to %s" % HOST)
+        _dm = subprocess.run([sys.executable, os.path.join(HERE, "domainmove.py")]).returncode
+        if _dm == 3:
+            sys.exit("[X] DNS is not ready for the canonical host (records printed above). "
+                     "Nothing was deployed. Set them, then re-run: python ship.py")
+        if _dm not in (0, 3):
+            print("  [!] domain check: %s - continuing" % ("UNKNOWN, not verified" if _dm == 2
+                                                         else "could not run (rc %s)" % _dm))
+
     # ---- STAGING GATE — validate on the twin BEFORE production is touched -------------------
     #      The 2026-08-07 outage had no environment in which the change could be REBOOTED first.
     #      stagegate deploys to the staging droplet, health-checks it, reboots it, health-checks it
@@ -2697,12 +2714,31 @@ def main():
     # ships broken. `SHIP_DEPLOY=ci` flips it permanently with no code change, for the day the
     # droplet key should live only in GitHub Actions and no laptop. `--ci` flips it for one run.
     _use_ci = a.ci or os.environ.get("SHIP_DEPLOY", "").lower() == "ci"
+    _grafana_note = ""
     if web:
         do_web(_use_ci)
+        # GRAFANA FOLLOWS THE CANONICAL HOST. Its root URL lives in the VideoDead stack's files on
+        # the droplet, which nothing committed describes; domainmove.py measures it, edits only the
+        # files that carry the departing URL, recreates ONLY grafana and proves the result from
+        # Grafana's own appUrl. Idempotent: an already-moved Grafana is one read and no change.
+        # Reported, never fatal - a dashboard URL is not a reason to roll back the app.
+        if not DRY:
+            _gr = subprocess.run([sys.executable, os.path.join(HERE, "domainmove.py"),
+                                  "--grafana"]).returncode
+            if _gr == 1:
+                # Recorded AFTER do_verify, which starts by clearing VERIFY_FAILURES: appended
+                # here it would be erased before the release notes could quote it.
+                _grafana_note = ("Grafana's root URL does not follow the canonical host "
+                                 "(domainmove.py --grafana printed the files and the running appUrl)")
+                print("  [!] " + _grafana_note)
+            elif _gr != 0:
+                print("  [!] Grafana root URL: UNKNOWN, not verified (rc %s)" % _gr)
     if bots:
         do_bots()
 
     ok = do_verify(web, bots)
+    if _grafana_note:
+        VERIFY_FAILURES.append(_grafana_note)
 
     # The deploy itself is done. caddyguard/perseus/dbbackup below are idempotent building blocks
     # that two runs can safely overlap on, so the lock comes off here rather than at the very end:

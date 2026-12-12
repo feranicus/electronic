@@ -575,7 +575,7 @@ export const keyed = {
   "wl.voteNone": "brak odpowiedzi",
   "wl.warnings": "Warto wiedzieć",
   "wl.severityNote": "Krytyczny, wysoki i średni zachowują czerwień, pomarańcz i bursztyn. Te kolory niosą znaczenie dla czytelnika i nigdy nie są zmieniane.",
-  "wl.poweredNote": "Każda okładka zawiera mały wiersz „Powered by cybergod.ai”.",
+  "wl.poweredNote": "Każda okładka zawiera mały wiersz „Powered by herkos.net”.",
   "wl.panelOff": "Pomiń panel AI i odczytaj szablon deterministycznie (szybciej)",
   "wl.netFail": "Żądanie nie dotarło do serwera.",
   "wl.starting": "uruchamianie…",

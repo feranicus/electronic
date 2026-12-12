@@ -64,7 +64,7 @@ def fetch(url, ua, insecure=False, timeout=15):
         return 0
 
 
-def run(host="cybergod.ai", scheme="https", insecure=False, quiet=False):
+def run(host="herkos.net", scheme="https", insecure=False, quiet=False):
     base = "%s://%s" % (scheme, host)
     page, api = base + "/", base + "/api/me"
     rows, fails, warns = [], [], []
@@ -126,7 +126,7 @@ def run(host="cybergod.ai", scheme="https", insecure=False, quiet=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="cybergod.ai")
+    ap.add_argument("--host", default="herkos.net")
     ap.add_argument("--http", action="store_true", help="use http:// instead of https://")
     ap.add_argument("--insecure", action="store_true", help="skip TLS verification")
     ap.add_argument("--json", action="store_true")

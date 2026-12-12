@@ -70,7 +70,7 @@ def _survivors():
         import estate
         return [u for _n, u, _c in estate.watch_list()]
     except Exception:
-        return ["https://cybergod.ai/api/me", "https://cybergod.ai/"]
+        return ["https://herkos.net/api/me", "https://herkos.net/"]
 
 
 SURVIVORS = _survivors()

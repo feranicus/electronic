@@ -45,7 +45,7 @@ REDIRECT = (301, 302, 303, 307, 308)
 
 # The public surface of each site, declared. Everything else must refuse.
 SITES = {
-    "cybergod.ai": {
+    "herkos.net": {
         # Public BY DESIGN, each for a stated reason: /api/me answers 401 to the anonymous (the
         # SPA calls it on every load); logout only clears a cookie; privacy/ack records the Art.13
         # notice acknowledgement, which happens BEFORE anyone logs in; demo/langs/jurisdictions
@@ -58,7 +58,7 @@ SITES = {
                         "/api/assess/1/status", "/api/assess/1/clarify",
                         "/api/assess/1/deck/x.pptx"],
     },
-    "jobhuntwow.com": {
+    "jobhw.org": {
         "public": ["/", "/api/health", "/robots.txt"],
         "must_refuse": ["/api/models", "/api/me", "/api/connections", "/api/electronic/jobs",
                         "/api/electronic/jobs?email=victim@example.com",
@@ -178,10 +178,10 @@ def audit_local():
     def call(method, path):
         scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
                  "method": method, "scheme": "https", "path": path, "raw_path": path.encode(),
-                 "query_string": b"", "headers": [(b"host", b"cybergod.ai"),
+                 "query_string": b"", "headers": [(b"host", b"herkos.net"),
                                                   (b"user-agent", UA.encode()),
                                                   (b"content-type", b"application/json")],
-                 "client": ("203.0.113.9", 1234), "server": ("cybergod.ai", 443)}
+                 "client": ("203.0.113.9", 1234), "server": ("herkos.net", 443)}
         out = {"status": None, "body": b""}
         sent = [False]
 
@@ -199,7 +199,7 @@ def audit_local():
         asyncio.get_event_loop_policy().new_event_loop().run_until_complete(app(scope, receive, send))
         return out["status"], out["body"][:300]
 
-    public = set(SITES["cybergod.ai"]["public"])
+    public = set(SITES["herkos.net"]["public"])
     rows, findings = [], []
     for r in app.routes:
         if not isinstance(r, APIRoute) or not r.path.startswith(("/api/", "/v1/")):

@@ -350,7 +350,7 @@ def test_the_preview_renders_the_partners_real_cover(brands):
     assert any(("#" + h) in svg for h in stops), (
         "not one of the partner's three stops reached their own cover")
     assert "#00D7BD" not in svg and "#0C544E" not in svg, "a cybergod stop survived into the cover"
-    assert "Powered by cybergod.ai" in svg
+    assert "Powered by herkos.net" in svg
     # ...and it does not leak into another partner's cabinet.
     assert req("/api/brand/preview", email=OTHER)["status"] == 404
 
