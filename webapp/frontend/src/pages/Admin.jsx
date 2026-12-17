@@ -3,6 +3,7 @@ import { adminUsers, adminSetUser, adminDisable, adminDeleteUser, adminSetRole,
          adminSetMail } from "../api.js";
 import { useT } from "../i18n";
 import Fleet from "./Fleet.jsx";
+import Tasks from "./Tasks.jsx";
 
 // ADMINISTRATION — create users, assign and reset passwords, see who can reach the platform.
 //
@@ -31,7 +32,7 @@ export default function Admin() {
   const [note, setNote] = useState("");
   const [issued, setIssued] = useState(null);   // { email, password } — shown once, then cleared
   const [q, setQ] = useState("");
-  // A sub-menu, as asked for: Users | Fleet. The tab is PRESENTATION ONLY -- every
+  // A sub-menu, as asked for: Users | Fleet | Kaneo. The tab is PRESENTATION ONLY -- every
   // /api/admin/* route independently depends on _require_admin, so hiding a tab is not
   // a control and showing one grants nothing.
   const [adminTab, setAdminTab] = useState("users");
@@ -156,9 +157,12 @@ export default function Admin() {
         <button type="button" role="tab" aria-selected={adminTab === "fleet"}
                 className={"admin-tab" + (adminTab === "fleet" ? " on" : "")}
                 onClick={() => setAdminTab("fleet")}>{t("admin.tabFleet")}</button>
+        <button type="button" role="tab" aria-selected={adminTab === "tasks"}
+                className={"admin-tab" + (adminTab === "tasks" ? " on" : "")}
+                onClick={() => setAdminTab("tasks")}>{t("admin.tabTasks")}</button>
       </div>
 
-      {adminTab === "fleet" ? <Fleet /> : (<>
+      {adminTab === "fleet" ? <Fleet /> : adminTab === "tasks" ? <Tasks /> : (<>
 
       {err ? <div className="err">{err}</div> : null}
       {saved ? <div className="ok">{saved}</div> : null}

@@ -7,6 +7,8 @@
     python3 /opt/tasks/agent.py verify-restore   restore the newest dump into a THROWAWAY
                                                  Postgres with no network, compare row counts
     python3 /opt/tasks/agent.py health     is it up, and can the shared proxy reach it
+    python3 /opt/tasks/agent.py sync       roster (colt-web) -> Kaneo admin roles / lock-outs /
+                                           workspace membership; Kaneo users + activity -> colt-web
 
 A BUILDING BLOCK. tasks.py ships this file and calls it; ship.py calls tasks.py. Nobody runs it by
 hand (CLAUDE.md principle 7). The nightly timer runs `backup` then `verify-restore`.
@@ -83,9 +85,9 @@ def log(msg):
     print(msg, flush=True)
 
 
-def sh(cmd, timeout=120, stdin=None):
+def sh(cmd, timeout=120, stdin=None, env=None):
     try:
-        p = subprocess.run(cmd, capture_output=True, timeout=timeout, input=stdin)
+        p = subprocess.run(cmd, capture_output=True, timeout=timeout, input=stdin, env=env)
         return p.returncode, (p.stdout or b"").decode("utf-8", "replace"), \
             (p.stderr or b"").decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
@@ -212,6 +214,36 @@ def compose(*args, timeout=600):
               timeout=timeout)
 
 
+def pull_images():
+    """Pull every image the compose file names ANONYMOUSLY.
+
+    2026-12-17: the first install died on `denied` for ghcr.io/usekaneo/kaneo:2.49.0, a PUBLIC
+    package (an anonymous token is granted and the tag exists, measured the same day). docker sends
+    whatever ~/.docker/config.json holds for ghcr.io, and the droplet holds a login for our own
+    private colt-web images; a stale credential is refused where none would be served (CLAUDE.md,
+    "A STALE CREDENTIAL IS WORSE THAN NONE"). `docker logout ghcr.io` would fix this pull and break
+    the colt-web deploy that relies on that login, so each pull gets its OWN empty DOCKER_CONFIG.
+    `docker pull` is the core CLI, so an empty config dir cannot hide a compose plugin from it.
+    """
+    rc, out, err = compose("config", "--images", timeout=60)
+    images = sorted({ln.strip() for ln in out.splitlines() if ln.strip()})
+    if rc != 0 or not images:
+        log("[X] could not read the image list from compose.yml: %s" % (err or out).strip()[-300:])
+        return 1
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="tasks-anon-docker-") as cfg:
+        with open(os.path.join(cfg, "config.json"), "w", encoding="utf-8") as fh:
+            fh.write("{}")
+        env = dict(os.environ, DOCKER_CONFIG=cfg)
+        for image in images:
+            rc, out, err = sh(["docker", "pull", "--quiet", image], timeout=900, env=env)
+            if rc != 0:
+                log("[X] anonymous pull of %s failed: %s" % (image, (err or out).strip()[-300:]))
+                return 1
+            log("   pulled %s (anonymous)" % image)
+    return 0
+
+
 def cmd_install():
     os.makedirs(ROOT, exist_ok=True)
     os.chmod(ROOT, 0o700)
@@ -237,11 +269,11 @@ def cmd_install():
     log("   sign-in: %s" % ("herkos.net code via colt-web" if sso_configured(env)
                              else "NOT configured (no client secret from colt-web)"))
 
-    rc, out, err = compose("pull", "--quiet", timeout=900)
-    if rc != 0:
-        log("[X] image pull failed: %s" % (err or out).strip()[-400:])
+    if pull_images() != 0:
         return 1
-    args = ["up", "-d"]
+    # --pull never: the images were just pulled anonymously; compose must not retry them with
+    # the stale credential and fail the same way.
+    args = ["up", "-d", "--pull", "never"]
     # A container's environment is baked at creation: a restart keeps the OLD values.
     if changed and not first:
         args.append("--force-recreate")
@@ -474,10 +506,148 @@ def cmd_verify_restore():
         sh(["docker", "rm", "-f", name], timeout=60)
 
 
+# ---------------------------------------------------------------------------------------------
+# sync - the roster colt-web holds -> Kaneo's roles; Kaneo's activity -> colt-web's Admin tab
+# ---------------------------------------------------------------------------------------------
+# Kaneo v2.49.0 schema (apps/api/src/database/schema.ts, read 17 Dec 2026): "user"(id, email,
+# name, role = comma-separated with built-in "admin", is_anonymous, created_at), session(user_id,
+# expires_at, updated_at), workspace(id, created_at, archived_at), workspace_member(id,
+# workspace_id, user_id, role, joined_at), project(id, name, archived_at), task(id, project_id,
+# assignee_id, title, number, status, created_at), activity(task_id, user_id, type, content,
+# created_at). Timestamps are `timestamp without time zone` holding UTC, so every comparison is
+# against (now() AT TIME ZONE 'utc') and epoch extraction is already UTC.
+SQL_APPLY = r"""
+\set ON_ERROR_STOP on
+BEGIN;
+CREATE TEMP TABLE r ON COMMIT DROP AS
+  SELECT lower(x->>'email') AS email, coalesce((x->>'admin')::boolean, false) AS adm,
+         coalesce((x->>'disabled')::boolean, false) AS dis
+  FROM json_array_elements(:'roster'::json) AS x;
+UPDATE "user" u SET role = CASE WHEN coalesce(u.role, '') = '' THEN 'admin'
+                                ELSE u.role || ',admin' END
+  FROM r WHERE lower(u.email) = r.email AND r.adm AND NOT r.dis
+   AND NOT ('admin' = ANY(string_to_array(coalesce(u.role, ''), ',')));
+UPDATE "user" u SET role = nullif(array_to_string(
+         array_remove(string_to_array(coalesce(u.role, ''), ','), 'admin'), ','), '')
+  FROM r WHERE lower(u.email) = r.email AND (NOT r.adm OR r.dis)
+   AND 'admin' = ANY(string_to_array(coalesce(u.role, ''), ','));
+DELETE FROM session s USING "user" u, r
+  WHERE s.user_id = u.id AND lower(u.email) = r.email AND r.dis;
+INSERT INTO workspace_member (id, workspace_id, user_id, role, joined_at)
+  SELECT substr(md5(random()::text || clock_timestamp()::text || u.id), 1, 24), w.id, u.id,
+         CASE WHEN r.adm THEN 'admin' ELSE 'member' END, (now() AT TIME ZONE 'utc')
+  FROM r JOIN "user" u ON lower(u.email) = r.email
+  CROSS JOIN (SELECT id FROM workspace WHERE archived_at IS NULL
+              ORDER BY created_at LIMIT 1) w
+  WHERE NOT r.dis AND NOT EXISTS (SELECT 1 FROM workspace_member m
+                                  WHERE m.workspace_id = w.id AND m.user_id = u.id);
+COMMIT;
+"""
+
+SQL_SNAPSHOT = r"""
+SELECT json_build_object(
+ 'generated_ts', extract(epoch from now())::bigint,
+ 'users', coalesce((SELECT json_agg(x ORDER BY x.email) FROM (
+   SELECT lower(u.email) AS email, u.name, u.role,
+     extract(epoch from u.created_at)::bigint AS created_ts,
+     (SELECT extract(epoch from max(s.updated_at))::bigint FROM session s
+       WHERE s.user_id = u.id) AS last_seen_ts,
+     (SELECT count(*) FROM session s WHERE s.user_id = u.id
+       AND s.expires_at > (now() AT TIME ZONE 'utc')) AS sessions,
+     (SELECT count(*) FROM task t WHERE t.assignee_id = u.id AND t.status <> 'done') AS open_tasks,
+     (SELECT count(*) FROM task t WHERE t.assignee_id = u.id AND t.status = 'done') AS done_tasks,
+     (SELECT count(*) FROM activity a WHERE a.user_id = u.id
+       AND a.created_at > (now() AT TIME ZONE 'utc') - interval '7 days') AS actions_7d,
+     (SELECT extract(epoch from max(a.created_at))::bigint FROM activity a
+       WHERE a.user_id = u.id) AS last_action_ts
+   FROM "user" u WHERE NOT coalesce(u.is_anonymous, false)) x), '[]'::json),
+ 'activity', coalesce((SELECT json_agg(y) FROM (
+   SELECT extract(epoch from a.created_at)::bigint AS ts, lower(u.email) AS email, a.type,
+     left(coalesce(a.content, ''), 160) AS content, t.title AS task, t.number, p.name AS project
+   FROM activity a LEFT JOIN "user" u ON u.id = a.user_id JOIN task t ON t.id = a.task_id
+   LEFT JOIN project p ON p.id = t.project_id
+   ORDER BY a.created_at DESC LIMIT 60) y), '[]'::json),
+ 'totals', json_build_object(
+   'workspaces', (SELECT count(*) FROM workspace WHERE archived_at IS NULL),
+   'projects', (SELECT count(*) FROM project WHERE archived_at IS NULL),
+   'tasks_by_status', (SELECT coalesce(json_object_agg(status, n), '{}'::json)
+                       FROM (SELECT status, count(*) AS n FROM task GROUP BY status) z)))
+"""
+
+COLT = "colt-web"
+PY_READ_ROSTER = ("import json; from app import taskboard; "
+                  "print(json.dumps(taskboard.load_roster()))")
+PY_WRITE_SNAPSHOT = ("import sys; from app import taskboard; "
+                     "print(taskboard.write_snapshot(sys.stdin.buffer.read()))")
+
+
+def roster_from_colt():
+    """[entries] from colt-web's ONE home, or None. None is UNKNOWN: nothing is applied on it,
+    because 'nobody is an admin' is a decision, never a default (class 1)."""
+    rc, out, err = sh(["docker", "exec", COLT, "python3", "-c", PY_READ_ROSTER], timeout=60)
+    if rc != 0:
+        log("   [!] could not read the roster from %s: %s" % (COLT, (err or out).strip()[-200:]))
+        return None
+    try:
+        rows = json.loads(out.strip().splitlines()[-1])
+    except Exception as exc:
+        log("   [!] the roster from %s is not JSON (%s)" % (COLT, exc))
+        return None
+    return [{"email": r["email"], "admin": bool(r.get("admin")),
+             "disabled": bool(r.get("disabled"))} for r in rows if r.get("email")]
+
+
+def psql(sql, variables=None, timeout=120):
+    args = ["docker", "exec", "-i", DB, "psql", "-U", "kaneo", "-d", "kaneo", "-At",
+            "-v", "ON_ERROR_STOP=1"]
+    for k, v in (variables or {}).items():
+        args += ["-v", "%s=%s" % (k, v)]
+    return sh(args + ["-f", "-"], timeout=timeout, stdin=sql.encode("utf-8"))
+
+
+def cmd_sync():
+    """Apply the roster's admin flags / lock-outs to Kaneo, then hand colt-web a snapshot.
+
+    The two halves fail independently and say so: a roster colt-web cannot produce skips the
+    APPLY (never applies an empty one) and still refreshes the picture; a snapshot that cannot be
+    taken leaves the previous one, which the page then reports as stale by its own clock."""
+    if not running(DB):
+        log("   sync: %s is not running - nothing to read" % DB)
+        return 1
+    rc_all = 0
+    roster = roster_from_colt()
+    if roster is None:
+        rc_all = 1
+    elif not roster:
+        log("   sync: the roster is EMPTY - refusing to apply it (it would demote every admin)")
+        rc_all = 1
+    else:
+        rc, out, err = psql(SQL_APPLY, {"roster": json.dumps(roster)})
+        if rc != 0:
+            log("[X] sync: applying the roster failed: %s" % (err or out).strip()[-300:])
+            rc_all = 1
+        else:
+            log("   sync: roster applied (%d people, %d admin, %d disabled)"
+                % (len(roster), sum(r["admin"] for r in roster),
+                   sum(r["disabled"] for r in roster)))
+    rc, out, err = psql(SQL_SNAPSHOT)
+    if rc != 0 or not out.strip():
+        log("[X] sync: the snapshot query failed: %s" % (err or out).strip()[-300:])
+        return 1
+    rc, wout, werr = sh(["docker", "exec", "-i", COLT, "python3", "-c", PY_WRITE_SNAPSHOT],
+                        timeout=60, stdin=out.strip().encode("utf-8"))
+    if rc != 0:
+        log("[X] sync: %s refused the snapshot: %s" % (COLT, (werr or wout).strip()[-300:]))
+        return 1
+    log("   sync: snapshot delivered to %s (%s Kaneo user(s))" % (COLT, wout.strip()[-12:]))
+    return rc_all
+
+
 def main(argv):
     cmd = argv[0] if argv else "health"
     fn = {"install": cmd_install, "route": cmd_route, "backup": cmd_backup,
-          "verify-restore": cmd_verify_restore, "health": cmd_health}.get(cmd)
+          "verify-restore": cmd_verify_restore, "health": cmd_health,
+          "sync": cmd_sync}.get(cmd)
     if not fn:
         print(__doc__)
         return 2

@@ -40,9 +40,24 @@ def _resolver(table):
 
 def test_the_move_is_derived_from_the_roster():
     assert dm.arrivals() == ["herkos.net", "www.herkos.net"]
-    assert dm.departures() == ["cybergod.ai", "www.cybergod.ai"]
+    # 17 Dec 2026: cybergod.ai left LIVE (RETIRED, parked by the registrar), so nothing is
+    # departing any more. This asserted ["cybergod.ai", "www.cybergod.ai"] during the hand-over.
+    assert dm.departures() == []
     assert dm.grafana_root() == "https://herkos.net/observe/"
+    # ...but Grafana's root_url is whatever somebody once typed, so the OLD marker must survive
+    # the retirement: it is derived from DEPARTING, not from LIVE.
     assert dm.old_observe_markers() == ["cybergod.ai/observe"]
+
+
+@pytest.fixture
+def handover(monkeypatch):
+    """The 13-17 Dec state (cybergod.ai still SERVED as a 308), so the Phase A/B branches of
+    dns_report keep a test after the real roster moved on. Restored by monkeypatch."""
+    live = dict(dm.estate.LIVE)
+    live["cybergod.ai"] = ("https://cybergod.ai/", ("200", "301", "308"))
+    live["www.cybergod.ai"] = ("https://www.cybergod.ai/", ("200", "301", "302", "308"))
+    monkeypatch.setattr(dm.estate, "LIVE", live)
+    assert dm.departures() == ["cybergod.ai", "www.cybergod.ai"], "the fixture did not take"
 
 
 # ------------------------------------------------------------------ DNS, every branch
@@ -54,7 +69,7 @@ def _all_here(**over):
     return t
 
 
-def test_ready_when_every_arrival_points_here():
+def test_ready_when_every_arrival_points_here(handover):
     code, lines = dm.dns_report(_resolver(_all_here()), DROPLET)
     assert code == dm.OK, lines
     assert any("cybergod.ai" in l and "still resolves here" in l for l in lines)
@@ -86,7 +101,7 @@ def test_a_machine_without_dns_says_unknown_not_not_ready():
     assert "UNKNOWN" in lines[0]
 
 
-def test_a_departing_name_that_left_says_retire_it_and_does_not_block():
+def test_a_departing_name_that_left_says_retire_it_and_does_not_block(handover):
     t = _all_here(**{"cybergod.ai": ["34.102.136.180"], "www.cybergod.ai": []})
     code, lines = dm.dns_report(_resolver(t), DROPLET)
     assert code == dm.OK, "Phase B is a finding, not a reason to refuse a release"

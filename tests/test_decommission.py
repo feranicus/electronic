@@ -222,7 +222,9 @@ def test_the_survivors_are_verified_and_the_list_is_not_empty():
     """A decommission that reports success while having broken cybergod.ai is worse than one that
     fails. The check has to be able to fail, so the list has to be non-empty."""
     assert D.SURVIVORS, "an empty survivor list makes verify() a check that cannot fail"
-    assert any("cybergod.ai" in s for s in D.SURVIVORS)
+    # REWRITTEN 17 Dec 2026: this asserted `"cybergod.ai" in s`. cybergod.ai was RETIRED that day
+    # (parked by the registrar) and the production host is herkos.net; the property is unchanged.
+    assert any("herkos.net" in s for s in D.SURVIVORS)
     # REWRITTEN 6 Dec 2026, ORIGINAL REASONING KEPT. This asserted `any("jobhuntwow" in s)`,
     # because jobhuntwow shares this proxy and was one of the sites lost on 2026-08-07 - the
     # property is that EVERY co-tenant of the shared proxy is verified, never that one particular

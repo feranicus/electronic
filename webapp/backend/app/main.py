@@ -825,6 +825,80 @@ def admin_fleet(request: Request):
         }
 
 
+class TasksPersonReq(BaseModel):
+    email: str
+    name: str = ""
+    admin: bool = False
+
+
+class TasksDisableReq(BaseModel):
+    email: str
+    disabled: bool = True
+
+
+@app.get("/api/admin/tasks")
+def admin_tasks(request: Request):
+    """Admin -> Kaneo: who may use tasks.herkos.net, who administers it, and what they did there.
+
+    The roster is the decision (written here); the snapshot is the measurement (written by the
+    droplet agent from Kaneo's own Postgres every 5 minutes). Same failure doctrine as the fleet
+    page: a fault is CAUGHT, logged and RENDERED with its cause, never an invented empty team."""
+    _require_admin(request)
+    try:
+        from . import taskboard
+        return taskboard.view()
+    except Exception as exc:
+        import traceback
+        print('{"evt":"tasks_admin_error","err":%s}' % json.dumps(repr(exc)[:300]), flush=True)
+        print(traceback.format_exc(), flush=True)
+        return {"people": [], "activity": [], "totals": {}, "floor": [],
+                "error": "%s: %s" % (type(exc).__name__, str(exc)[:200])}
+
+
+@app.post("/api/admin/tasks")
+def admin_tasks_upsert(req: TasksPersonReq, request: Request):
+    """Add a person to the board (or change their name / admin flag).
+
+    Adding AUTHORISES: they sign in at tasks.herkos.net with the herkos.net code, Kaneo creates
+    their account on that first sign-in, and the next sync applies the role. An address the shared
+    gate (colt_auth) refuses is refused here too, with the reason, rather than stored as a person
+    who can never get in."""
+    admin = _require_admin(request)
+    from . import taskboard
+    email = (req.email or "").strip().lower()
+    if not taskboard.valid_email(email):
+        raise HTTPException(status_code=400, detail="that is not an email address")
+    try:
+        import colt_auth
+        ok = bool(colt_auth.email_allowed(email))
+    except Exception:
+        ok = False
+    if not ok:
+        raise HTTPException(status_code=400, detail=(
+            "%s is not admitted by the herkos.net sign-in. Create their herkos.net account on "
+            "the Users tab first, then add them here." % email))
+    row = taskboard.upsert(email, name=req.name, admin=req.admin, by=admin)
+    _log(evt="tasks_roster", user=admin, target=email, admin=row["admin"], action="upsert")
+    return {"ok": True, "person": row}
+
+
+@app.post("/api/admin/tasks/disable")
+def admin_tasks_disable(req: TasksDisableReq, request: Request):
+    """Lock a person out of the board (the gate refuses them at their next request; the sync ends
+    their Kaneo sessions) or let them back in."""
+    admin = _require_admin(request)
+    from . import taskboard
+    try:
+        row = taskboard.set_disabled(req.email, req.disabled, by=admin)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="not on the board's roster")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log(evt="tasks_roster", user=admin, target=row["email"], disabled=row["disabled"],
+         action="disable" if row["disabled"] else "enable")
+    return {"ok": True, "person": row}
+
+
 @app.get("/api/admin/users")
 def admin_users(request: Request):
     """Everyone who can reach cybergod.ai, from all three sources that decide it.

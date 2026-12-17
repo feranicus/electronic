@@ -228,3 +228,44 @@ def test_the_fragment_puts_the_gate_in_front_of_every_request():
     assert gated.index("forward_auth colt-web:8000") < gated.index("reverse_proxy tasks-kaneo")
     assert "uri /api/gate/check" in gated
     assert body.count("reverse_proxy tasks-kaneo") == 1, "a second, ungated route to Kaneo"
+
+
+# ---- image pull: a stale ghcr login must not deny a PUBLIC image (2026-12-17) ----------------
+def test_images_are_pulled_anonymously_without_logging_the_droplet_out(monkeypatch):
+    """The first install died on `denied` for a public package: docker sent the droplet's stale
+    ghcr.io credential. A logout would break colt-web's private pulls, so each pull gets an EMPTY
+    DOCKER_CONFIG of its own and compose is told not to pull again with the old one."""
+    calls = []
+
+    def fake_sh(cmd, timeout=120, stdin=None, env=None):
+        calls.append((cmd, env))
+        if cmd[:2] == ["docker", "compose"]:
+            return 0, "postgres:16-alpine\nghcr.io/usekaneo/kaneo:2.49.0\n", ""
+        cfg = os.path.join((env or {}).get("DOCKER_CONFIG", "/nonexistent"), "config.json")
+        with open(cfg, "rb") as fh:            # the stub CONSULTS the config it was handed
+            assert fh.read() == b"{}", "the pull was given a config holding credentials"
+        return 0, "", ""
+
+    monkeypatch.setattr(agent, "sh", fake_sh)
+    assert agent.pull_images() == 0
+    pulls = [(c, e) for c, e in calls if c[:2] == ["docker", "pull"]]
+    assert {c[-1] for c, _ in pulls} == {"postgres:16-alpine", "ghcr.io/usekaneo/kaneo:2.49.0"}
+    assert all(e and e.get("DOCKER_CONFIG") for _, e in pulls), "a pull used the droplet's login"
+    assert not any("logout" in c for c, _ in calls), "logging out breaks colt-web's private pulls"
+
+    src = ast.unparse(ast.parse(_read("deploy", "tasks", "agent.py")))
+    install = src[src.index("def cmd_install"):]
+    install = install[:install.index("\ndef ", 10)]
+    assert "pull_images()" in install, "install no longer uses the anonymous pull"
+    assert "'--pull', 'never'" in install, "compose up would re-pull with the stale credential"
+    assert "'pull', '--quiet'" not in install, "compose pull (with the droplet's login) is back"
+
+
+def test_a_failed_pull_stops_the_install_and_names_the_image(monkeypatch, capsys):
+    def fake_sh(cmd, timeout=120, stdin=None, env=None):
+        if cmd[:2] == ["docker", "compose"]:
+            return 0, "ghcr.io/usekaneo/kaneo:2.49.0\n", ""
+        return 1, "", "denied"
+    monkeypatch.setattr(agent, "sh", fake_sh)
+    assert agent.pull_images() == 1
+    assert "ghcr.io/usekaneo/kaneo:2.49.0" in capsys.readouterr().out

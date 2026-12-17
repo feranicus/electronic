@@ -71,7 +71,7 @@ BLOCKLIST = os.environ.get("PERSEUS_BLOCKLIST", "/var/log/colt/perseus_blocklist
 # that stops reporting must show up as SILENT, and a list built from whatever happens to be in the
 # log can never notice an absence -- it would simply stop mentioning it.
 PROJECTS = [
-    {"key": "colt-web", "name": "cybergod.ai", "service": "colt-web"},
+    {"key": "colt-web", "name": "herkos.net", "service": "colt-web"},
     {"key": "jhw-web", "name": "jobhw.org", "service": "jhw-web"},
     # jev.best and klimaanlage-preise.de (polara-web) removed 6 Dec 2026 - retired 19 Nov
     # (estate.RETIRED); a dead row here reads as an outage on the one page meant to show the

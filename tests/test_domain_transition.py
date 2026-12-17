@@ -233,17 +233,24 @@ def test_cybergod_ai_hands_over_to_herkos_and_is_never_a_destination(est):
             assert "//herkos.net/" in url, (label, url)
 
 
-def test_the_committed_block_serves_herkos_and_only_redirects_cybergod():
-    """The proxy half of the hand-over, read from the committed fragment (comments stripped)."""
+def test_the_committed_block_serves_herkos_and_no_longer_claims_cybergod():
+    """REWRITTEN 17 Dec 2026 (was ..._and_only_redirects_cybergod), ORIGINAL REASONING KEPT.
+
+    While cybergod.ai still resolved here (13-17 Dec) this asserted the proxy half of the
+    hand-over: a block of its own for the departing names, `redir https://herkos.net{uri} 308`,
+    and no reverse_proxy, so the old name handed visitors over instead of serving the app.
+
+    PHASE B, measured at the registrar's own nameserver: both names now resolve to its parking
+    front. A block for a name we no longer hold only makes Caddy fail ACME for it on every renewal,
+    so the property is now that the committed fragment serves herkos.net and nothing for
+    cybergod.ai at all (comments stripped, class 4)."""
+    import estate as _est
+    assert "cybergod.ai" in _est.RETIRED and "www.cybergod.ai" in _est.RETIRED
+    assert "cybergod.ai" not in _est.LIVE and "www.cybergod.ai" not in _est.LIVE
     raw = open(os.path.join(ROOT, "deploy", "caddy", "cybergod.caddy"), encoding="utf-8").read()
     src = "\n".join(l.split("#", 1)[0] for l in raw.splitlines())
     assert "herkos.net, www.herkos.net {" in src
-    import re
-    m = re.search(r"^cybergod\.ai, www\.cybergod\.ai \{\n(.*?)^\}", src, re.S | re.M)
-    assert m, "the departing names have no block of their own"
-    block = m.group(1)
-    assert "redir https://herkos.net{uri} 308" in block, block
-    assert "reverse_proxy" not in block, "the departing name must hand over, not serve the app"
+    assert "cybergod.ai" not in src, "the committed fragment still claims a retired name"
 
 
 def test_the_outside_view_folds_an_off_estate_redirect_into_its_verdict():

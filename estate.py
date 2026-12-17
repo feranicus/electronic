@@ -32,12 +32,8 @@ LIVE = {
     # HUMAN INPUT): A @ and A www -> the production droplet, Squarespace website defaults deleted.
     "herkos.net":         ("https://herkos.net/", ("200",)),
     "www.herkos.net":     ("https://www.herkos.net/", ("200", "301", "302", "308")),
-    # DEPARTING (see below). Served ONLY to hand visitors to herkos.net for as long as the name
-    # still resolves here; the vhost answers 308 -> https://herkos.net{uri}. The day it stops
-    # resolving to this droplet (MEASURE it, never assume the registrar's calendar) both names
-    # move to RETIRED and the redirect block leaves deploy/caddy/cybergod.caddy in the same change.
-    "cybergod.ai":        ("https://cybergod.ai/", ("200", "301", "308")),
-    "www.cybergod.ai":    ("https://www.cybergod.ai/", ("200", "301", "302", "308")),
+    # cybergod.ai and www.cybergod.ai were here (a 308 hand-over to herkos.net) until 17 Dec 2026
+    # - see RETIRED below.
     # jobhuntwow.com and www.jobhuntwow.com were here until 6 Dec 2026 — see RETIRED below. They
     # were kept during the move to jobhw.org on the assumption that their DNS still pointed at this
     # droplet, which is the only window in which our own visitors can be handed to the new address.
@@ -133,6 +129,16 @@ LIVE_PATHS = {
 # name -> (date retired, why). Kept, not deleted: it is the difference between "gone" and
 # "never ours", and every diagnostic that reads a stale roster needs to be able to tell them apart.
 RETIRED = {
+    # MEASURED 17 Dec 2026 at the domain's OWN authoritative server (GoDaddy, 97.74.103.4, asked
+    # with checking disabled so no cache answered): cybergod.ai and www.cybergod.ai both return
+    # 13.248.213.45 / 76.223.67.189, the registrar's parking front, no longer 64.225.108.200. A
+    # cached resolver still said the droplet an hour earlier, which is why the TTL'd answer is not
+    # the measurement. The ship log's own DNS check (domainmove.py) said the same that day.
+    # The 308 block left deploy/caddy/cybergod.caddy in the same change; both stay in DEPARTING.
+    "cybergod.ai":                  ("2026-12-17", "not renewed; resolves to the registrar's "
+                                                   "parking since; canonical host is herkos.net"),
+    "www.cybergod.ai":              ("2026-12-17", "not renewed; resolves to the registrar's "
+                                                   "parking since; canonical host is herkos.net"),
     # MEASURED 6 Dec 2026, from the droplet's own probe and from outside: https://jobhuntwow.com/
     # answers 114 bytes and 301s apex -> www. Our app serves 259898 bytes and the old code did not
     # redirect the apex at all, so the name no longer resolves to this droplet. The domain is gone.
@@ -203,7 +209,7 @@ def repair_command(url_or_host):
 
 
 PROJECTS = [
-    {"key": "colt-web", "name": "cybergod.ai",    "service": "colt-web"},
+    {"key": "colt-web", "name": "herkos.net",     "service": "colt-web"},
     # RENAMED 6 Dec 2026: the project's canonical host is jobhw.org. jobhuntwow.com is retired.
     {"key": "jhw-web",  "name": "jobhw.org",      "service": "jhw-web"},
     {"key": "s4biz-web", "name": "s4biz.io",      "service": "s4biz-web", "own_log": "s4biz_events"},

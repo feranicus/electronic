@@ -50,6 +50,13 @@ export const changePassword = (currentPassword, newPassword) =>
 // getJSON-backed: the parsed body { users, store_ok, min_password_len, shared_password_active }.
 export const adminUsers = () => getJSON("/api/admin/users");
 export const adminFleet = () => getJSON("/api/admin/fleet");
+// Admin -> Kaneo. getJSON-backed: the parsed body { people, activity, totals, warning, floor }.
+export const adminTasks = () => getJSON("/api/admin/tasks");
+// postJSON-backed: { ok, status, data }. Adding a person authorises them on tasks.herkos.net.
+export const adminTasksUpsert = (email, name = "", admin = false) =>
+  postJSON("/api/admin/tasks", { email, name, admin });
+export const adminTasksDisable = (email, disabled = true) =>
+  postJSON("/api/admin/tasks/disable", { email, disabled });
 // postJSON-backed: { ok, status, data }. data.password is the plaintext, returned ONCE.
 export const adminSetUser = (email, password, mustChange = true, note = "", role = "") =>
   postJSON("/api/admin/users", { email, password, must_change: mustChange, note, role });

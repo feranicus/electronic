@@ -71,15 +71,24 @@ def client_secret():
 
 
 def allowed(email):
-    """@s4biz.io AND on the shared allow-list. Re-evaluated on every request, never cached."""
+    """(@s4biz.io OR on the Kaneo roster) AND not disabled there AND on the shared allow-list.
+    Re-evaluated on every request, never cached, so disabling a person in Admin -> Kaneo locks
+    them out at their next request. The roster can only ADD someone outside the domain who
+    colt_auth already admits; it can never admit an address the shared gate refuses."""
     e = (email or "").strip().lower()
-    if "@" not in e or e.rsplit("@", 1)[1] not in TASKS_DOMAINS:
+    if "@" not in e:
         return False
     try:
+        from . import taskboard
+        state = taskboard.roster_state(e)
+        if state == "disabled":
+            return False
+        if e.rsplit("@", 1)[1] not in TASKS_DOMAINS and state != "member":
+            return False
         import colt_auth
         return bool(colt_auth.email_allowed(e))
     except Exception:
-        return False                                 # a broken gate refuses
+        return False                                 # a broken gate (or roster) refuses
 
 
 def _host(request):

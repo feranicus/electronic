@@ -628,9 +628,9 @@ if docker ps --format '{{.Names}}' | grep -qi caddy; then
   #
   # Staging serves exactly one vhost: the committed deploy/caddy/cybergod.caddy block on :8080,
   # which is why the probes above send `Host: herkos.net`. So that IS the expected roster here.
-  # cybergod.ai stays listed while it is DEPARTING (estate.py): the block still serves its
-  # 308 hand-over, and a roster that did not expect it would warn on every staging run.
-  RO=$(CADDY_EXPECT="herkos.net,cybergod.ai" python3 /opt/caddyguard/agent.py roster 2>&1 | tr '\n|' '  ' | cut -c1-800)
+  # cybergod.ai was listed while it was DEPARTING; it was RETIRED on 17 Dec 2026 and its 308
+  # block left the committed snippet, so expecting it now would report it MISSING on every run.
+  RO=$(CADDY_EXPECT="herkos.net" python3 /opt/caddyguard/agent.py roster 2>&1 | tr '\n|' '  ' | cut -c1-800)
   # ADMIN API EXPOSURE. Raised by kimi-k2.6 and checked by nobody: every drift/roster check READS
   # the admin API and the deploy WRITES through it, so if it were ever bound off-loopback or the
   # port published, whoever reached it would own the shared proxy while every check stayed green.

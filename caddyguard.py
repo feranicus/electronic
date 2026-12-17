@@ -198,7 +198,7 @@ if [ "%s" = "yes" ]; then
   fi
 
   # tasks:kaneo (Kaneo, tasks.herkos.net). Compared ONLY once tasks.py has installed it: tasks.py
-  # writes the fragment through `agent.py write` when Google sign-in and DNS are both ready, and
+  # writes the fragment through `agent.py write` once colt-web answers the herkos.net sign-in gate, and
   # installing it here before that would publish a board whose first visitor becomes its admin.
   echo '__TASKS_B64__' | base64 -d > /tmp/tasks.caddy
   if [ -f /opt/caddyguard/blocks/tasks__kaneo.caddy ]; then
@@ -210,7 +210,7 @@ if [ "%s" = "yes" ]; then
       echo "tasks:kaneo matches the committed block (no host-side edit)"
     fi
   else
-    echo "tasks:kaneo not installed yet (tasks.py writes it once Google sign-in and DNS are ready)"
+    echo "tasks:kaneo not installed yet (tasks.py writes it once the herkos.net sign-in gate answers)"
   fi
 
   # THE UPSTREAM CONTRACT (CADDY_ARCHITECTURE.md 2). A perfect Caddyfile in front of a missing or

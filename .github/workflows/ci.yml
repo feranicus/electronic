@@ -103,8 +103,14 @@ jobs:
       # world-readable tree owned by another uid returns 0 as a non-root user - cp drops the
       # ownership it cannot preserve rather than failing - so `set -e` does not kill the gate here.
       # It would fail on a directory it cannot READ, which is exactly what it should do.
+      #
+      # TEE + PIPEFAIL (2026-12-17). The step log needs a GitHub login, so a red gate used to be
+      # visible to the world as "Process completed with exit code 1" and nothing else. The log is
+      # tee'd so the next step can turn it into public annotations; pipefail keeps the gate's own
+      # exit code, because `| tee` would otherwise report tee's 0 (defect class 42).
       - name: Gates (python ship.py --test)
         run: |
+          set -o pipefail
           docker run --rm \
             --network none \
             --user 10001:10001 \
@@ -112,4 +118,10 @@ jobs:
             -e SHIP_GATES_OFFLINE=1 \
             -e PYTHONIOENCODING=utf-8 \
             colt-gates:ci \
-            sh -ec 'cp -a /src/. "$GATE_WORKDIR"/ && cd "$GATE_WORKDIR" && python ship.py --test'
+            sh -ec 'cp -a /src/. "$GATE_WORKDIR"/ && cd "$GATE_WORKDIR" && python ship.py --test' \
+            2>&1 | tee "$RUNNER_TEMP/gate.log"
+
+      # A red gate must SAY WHAT BROKE where anyone can read it: annotations + job summary.
+      - name: Say what broke
+        if: failure()
+        run: python3 ci_gate_report.py "$RUNNER_TEMP/gate.log"

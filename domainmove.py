@@ -80,8 +80,11 @@ def old_observe_markers():
     www variants are covered by the apex substring. A departing name with no /observe of its own is
     still listed, because root_url is whatever somebody once typed, not what the roster says.
     """
+    # DEPARTING, not departures(): a RETIRED name has left LIVE, but the root_url somebody typed
+    # does not leave Grafana's env with it. Deriving from LIVE would stop the migration looking
+    # for the old URL on exactly the day it matters most.
     out = []
-    for h in departures():
+    for h in sorted(x for x in estate.DEPARTING if _mine(x)):
         apex = h[4:] if h.startswith("www.") else h
         m = apex + "/observe"
         if m not in out:

@@ -51,13 +51,16 @@ jev.best, www.jev.best {
 \treverse_proxy jev-api:8000
 }
 
-cybergod.ai, www.cybergod.ai {
+herkos.net, www.herkos.net {
 \treverse_proxy colt-web:8000
 }
 """
+# 17 Dec 2026: the production host in these fixtures was cybergod.ai until that name was RETIRED
+# (parked by the registrar). It is herkos.net now; the property - the live production block
+# survives the edit that removes its retired neighbours - is unchanged.
 FRAGS = {
     "polara__klima.caddy": "klimaanlage-preise.de, www.klimaanlage-preise.de {\n\treverse_proxy polara-web:8000\n}\n",
-    "colt__cybergod.caddy": "cybergod.ai, www.cybergod.ai {\n\thandle /observe* {\n\t\treverse_proxy grafana:3000\n\t}\n\thandle {\n\t\treverse_proxy colt-web:8000\n\t}\n}\n",
+    "colt__cybergod.caddy": "herkos.net, www.herkos.net {\n\thandle /observe* {\n\t\treverse_proxy grafana:3000\n\t}\n\thandle {\n\t\treverse_proxy colt-web:8000\n\t}\n}\n",
     "s4biz__site.caddy": "s4biz.io {\n\treverse_proxy s4biz-web:8000\n}\n",
     "mixed__example.caddy": 'jev.best {\n\trespond "x"\n}\n\ns4biz.io {\n\trespond "y"\n}\n',
 }
@@ -94,7 +97,7 @@ def test_every_retired_block_leaves_and_the_live_ones_stay(tmp_path):
     out = io.open(frag / "_base.caddy", encoding="utf-8").read()
     assert "{$DOMAIN}" not in out, "the placeholder block survived"
     assert "jev.best" not in out, "a retired project is still served"
-    assert "cybergod.ai, www.cybergod.ai {" in out, "the edit took the production host with it"
+    assert "herkos.net, www.herkos.net {" in out, "the edit took the production host with it"
     assert "reverse_proxy colt-web:8000" in out
     assert out.count("{") == out.count("}"), "the result does not balance"
     assert any("_base.caddy" in d for d in did), "it did the work without reporting it"
@@ -137,7 +140,9 @@ def test_the_header_matcher_handles_the_real_header_forms(tmp_path):
         "the placeholder is not matched, which is the one site this was written for")
     assert m._is_retired_header("jev.best, www.jev.best {")
     assert m._is_retired_header("klimaanlage-preise.de, www.klimaanlage-preise.de {")
-    assert not m._is_retired_header("cybergod.ai, www.cybergod.ai {"), "production would be removed"
+    assert not m._is_retired_header("herkos.net, www.herkos.net {"), "production would be removed"
+    # ...and the departed name's own 308 block IS removed (retired 17 Dec 2026).
+    assert m._is_retired_header("cybergod.ai, www.cybergod.ai {")
     assert not m._is_retired_header("s4biz.io {")
     assert not m._is_retired_header("jev.best.example.com {"), "a prefix match takes a stranger"
 

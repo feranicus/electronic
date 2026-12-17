@@ -11,6 +11,8 @@ ONE SSH SESSION does all of it (class 43):
               on failure - and only when colt-web's gate REFUSES an anonymous request (fail closed)
     backup    pg_dump, read back, uploaded to Spaces beside the other databases
     restore   the newest dump restored into a throwaway Postgres with no network, rows counted
+    sync      the Admin -> Kaneo roster (colt-web) applied to Kaneo's roles, and Kaneo's users and
+              activity handed back to colt-web for that tab; tasks-sync.timer repeats it every 5 min
     timer     tasks-backup.timer: the same backup + restore proof every night
 
 SIGN-IN IS herkos.net's (17 Dec 2026): an @s4biz.io address, the access password and a 6-digit code
@@ -63,6 +65,29 @@ WantedBy=timers.target
 """
 
 
+SYNC_SERVICE = """[Unit]
+Description=Kaneo (tasks) roster -> roles, activity -> herkos.net Admin tab
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/tasks/agent.py sync
+"""
+
+# Every 5 minutes: the Admin -> Kaneo tab reports a snapshot older than 20 minutes as STALE,
+# naming this timer, so a dead timer shows up on the page instead of as a quiet, frozen team.
+SYNC_TIMER = """[Unit]
+Description=Kaneo (tasks) sync, every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+"""
+
+
 def _b64(data):
     if isinstance(data, str):
         data = data.encode("utf-8")
@@ -97,6 +122,8 @@ def build_script():
         ("/opt/tasks/tasks.caddy", _read_bytes("deploy", "caddy", "tasks.caddy"), "600"),
         ("/etc/systemd/system/tasks-backup.service", SERVICE.encode(), "644"),
         ("/etc/systemd/system/tasks-backup.timer", TIMER.encode(), "644"),
+        ("/etc/systemd/system/tasks-sync.service", SYNC_SERVICE.encode(), "644"),
+        ("/etc/systemd/system/tasks-sync.timer", SYNC_TIMER.encode(), "644"),
     ]
     lines = ["set -u", "umask 077", "mkdir -p /opt/tasks && chmod 700 /opt/tasks"]
     for path, data, mode in files:
@@ -115,11 +142,15 @@ def build_script():
         "echo '#### VERIFY_RESTORE'",
         'if [ "$RC_BACKUP" -eq 0 ]; then python3 /opt/tasks/agent.py verify-restore; RC_RESTORE=$?; '
         'else echo "   skipped: no fresh backup"; RC_RESTORE=1; fi',
+        "echo '#### SYNC'",
+        'if [ "$RC_INSTALL" -eq 0 ]; then python3 /opt/tasks/agent.py sync; RC_SYNC=$?; '
+        'else echo "   skipped: install failed"; RC_SYNC=1; fi',
         "echo '#### TIMER'",
-        "systemctl daemon-reload && systemctl enable --now tasks-backup.timer >/dev/null 2>&1",
-        "systemctl list-timers tasks-backup.timer --no-pager | head -2",
+        "systemctl daemon-reload && systemctl enable --now tasks-backup.timer tasks-sync.timer "
+        ">/dev/null 2>&1",
+        "systemctl list-timers tasks-backup.timer tasks-sync.timer --no-pager | head -3",
         'echo "#### RESULT install=$RC_INSTALL route=$RC_ROUTE backup=$RC_BACKUP '
-        'restore=$RC_RESTORE"',
+        'restore=$RC_RESTORE sync=$RC_SYNC"',
         "echo '#### END'",
     ]
     return "\n".join(lines) + "\n"
@@ -178,6 +209,9 @@ def verdict(result, probe, dns):
             code = FAILED
     if code != OK:
         return code, lines
+    # The Admin tab's data. Advisory: the board works without it, and the tab says STALE itself.
+    if result.get("sync", 0) != 0:
+        lines.append("[!] sync failed - Admin -> Kaneo shows the last good snapshot (see SYNC above)")
     front, api = probe
     if not front[0]:
         if dns is not True:

@@ -36,8 +36,25 @@ the app is never rolled back for them.
 - `tasks.py` publishes the route only when colt-web's gate refuses an anonymous request (fail
   closed), and after publishing it checks from outside that `/` redirects to the sign-in page and
   `/api/health` answers 401.
-- The first person to sign in completes Kaneo's instance setup and becomes its admin. Only an
-  @s4biz.io person with the code can be that person; it should be Evgeny.
+- The first person to sign in completes Kaneo's instance setup. Whoever it is, the roster decides
+  admin: every sync (5 min) sets Kaneo's `admin` role from Admin -> Kaneo, and the committed
+  `colt_auth.ADMIN_EMAILS` floor (feranicus@s4biz.io) is always an administrator.
+
+## Admin -> Kaneo (herkos.net/admin, third tab)
+
+- **Roster** (the decision): `colt-web:/data/tasks/roster.json`, seeded from `taskboard.SEED`
+  (feranicus admin; assad, dima, evgeny, nick, valeryl members). Add a person, make admin or
+  member, lock out / let back in. Adding authorises; the Kaneo account appears at their first
+  sign-in. An address outside @s4biz.io must already be admitted by herkos.net (Users tab).
+- **Lock out** is immediate at the gate and the next sync deletes their Kaneo sessions.
+- **Snapshot** (the measurement): `agent.py sync` reads Kaneo's Postgres every 5 minutes
+  (`tasks-sync.timer`): per person last seen, last action, open/done tasks, actions in 7 days, plus
+  the 60 latest activity lines. Older than 20 minutes is shown as STALE, naming the timer.
+- A role set inside Kaneo's own UI is overwritten by the roster at the next sync, for people on
+  the roster. People who came in through the @s4biz.io rule without a roster line are listed as
+  such and keep whatever role Kaneo gave them.
+- Image pulls are ANONYMOUS (empty DOCKER_CONFIG): the droplet's stale ghcr.io login answered
+  `denied` for this public package on the first install.
 
 ## The one console job
 
@@ -60,4 +77,6 @@ record exists. Until then the ship shows "INSTALLED AND GATED, WAITING FOR DNS".
 
 `tasks.py` (PC side, one ssh session) · `deploy/tasks/agent.py` (droplet side) ·
 `webapp/backend/app/taskgate.py` (the gate and the OIDC provider) · `tests/test_taskgate.py` ·
+`webapp/backend/app/taskboard.py` + `webapp/frontend/src/pages/Tasks.jsx` (Admin -> Kaneo) ·
+`tests/test_taskboard.py` ·
 `deploy/tasks/compose.yml` · `deploy/caddy/tasks.caddy` · `tests/test_tasks.py`

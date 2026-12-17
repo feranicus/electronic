@@ -519,7 +519,7 @@ ROLLOUT = [
     # CYBERGOD LAST. No --no-preview here: this repo's own frontend is the one the have-you-looked
     # gate exists for, and waiving it from a fleet command is how a UI change ships unseen. If the
     # gate stops the run it prints the one line that clears it.
-    ("cybergod.ai (the Fleet page itself)", HERE, ["ship.py"]),
+    ("herkos.net (cybergod, the Fleet page itself)", HERE, ["ship.py"]),
 ]
 
 

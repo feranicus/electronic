@@ -15,11 +15,6 @@ herkos.net, www.herkos.net {
 	}
 }
 
-# DEPARTING (estate.DEPARTING). cybergod.ai was not renewed; for as long as it still resolves
-# here, every request is handed to the same path on herkos.net. 308 keeps the method and body.
-# Remove this block, and move both names to estate.RETIRED, the day the name stops resolving
-# to this droplet. Left in place after that, Caddy keeps failing ACME for a name we do not own.
-cybergod.ai, www.cybergod.ai {
-	redir https://herkos.net{uri} 308
-}
+# cybergod.ai's 308 hand-over block lived here until 17 Dec 2026, when the name stopped resolving
+# to this droplet (estate.RETIRED). Kept, Caddy would fail ACME for a name somebody else now parks.
 # colt:cybergod END

@@ -324,7 +324,7 @@ nameservers, and making a GHCR package public.
 | Staging twin | **165.245.244.174**, FRA1, same size/image/region deliberately |
 | Public sites on the shared proxy | **`estate.py` is the ONE HOME** - it had NINE, and the ninth (`recover.SITES`) kept godeyes.ai after retirement and failed the CI gate on `4/5 endpoints answering`: a stale health check does not fail safe, it fails loud and blocks the release it protects. Read the file, never a list here. `LIVE` must answer; `RETIRED` is what caddyguard takes OFF the proxy every ship - declarative, idempotent. |
 | Shared reverse proxy | `videodead-caddy-1` owns :443 for EVERY site. Its death is a total outage and never an application fault. |
-| Canonical host | **herkos.net** from 13 Dec 2026, DNS at **Squarespace** (no DNS API: records are a console job). cybergod.ai NOT renewed: `estate.DEPARTING`, a 308 to herkos.net until it stops resolving here, then `estate.RETIRED`. Never link to it. `docs/migration/HERKOS_NET_MIGRATION.md` |
+| Canonical host | **herkos.net** from 13 Dec 2026, DNS at **Squarespace** (no DNS API: records are a console job). cybergod.ai NOT renewed: `estate.RETIRED` since 17 Dec 2026 (parked by GoDaddy, measured at its own NS), still in `DEPARTING`. Never link to it. `docs/migration/HERKOS_NET_MIGRATION.md` |
 | Engine images | The engine lives in BOTH `webapp/Dockerfile` (colt-web) and `assess-bot/Dockerfile` (colt-assessbot). Two delivery paths; update both. |
 | Event volumes | colt_events (cybergod, jobhuntwow) · s4biz_events (s4biz). Compose PREFIXES volume names with the project; ASK docker, never assume. |
 | Loki | ONE instance, `videodead-loki-1`. Every promtail pushes to it. It is the shared substrate and the only thing that holds the PAST. |

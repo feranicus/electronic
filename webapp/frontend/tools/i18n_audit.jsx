@@ -17,7 +17,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { setLang, LANGS } from "../src/legal.jsx";
-import { tr } from "../src/i18n.jsx";
+import { tr, useT } from "../src/i18n.jsx";
 import Landing from "../src/pages/Landing.jsx";
 import Demo from "../src/pages/Demo.jsx";
 import Partners from "../src/pages/Partners.jsx";
@@ -43,10 +43,37 @@ import Admin from "../src/pages/Admin.jsx";
 import Pipeline from "../src/pages/Pipeline.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
+import { TasksView } from "../src/pages/Tasks.jsx";
+
+// ADMIN -> KANEO, rendered WITH DATA. The tab's default export fetches in useEffect, which SSR
+// never runs, so rendering it would only ever audit the loading line. The view takes the data as a
+// prop; this fixture has every state a row can be in, an admin, a fixed admin and an activity line.
+const KANEO_FIXTURE = {
+  people: [
+    { email: "owner@example.test", name: "Owner", admin: true, disabled: false, state: "active",
+      kaneo: { role: "admin", last_seen_ts: 1797500000, last_action_ts: 1797500000, open_tasks: 2,
+               done_tasks: 5, actions_7d: 9 } },
+    { email: "new@example.test", name: "New", admin: false, disabled: false, state: "invited", kaneo: null },
+    { email: "gone@example.test", name: "Gone", admin: false, disabled: true, state: "disabled", kaneo: null },
+    { email: "walkin@example.test", name: "", admin: false, disabled: false, state: "domain",
+      kaneo: { role: "user", last_seen_ts: null, last_action_ts: null, open_tasks: 0, done_tasks: 0,
+               actions_7d: 0 } },
+  ],
+  activity: [{ ts: 1797500000, email: "owner@example.test", type: "created", content: "",
+               task: "Pricing", number: 3, project: "Africa" }],
+  totals: { projects: 1, tasks_by_status: { "to-do": 2, done: 5 } },
+  received_ts: 1797500000, warning: "", floor: ["owner@example.test"],
+};
+function KaneoTab() {
+  const [, , t] = useT();
+  const nop = () => Promise.resolve(true);
+  return <TasksView d={KANEO_FIXTURE} t={t} busy={false} msg={null} onRefresh={nop} onAdd={nop}
+                    onToggleAdmin={nop} onLock={nop} />;
+}
 
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
-                WhiteLabel };
+                WhiteLabel, KaneoTab };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -67,7 +94,8 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt)\.[a-z0-9]+\b/i;
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|fleet)\.(?!herkos\.net)[a-z0-9]+\b/i;
+// "tasks.herkos.net" is the board's real hostname on the Kaneo tab, not a key.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",
 // "the" (no), "son"… were pruned deliberately: a false positive here trains you to ignore the gate.
