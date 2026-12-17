@@ -2897,6 +2897,26 @@ def main():
     except Exception as _e:
         print("  [!] mailsweep skipped (%s) - never blocks a deploy" % type(_e).__name__)
 
+    # ---- THE TEAM TASK BOARD (Kaneo, tasks.herkos.net) ----------------------------------------
+    #      tasks.py is a BUILDING BLOCK, not a second command (operating principle 7). Its own
+    #      compose project `-p tasks`, its own Caddy fragment through the guard, its own nightly
+    #      pg_dump + restore proof. Exit 3 means it is installed and backed up but waiting for a
+    #      console job (the `tasks` A record, or the Google sign-in client) - reported, not failed.
+    #      A real failure goes into the release notes; it never rolls the app back.
+    if web and not DRY:
+        try:
+            _tk = subprocess.run([sys.executable, os.path.join(HERE, "tasks.py")],
+                                 capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", timeout=1600)
+            print("")
+            for _l in ((_tk.stdout or "") + (_tk.stderr or "")).rstrip().splitlines():
+                print("  " + _l.rstrip())
+            if _tk.returncode == 1:
+                VERIFY_FAILURES.append("tasks.herkos.net (Kaneo): install, route, backup or "
+                                       "restore proof failed - tasks.py printed which")
+        except Exception as _e:
+            print("  [!] tasks board step skipped (%s) - never blocks a deploy" % type(_e).__name__)
+
     # ---- PATCH CADENCE ON BOTH DROPLETS ------------------------------------------------------
     #      secaudit.py is a BUILDING BLOCK, not a second command (operating principle 7).
     #      WHY IT EXISTS: the kernel CVE team published 432 CVEs across one weekend in July 2026.

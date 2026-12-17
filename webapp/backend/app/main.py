@@ -972,6 +972,23 @@ app.include_router(_pipeline.build_router(
 # their own registrations, and `visible_to()` is the single place that decides what comes back.
 # Gating the route on view.all instead would have been the easy wiring and would have shut every
 # partner out of the thing they are supposed to use.
+# THE TEAM TASK BOARD'S DOOR (tasks.herkos.net, Kaneo). herkos.net's own sign-in - allow-list,
+# access password, emailed code - in front of every request to the board (Caddy forward_auth), plus
+# the OIDC provider Kaneo signs in through, so one code is the whole sign-in. Every route answers
+# 404 unless the request is for tasks.herkos.net (the token and userinfo calls are server-to-server
+# from Kaneo and are guarded by the derived client secret and a 5-minute bearer instead).
+from . import taskgate as _taskgate      # noqa: E402
+
+
+def _tasks_login_notice(email, request):
+    from . import telemetry as _t, geoip as _g, notify as _n
+    _ip = _t.client_ip(request)
+    _n.notify_login(email, ip=_ip, ua=request.headers.get("user-agent", "")[:200],
+                    country=(request.headers.get("cf-ipcountry") or _g.country(_ip)), how="tasks")
+
+
+app.include_router(_taskgate.build_router(AUTH, log=_log, notify_login=_tasks_login_notice))
+
 from . import dealreg as _dealreg        # noqa: E402
 
 app.include_router(_dealreg.build_router(

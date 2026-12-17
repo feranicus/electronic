@@ -1,0 +1,21 @@
+# tasks:kaneo BEGIN - written by tasks.py through `caddyguard write`. Edit here, not on the droplet.
+# Kaneo, the team task board, behind herkos.net's own sign-in (webapp/backend/app/taskgate.py).
+# ZERO TRUST: every request is checked by colt-web BEFORE Kaneo sees it. /api/gate/* is colt-web's
+# sign-in page, code check and the OIDC provider Kaneo signs in through; it is the only path that
+# reaches anything without the gate cookie, and it serves no board data.
+tasks.herkos.net {
+	encode zstd gzip
+
+	handle /api/gate/* {
+		reverse_proxy colt-web:8000
+	}
+
+	handle {
+		forward_auth colt-web:8000 {
+			uri /api/gate/check
+			copy_headers X-Tasks-User
+		}
+		reverse_proxy tasks-kaneo:5173
+	}
+}
+# tasks:kaneo END

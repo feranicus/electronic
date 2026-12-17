@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""tasks agent - runs ON THE DROPLET. Installs Kaneo, backs its database up, PROVES the restore.
+
+    python3 /opt/tasks/agent.py install    converge /opt/tasks/.env, start the stack, health
+    python3 /opt/tasks/agent.py route      write the Caddy fragment through caddyguard
+    python3 /opt/tasks/agent.py backup     pg_dump (custom format), read it back, upload off-box
+    python3 /opt/tasks/agent.py verify-restore   restore the newest dump into a THROWAWAY
+                                                 Postgres with no network, compare row counts
+    python3 /opt/tasks/agent.py health     is it up, and can the shared proxy reach it
+
+A BUILDING BLOCK. tasks.py ships this file and calls it; ship.py calls tasks.py. Nobody runs it by
+hand (CLAUDE.md principle 7). The nightly timer runs `backup` then `verify-restore`.
+
+SECRETS. /opt/tasks/.env is generated HERE, chmod 600, and a value that exists is NEVER replaced:
+Postgres keeps the password it was initialised with, and a new AUTH_SECRET would sign everybody
+out. Nothing in this file prints a secret value.
+
+SIGN-IN IS herkos.net's (17 Dec 2026, the operator: "exactly like herkos.net ... a code to their
+email"). Kaneo's own login form, password sign-up and guests are off; it signs in only through the
+OIDC provider colt-web serves at /api/gate/oidc (webapp/backend/app/taskgate.py), and Caddy puts
+colt-web's gate in front of every request. The client secret is DERIVED inside colt-web and read
+from the running container here, so it has exactly one home.
+
+ONE HOME FOR OFF-BOX CREDENTIALS AND ALERTS. Spaces keys and the Telegram path are dbbackup's
+(/opt/dbbackup/agent.py, installed by every ship). This agent imports them instead of keeping a
+second copy of either; if dbbackup is absent it says "off-box NOT configured", never "OK".
+"""
+import datetime
+import hashlib
+import importlib.util
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = os.environ.get("TASKS_ROOT", "/opt/tasks")
+ENV = os.path.join(ROOT, ".env")
+COMPOSE = os.path.join(ROOT, "compose.yml")
+FRAGMENT = os.path.join(ROOT, "tasks.caddy")
+PROJECT = "tasks"
+APP, DB = "tasks-kaneo", "tasks-postgres"
+FRAGMENT_NAME = "tasks:kaneo"
+PUBLIC_URL = os.environ.get("TASKS_URL", "https://tasks.herkos.net")
+BACKUP_DIR = os.environ.get("TASKS_BACKUP_DIR", "/var/backups/tasks-db")
+KEEP_LOCAL, KEEP_REMOTE = 14, 60
+RESTORE_IMAGE = "postgres:16-alpine"               # same major as compose.yml - asserted by test
+MIN_FREE_MB = 700                                  # refuse a FIRST start below this
+HOSTNAME = socket.gethostname()
+
+# Generated once, never rewritten. NOTIFICATION_SECRET_ENCRYPTION_KEY is needed later to decrypt
+# personal notification tokens, so it is created now rather than on the day somebody needs it.
+GENERATED = ("POSTGRES_PASSWORD", "AUTH_SECRET", "NOTIFICATION_SECRET_ENCRYPTION_KEY")
+
+# Converged on every run. The ONLY way in is herkos.net's sign-in: no guests, no local password
+# registration, no login form, and Kaneo redirects straight to the provider (auto-login), which
+# answers at once because the gate already verified the person. The token and userinfo calls go
+# through the public name and the /api/gate/* route, which is not behind the gate - no private
+# address for Kaneo to refuse, and the same path a browser uses.
+FIXED = {
+    "KANEO_CLIENT_URL": PUBLIC_URL,
+    "POSTGRES_DB": "kaneo",
+    "POSTGRES_USER": "kaneo",
+    "DISABLE_GUEST_ACCESS": "true",
+    "DISABLE_PASSWORD_REGISTRATION": "true",
+    "DISABLE_LOGIN_FORM": "true",
+    "CUSTOM_OAUTH_CLIENT_ID": "kaneo",
+    "CUSTOM_OAUTH_AUTHORIZATION_URL": PUBLIC_URL + "/api/gate/oidc/authorize",
+    "CUSTOM_OAUTH_TOKEN_URL": PUBLIC_URL + "/api/gate/oidc/token",
+    "CUSTOM_OAUTH_USER_INFO_URL": PUBLIC_URL + "/api/gate/oidc/userinfo",
+    "CUSTOM_OAUTH_SCOPES": "profile,email",
+    "CUSTOM_AUTH_PKCE": "true",
+    "CUSTOM_OAUTH_NAME": "herkos.net",
+    "CUSTOM_OAUTH_AUTO_LOGIN": "true",
+}
+# Retired when sign-in moved from Google to herkos.net's own code (17 Dec 2026). Removed if present.
+DROPPED = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def sh(cmd, timeout=120, stdin=None):
+    try:
+        p = subprocess.run(cmd, capture_output=True, timeout=timeout, input=stdin)
+        return p.returncode, (p.stdout or b"").decode("utf-8", "replace"), \
+            (p.stderr or b"").decode("utf-8", "replace")
+    except subprocess.TimeoutExpired:
+        return 124, "", "timed out after %ss" % timeout
+    except OSError as e:
+        return 127, "", str(e)
+
+
+# ---------------------------------------------------------------------------------------------
+# .env - parse, converge, write atomically
+# ---------------------------------------------------------------------------------------------
+def read_env(path=None):
+    path = path or ENV
+    out = {}
+    if os.path.exists(path):
+        for ln in open(path, encoding="utf-8", errors="replace"):
+            ln = ln.strip()
+            if ln and not ln.startswith("#") and "=" in ln:
+                k, v = ln.split("=", 1)
+                out[k.strip()] = v.strip()
+    return out
+
+
+def converge(current, client_secret=None, proxy_cidr=None):
+    """(new_env, changed_keys). Pure, so the test can drive it.
+
+    The rules: generated secrets are created only when missing and never replaced; FIXED keys are
+    forced; the OIDC client secret is whatever colt-web derives (kept when colt-web could not be
+    asked, so a failed read never signs the team out); retired keys are removed."""
+    env = dict(current)
+    for k in GENERATED:
+        if not env.get(k):
+            env[k] = secrets.token_hex(32)
+    for k, v in FIXED.items():
+        env[k] = v
+    for k in DROPPED:
+        env.pop(k, None)
+    if client_secret:
+        env["CUSTOM_OAUTH_CLIENT_SECRET"] = client_secret
+    if proxy_cidr:
+        env["TRUSTED_PROXIES"] = proxy_cidr
+    changed = sorted(k for k in set(env) | set(current) if env.get(k) != current.get(k))
+    return env, changed
+
+
+def write_env(env, path=None):
+    path = path or ENV
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("# managed by tasks.py / deploy/tasks/agent.py - values generated on this box\n")
+        for k in sorted(env):
+            fh.write("%s=%s\n" % (k, env[k]))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def sso_configured(env):
+    return bool(env.get("CUSTOM_OAUTH_CLIENT_SECRET"))
+
+
+def colt_client_secret():
+    """The OIDC client secret colt-web derives from its own SESSION_SECRET. '' when colt-web cannot
+    answer (not running, or an image without taskgate). Never printed."""
+    rc, out, _ = sh(["docker", "exec", "colt-web", "python3", "-c",
+                     "from app import taskgate; print(taskgate.client_secret())"], timeout=60)
+    v = out.strip().splitlines()[-1].strip() if rc == 0 and out.strip() else ""
+    return v if len(v) == 64 and all(c in "0123456789abcdef" for c in v) else ""
+
+
+def gate_answers(c):
+    """Does colt-web's gate answer for tasks.herkos.net, as seen from the shared proxy? An anonymous
+    check must be REFUSED (302 to the sign-in page). A 404 means colt-web runs an image without the
+    gate, and publishing the board then would publish it UNGATED."""
+    rc, out, err = sh(["docker", "exec", c, "wget", "-S", "-O", "/dev/null", "-T", "8",
+                       "--header=Host: tasks.herkos.net",
+                       "http://colt-web:8000/api/gate/check"], timeout=30)
+    txt = out + err
+    return " 302 " in txt or "302 Found" in txt
+
+# ---------------------------------------------------------------------------------------------
+# the shared proxy
+# ---------------------------------------------------------------------------------------------
+def caddy_container():
+    rc, out, _ = sh(["docker", "ps", "--format", "{{.Names}}"])
+    names = [n for n in out.split() if "caddy" in n.lower() and "staging" not in n.lower()]
+    return names[0] if names else ""
+
+
+def caddy_ip(c):
+    """The proxy's address on videodead_appnet, as a /32: the ONE hop Kaneo may believe
+    X-Forwarded-For from. Not the whole subnet - every container on appnet could then spoof it."""
+    if not c:
+        return ""
+    rc, out, _ = sh(["docker", "inspect", "-f",
+                     '{{with index .NetworkSettings.Networks "videodead_appnet"}}{{.IPAddress}}{{end}}',
+                     c])
+    ip = out.strip()
+    return (ip + "/32") if rc == 0 and ip else ""
+
+
+def mem_available_mb():
+    try:
+        for ln in open("/proc/meminfo"):
+            if ln.startswith("MemAvailable:"):
+                return int(ln.split()[1]) // 1024
+    except OSError:
+        pass
+    return -1
+
+
+def running(name):
+    rc, out, _ = sh(["docker", "inspect", "-f", "{{.State.Running}}", name])
+    return rc == 0 and out.strip() == "true"
+
+
+def health_status(name):
+    rc, out, _ = sh(["docker", "inspect", "-f", "{{.State.Health.Status}}", name])
+    return out.strip() if rc == 0 else "absent"
+
+
+def compose(*args, timeout=600):
+    return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE, "--env-file", ENV] + list(args),
+              timeout=timeout)
+
+
+def cmd_install():
+    os.makedirs(ROOT, exist_ok=True)
+    os.chmod(ROOT, 0o700)
+    first = not running(APP)
+    free = mem_available_mb()
+    log("   memory available: %s MB (Kaneo limit 768 MB, Postgres 512 MB)" % free)
+    if first and 0 <= free < MIN_FREE_MB:
+        log("[X] refusing a FIRST start with %d MB available (< %d). Starting it would squeeze "
+            "every site on the shared droplet." % (free, MIN_FREE_MB))
+        return 1
+
+    current = read_env()
+    secret = colt_client_secret()
+    if not secret:
+        log("   [!] colt-web did not return the OIDC client secret - kept the previous one")
+    env, changed = converge(current, secret, caddy_ip(caddy_container()))
+    if changed or not os.path.exists(ENV):
+        write_env(env)
+        # Names only, never values.
+        log("   .env converged, keys changed: %s" % (", ".join(changed) or "(new file)"))
+    else:
+        log("   .env unchanged")
+    log("   sign-in: %s" % ("herkos.net code via colt-web" if sso_configured(env)
+                             else "NOT configured (no client secret from colt-web)"))
+
+    rc, out, err = compose("pull", "--quiet", timeout=900)
+    if rc != 0:
+        log("[X] image pull failed: %s" % (err or out).strip()[-400:])
+        return 1
+    args = ["up", "-d"]
+    # A container's environment is baked at creation: a restart keeps the OLD values.
+    if changed and not first:
+        args.append("--force-recreate")
+    rc, out, err = compose(*args, timeout=900)
+    if rc != 0:
+        log("[X] docker compose up failed: %s" % (err or out).strip()[-600:])
+        return 1
+    log("   compose up -d%s: ok" % (" --force-recreate" if "--force-recreate" in args else ""))
+    return cmd_health(wait=240)
+
+
+def cmd_health(wait=0):
+    deadline = time.time() + wait
+    st = health_status(APP)
+    while st != "healthy" and time.time() < deadline:
+        time.sleep(5)
+        st = health_status(APP)
+    log("   %s health: %s   %s health: %s" % (APP, st, DB, health_status(DB)))
+    if st != "healthy":
+        rc, out, err = sh(["docker", "logs", "--tail", "40", APP])
+        log("   last log lines of %s:" % APP)
+        for ln in (out + err).strip().splitlines()[-20:]:
+            log("     " + ln[:200])
+        return 1
+    c = caddy_container()
+    if not c:
+        log("[X] no shared caddy container found")
+        return 1
+    rc, out, _ = sh(["docker", "exec", c, "wget", "-qO-", "-T", "8",
+                     "http://%s:5173/api/health" % APP], timeout=30)
+    if rc != 0:
+        log("[X] the shared proxy (%s) cannot reach %s:5173 - is %s on videodead_appnet?"
+            % (c, APP, APP))
+        return 1
+    log("   proxy %s -> %s:5173/api/health: reachable" % (c, APP))
+    return 0
+
+
+def cmd_route():
+    """Write the Caddy fragment through the guard. FAIL CLOSED: only when Kaneo is configured for
+    herkos.net sign-in AND colt-web's gate answers. Without the gate the board would be public, and
+    Kaneo lets the first account to reach it complete instance setup."""
+    env = read_env()
+    if not sso_configured(env):
+        log("[X] route NOT written: Kaneo has no OIDC client secret from colt-web")
+        return 1
+    c = caddy_container()
+    if not c or not gate_answers(c):
+        log("[X] route NOT written: colt-web's gate does not refuse an anonymous request for "
+            "tasks.herkos.net (an image without taskgate?) - the board would be public")
+        return 1
+    if not os.path.exists(FRAGMENT):
+        log("[X] %s missing" % FRAGMENT)
+        return 1
+    rc, out, err = sh(["python3", "/opt/caddyguard/agent.py", "write", FRAGMENT_NAME, FRAGMENT],
+                      timeout=180)
+    for ln in (out + err).strip().splitlines()[-6:]:
+        log("   caddyguard: " + ln[:200])
+    if rc != 0:
+        log("[X] caddyguard refused or rolled back the tasks fragment (rc %d)" % rc)
+        return 1
+    log("   route: %s -> %s:5173 (fragment %s)" % (PUBLIC_URL, APP, FRAGMENT_NAME))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------
+# backup + restore proof
+# ---------------------------------------------------------------------------------------------
+def _dbbackup():
+    """dbbackup's module, for its Spaces client and its Telegram alert. None if not installed."""
+    p = "/opt/dbbackup/agent.py"
+    if not os.path.exists(p):
+        return None
+    try:
+        sys.path.insert(0, "/opt/cybergod")
+        spec = importlib.util.spec_from_file_location("dbbackup_agent", p)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+    except Exception as e:
+        log("   [warn] could not load %s: %s" % (p, e))
+        return None
+
+
+SQL_COUNTS = ("SELECT table_name, (xpath('/row/c/text()', query_to_xml("
+              "format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]"
+              "::text::bigint FROM information_schema.tables WHERE table_schema='public' "
+              "AND table_type='BASE TABLE' ORDER BY 1")
+
+
+def table_counts(container, user="kaneo", db="kaneo"):
+    """{table: rows} or None. One query, so the whole dict describes one moment."""
+    rc, out, err = sh(["docker", "exec", container, "psql", "-U", user, "-d", db, "-At",
+                       "-F", "|", "-c", SQL_COUNTS], timeout=120)
+    if rc != 0:
+        log("      counts failed on %s: %s" % (container, (err or out).strip()[-200:]))
+        return None
+    got = {}
+    for ln in out.strip().splitlines():
+        if "|" in ln:
+            t, n = ln.split("|", 1)
+            got[t] = int(n or 0)
+    return got
+
+
+def counts_within(restored, before, after):
+    """(ok, why). The dump is taken from a LIVE database, so one reading cannot be compared for
+    equality; each restored table must hold a count between what it held before and after."""
+    if restored is None:
+        return False, "the restored database could not be counted"
+    if set(restored) != set(before):
+        return False, ("table set differs: missing %s, extra %s"
+                       % (sorted(set(before) - set(restored)), sorted(set(restored) - set(before))))
+    for t, n in sorted(restored.items()):
+        lo = min(before.get(t, 0), after.get(t, 0))
+        hi = max(before.get(t, 0), after.get(t, 0))
+        if not lo <= n <= hi:
+            return False, "table %s restored %d rows, outside [%d..%d]" % (t, n, lo, hi)
+    return True, "%d tables, %d rows" % (len(restored), sum(restored.values()))
+
+
+def cmd_backup():
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    os.chmod(BACKUP_DIR, 0o700)
+    if not running(DB):
+        log("[X] %s is not running - nothing was backed up" % DB)
+        return 1
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    path = os.path.join(BACKUP_DIR, "kaneo.%s.dump" % stamp)
+    before = table_counts(DB)
+    with open(path, "wb") as fh:
+        p = subprocess.run(["docker", "exec", DB, "sh", "-c",
+                            'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom'],
+                           stdout=fh, stderr=subprocess.PIPE, timeout=900)
+    after = table_counts(DB)
+    if p.returncode != 0 or os.path.getsize(path) == 0:
+        log("[X] pg_dump failed (rc %d): %s" % (p.returncode, (p.stderr or b"")[-300:]))
+        os.remove(path)
+        return 1
+    with open(path, "rb") as fh:
+        rc, out, err = sh(["docker", "exec", "-i", DB, "pg_restore", "--list"], stdin=fh.read())
+    if rc != 0 or not out.strip():
+        log("[X] the dump does not read back (pg_restore --list rc %d) - deleted" % rc)
+        os.remove(path)
+        return 1
+    with open(path + ".json", "w", encoding="utf-8") as fh:
+        json.dump({"before": before or {}, "after": after or {}}, fh)
+    sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    log("   %s  %d bytes  sha256 %s  (%d archive entries)"
+        % (os.path.basename(path), os.path.getsize(path), sha[:12], len(out.splitlines())))
+
+    m = _dbbackup()
+    cl, bucket, prefix = m.spaces_client() if m else (None, "dbbackup agent not installed", None)
+    rc_up = 0
+    if cl is None:
+        log("   [!] LOCAL ONLY: %s" % bucket)
+    else:
+        base = "%s/%s/tasks" % (prefix, HOSTNAME)
+        for f in (path, path + ".json"):
+            try:
+                cl.upload_file(f, bucket, "%s/%s" % (base, os.path.basename(f)))
+                log("   uploaded  s3://%s/%s/%s" % (bucket, base, os.path.basename(f)))
+            except Exception as e:
+                log("   [X] upload failed: %s" % e)
+                rc_up = 1
+        try:
+            objs = cl.list_objects_v2(Bucket=bucket, Prefix=base + "/").get("Contents", [])
+            dumps = sorted((o for o in objs if o["Key"].endswith(".dump")),
+                           key=lambda o: o["LastModified"])
+            for o in dumps[:-KEEP_REMOTE]:
+                for k in (o["Key"], o["Key"] + ".json"):
+                    cl.delete_object(Bucket=bucket, Key=k)
+        except Exception as e:
+            log("   [warn] remote prune skipped: %s" % e)
+    local = sorted(f for f in os.listdir(BACKUP_DIR) if f.endswith(".dump"))
+    for f in local[:-KEEP_LOCAL]:
+        for g in (f, f + ".json"):
+            try:
+                os.remove(os.path.join(BACKUP_DIR, g))
+            except OSError:
+                pass
+    if rc_up and m:
+        m.notify("tasks (Kaneo) DB backup: off-box upload FAILED on %s" % HOSTNAME)
+    return rc_up
+
+
+def cmd_verify_restore():
+    dumps = sorted(f for f in os.listdir(BACKUP_DIR) if f.endswith(".dump")) \
+        if os.path.isdir(BACKUP_DIR) else []
+    if not dumps:
+        log("[X] no dump to restore")
+        return 1
+    newest = os.path.join(BACKUP_DIR, dumps[-1])
+    meta = {}
+    if os.path.exists(newest + ".json"):
+        meta = json.load(open(newest + ".json", encoding="utf-8"))
+    name = "tasks-restore-%d" % int(time.time())
+    pw = secrets.token_hex(16)
+    # NO NETWORK: a restored database can hold integration credentials, and this copy exists only
+    # to be counted. Never the live volume, never the live container.
+    rc, out, err = sh(["docker", "run", "-d", "--rm", "--name", name, "--network", "none",
+                       "-e", "POSTGRES_USER=kaneo", "-e", "POSTGRES_DB=kaneo",
+                       "-e", "POSTGRES_PASSWORD=" + pw, RESTORE_IMAGE], timeout=300)
+    if rc != 0:
+        log("[X] could not start the throwaway restore database: %s" % (err or out)[-300:])
+        return 1
+    try:
+        ready = False
+        for _ in range(60):
+            if sh(["docker", "exec", name, "pg_isready", "-U", "kaneo", "-d", "kaneo"])[0] == 0:
+                ready = True
+                break
+            time.sleep(2)
+        if not ready:
+            log("[X] the throwaway database never became ready")
+            return 1
+        time.sleep(3)          # the entrypoint restarts postgres once after init
+        with open(newest, "rb") as fh:
+            rc, out, err = sh(["docker", "exec", "-i", name, "pg_restore", "-U", "kaneo",
+                               "-d", "kaneo", "--no-owner", "--no-privileges", "--exit-on-error"],
+                              stdin=fh.read(), timeout=900)
+        if rc != 0:
+            log("[X] RESTORE FAILED from %s: %s" % (dumps[-1], (err or out).strip()[-400:]))
+            return 1
+        restored = table_counts(name)
+        ok, why = counts_within(restored, meta.get("before") or {}, meta.get("after") or {})
+        log("   %s restored from %s -> %s" % ("OK " if ok else "[X]", dumps[-1], why))
+        return 0 if ok else 1
+    finally:
+        sh(["docker", "rm", "-f", name], timeout=60)
+
+
+def main(argv):
+    cmd = argv[0] if argv else "health"
+    fn = {"install": cmd_install, "route": cmd_route, "backup": cmd_backup,
+          "verify-restore": cmd_verify_restore, "health": cmd_health}.get(cmd)
+    if not fn:
+        print(__doc__)
+        return 2
+    return fn()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

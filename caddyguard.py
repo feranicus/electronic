@@ -122,7 +122,7 @@ def build(restore, check_only):
     jhw = _b64(jhw_path) if jhw_ok else ""
     colt = _b64(os.path.join(HERE, "deploy", "caddy", "cybergod.caddy"))
     pw = _b64(os.path.join(HERE, "patchwatch", "patchwatch.py"))
-    return r"""
+    return (r"""
 set +e
 export LC_ALL=C
 
@@ -195,6 +195,22 @@ if [ "%s" = "yes" ]; then
     cp /tmp/colt.caddy /opt/caddyguard/blocks/colt__cybergod.caddy
   else
     echo "colt:cybergod matches the committed block (no host-side edit)"
+  fi
+
+  # tasks:kaneo (Kaneo, tasks.herkos.net). Compared ONLY once tasks.py has installed it: tasks.py
+  # writes the fragment through `agent.py write` when Google sign-in and DNS are both ready, and
+  # installing it here before that would publish a board whose first visitor becomes its admin.
+  echo '__TASKS_B64__' | base64 -d > /tmp/tasks.caddy
+  if [ -f /opt/caddyguard/blocks/tasks__kaneo.caddy ]; then
+    if ! cmp -s /tmp/tasks.caddy /opt/caddyguard/blocks/tasks__kaneo.caddy 2>/dev/null; then
+      echo "TAMPER/DRIFT: tasks:kaneo differs from the COMMITTED block - reinstalling it"
+      diff /opt/caddyguard/blocks/tasks__kaneo.caddy /tmp/tasks.caddy 2>/dev/null | head -20
+      cp /tmp/tasks.caddy /opt/caddyguard/blocks/tasks__kaneo.caddy
+    else
+      echo "tasks:kaneo matches the committed block (no host-side edit)"
+    fi
+  else
+    echo "tasks:kaneo not installed yet (tasks.py writes it once Google sign-in and DNS are ready)"
   fi
 
   # THE UPSTREAM CONTRACT (CADDY_ARCHITECTURE.md 2). A perfect Caddyfile in front of a missing or
@@ -351,7 +367,8 @@ for u in https://herkos.net/api/me https://herkos.net/observe/ https://www.jobhw
 done
 echo "END"
 """ % (agent, _expect, _retire, _certs, svc, tmr, "check" if check_only else "install",
-       "yes" if restore else "no", jhw, colt, pw)
+       "yes" if restore else "no", jhw, colt, pw)).replace(
+        "__TASKS_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "tasks.caddy")))
 
 
 def _selftest():

@@ -1,0 +1,63 @@
+# Kaneo - the team's task manager and kanban board, at https://tasks.herkos.net
+#
+# Its OWN compose project (`-p tasks`, every name prefixed `tasks-`). Nothing in colt-stack,
+# VideoDead, Amnezia or joplin is touched (CLAUDE.md operating principle 4).
+#
+# Installed by tasks.py, which ship.py calls. Never edit this file on the droplet: it is rewritten
+# from the repo on every ship. Secrets live ONLY in /opt/tasks/.env (chmod 600, generated on the
+# droplet, never in git).
+#
+# PINNED. A pull of a moving tag is an upgrade nobody decided on. Kaneo v2.49.0 (2 Nov 2026) is the
+# release this was written against; raise KANEO_TAG here, in git, to upgrade.
+name: tasks
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tasks-postgres
+    # Only the three variables Postgres needs. env_file would hand it AUTH_SECRET and the Google
+    # client secret too, which this container has no use for.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kaneo:
+    image: ghcr.io/usekaneo/kaneo:2.49.0
+    container_name: tasks-kaneo
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # NO published port. The shared Caddy reaches it by name on videodead_appnet, exactly like
+    # colt-web; nothing listens on the host.
+    networks: [internal, proxy]
+    restart: unless-stopped
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "--quiet", "--spider", "http://127.0.0.1:5173/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+
+networks:
+  # internal: Postgres has no route out and no route in except from Kaneo.
+  internal:
+    internal: true
+  proxy:
+    external: true
+    name: videodead_appnet
+
+volumes:
+  pgdata:

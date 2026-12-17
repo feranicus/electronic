@@ -1,0 +1,63 @@
+# Team task board: Kaneo at https://tasks.herkos.net
+
+Added 17 Dec 2026. Kaneo (MIT, self-hosted, no paid edition) gives the team Board, List, Calendar and
+Gantt views, a backlog, roles, custom fields and time tracking.
+
+## How it runs
+
+| Piece | Where |
+|---|---|
+| Compose project | `-p tasks` from `deploy/tasks/compose.yml`, copied to `/opt/tasks/compose.yml` |
+| Containers | `tasks-kaneo` (ghcr.io/usekaneo/kaneo:2.49.0, 768 MB limit), `tasks-postgres` (postgres:16-alpine, 512 MB limit) |
+| Networks | Postgres on an `internal` network with no route out; Kaneo on that plus `videodead_appnet`, so the shared Caddy reaches it by name. No port is published on the host |
+| Secrets | `/opt/tasks/.env`, chmod 600, generated on the droplet, never replaced, never in git |
+| Proxy | `deploy/caddy/tasks.caddy`, fragment `tasks:kaneo`, written through `caddyguard write` (validated, rolled back on failure) and checked for tampering on every ship like the other committed blocks. `/api/gate/*` goes to colt-web; everything else passes Caddy `forward_auth` to colt-web first |
+| Sign-in | **herkos.net's own**: an @s4biz.io address, the access password, then a 6-digit code mailed to that address (Gmail API, as on herkos.net). `webapp/backend/app/taskgate.py` is the gate in front of every request and the OIDC provider Kaneo signs in through, so one code is the whole sign-in. Kaneo's own login form, password sign-up and guests are off |
+| Backup | `tasks-backup.timer`, daily 03:37 UTC: `pg_dump --format=custom`, read back with `pg_restore --list`, uploaded to Spaces under `<DBBACKUP_PREFIX>/<host>/tasks/`, then restored into a throwaway Postgres with **no network** and every table's row count compared |
+
+Nobody runs anything by hand. `python ship.py` calls `tasks.py` after the web deploy: install or
+converge, health (including "can the shared proxy reach it"), route, backup, restore proof, timer,
+then an outside check that `/` redirects to the sign-in page and `/api/health` answers 401. Failures go into the release notes;
+the app is never rolled back for them.
+
+## Zero trust, measured
+
+- No gate cookie, no Kaneo: not its pages, not its API, not its first-run setup screen. A page
+  request goes to the sign-in page, an API call gets 401.
+- The gate cookie is host-only on tasks.herkos.net, `Secure`, `HttpOnly`, signed with colt-web's
+  `SESSION_SECRET` under its own salt, valid 12 hours, and the address is re-checked on every
+  request: taking someone off the allow-list (or disabling their account) ends access at the next
+  click.
+- Only @s4biz.io (`TASKS_DOMAINS`), and only addresses `colt_auth.email_allowed` accepts.
+- The OIDC side: a code goes only to the one registered redirect URI, works once, expires in 60
+  seconds, needs the client secret and the PKCE verifier; the bearer lasts 5 minutes.
+- The client secret is derived from colt-web's `SESSION_SECRET`; tasks.py reads it from the running
+  container into `/opt/tasks/.env`. Nothing to mint, nothing to copy.
+- `tasks.py` publishes the route only when colt-web's gate refuses an anonymous request (fail
+  closed), and after publishing it checks from outside that `/` redirects to the sign-in page and
+  `/api/health` answers 401.
+- The first person to sign in completes Kaneo's instance setup and becomes its admin. Only an
+  @s4biz.io person with the code can be that person; it should be Evgeny.
+
+## The one console job
+
+**Squarespace** -> herkos.net -> DNS -> Custom records: `A  tasks  64.225.108.200`. Not a
+precondition: the board is gated, so the route is published anyway and starts answering when the
+record exists. Until then the ship shows "INSTALLED AND GATED, WAITING FOR DNS".
+
+## Measured limits
+
+- Kaneo's own guidance for a small install is 2 GB of memory. The containers are capped at
+  768 MB + 512 MB, and the agent refuses a first start when the droplet has under 700 MB available.
+- No file storage (S3/Silo) is configured, so attachments are off. Adding Silo is a later change.
+- SMTP is blocked outbound on this droplet, so Kaneo itself sends no email (no invitations, no
+  notifications by mail). The sign-in code is sent by colt-web through the Gmail API.
+- The board is not behind Perseus's shield (it is not our app). colt-web's gate (herkos.net sign-in) and closed
+  registration are its protection.
+- The staging twin does not run Kaneo; the staging gate validates colt-web only.
+
+## Files
+
+`tasks.py` (PC side, one ssh session) · `deploy/tasks/agent.py` (droplet side) ·
+`webapp/backend/app/taskgate.py` (the gate and the OIDC provider) · `tests/test_taskgate.py` ·
+`deploy/tasks/compose.yml` · `deploy/caddy/tasks.caddy` · `tests/test_tasks.py`

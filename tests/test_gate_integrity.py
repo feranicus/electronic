@@ -641,7 +641,8 @@ def test_every_committed_caddy_block_is_checked_against_the_repo():
     assert committed, "no committed caddy blocks found — has the layout changed?"
     for f in committed:
         stem = f.replace(".caddy", "")
-        frag = {"cybergod": "colt__cybergod", "jobhuntwow": "jhw__jobhuntwow"}.get(stem)
+        frag = {"cybergod": "colt__cybergod", "jobhuntwow": "jhw__jobhuntwow",
+                "tasks": "tasks__kaneo"}.get(stem)
         assert frag, "committed block %s has no known fragment name — add it to the map" % f
         assert frag + ".caddy" in script, (
             "%s is committed but caddyguard never compares the live fragment to it — a host-side "
