@@ -16,8 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
 sys.path.insert(0, ROOT)
 
+import asyncio                              # noqa: E402
+import json as _json                        # noqa: E402
+
 from fastapi import FastAPI                 # noqa: E402
-from fastapi.testclient import TestClient   # noqa: E402
 
 from app import taskgate as G               # noqa: E402
 
@@ -42,12 +44,89 @@ class FakeAuth:
         return ok, "" if ok else "wrong code"
 
 
+class _Resp:
+    def __init__(self, status, headers, body):
+        self.status_code, self.headers, self.content = status, headers, body
+        self.text = body.decode("utf-8", "replace")
+
+    def json(self):
+        return _json.loads(self.content or b"{}")
+
+
+class _Cookies(dict):
+    def set(self, name, value):
+        self[name] = value
+
+
+class AsgiClient:
+    """A raw-ASGI client, NOT starlette.testclient.
+
+    WHY (2026-12-17, CI run #360). TestClient imports httpx, which is NOT a dependency of colt-web
+    (webapp/backend/requirements.txt), so the gate image does not have it and this module died at
+    COLLECTION - green on the sandbox and the operator's PC, which both happened to carry httpx.
+    test_security_headers.py and test_white_label_api.py already drive the app this way for the
+    same reason; the receive contract is the one test_white_label_api._receive_for documents
+    (deliver the body once, then report a disconnect). Redirects are never followed."""
+
+    def __init__(self, app, host="tasks.herkos.net"):
+        self.app, self.host, self.cookies = app, host, _Cookies()
+
+    def _do(self, method, url, headers=None, body=b"", ctype=None):
+        path, _, query = url.partition("?")
+        hdrs = {"host": self.host}
+        hdrs.update({k.lower(): v for k, v in (headers or {}).items()})
+        if ctype:
+            hdrs["content-type"] = ctype
+        hdrs["content-length"] = str(len(body))
+        if self.cookies:
+            hdrs["cookie"] = "; ".join("%s=%s" % kv for kv in self.cookies.items())
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+                 "method": method, "scheme": "https", "path": path, "raw_path": path.encode(),
+                 "query_string": query.encode(), "root_path": "",
+                 "headers": [(k.encode(), v.encode()) for k, v in hdrs.items()],
+                 "client": ("127.0.0.1", 1), "server": (self.host, 443)}
+        sent = {"body": False}
+        got = {"status": 0, "headers": {}, "body": b""}
+
+        async def receive():
+            if sent["body"]:
+                return {"type": "http.disconnect"}
+            sent["body"] = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        async def send(msg):
+            if msg["type"] == "http.response.start":
+                got["status"] = msg["status"]
+                for k, v in msg.get("headers", []):
+                    k, v = k.decode().lower(), v.decode()
+                    got["headers"][k] = v
+                    if k == "set-cookie":
+                        name, _, rest = v.partition("=")
+                        val = rest.split(";", 1)[0]
+                        if val and "max-age=0" not in v.lower():
+                            self.cookies[name] = val
+                        else:
+                            self.cookies.pop(name, None)
+            elif msg["type"] == "http.response.body":
+                got["body"] += msg.get("body") or b""
+
+        asyncio.run(self.app(scope, receive, send))
+        return _Resp(got["status"], got["headers"], got["body"])
+
+    def get(self, url, headers=None, follow_redirects=False):
+        return self._do("GET", url, headers)
+
+    def post(self, url, data=None, headers=None, follow_redirects=False):
+        body = urllib.parse.urlencode(data or {}).encode()
+        return self._do("POST", url, headers, body, "application/x-www-form-urlencoded")
+
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(G, "allowed", lambda e: bool(e) and e.endswith("@s4biz.io"))
     app = FastAPI()
     app.include_router(G.build_router(FakeAuth()))
-    return TestClient(app, base_url="https://tasks.herkos.net")
+    return AsgiClient(app)
 
 
 def _sign_in(c, email="anna.k@s4biz.io"):
@@ -187,6 +266,17 @@ def test_userinfo_refuses_a_missing_or_forged_bearer(client):
 def test_the_client_secret_is_derived_and_stable():
     a, b = G.client_secret(), G.client_secret()
     assert a == b and re.fullmatch(r"[0-9a-f]{64}", a)
+
+
+def test_this_module_does_not_need_httpx():
+    """The gate image has no httpx (not a colt-web dependency). Asserted on the IMPORTS, comments
+    and docstrings excluded (class 4), so the TestClient import cannot quietly come back."""
+    import ast
+    tree = ast.parse(open(__file__, "rb").read().decode("utf-8"))
+    mods = {getattr(n, "module", None) or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    mods |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert not any(m.startswith(("httpx", "starlette.testclient", "fastapi.testclient"))
+                   for m in mods), mods
 
 
 def test_main_mounts_the_gate_before_the_spa_catch_all():

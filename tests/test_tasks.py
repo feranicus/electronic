@@ -269,3 +269,29 @@ def test_a_failed_pull_stops_the_install_and_names_the_image(monkeypatch, capsys
     monkeypatch.setattr(agent, "sh", fake_sh)
     assert agent.pull_images() == 1
     assert "ghcr.io/usekaneo/kaneo:2.49.0" in capsys.readouterr().out
+
+
+def test_route_names_why_the_browser_gets_a_tls_error(monkeypatch, capsys):
+    """ERR_SSL_PROTOCOL_ERROR = Caddy holds no certificate for the name. The route step must say
+    which hop is missing (running config vs certificate) and must never fail because of it."""
+    def fake_sh(cmd, timeout=120, stdin=None, env=None):
+        if "2019" in " ".join(cmd):
+            return 0, '{"apps":{"http":{"servers":{"srv0":{"routes":[{"match":[{"host":["tasks.herkos.net"]}]}]}}}}}', ""
+        if cmd[:2] == ["docker", "logs"]:
+            return 0, "", 'error obtaining certificate {"identifier":"tasks.herkos.net","error":"NXDOMAIN"}'
+        return 1, "", ""
+    monkeypatch.setattr(agent, "sh", fake_sh)
+    agent.tls_report("videodead-caddy-1")
+    out = capsys.readouterr().out
+    assert "running proxy config: yes" in out
+    assert "certificate on disk: NO" in out
+    assert "NXDOMAIN" in out, "the ACME reason was not shown"
+
+    def broken(*a, **k):
+        raise OSError("docker gone")
+    monkeypatch.setattr(agent, "sh", broken)
+    agent.tls_report("videodead-caddy-1")             # must not raise
+    assert "could not be measured" in capsys.readouterr().out
+    src = _read("deploy", "tasks", "agent.py")
+    route = src[src.index("def cmd_route"):src.index("def tls_report")]
+    assert "tls_report(c)" in route, "the route step no longer reports the TLS state"

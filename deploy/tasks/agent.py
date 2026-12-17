@@ -336,7 +336,34 @@ def cmd_route():
         log("[X] caddyguard refused or rolled back the tasks fragment (rc %d)" % rc)
         return 1
     log("   route: %s -> %s:5173 (fragment %s)" % (PUBLIC_URL, APP, FRAGMENT_NAME))
+    tls_report(c)
     return 0
+
+
+def tls_report(c):
+    """WHY THE BROWSER SAYS ERR_SSL_PROTOCOL_ERROR, measured on the proxy (17 Dec 2026).
+
+    A browser shows that error for a name Caddy holds NO certificate for, and there are two
+    unrelated reasons with opposite repairs: the vhost is not in the RUNNING config (the route was
+    never published), or it is and the ACME order failed - typically because the A record did not
+    exist yet when the route first appeared, after which Caddy retries on its own back-off. Each
+    hop is printed separately (CONFIG HAS THREE HOPS). Read-only; never fails the route."""
+    host = PUBLIC_URL.split("//", 1)[1]
+    try:
+        _, cfg, _ = sh(["docker", "exec", c, "wget", "-qO-", "http://127.0.0.1:2019/config/"],
+                       timeout=30)
+        _, cert, _ = sh(["docker", "exec", c, "sh", "-c",
+                         "ls -d /data/caddy/certificates/*/%s 2>/dev/null" % host], timeout=30)
+        _, lo, le = sh(["docker", "logs", "--since", "6h", c], timeout=60)
+        acme = [ln for ln in (lo + le).splitlines() if host in ln][-4:]
+    except Exception as exc:                       # a diagnostic must not break the route
+        log("   tls: could not be measured (%s)" % exc)
+        return
+    log("   tls: %s in the running proxy config: %s" % (host, "yes" if host in cfg else "NO"))
+    log("   tls: certificate on disk: %s" % ("yes" if cert.strip() else
+        "NO - Caddy has not obtained one yet; browsers get ERR_SSL_PROTOCOL_ERROR until it does"))
+    for ln in acme:
+        log("      caddy: " + ln[:240])
 
 
 # ---------------------------------------------------------------------------------------------
