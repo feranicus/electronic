@@ -86,6 +86,11 @@ data/
 marketing/campaign/targets.json
 marketing/campaign/targets.csv
 marketing/campaign/shortlist_*.csv
+# The same people in other formats: the verifier's progress log and checkpoint (LinkedIn profile
+# URLs of ~100 people) and the MEDDPICC mailer's recipient list (37 Colt AE addresses).
+verifier.log
+verifier_checkpoint.json
+MEDDPICC STEP UP/DropletDocker/recipients.json
 marketing/campaign/sent.jsonl
 marketing/campaign/Connections.csv
 
@@ -100,3 +105,12 @@ incident-*.md
 # rolled off, so nothing can regenerate them. They were gitignored and living in one working
 # tree, one `git clean` away from making the incident unverifiable. Archived deliberately.
 !docs/forensics/evidence/incident-*.md
+
+# PEOPLE'S DATA NEVER ENTERS THIS PUBLIC REPO (2026-12-18). Seven spreadsheets of names, titles,
+# emails and LinkedIn URLs (Colt-era event leads, AE recipient lists, verifier output) were
+# tracked here. They were removed from the tree and stay on the operator's disk only. Every
+# spreadsheet is ignored; tests/test_no_personal_data.py fails the build if one is tracked again.
+*.xlsx
+*.xls
+*.xlsm
+*.csv

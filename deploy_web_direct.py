@@ -73,7 +73,11 @@ def _tree_state():
                                % (" ".join(a), r.returncode, (r.stderr or "").strip()[:300]))
         return (r.stdout or "").strip()
     sha = g("rev-parse", "--short", "HEAD")
-    dirty = [ln[2:].strip() for ln in g("status", "--porcelain").splitlines() if ln.strip()]
+    # A staged RENAME is one porcelain line, "R  old -> new". Reported whole it names a path that
+    # exists nowhere (found 18 Dec 2026 when README.md moved to docs/ENGINEERING.md), so the
+    # destination is what is reported: that is the path the operator's edit now lives at.
+    dirty = [ln[2:].strip().split(" -> ")[-1]
+             for ln in g("status", "--porcelain").splitlines() if ln.strip()]
     return (not dirty), sha, dirty
 
 

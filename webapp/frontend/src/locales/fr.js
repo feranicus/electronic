@@ -12,6 +12,33 @@
 // tab.* labels are capped at 8 characters: six of them share one 360px phone row.
 
 export const keyed = {
+  "sell.kick": "Pour les opérateurs, MSP et intégrateurs IT",
+  "sell.h2a": "Vos clients vous font déjà confiance.",
+  "sell.h2b": "Donnez-leur une raison d'acheter de la sécurité.",
+  "sell.lede": "Vous vendez de la connectivité, du cloud ou des services IT. Herkos transforme le nom de n'importe quel client en un rapport sur ce qu'un attaquant voit déjà, chiffré en euros, et ce rapport est votre raison d'appeler. Perseus est le service mensuel que vous vendez dans la foulée. Le client reste le vôtre, sous votre propre marque si vous le souhaitez.",
+  "sell.seeK": "HERKOS · VOIR",
+  "sell.seeH": "Saisissez un nom d'entreprise",
+  "sell.seeB": "Environ deux minutes plus tard : chaque système exposé, le risque en euros, qui attaquerait et quelles lois s'appliquent. Rien ne touche le client, aucune autorisation n'est donc nécessaire.",
+  "sell.fixK": "VOUS · CORRIGEZ",
+  "sell.fixH": "Vendez la correction",
+  "sell.fixB": "Un correctif, un pare-feu, un service managé. Le rapport montre au client ce qui ne va pas et ce que coûte le statu quo.",
+  "sell.guardK": "PERSEUS · PROTÉGER",
+  "sell.guardH": "Un gardien de sécurité IA",
+  "sell.guardB": "Se place devant les sites et applications du client, repère scanners et attaquants et les bloque en quelques millisecondes. Aucune modification du pare-feu. Chaque blocage expire de lui-même.",
+  "sell.contract": "Un seul contrat partenaire couvre les deux produits.",
+  "sell.cta1": "Devenir partenaire",
+  "sell.cta2": "Parlez-nous",
+  "perseus.kick": "Perseus",
+  "perseus.h2a": "Le gardien qui reste",
+  "perseus.h2b": "après le rapport.",
+  "perseus.lede": "Herkos montre ce que voit un attaquant. Perseus arrête l'attaquant, chaque jour, sous forme d'abonnement mensuel. Il fonctionne devant ce que le client possède déjà et ne change rien en dessous.",
+  "perseus.b1": "Reconnaît les scanners, les sondes de panneaux d'administration et les tentatives d'injection, et les bloque en quelques millisecondes.",
+  "perseus.b2": "S'installe devant les sites et applications existants. Aucune modification du pare-feu ni du réseau.",
+  "perseus.b3": "Chaque blocage est limité dans le temps et expire de lui-même. Rien n'est permanent.",
+  "perseus.b4": "Quatre modèles d'IA de quatre éditeurs examinent les nouvelles règles. C'est le code qui décide.",
+  "perseus.b5": "Une nouvelle règle observe d'abord et ne s'active que lorsque les preuves tiennent.",
+  "perseus.b6": "Une règle qui commence à refuser de vrais visiteurs se désactive d'elle-même.",
+  "foot.tag": "S4Biz Group · Herkos voit ce que voit un attaquant. Perseus arrête l'attaquant. Vendu par des partenaires IT, exploité depuis Francfort.",
   "admin.tabTasks": "Kaneo",
   "tasks.h": "Tableau de tâches Kaneo sur tasks.herkos.net",
   "tasks.openBoard": "Ouvrir le tableau",
@@ -126,10 +153,10 @@ export const keyed = {
   "fleet.a.covered": "couvert",
   "fleet.a.unknown": "inconnu",
   "fleet.a.blind": "n'atteint personne",
-  "fleet.a.selfWhy": "cybergod.ai exécute lui-même les règles de détection et les notifications.",
-  "fleet.a.coveredWhy": "Ses lignes parviennent à cybergod, qui leur applique la même détection et vous alerte.",
+  "fleet.a.selfWhy": "herkos.net exécute lui-même les règles de détection et les notifications.",
+  "fleet.a.coveredWhy": "Ses lignes parviennent à herkos.net, qui leur applique la même détection et vous alerte.",
   "fleet.a.unknownWhy": "Ses lignes n'étaient pas dans le cache que lit cette page. La boucle d'alerte lit la même source mais l'attend : cette page ne peut donc pas se prononcer.",
-  "fleet.a.blindWhy": "Rien ne transporte les lignes de ce projet vers cybergod ; une attaque n'alerterait personne.",
+  "fleet.a.blindWhy": "Rien ne transporte les lignes de ce projet vers herkos.net ; une attaque n'alerterait personne.",
   "fleet.unknown": "inconnu",
   "fleet.tarpitNote": "Le ralentissement (tarpit) n'écrit aucune ligne dans les journaux : cette page ne peut donc pas déterminer combien de fois une requête a été ralentie.",
   "side.pipeline": "Pipeline",
@@ -196,7 +223,7 @@ export const keyed = {
   "side.admin": "Gestion",
   "side.password": "Mot de passe",
   "admin.h1": "Administration",
-  "admin.lede": "Créez des utilisateurs, attribuez et réinitialisez les mots de passe, et voyez qui peut accéder à cybergod.ai. La connexion exige toujours le code à 6 chiffres envoyé par e-mail.",
+  "admin.lede": "Créez des utilisateurs, attribuez et réinitialisez les mots de passe, et voyez qui peut accéder à herkos.net. La connexion exige toujours le code à 6 chiffres envoyé par e-mail.",
   "admin.email": "ADRESSE E-MAIL",
   "admin.password": "MOT DE PASSE",
   "admin.pwPlaceholder": "laisser vide pour en générer un",
@@ -351,12 +378,12 @@ export const keyed = {
   "tab.deep": "Détails",
   "tab.secure": "Sûreté",
   "tab.open": "Ouvrir",
-  "hero.kick": "Cybergod LLC / S4Biz Group - évaluation du cyber-risque externe et de la conformité UE",
-  "hero.h1a": "Saisissez un nom d'entreprise.",
-  "hero.h1b": "Quatre dossiers pour le conseil.",
-  "hero.h1c": "Deux minutes.",
-  "hero.sub": "Toute organisation possède une surface exposée sur Internet qu'elle ne maîtrise jamais entièrement. À partir d'un seul nom d'entreprise, la plateforme cartographie la vôtre à partir de sources publiques uniquement, chiffre le risque en euros, nomme les groupes les plus susceptibles de vous viser et indique quelles échéances européennes s'appliquent déjà - sans toucher un seul de vos systèmes.",
-  "hero.cta1": "Ouvrir l'application / Se connecter",
+  "hero.kick": "S4Biz Group · Herkos + Perseus",
+  "hero.h1a": "Le voir.",
+  "hero.h1b": "Le corriger.",
+  "hero.h1c": "Le protéger.",
+  "hero.sub": "Nous sommes un outil d'évaluation de cybersécurité fondé sur l'IA : il regarde une organisation du point de vue d'un attaquant et en tire des preuves exploitables par l'entreprise, sur lesquelles même des dirigeants non techniques peuvent agir en quelques minutes, sans jamais accéder à leurs systèmes.",
+  "hero.cta1": "Devenir partenaire",
   "hero.cta2": "Voir un rapport de démonstration complet",
   "creed.kick": "Le nom n'est pas un hasard",
   "creed.l1": "Cassandre avait prédit la chute de Troie — et personne ne l'a crue.",
@@ -585,8 +612,8 @@ export const keyed = {
   "wl.save": "Appliquer l’identité",
   "wl.saving": "Lecture du modèle…",
   "wl.remove": "Retirer l’identité",
-  "wl.confirmRemove": "Retirer votre identité ? Les prochains documents utiliseront le design de cybergod.ai.",
-  "wl.none": "Aucune identité pour l’instant. Vos documents utilisent le design de cybergod.ai.",
+  "wl.confirmRemove": "Retirer votre identité ? Les prochains documents utiliseront le design de herkos.net.",
+  "wl.none": "Aucune identité pour l’instant. Vos documents utilisent le design de herkos.net.",
   "wl.active": "active",
   "wl.palette": "Couleurs lues dans votre modèle",
   "wl.stopLight": "Accent clair",
@@ -612,11 +639,27 @@ export const keyed = {
   "wl.saveFail": "Impossible d’appliquer ce modèle.",
   "wl.loadFail": "Impossible de charger votre identité.",
   "wl.chip": "Les documents porteront votre identité {name}.",
-  "wl.chipNone": "Les documents utilisent le design de cybergod.ai.",
+  "wl.chipNone": "Les documents utilisent le design de herkos.net.",
   "wl.chipEdit": "White Label",
 };
 
 export const byEn = {
+  "PERSEUS":
+    "PERSEUS",
+  "AI guard for the sites":
+    "gardien IA des sites",
+  "12 - Perseus guards the sites themselves: it spots scanners and attackers and blocks them in milliseconds, under rules the four-model panel has vetted.":
+    "12 - Perseus protège les sites eux-mêmes : il repère scanners et attaquants et les bloque en quelques millisecondes, selon des règles validées par le panel des quatre modèles.",
+  "Perseus: the AI guard in front of the apps":
+    "Perseus : le gardien IA devant les applications",
+  "Herkos shows what an attacker sees. <b>Perseus</b> stops the attacker. It sits in front of websites and apps, recognises scanners and attack patterns, and blocks them in milliseconds, with no firewall change. New rules are proposed by the AI panel and only go live when plain code agrees.":
+    "Herkos montre ce que voit un attaquant. <b>Perseus</b> arrête l'attaquant. Il se place devant les sites et applications, reconnaît les scanners et les schémas d'attaque et les bloque en quelques millisecondes, sans modifier le pare-feu. Les nouvelles règles sont proposées par le panel d'IA et ne s'activent que si le code donne son accord.",
+  "Enforcement inside our own container at the HTTP layer; iptables and the host firewall are never touched":
+    "Application dans notre propre conteneur, au niveau HTTP ; iptables et le pare-feu de l'hôte ne sont jamais touchés",
+  "A new rule watches first and is promoted only after a quorum of models from different vendors and zero hits on clean traffic":
+    "Une nouvelle règle observe d'abord et n'est promue qu'après un quorum de modèles d'éditeurs différents et zéro correspondance sur du trafic sain",
+  "A rule that starts refusing legitimate-looking traffic demotes itself":
+    "Une règle qui commence à refuser du trafic d'apparence légitime se rétrograde d'elle-même",
   " blocks accidental commits.":
     " empêche les commits accidentels.",
   " internet footprint itself, then hunts every exposure, prices it, and writes the decks.":
@@ -625,8 +668,8 @@ export const byEn = {
     "+ un code à usage unique envoyé à cette boîte",
   ". Guessing the first two isn't enough.":
     ". Deviner les deux premiers ne suffit pas.",
-  "1 - One input: a company name. From Telegram, or from the cybergod.ai web app.":
-    "1 - Une seule saisie\u00a0: un nom d'entreprise. Depuis Telegram ou depuis l'application web cybergod.ai.",
+  "1 - One input: a company name. From Telegram, or from the herkos.net web app.":
+    "1 - Une seule saisie\u00a0: un nom d'entreprise. Depuis Telegram ou depuis l'application web herkos.net.",
   "10 - patchwatch backs up to Spaces, then patches the server itself every 3 days.":
     "10 - patchwatch sauvegarde vers Spaces, puis met à jour le serveur lui-même tous les 3 jours.",
   "11 - One command builds, scans and ships it - and proves the container really holds the new code.":
@@ -957,8 +1000,8 @@ export const byEn = {
     "Deux portes d'entrée, une seule saisie",
   "Two produce. Two attack. Code decides. A human is asked when they all disagree.":
     "Deux produisent. Deux attaquent. Le code décide. Un humain est sollicité quand tous sont en désaccord.",
-  "Type a company name - in <b>Telegram</b>, or in the <b>cybergod.ai web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.":
-    "Saisissez un nom d'entreprise - dans <b>Telegram</b> ou dans l'<b>application web cybergod.ai</b>. Même moteur, mêmes présentations. Deux bots vivent sur le serveur\u00a0: le <b>bot d'analyse</b> exécute la recherche, <b>cassandra</b> répond aux questions sur les constats.",
+  "Type a company name - in <b>Telegram</b>, or in the <b>herkos.net web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.":
+    "Saisissez un nom d'entreprise - dans <b>Telegram</b> ou dans l'<b>application web herkos.net</b>. Même moteur, mêmes présentations. Deux bots vivent sur le serveur\u00a0: le <b>bot d'analyse</b> exécute la recherche, <b>cassandra</b> répond aux questions sur les constats.",
   "Under the hood - for the engineer":
     "Sous le capot - pour les ingénieurs",
   "Verified. You're in.":
@@ -1011,8 +1054,8 @@ export const byEn = {
     "cassandra",
   "config cannot break":
     "config qui ne casse pas",
-  "cybergod.ai cabinet":
-    "espace cybergod.ai",
+  "herkos.net cabinet":
+    "espace herkos.net",
   "deliver, then refine":
     "livrer, puis affiner",
   "dive":
@@ -1023,12 +1066,12 @@ export const byEn = {
     "email+pw+code",
   "entire":
     "toute",
-  "events.log to <code>promtail</code> to Loki to Grafana (<code>cybergod.ai/observe</code>)":
-    "events.log vers <code>promtail</code> vers Loki vers Grafana (<code>cybergod.ai/observe</code>)",
+  "events.log to <code>promtail</code> to Loki to Grafana (<code>herkos.net/observe</code>)":
+    "events.log vers <code>promtail</code> vers Loki vers Grafana (<code>herkos.net/observe</code>)",
   "every run, priced":
     "chaque exécution, chiffrée",
-  "cybergod.ai/observe":
-    "cybergod.ai/observe",
+  "herkos.net/observe":
+    "herkos.net/observe",
   "live":
     "direct",
   "machine":

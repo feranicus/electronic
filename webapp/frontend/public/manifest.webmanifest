@@ -1,7 +1,7 @@
 {
-  "name": "cybergod.ai — Cyber Risk & Compliance",
-  "short_name": "cybergod",
-  "description": "External attack-surface assessment: one company name in, four boardroom decks out.",
+  "name": "Herkos · See it. Fix it. Guard it.",
+  "short_name": "Herkos",
+  "description": "See what an attacker sees, in minutes, without touching a single system.",
   "id": "/app",
   "start_url": "/app",
   "scope": "/",

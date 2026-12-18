@@ -23,7 +23,7 @@ export default function SiteHeader({ onLanding = false }) {
   return (
     <header id="hd"><div className="wrap">
       <Link className="brand" to="/" aria-label={t("nav.home")}>
-        <span className="chev">&#10095;</span> cybergod.ai
+        <span className="chev">&#10095;</span> herkos
       </Link>
       <nav>
         <a href={p("#edge")}>{t("nav.why")}</a>

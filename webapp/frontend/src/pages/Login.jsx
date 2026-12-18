@@ -53,7 +53,7 @@ export default function Login() {
       {/* LEFT — brand / IAM panel */}
       <aside className="iam-brand">
         <div className="iam-brand-top">
-          <div className="brand"><span className="chev">&#10095;</span> cybergod.ai</div>
+          <div className="brand"><span className="chev">&#10095;</span> herkos</div>
           <span className="iam-tag">{t("login.iam")}</span>
         </div>
         <div className="iam-brand-mid">

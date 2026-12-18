@@ -5,6 +5,33 @@
 // `keyed` maps dotted keys (see locales/en.js). `byEn` maps the English sentence to its German.
 // Anything missing falls back to English. Never translate NIS2 / CRA / DORA / EU AI Act.
 export const keyed = {
+  "sell.kick": "Für Telcos, MSPs und IT-Integratoren",
+  "sell.h2a": "Ihre Kunden vertrauen Ihnen bereits.",
+  "sell.h2b": "Geben Sie ihnen einen Grund, Sicherheit zu kaufen.",
+  "sell.lede": "Sie verkaufen Konnektivität, Cloud oder IT-Services. Herkos macht aus dem Namen jedes Kunden einen Bericht darüber, was ein Angreifer schon heute sieht, bewertet in Euro, und dieser Bericht ist Ihr Grund anzurufen. Perseus ist der monatliche Service, den Sie darauf aufbauend verkaufen. Der Kunde bleibt Ihrer, auf Wunsch unter Ihrer eigenen Marke.",
+  "sell.seeK": "HERKOS · SEHEN",
+  "sell.seeH": "Firmennamen eingeben",
+  "sell.seeB": "Rund zwei Minuten später: jedes exponierte System, das Risiko in Euro, wer angreifen würde und welche Gesetze gelten. Nichts berührt den Kunden, daher ist keine Erlaubnis nötig.",
+  "sell.fixK": "SIE · BEHEBEN",
+  "sell.fixH": "Die Lösung verkaufen",
+  "sell.fixB": "Ein Patch, eine Firewall, ein Managed Service. Der Bericht zeigt dem Kunden, was nicht stimmt und was es kostet, es so zu lassen.",
+  "sell.guardK": "PERSEUS · SCHÜTZEN",
+  "sell.guardH": "Ein KI-Sicherheitswächter",
+  "sell.guardB": "Steht vor den Websites und Apps des Kunden, erkennt Scanner und Angreifer und blockiert sie in Millisekunden. Keine Firewall-Änderung. Jede Sperre läuft von selbst ab.",
+  "sell.contract": "Ein Partnervertrag deckt beide Produkte ab.",
+  "sell.cta1": "Partner werden",
+  "sell.cta2": "Sprechen Sie mit uns",
+  "perseus.kick": "Perseus",
+  "perseus.h2a": "Der Wächter, der bleibt,",
+  "perseus.h2b": "wenn der Bericht gelesen ist.",
+  "perseus.lede": "Herkos zeigt, was ein Angreifer sieht. Perseus stoppt den Angreifer, jeden Tag, als Monatsabonnement. Es läuft vor dem, was der Kunde schon hat, und ändert nichts darunter.",
+  "perseus.b1": "Erkennt Scanner, Zugriffsversuche auf Admin-Panels und Injection-Angriffe und blockiert sie in Millisekunden.",
+  "perseus.b2": "Wird vor bestehende Websites und Apps gesetzt. Keine Änderung an Firewall oder Netzwerk.",
+  "perseus.b3": "Jede Sperre ist befristet und läuft von selbst ab. Nichts ist dauerhaft.",
+  "perseus.b4": "Vier KI-Modelle von vier Anbietern prüfen neue Regeln. Entscheiden tut einfacher Code.",
+  "perseus.b5": "Eine neue Regel beobachtet zuerst und wird erst aktiv, wenn die Belege tragen.",
+  "perseus.b6": "Eine Regel, die echte Besucher abweist, schaltet sich selbst ab.",
+  "foot.tag": "S4Biz Group · Herkos sieht, was ein Angreifer sieht. Perseus stoppt den Angreifer. Vertrieb über IT-Partner, betrieben aus Frankfurt.",
   "admin.tabTasks": "Kaneo",
   "tasks.h": "Kaneo-Aufgabenboard unter tasks.herkos.net",
   "tasks.openBoard": "Board öffnen",
@@ -119,10 +146,10 @@ export const keyed = {
   "fleet.a.covered": "abgedeckt",
   "fleet.a.unknown": "unbekannt",
   "fleet.a.blind": "erreicht niemanden",
-  "fleet.a.selfWhy": "cybergod.ai betreibt die Erkennungsregeln und den Benachrichtigungsdienst selbst.",
-  "fleet.a.coveredWhy": "Seine Zeilen erreichen cybergod, das dieselbe Erkennung darauf anwendet und Sie benachrichtigt.",
+  "fleet.a.selfWhy": "herkos.net betreibt die Erkennungsregeln und den Benachrichtigungsdienst selbst.",
+  "fleet.a.coveredWhy": "Seine Zeilen erreichen herkos.net, das dieselbe Erkennung darauf anwendet und Sie benachrichtigt.",
   "fleet.a.unknownWhy": "Seine Zeilen lagen nicht im Cache, den diese Seite liest. Die Alarmschleife liest dieselbe Quelle, wartet aber darauf, deshalb kann diese Seite es nicht sagen.",
-  "fleet.a.blindWhy": "Nichts trägt die Zeilen dieses Projekts zu cybergod, ein Angriff darauf würde also niemanden alarmieren.",
+  "fleet.a.blindWhy": "Nichts trägt die Zeilen dieses Projekts zu herkos.net, ein Angriff darauf würde also niemanden alarmieren.",
   "fleet.unknown": "unbekannt",
   "fleet.tarpitNote": "Das Ausbremsen (Tarpit) schreibt keine Zeile in ein Protokoll, daher lässt sich auf dieser Seite nicht ermitteln, wie oft eine Anfrage verlangsamt wurde.",
   "side.pipeline": "Pipeline",
@@ -189,7 +216,7 @@ export const keyed = {
   "side.admin": "Verwaltung",
   "side.password": "Passwort",
   "admin.h1": "Verwaltung",
-  "admin.lede": "Benutzer anlegen, Passwörter vergeben und zurücksetzen und sehen, wer cybergod.ai erreichen kann. Die Anmeldung verlangt weiterhin den per E-Mail zugesandten 6-stelligen Code.",
+  "admin.lede": "Benutzer anlegen, Passwörter vergeben und zurücksetzen und sehen, wer herkos.net erreichen kann. Die Anmeldung verlangt weiterhin den per E-Mail zugesandten 6-stelligen Code.",
   "admin.email": "E-MAIL-ADRESSE",
   "admin.password": "PASSWORT",
   "admin.pwPlaceholder": "leer lassen, um eines zu erzeugen",
@@ -342,12 +369,12 @@ export const keyed = {
   "tab.why": "Warum", "tab.live": "Live", "tab.machine": "Technik",
   "tab.deep": "Detail", "tab.secure": "Sicher", "tab.open": "App",
 
-  "hero.kick": "Cybergod LLC / S4Biz Group - externe Cyber-Risiko- und EU-Compliance-Bewertung",
-  "hero.h1a": "Einen Firmennamen eingeben.",
-  "hero.h1b": "Vier Vorstandspräsentationen.",
-  "hero.h1c": "Zwei Minuten.",
-  "hero.sub": "Jedes Unternehmen hat eine internetseitige Angriffsfläche, die es nicht vollständig überblickt. Aus einem einzigen Firmennamen kartiert die Plattform Ihre — ausschließlich aus öffentlichen Quellen —, bepreist das Risiko in Euro, benennt die Gruppen, die Sie am ehesten ins Visier nehmen, und zeigt, welche EU-Fristen bereits gelten. Ohne ein einziges Ihrer Systeme zu berühren.",
-  "hero.cta1": "Zur Anwendung / Anmelden",
+  "hero.kick": "S4Biz Group · Herkos + Perseus",
+  "hero.h1a": "Sehen.",
+  "hero.h1b": "Beheben.",
+  "hero.h1c": "Schützen.",
+  "hero.sub": "Wir sind ein KI-gestütztes Werkzeug zur Cybersicherheitsbewertung. Es betrachtet eine Organisation aus der Sicht eines Angreifers und macht daraus geschäftstaugliche Belege, auf die auch nicht-technische Führungskräfte in Minuten reagieren können, ohne Zugriff auf ihre Systeme.",
+  "hero.cta1": "Partner werden",
   "hero.cta2": "Vollständigen Demo-Bericht ansehen",
 
   "creed.kick": "Der Name ist kein Zufall",
@@ -553,8 +580,8 @@ export const keyed = {
   "wl.save": "Branding anwenden",
   "wl.saving": "Vorlage wird gelesen…",
   "wl.remove": "Branding entfernen",
-  "wl.confirmRemove": "Branding entfernen? Künftige Dokumente verwenden das Design von cybergod.ai.",
-  "wl.none": "Noch kein Branding. Ihre Dokumente verwenden das Design von cybergod.ai.",
+  "wl.confirmRemove": "Branding entfernen? Künftige Dokumente verwenden das Design von herkos.net.",
+  "wl.none": "Noch kein Branding. Ihre Dokumente verwenden das Design von herkos.net.",
   "wl.active": "aktiv",
   "wl.palette": "Aus Ihrer Vorlage gelesene Farben",
   "wl.stopLight": "Heller Akzent",
@@ -580,11 +607,27 @@ export const keyed = {
   "wl.saveFail": "Diese Vorlage konnte nicht angewendet werden.",
   "wl.loadFail": "Ihr Branding konnte nicht geladen werden.",
   "wl.chip": "Dokumente tragen Ihr {name}-Branding.",
-  "wl.chipNone": "Dokumente verwenden das Design von cybergod.ai.",
+  "wl.chipNone": "Dokumente verwenden das Design von herkos.net.",
   "wl.chipEdit": "White Label",
 };
 
 export const byEn = {
+  "PERSEUS":
+    "PERSEUS",
+  "AI guard for the sites":
+    "KI-Wächter der Websites",
+  "12 - Perseus guards the sites themselves: it spots scanners and attackers and blocks them in milliseconds, under rules the four-model panel has vetted.":
+    "12 - Perseus schützt die Websites selbst: Er erkennt Scanner und Angreifer und blockiert sie in Millisekunden, nach Regeln, die das Vier-Modelle-Gremium geprüft hat.",
+  "Perseus: the AI guard in front of the apps":
+    "Perseus: der KI-Wächter vor den Anwendungen",
+  "Herkos shows what an attacker sees. <b>Perseus</b> stops the attacker. It sits in front of websites and apps, recognises scanners and attack patterns, and blocks them in milliseconds, with no firewall change. New rules are proposed by the AI panel and only go live when plain code agrees.":
+    "Herkos zeigt, was ein Angreifer sieht. <b>Perseus</b> stoppt den Angreifer. Er steht vor Websites und Anwendungen, erkennt Scanner und Angriffsmuster und blockiert sie in Millisekunden, ohne Änderung an der Firewall. Neue Regeln schlägt das KI-Gremium vor, aktiv werden sie erst, wenn einfacher Code zustimmt.",
+  "Enforcement inside our own container at the HTTP layer; iptables and the host firewall are never touched":
+    "Durchsetzung im eigenen Container auf HTTP-Ebene; iptables und die Host-Firewall werden nie angefasst",
+  "A new rule watches first and is promoted only after a quorum of models from different vendors and zero hits on clean traffic":
+    "Eine neue Regel beobachtet zuerst und wird erst nach einem Quorum von Modellen verschiedener Anbieter und null Treffern auf sauberem Verkehr aktiviert",
+  "A rule that starts refusing legitimate-looking traffic demotes itself":
+    "Eine Regel, die legitim wirkenden Verkehr abweist, stuft sich selbst zurück",
   // -- section chrome
   "For boards, CISOs and risk owners": "Für Vorstände, CISOs und Risikoverantwortliche",
   "What you cannot see is": "Was Sie nicht sehen, ist",
@@ -665,8 +708,8 @@ export const byEn = {
   "Always watching": "Durchgehende Überwachung",
   "It patches itself": "Sie patcht sich selbst",
   "Shipping is one command": "Ausliefern ist ein einziger Befehl",
-  "Type a company name - in <b>Telegram</b>, or in the <b>cybergod.ai web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.":
-    "Geben Sie einen Firmennamen ein — in <b>Telegram</b> oder im <b>cybergod.ai-Portal</b>. Gleiche Engine, gleiche Ergebnisse. Zwei Bots laufen auf dem Server: der <b>Analyse-Bot</b> führt die Untersuchung durch, <b>Cassandra</b> beantwortet Fragen zu den Befunden.",
+  "Type a company name - in <b>Telegram</b>, or in the <b>herkos.net web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.":
+    "Geben Sie einen Firmennamen ein — in <b>Telegram</b> oder im <b>herkos.net-Portal</b>. Gleiche Engine, gleiche Ergebnisse. Zwei Bots laufen auf dem Server: der <b>Analyse-Bot</b> führt die Untersuchung durch, <b>Cassandra</b> beantwortet Fragen zu den Befunden.",
   "You need an approved <b>company or partner email</b>, the shared password, <b>and</b> a one-time code emailed to that inbox. Knowing the password isn't enough - you must own the mailbox.":
     "Sie benötigen eine freigegebene <b>Firmen- oder Partner-E-Mail</b>, das gemeinsame Passwort <b>und</b> einen Einmalcode, der an dieses Postfach gesendet wird. Das Passwort allein genügt nicht — Sie müssen das Postfach besitzen.",
   "From just the name the engine finds the company's <b>networks, domains and certificates</b> - then hunts, scores and writes. You never hand it an IP.":
@@ -717,7 +760,7 @@ export const byEn = {
   " internet footprint itself, then hunts every exposure, prices it, and writes the decks.": " Internet-Präsenz des Ziels, sucht dann jede Exposition, bepreist sie und schreibt die Unterlagen.",
   "+ a one-time code emailed to that inbox": "+ ein Einmalcode an genau dieses Postfach",
   ". Guessing the first two isn't enough.": ". Die ersten beiden zu erraten, genügt nicht.",
-  "1 - One input: a company name. From Telegram, or from the cybergod.ai web app.": "1 - Eine Eingabe: ein Firmenname. Aus Telegram oder aus dem cybergod.ai-Portal.",
+  "1 - One input: a company name. From Telegram, or from the herkos.net web app.": "1 - Eine Eingabe: ein Firmenname. Aus Telegram oder aus dem herkos.net-Portal.",
   "10 - patchwatch backs up to Spaces, then patches the server itself every 3 days.": "10 - patchwatch sichert nach Spaces und patcht den Server danach alle 3 Tage selbst.",
   "11 - One command builds, scans and ships it - and proves the container really holds the new code.": "11 - Ein Befehl baut, prüft und liefert aus — und weist nach, dass der Container den neuen Code wirklich enthält.",
   "11 live security rules: brute force, spraying, scanners, IDOR probes, exfil bursts": "11 aktive Sicherheitsregeln: Brute Force, Password Spraying, Scanner, IDOR-Versuche, Exfiltrationsspitzen",
@@ -809,14 +852,14 @@ export const byEn = {
   "bot / online": "Bot / online",
   "build/scan/ship": "bauen/prüfen/liefern",
   "cassandra": "Cassandra",
-  "cybergod.ai cabinet": "cybergod.ai-Portal",
+  "herkos.net cabinet": "herkos.net-Portal",
   "deliver, then refine": "liefern, dann verfeinern",
   "dive": "Detail",
   "down": "von Grund auf",
   "email+pw+code": "email+pw+code",
   "entire": "die gesamte",
-  "events.log to <code>promtail</code> to Loki to Grafana (<code>cybergod.ai/observe</code>)": "events.log zu <code>promtail</code> zu Loki zu Grafana (<code>cybergod.ai/observe</code>)",
-  "cybergod.ai/observe": "cybergod.ai/observe",
+  "events.log to <code>promtail</code> to Loki to Grafana (<code>herkos.net/observe</code>)": "events.log zu <code>promtail</code> zu Loki zu Grafana (<code>herkos.net/observe</code>)",
+  "herkos.net/observe": "herkos.net/observe",
   "live": "live",
   "machine": "Maschine",
   "multi-vendor chain": "Kette mehrerer Anbieter",

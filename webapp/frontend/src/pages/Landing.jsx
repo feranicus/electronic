@@ -187,7 +187,7 @@ export default function Landing() {
     const C = MAP_C;
     const NODES = [
       { id: "you",    x: 105,  y: 110, ico: "phone",  t: tx("SALES"),        s: tx("Telegram / one name"),   c: C.green,  n: "1",  dd: "d1" },
-      { id: "web",    x: 105,  y: 262, ico: "screen", t: tx("WEB APP"),      s: tx("cybergod.ai cabinet"),   c: C.green,  n: "1",  dd: "d1" },
+      { id: "web",    x: 105,  y: 262, ico: "screen", t: tx("WEB APP"),      s: tx("herkos.net cabinet"),   c: C.green,  n: "1",  dd: "d1" },
       { id: "gh",     x: 105,  y: 462, ico: "octo",   t: tx("GITHUB CI/CD"), s: tx("build/scan/ship"),       c: C.teal,   n: "11", dd: "d11" },
       { id: "patch",  x: 105,  y: 602, ico: "patch",  t: tx("PATCHWATCH"),   s: tx("self-patch /3d"),        c: C.purple, n: "10", dd: "d10" },
       { id: "bot",    x: 355,  y: 110, ico: "shield", t: tx("assessment bot"), s: tx("the assessor"),        c: C.teal,   n: "1",  dd: "d1", big: true },
@@ -202,7 +202,7 @@ export default function Landing() {
       { id: "audit",  x: 850,  y: 515, ico: "scale",  t: tx("AI AUDIT"),     s: tx("2nd model checks it"),   c: C.gold,   n: "6",  dd: "d6" },
       { id: "gmail",  x: 1095, y: 95,  ico: "mail",   t: tx("GMAIL API"),    s: tx("2FA code / HTTPS"),      c: C.gold,   n: "2",  dd: "d2" },
       { id: "decks",  x: 1095, y: 252, ico: "decks",  t: tx("DELIVERABLES"), s: tx("4 decks + live report"), c: C.green,  n: "5",  dd: "d5", big: true },
-      { id: "graf",   x: 1095, y: 420, ico: "chart",  t: tx("GRAFANA"),      s: tx("cybergod.ai/observe"),    c: C.cyan,   n: "9",  dd: "d9" },
+      { id: "graf",   x: 1095, y: 420, ico: "chart",  t: tx("GRAFANA"),      s: tx("herkos.net/observe"),    c: C.cyan,   n: "9",  dd: "d9" },
       { id: "spaces", x: 1095, y: 580, ico: "disk",   t: tx("SPACES"),       s: tx("backups"),               c: C.gold,   n: "10", dd: "d10" },
       // ---- added 7 Aug 2026: the parts of the system the first map predates ------------------
       // SCOPE GUARDS is the accuracy story and the hardest-won code in the product: ownership
@@ -213,8 +213,11 @@ export default function Landing() {
       { id: "stage",  x: 355,  y: 562, ico: "twin",   t: tx("STAGING TWIN"), s: tx("built, rebooted, checked"), c: C.purple, n: "11", dd: "d11" },
       { id: "guard",  x: 355,  y: 702, ico: "wall",   t: tx("PROXY GUARD"),  s: tx("config cannot break"),   c: C.purple, n: "11", dd: "d11" },
       { id: "cost",   x: 1095, y: 700, ico: "coin",   t: tx("COST LEDGER"),  s: tx("every run, priced"),     c: C.cyan,   n: "9",  dd: "d9" },
+      // ---- added 18 Dec 2026: the second product. It sits in front of the web apps, its rules
+      // are vetted by the same four-model panel, and its alerts land in the same Grafana.
+      { id: "perseus", x: 600, y: 725, ico: "guardian", t: tx("PERSEUS"),    s: tx("AI guard for the sites"), c: C.purple, n: "12", dd: "d12", big: true },
     ];
-    const ICO = { phone: "\ud83d\udcf1", screen: "\ud83d\udda5\ufe0f", shield: "\ud83d\udee1\ufe0f", compass: "\ud83e\udded", lock: "\ud83d\udd10", gear: "\u2699\ufe0f", scroll: "\ud83d\udcdc", chat: "\ud83d\udcac", mail: "\u2709\ufe0f", globe: "\ud83c\udf10", scope: "\ud83d\udd2d", bot: "\ud83e\udd16", scale: "\u2696\ufe0f", decks: "\ud83d\udcd1", disk: "\ud83d\udcbe", chart: "\ud83d\udcc8", octo: "\ud83d\udc19", patch: "\ud83e\ude79", filter: "\ud83e\udded", panel: "\u2696\ufe0f", twin: "\ud83e\uddea", wall: "\ud83e\uddf1", coin: "\ud83d\udcb0" };
+    const ICO = { phone: "\ud83d\udcf1", screen: "\ud83d\udda5\ufe0f", shield: "\ud83d\udee1\ufe0f", compass: "\ud83e\udded", lock: "\ud83d\udd10", gear: "\u2699\ufe0f", scroll: "\ud83d\udcdc", chat: "\ud83d\udcac", mail: "\u2709\ufe0f", globe: "\ud83c\udf10", scope: "\ud83d\udd2d", bot: "\ud83e\udd16", scale: "\u2696\ufe0f", decks: "\ud83d\udcd1", disk: "\ud83d\udcbe", chart: "\ud83d\udcc8", octo: "\ud83d\udc19", patch: "\ud83e\ude79", filter: "\ud83e\udded", panel: "\u2696\ufe0f", twin: "\ud83e\uddea", wall: "\ud83e\uddf1", coin: "\ud83d\udcb0", guardian: "\ud83d\udee1\ufe0f" };
     const EDGES = [
       { a: "you", b: "bot", c: C.green }, { a: "you", b: "cass", c: C.green },
       { a: "web", b: "auth", c: C.green }, { a: "web", b: "comp", c: C.green, bow: -40 },
@@ -237,6 +240,9 @@ export default function Landing() {
       { a: "stage", b: "guard", c: C.purple }, { a: "guard", b: "web", c: C.purple, bow: -70 },
       { a: "deep", b: "cost", c: C.cyan, bow: 60 }, { a: "cost", b: "graf", c: C.cyan },
       { a: "audit", b: "quorum", c: C.purple },
+      // ---- added 18 Dec 2026 -------------------------------------------------------------------
+      { a: "quorum", b: "perseus", c: C.purple, two: true }, { a: "perseus", b: "guard", c: C.purple },
+      { a: "perseus", b: "graf", c: C.cyan, bow: 90 },
     ];
     const NS = "http://www.w3.org/2000/svg";
     const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
@@ -288,7 +294,7 @@ export default function Landing() {
     }
 
     const STEPS = [
-      { ids: ["you", "web", "bot"], t: tx("1 - One input: a company name. From Telegram, or from the cybergod.ai web app.") },
+      { ids: ["you", "web", "bot"], t: tx("1 - One input: a company name. From Telegram, or from the herkos.net web app.") },
       { ids: ["bot", "auth", "gmail"], t: tx("2 - Zero-trust: approved email + password + a one-time code emailed to that inbox.") },
       { ids: ["auth", "eng", "foot"], t: tx("3 - The engine auto-resolves the company's entire footprint. You type no IPs.") },
       { ids: ["eng", "shodan"], t: tx("4 - It sweeps Shodan for every exposed door - and pivots on their own private CA.") },
@@ -299,6 +305,7 @@ export default function Landing() {
       { ids: ["bot", "eng", "graf"], t: tx("9 - Every login, assessment, audit and patch is logged live to Grafana.") },
       { ids: ["patch", "spaces", "eng"], t: tx("10 - patchwatch backs up to Spaces, then patches the server itself every 3 days.") },
       { ids: ["gh", "eng"], t: tx("11 - One command builds, scans and ships it - and proves the container really holds the new code.") },
+      { ids: ["perseus", "quorum", "guard"], t: tx("12 - Perseus guards the sites themselves: it spots scanners and attackers and blocks them in milliseconds, under rules the four-model panel has vetted.") },
     ];
     let touring = false, ti = 0, timer = null;
     const cap = root.querySelector("#cap"), tbtn = root.querySelector("#tour");
@@ -319,7 +326,7 @@ export default function Landing() {
     }
 
     const DD = [
-      { id: "d1", n: "1", ic: "\ud83d\udcf1", c: C.green, h: "Two front doors, one input", plain: "Type a company name - in <b>Telegram</b>, or in the <b>cybergod.ai web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.", hood: ["<code>python-telegram-bot</code>, one per bot, in Docker", "React cabinet: Assess / Compliance / Assistant / History", "The run is owned by the SERVER - lock your phone, it keeps going"] },
+      { id: "d1", n: "1", ic: "\ud83d\udcf1", c: C.green, h: "Two front doors, one input", plain: "Type a company name - in <b>Telegram</b>, or in the <b>herkos.net web app</b>. Same engine, same decks. Two bots live on the server: the <b>assessment bot</b> runs the scan, <b>cassandra</b> answers questions about the findings.", hood: ["<code>python-telegram-bot</code>, one per bot, in Docker", "React cabinet: Assess / Compliance / Assistant / History", "The run is owned by the SERVER - lock your phone, it keeps going"] },
       { id: "d2", n: "2", ic: "\ud83d\udd10", c: C.purple, h: "Zero-trust login (2FA)", plain: "You need an approved <b>company or partner email</b>, the shared password, <b>and</b> a one-time code emailed to that inbox. Knowing the password isn't enough - you must own the mailbox.", hood: ["Shared auth module: constant-time compare, lockout, 10-min codes", "OTP delivered via <b>Gmail API over HTTPS</b> (droplet blocks SMTP ports)", "One gate shared by the bots AND the web app - they can never disagree"] },
       { id: "d3", n: "3", ic: "\ud83e\udde9", c: C.teal, h: "The engine + auto-discovery", plain: "From just the name the engine finds the company's <b>networks, domains and certificates</b> - then hunts, scores and writes. You never hand it an IP.", hood: ["ASNs+prefixes from RIPE + CAIDA + PeeringDB + bgpview", "Brand domains/subdomains: <code>crt.sh</code> + CertSpotter CT logs + DNS probe", "Ownership gate: a discovered domain is a CANDIDATE, never proof", "Scope blow-out guard - it refuses to build decks from an unverified estate"] },
       { id: "d4", n: "4", ic: "\ud83d\udd2d", c: C.gold, h: "Shodan - what's exposed", plain: "It queries Shodan for exposed remote-access, databases, VPNs, mail, industrial gear and known-vulnerable systems - plus the killer pivot: the company's own private CA and whois-org, which reveal the hidden estate.", hood: ["30+ super-filters; edge appliances (firewalls, VPN concentrators) = CRITICAL", "Paid facets: <code>has_vuln</code>, <code>vuln:CVE</code>, <code>tag:ics</code>, <code>ssl.jarm</code>", "CDN/honeypot false-positives dropped automatically"] },
@@ -327,9 +334,10 @@ export default function Landing() {
       { id: "d6", n: "6", ic: "\u2696\ufe0f", c: C.gold, h: "A second AI audits the first", plain: "Before you ever see the decks, a <b>different model from a different vendor</b> re-reads every finding and challenges anything that looks like it isn't really theirs. A model is never allowed to mark its own homework.", hood: ["<code>audit_fp.py</code> picks an auditor that differs from the deck author - it refuses to self-audit", "The LLM can FLAG, but a finding is only dropped when deterministic ownership data agrees", "Hard guardrail: it can never empty a deck, or drop more than 40% of findings", "Every audit is logged: auditor vs author, verdict, dropped, refused"] },
       { id: "d7", n: "7", ic: "\ud83d\udcac", c: C.teal, h: "It asks you what it couldn't work out", plain: "The decks land <b>first</b>. Then the engine tells you what it could not resolve - which related domains are yours, your netblocks if you sit behind a CDN, anything in the report that isn't yours - you answer, and it re-scopes and rebuilds.", hood: ["Questions are DETERMINISTIC, not LLM-written - auditable, free, never invents a domain", "Your answers are the ONE sanctioned way scope changes after a run", "Because you asserted the fact, the zero-false-positive rules stay intact"] },
       { id: "d8", n: "8", ic: "\ud83d\udcdc", c: C.teal, h: "Compliance: NIS2, CRA, EU AI Act", plain: "The same one input, pointed at regulation. It grades the company against the three horizontal EU digital laws and writes <b>three regime decks, a roadmap deck and an animated report</b> - applicability, duties, gaps, deadlines and the maximum fine.", hood: ["Grounded ONLY in a committed reference of the primary legal texts", "The model infers sector/size/product/AI profile and STATES it - you confirm and it rebuilds", "Deterministic fallback holds the fixed facts, so obligations and fines are right even if the model is down", "Not legal advice - and every deck says so"] },
-      { id: "d9", n: "9", ic: "\ud83d\udcc8", c: C.cyan, h: "Always watching", plain: "Every login, assessment, audit, cost and patch prints a structured line that flows into <b>your existing Grafana</b> - no second monitoring stack.", hood: ["events.log to <code>promtail</code> to Loki to Grafana (<code>cybergod.ai/observe</code>)", "Per-run cost ledger in SQLite - true lifetime spend, survives log retention", "11 live security rules: brute force, spraying, scanners, IDOR probes, exfil bursts"] },
+      { id: "d9", n: "9", ic: "\ud83d\udcc8", c: C.cyan, h: "Always watching", plain: "Every login, assessment, audit, cost and patch prints a structured line that flows into <b>your existing Grafana</b> - no second monitoring stack.", hood: ["events.log to <code>promtail</code> to Loki to Grafana (<code>herkos.net/observe</code>)", "Per-run cost ledger in SQLite - true lifetime spend, survives log retention", "11 live security rules: brute force, spraying, scanners, IDOR probes, exfil bursts"] },
       { id: "d10", n: "10", ic: "\ud83e\ude79", c: C.purple, h: "It patches itself", plain: "A server nobody patches gets hacked. Every 3 days it <b>backs itself up</b> to Spaces, upgrades the OS/Docker, and an AI writes a risk digest. Reboots happen at 4am.", hood: ["<code>patchwatch/</code> systemd timer; backup-first (abort if the backup fails)", "DO Spaces tarball + optional droplet snapshot", "AI digest to Telegram + Grafana"] },
       { id: "d11", n: "11", ic: "\ud83d\ude80", c: C.teal, h: "Shipping is one command", plain: "Change the code, run one thing, it's live - and it <b>proves</b> the running container actually holds the new code before it reports success.", hood: ["<code>python ship.py</code>: test to commit to push to deploy to VERIFY", "Engine-hash check: sha256 inside the container vs the repo - a stale container fails the ship", "Tagged safe-points and <code>--rollback</code> to any known-good state"] },
+      { id: "d12", n: "12", ic: "\ud83d\udee1\ufe0f", c: C.purple, h: "Perseus: the AI guard in front of the apps", plain: "Herkos shows what an attacker sees. <b>Perseus</b> stops the attacker. It sits in front of websites and apps, recognises scanners and attack patterns, and blocks them in milliseconds, with no firewall change. New rules are proposed by the AI panel and only go live when plain code agrees.", hood: ["Enforcement inside our own container at the HTTP layer; iptables and the host firewall are never touched", "A new rule watches first and is promoted only after a quorum of models from different vendors and zero hits on clean traffic", "A rule that starts refusing legitimate-looking traffic demotes itself"] },
     ];
     const dw = root.querySelector("#ddwrap");
     if (dw) {
@@ -363,14 +371,56 @@ export default function Landing() {
         <canvas id="dust"></canvas>
         <div className="wrap">
           <div className="kick">{t("hero.kick")}</div>
-          <h1>{t("hero.h1a")}<br /><span className="g">{t("hero.h1b")}</span> {t("hero.h1c")}</h1>
+          <h1>{t("hero.h1a")} {t("hero.h1b")} <span className="g">{t("hero.h1c")}</span></h1>
           <p className="sub">{t("hero.sub")}</p>
           <div className="cta-row">
-            <Link className="btn" to="/login">{t("hero.cta1")}</Link>
+            <Link className="btn" to="/partners">{t("hero.cta1")}</Link>
             <Link className="btn ghost" to="/demo">{t("hero.cta2")}</Link>
           </div>
         </div>
       </section>
+
+      {/* ---- THE LAYER ON TOP (18 Dec 2026) ------------------------------------------------------
+          Advice from the investor intro call: the page described the product as if the assessment
+          were what we sell. The value proposition is that we help IT partners SELL cybersecurity,
+          so that goes first and the technology below becomes the "how". Nothing underneath was
+          removed; this is a layer on top. The three steps are slide 4 of the seed deck. */}
+      <section id="sell" className="lp"><div className="wrap reveal">
+        <div className="kick2">{t("sell.kick")}</div>
+        <h2>{t("sell.h2a")} <span className="g">{t("sell.h2b")}</span></h2>
+        <p className="lede">{t("sell.lede")}</p>
+        <div className="tri sfg">
+          {[["sell.seeK", "sell.seeH", "sell.seeB"], ["sell.fixK", "sell.fixH", "sell.fixB"],
+            ["sell.guardK", "sell.guardH", "sell.guardB"]].map(([k, h, b]) => (
+            <div className="tric" key={k}>
+              <div className="sfg-k">{t(k)}</div>
+              <div className="tt" style={{ fontSize: 19 }}>{t(h)}</div>
+              <p>{t(b)}</p>
+            </div>
+          ))}
+        </div>
+        <p className="sfg-line">{t("sell.contract")}</p>
+        <div className="cta-row" style={{ justifyContent: "center" }}>
+          <Link className="btn" to="/partners">{t("sell.cta1")}</Link>
+          <Link className="btn ghost" to="/contact">{t("sell.cta2")}</Link>
+        </div>
+      </div></section>
+
+      <section id="perseus" className="lp"><div className="wrap reveal">
+        <div className="kick2">{t("perseus.kick")}</div>
+        <h2>{t("perseus.h2a")} <span className="g">{t("perseus.h2b")}</span></h2>
+        <p className="lede">{t("perseus.lede")}</p>
+        <div className="vs">
+          <div className="vsc good"><ul>
+            <li>{t("perseus.b1")}</li>
+            <li>{t("perseus.b2")}</li>
+            <li className="last">{t("perseus.b3")}</li></ul></div>
+          <div className="vsc good"><ul>
+            <li>{t("perseus.b4")}</li>
+            <li>{t("perseus.b5")}</li>
+            <li className="last">{t("perseus.b6")}</li></ul></div>
+        </div>
+      </div></section>
 
       <section className="creed"><div className="wrap reveal">
         <div className="creed-kick">{t("creed.kick")}</div>
@@ -552,8 +602,8 @@ export default function Landing() {
       </div></section>
 
       <div className="foot"><div className="wrap">
-        <div style={{ fontSize: 20, fontWeight: 800 }}><span className="chev">❯</span> cybergod<span className="g">.ai</span></div>
-        <p>{tx("Cybergod LLC / S4Biz Group - external cyber-risk and EU compliance assessment / one company name in, four boardroom documents out.")}</p>
+        <div style={{ fontSize: 20, fontWeight: 800 }}><span className="chev">❯</span> herkos<span className="g"> + perseus</span></div>
+        <p>{t("foot.tag")}</p>
         <Link className="btn" to="/login">{tx("Open the app")}</Link>
         <div className="footlinks">
           <Link to="/contact">{tx("Kontakt / Contact")}</Link><span>&middot;</span>

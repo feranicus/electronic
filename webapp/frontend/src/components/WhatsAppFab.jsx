@@ -9,7 +9,7 @@ import { OPERATOR } from "../legal";
  *
  * `bottom` clears the fixed tab bar plus the iPhone home indicator via env(safe-area-inset-bottom).
  */
-const TEXT = "Hi — I sell cyber security and I would like access to cybergod.ai.";
+const TEXT = "Hi — I sell cyber security and I would like access to Herkos and Perseus.";
 
 export default function WhatsAppFab() {
   const href = `${OPERATOR.whatsapp}?text=${encodeURIComponent(TEXT)}`;

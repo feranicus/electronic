@@ -1366,3 +1366,15 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .mail-opt{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--body);
   cursor:pointer}
 .mail-opt input{width:15px;height:15px;accent-color:var(--cta);cursor:pointer}
+
+/* ---- See it. Fix it. Guard it. (18 Dec 2026) ----------------------------------------------
+   The partner layer on top of the landing page: three steps from slide 4 of the seed deck.
+   Colours are the existing palette variables, so the contrast gate measures them as before. */
+#sell .kick2,#perseus .kick2{color:var(--gold);font-weight:800;letter-spacing:2px;text-transform:uppercase;font-size:12px;margin-bottom:8px}
+.sfg .tric{border-top:3px solid var(--teal)}
+.sfg .tric:nth-child(2){border-top-color:var(--purple)}
+.sfg .tric:nth-child(3){border-top-color:var(--green)}
+.sfg-k{font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+.sfg .tric:nth-child(2) .sfg-k{color:var(--purple)}
+.sfg .tric:nth-child(3) .sfg-k{color:var(--green)}
+.sfg-line{text-align:center;font-weight:800;font-size:17px;color:var(--teal);margin:22px 0 6px}

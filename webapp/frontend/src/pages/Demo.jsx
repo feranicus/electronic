@@ -18,7 +18,7 @@ import TabBar from "../components/TabBar.jsx";
  */
 
 const WHATSAPP     = "https://wa.me/351939994642";
-const WHATSAPP_TEXT = "Hi — I sell cyber security and I would like access to cybergod.ai.";
+const WHATSAPP_TEXT = "Hi — I sell cyber security and I would like access to Herkos and Perseus.";
 const CONTACT      = "WhatsApp +351 939 994 642";
 
 /* The hero: a short Cassandra film, not an illustration.
