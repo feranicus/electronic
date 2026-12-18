@@ -64,8 +64,18 @@ try:
     from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
     _SER = URLSafeTimedSerializer(SESSION_SECRET, salt="colt-web-session")
 
-    def make_session(email: str) -> str:
-        return _SER.dumps({"email": email.lower()})
+    def make_session(email: str, since: int = None) -> str:
+        # `since` is when this person actually signed in with password + code. A renewed cookie
+        # carries it forward unchanged, so sliding renewal can never outlive SESSION_ABSOLUTE_MAX.
+        return _SER.dumps({"email": email.lower(), "since": int(since or time.time())})
+
+    def session_since(token: str):
+        """When the session behind this cookie was established, or None (also for old cookies)."""
+        try:
+            v = (_SER.loads(token, max_age=SESSION_MAX_AGE) or {}).get("since")
+            return int(v) if v else None
+        except Exception:
+            return None
 
     def read_session(token: str):
         try:
@@ -79,7 +89,10 @@ except Exception:  # pragma: no cover - itsdangerous should be installed
         sig = hmac.new(SESSION_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
         return payload + "." + sig
 
-    def make_session(email: str) -> str:
+    def session_since(token: str):
+        return None
+
+    def make_session(email: str, since: int = None) -> str:
         body = base64.urlsafe_b64encode(
             json.dumps({"email": email.lower(), "ts": int(time.time())}).encode()
         ).decode()

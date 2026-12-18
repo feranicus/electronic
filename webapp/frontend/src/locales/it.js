@@ -14,6 +14,7 @@
 // moto", "…ricava da solo l'" + "intera" + " superficie internet…") are translated so the
 // CONCATENATION is grammatical; words were moved across the seam where Italian word order required.
 export const keyed = {
+  "cab.reconnecting": "Il server si sta aggiornando. Riconnessione in corso, resti connesso…",
   "sell.kick": "Per telco, MSP e integratori IT",
   "sell.h2a": "I tuoi clienti si fidano già di te.",
   "sell.h2b": "Dai loro un motivo per comprare sicurezza.",

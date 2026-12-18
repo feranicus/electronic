@@ -5,6 +5,7 @@
 // `keyed` maps dotted keys (see locales/en.js). `byEn` maps the English sentence to its German.
 // Anything missing falls back to English. Never translate NIS2 / CRA / DORA / EU AI Act.
 export const keyed = {
+  "cab.reconnecting": "Der Server wird aktualisiert. Verbindung wird wiederhergestellt, Sie bleiben angemeldet…",
   "sell.kick": "Für Telcos, MSPs und IT-Integratoren",
   "sell.h2a": "Ihre Kunden vertrauen Ihnen bereits.",
   "sell.h2b": "Geben Sie ihnen einen Grund, Sicherheit zu kaufen.",

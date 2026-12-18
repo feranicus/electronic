@@ -10,18 +10,34 @@ import Pipeline from "./Pipeline.jsx";
 import WhiteLabel from "./WhiteLabel.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import { getMe } from "../api.js";
+import { useT } from "../i18n";
 
 export default function Cabinet() {
   const nav = useNavigate();
+  const [, , t] = useT();
   const [me, setMe] = useState(null);
   const [checked, setChecked] = useState(false);
 
   // getMe is getJSON-backed: it returns the PARSED BODY { email, is_admin, must_change }, not
   // { ok, data }. Destructuring {ok, data} here would silently yield undefined for both and every
   // guard below would fail closed — the defect api_contract.mjs exists to catch.
-  const refresh = useCallback(() => getMe()
-    .then((d) => { setMe(d); setChecked(true); return d; })
-    .catch(() => { nav("/login"); }), [nav]);
+  // ONLY A 401 MEANS "SIGNED OUT" (18 Dec 2026). Every other failure - a 502 from the proxy while
+  // the new container starts, a dropped connection, a half-loaded response - used to send the
+  // person to /login too, which is why every ship looked like it logged everybody out. Their cookie
+  // was still valid; the server was simply restarting. Now anything but a 401 is retried quietly
+  // (2s, 4s, 8s ... capped at 15s, for up to ~2 minutes) behind the spinner.
+  const [retrying, setRetrying] = useState(false);
+  const refresh = useCallback(function attempt(tries = 0) {
+    if (!Number.isInteger(tries)) tries = 0;   // onDone={refresh} may be called with anything
+    return getMe()
+      .then((d) => { setMe(d); setChecked(true); setRetrying(false); return d; })
+      .catch((e) => {
+        if ((e && e.status === 401) || tries >= 10) { nav("/login"); return null; }
+        setRetrying(true);
+        return new Promise((res) => setTimeout(res, Math.min(15000, 2000 * 2 ** tries)))
+          .then(() => attempt(tries + 1));
+      });
+  }, [nav]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -29,6 +45,7 @@ export default function Cabinet() {
     return (
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
         <span className="spinner" style={{ width: 34, height: 34, borderWidth: 4 }} />
+        {retrying ? <p className="hint" style={{ marginTop: 14 }}>{t("cab.reconnecting")}</p> : null}
       </div>
     );
   }

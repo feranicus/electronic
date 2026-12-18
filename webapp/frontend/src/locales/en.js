@@ -7,6 +7,7 @@
 // A new string must state which space it belongs to. A key that reaches the DOM is a build failure
 // (see the SSR guard in ship.py) — a fallback that silently prints the key looks like content.
 export const keyed = {
+  "cab.reconnecting": "The server is updating. Reconnecting, you stay signed in…",
   "sell.kick": "For telcos, MSPs and IT integrators",
   "sell.h2a": "Your customers already trust you.",
   "sell.h2b": "Give them a reason to buy security.",

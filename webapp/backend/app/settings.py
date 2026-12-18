@@ -14,7 +14,51 @@ DATA_DIR = Path(os.getenv("DATA_DIR", str(BACKEND_DIR / "data")))
 JOBS_DIR = Path(os.getenv("JOBS_DIR", str(DATA_DIR / "jobs")))
 
 # --- auth / session ---
-SESSION_SECRET       = os.getenv("SESSION_SECRET", "dev-insecure-change-me")
+_INSECURE_DEFAULT = "dev-insecure-change-me"
+
+
+def _session_secret():
+    """(secret, source). The key that signs every login cookie, and it must OUTLIVE the container.
+
+    WHY (18 Dec 2026). Every ship logged every user out. A session is a signed cookie, so it
+    survives a redeploy only if the signing key does. The key came from the SESSION_SECRET env var,
+    which no deploy path writes, so the container fell back to the literal default above - which is
+    also in this PUBLIC repository, meaning anyone could have signed a cookie for any address.
+
+    Now: an explicit SESSION_SECRET still wins (staging, tests, a deliberate rotation). Otherwise the
+    key is generated ONCE and kept beside the user store on the persistent /data volume, mode 0600,
+    so every later container signs and verifies with the same key and nobody is thrown out by a
+    deploy. The default literal is never used for signing again.
+    """
+    env = os.getenv("SESSION_SECRET", "")
+    if env and env != _INSECURE_DEFAULT:
+        return env, "env"
+    path = DATA_DIR / ".session_secret"
+    try:
+        if path.exists():
+            v = path.read_text(encoding="utf-8").strip()
+            if len(v) >= 32:
+                return v, "file"
+        import secrets
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        v = secrets.token_hex(32)
+        # O_EXCL: if two workers start together, exactly one writes and the other reads its key.
+        try:
+            fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(v)
+            return v, "generated"
+        except FileExistsError:
+            return path.read_text(encoding="utf-8").strip(), "file"
+    except OSError as exc:
+        # A data volume we cannot write is a broken deployment. Refuse to sign with a key everyone
+        # can read; a random per-process key logs people out on restart, which is the lesser harm.
+        import secrets
+        print('{"evt":"session_secret","source":"ephemeral","err":%r}' % str(exc)[:200], flush=True)
+        return secrets.token_hex(32), "ephemeral"
+
+
+SESSION_SECRET, SESSION_SECRET_SOURCE = _session_secret()
 SESSION_COOKIE       = os.getenv("SESSION_COOKIE", "colt_session")
 SESSION_MAX_AGE      = int(os.getenv("SESSION_MAX_AGE", str(60 * 60 * 12)))  # 12h
 SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0").lower() in ("1", "true", "yes")

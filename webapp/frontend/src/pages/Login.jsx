@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { authBegin, authVerify } from "../api.js";
+import { authBegin, authVerify, getMe } from "../api.js";
 import SiteHeader from "../components/SiteHeader.jsx";
 import { useT } from "../i18n";
 import TabBar from "../components/TabBar.jsx";
@@ -8,6 +8,12 @@ import TabBar from "../components/TabBar.jsx";
 export default function Login() {
   const [, , t] = useT();
   const nav = useNavigate();
+  // STILL SIGNED IN? Then this page has nothing to ask. Somebody who lands here with a valid
+  // session (an old bookmark, the "Open the app" button, a blip during a deploy) goes straight back
+  // to the cabinet instead of typing a password and waiting for a code they do not need.
+  useEffect(() => {
+    getMe().then((d) => { if (d && d.email) nav("/app", { replace: true }); }).catch(() => {});
+  }, []);                                       // eslint-disable-line react-hooks/exhaustive-deps
   const [stage, setStage] = useState("creds"); // creds | otp
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

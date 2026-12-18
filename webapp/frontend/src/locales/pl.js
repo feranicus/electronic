@@ -27,6 +27,7 @@
 //     Each half is written so the JOIN is grammatical (case + gender agreement), which is why the
 //     word order does not always mirror the English.
 export const keyed = {
+  "cab.reconnecting": "Serwer jest aktualizowany. Ponowne łączenie, pozostajesz zalogowany…",
   "sell.kick": "Dla operatorów telekomunikacyjnych, MSP i integratorów IT",
   "sell.h2a": "Klienci już Ci ufają.",
   "sell.h2b": "Daj im powód, by kupili bezpieczeństwo.",

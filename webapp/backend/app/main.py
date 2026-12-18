@@ -28,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import store, assistant, brand
-from .auth import AUTH, make_session, read_session, email_ok, _log
+from .auth import AUTH, make_session, read_session, session_since, email_ok, _log
 # IMPORTED AFTER .auth ON PURPOSE: importing .auth is what puts the repo root (local dev) and /opt
 # (container) on sys.path, so these two resolve in both places. Moving this line above it would
 # work on the developer's machine and fail inside the image.
@@ -590,6 +590,14 @@ def _ensure_demo() -> bool:
 
 
 @app.on_event("startup")
+async def _session_key_source():
+    """Say where the session-signing key came from (never the key). `ephemeral` means /data was not
+    writable and every restart will sign everybody out again: a deployment fault worth an alarm."""
+    from .settings import SESSION_SECRET_SOURCE
+    print('{"evt":"session_secret","source":"%s"}' % SESSION_SECRET_SOURCE, flush=True)
+
+
+@app.on_event("startup")
 async def _warm_demo():
     """Build the demo at boot, off the request path, so the first visitor never waits ~40s."""
     asyncio.get_event_loop().run_in_executor(None, _ensure_demo)
@@ -778,11 +786,30 @@ def diag(request: Request):
         return {"error": "%s: %s" % (type(e).__name__, e)}
 
 
+# SLIDING RENEWAL WITH A HARD CAP (18 Dec 2026). The cabinet asks /api/me whenever it opens, so
+# that is where an ACTIVE session is extended: a fresh 12-hour cookie carrying the ORIGINAL sign-in
+# time. Idle for 12 hours still means signed out; a full password + emailed-code sign-in is still
+# required at least every SESSION_ABSOLUTE_MAX, however active the person is.
+SESSION_ABSOLUTE_MAX = int(os.environ.get("SESSION_ABSOLUTE_MAX", str(7 * 86400)))
+
+
+def _renew_session(request: Request, response: Response, email: str) -> bool:
+    tok = request.cookies.get(SESSION_COOKIE) or ""
+    since = session_since(tok) or int(time.time())     # a pre-renewal cookie starts its clock now
+    if time.time() - since > SESSION_ABSOLUTE_MAX:
+        return False
+    response.set_cookie(key=SESSION_COOKIE, value=make_session(email, since=since),
+                        max_age=SESSION_MAX_AGE, httponly=True, secure=SESSION_COOKIE_SECURE,
+                        samesite="lax", path="/")
+    return True
+
+
 @app.get("/api/me")
-def me(request: Request):
+def me(request: Request, response: Response):
     email = _current_email(request)
     if not email:
         raise HTTPException(status_code=401, detail="not authenticated")
+    _renew_session(request, response, email)
     is_admin = False
     try:
         import colt_auth

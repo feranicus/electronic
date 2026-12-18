@@ -18,6 +18,7 @@
 //  * Quotation marks are Spanish angle quotes « » throughout; ¿ and ¡ are always opened.
 
 export const keyed = {
+  "cab.reconnecting": "El servidor se está actualizando. Reconectando, sigues con la sesión iniciada…",
   "sell.kick": "Para telcos, MSP e integradores de TI",
   "sell.h2a": "Tus clientes ya confían en ti.",
   "sell.h2b": "Dales un motivo para comprar seguridad.",

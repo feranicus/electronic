@@ -12,6 +12,7 @@
 // tab.* labels are capped at 8 characters: six of them share one 360px phone row.
 
 export const keyed = {
+  "cab.reconnecting": "Le serveur se met à jour. Reconnexion en cours, vous restez connecté…",
   "sell.kick": "Pour les opérateurs, MSP et intégrateurs IT",
   "sell.h2a": "Vos clients vous font déjà confiance.",
   "sell.h2b": "Donnez-leur une raison d'acheter de la sécurité.",
