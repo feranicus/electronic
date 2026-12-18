@@ -93,6 +93,7 @@ export default function MoreMenu() {
   const items = [
     // "Who it is for" leads: it is the only commercial page in this menu, and it is the one a
     // partner arriving from LinkedIn is looking for. The rest are company and legal pages.
+    { to: "/perseus", label: t("nav.perseus") },
     { to: "/partners", label: t("nav.partners") },
     { to: "/experience", label: t("nav.about") },
     { to: "/contact", label: t("nav.contact") },

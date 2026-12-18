@@ -420,6 +420,9 @@ export default function Landing() {
             <li>{t("perseus.b5")}</li>
             <li className="last">{t("perseus.b6")}</li></ul></div>
         </div>
+        <div className="cta-row" style={{ justifyContent: "center" }}>
+          <Link className="btn ghost" to="/perseus">{t("perseus.more")}</Link>
+        </div>
       </div></section>
 
       <section className="creed"><div className="wrap reveal">

@@ -246,7 +246,7 @@ _ASSET_RE = _pc.ASSET_RE if _pc is not None else re.compile(r"(?!)")
 # asserts this set still covers main.py::_APP_ROUTES, so adding a page without adding it here
 # fails the build instead of silently arming the shield against a real customer route.
 OUR_TOP = ("", "login", "app", "privacy", "impressum", "contact", "demo", "experience",
-           "partners")
+           "partners", "perseus")
 # THE CABINET ROUTES, EXACTLY. `/app/` was a blanket PREFIX for four days and that made it a
 # hiding place: `/app/wp-login.php`, `/app/.env` and `/assets/.env` all scored NOTHING, because
 # the exemption I added to stop the shield blocking the administrator from `/app/admin` also

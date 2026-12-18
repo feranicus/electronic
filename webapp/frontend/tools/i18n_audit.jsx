@@ -44,6 +44,7 @@ import Pipeline from "../src/pages/Pipeline.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
 import { TasksView } from "../src/pages/Tasks.jsx";
+import Perseus from "../src/pages/Perseus.jsx";
 
 // ADMIN -> KANEO, rendered WITH DATA. The tab's default export fetches in useEffect, which SSR
 // never runs, so rendering it would only ever audit the loading line. The view takes the data as a
@@ -73,7 +74,7 @@ function KaneoTab() {
 
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
-                WhiteLabel, KaneoTab };
+                WhiteLabel, KaneoTab, Perseus };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -94,7 +95,7 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|fleet)\.(?!herkos\.net)[a-z0-9]+\b/i;
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|fleet|ps|perseus)\.(?!herkos\.net)[a-z0-9]+\b/i;
 // "tasks.herkos.net" is the board's real hostname on the Kaneo tab, not a key.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",

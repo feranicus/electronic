@@ -1378,3 +1378,19 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .sfg .tric:nth-child(2) .sfg-k{color:var(--purple)}
 .sfg .tric:nth-child(3) .sfg-k{color:var(--green)}
 .sfg-line{text-align:center;font-weight:800;font-size:17px;color:var(--teal);margin:22px 0 6px}
+
+/* ---- /perseus (18 Dec 2026) ------------------------------------------------------------------ */
+#pg-perseus .kick2{color:var(--gold);font-weight:800;letter-spacing:2px;text-transform:uppercase;font-size:12px;margin-bottom:8px}
+.ps-facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px}
+.ps-facts div{display:flex;flex-direction:column;max-width:220px}
+.ps-facts b{font-size:34px;font-weight:900;line-height:1.1;color:var(--cta)}
+.ps-facts span{font-size:13.5px;opacity:.85}
+.ps-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ps-nums div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.ps-nums b{display:block;font-size:34px;font-weight:900;color:var(--purple)}
+.ps-nums span{font-size:14px;color:var(--ink)}
+.ps-obj{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ps-line{text-align:center;font-weight:800;font-size:17px;color:var(--teal);margin:22px 0 6px}
+.ps-ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.ps-n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--purple);color:#fff;font-weight:900;margin-bottom:10px}
+@media (max-width:720px){.ps-nums,.ps-obj{grid-template-columns:1fr}}
