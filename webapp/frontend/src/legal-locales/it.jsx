@@ -62,9 +62,9 @@ export const IMPRESSUM = {
         corrispondenti.</>),
   s7: "Diritto d'autore",
   s7p: (<>I contenuti e le opere creati dal gestore su queste pagine sono soggetti al diritto d'autore
-        tedesco. I documenti di analisi prodotti da cybergod.ai sono materiale di vendita interno e
+        tedesco. I documenti di analisi prodotti da Herkos sono materiale di vendita interno e
         non sono destinati alla diffusione pubblica.</>),
-  note: "Nota: cybergod.ai è uno strumento interno ad accesso limitato per l'analisi cyber in fase di pre-vendita; non è aperto all'uso da parte del pubblico.",
+  note: "Nota: Herkos è uno strumento interno ad accesso limitato per l'analisi cyber in fase di pre-vendita; non è aperto all'uso da parte del pubblico.",
   todo: "⚠ Queste note legali sono ancora incomplete. Prima della pubblicazione occorre inserire nome, indirizzo postale e numero di telefono in OPERATOR (src/legal.jsx) — in Germania un Impressum incompleto è perseguibile.",
 };
 
@@ -78,14 +78,14 @@ export const CONTACT = {
   tg: "Telegram", tgD: "Messaggio diretto — la stessa piattaforma su cui girano i bot di assessment.",
   gh: "GitHub", ghD: "Background tecnico e progetti.",
   access: "Richiedere l'accesso",
-  accessD: "cybergod.ai è ad accesso limitato: è necessario un indirizzo e-mail partner autorizzato. Nel messaggio indichi la Sua azienda e l'indirizzo da abilitare.",
+  accessD: "Herkos è ad accesso limitato: è necessario un indirizzo e-mail partner autorizzato. Nel messaggio indichi la Sua azienda e l'indirizzo da abilitare.",
   legal: "Note legali: ", soon: "canale in arrivo",
 };
 
 // ---------------------------------------------------------------- the /privacy page
 export const PRIVACY = {
-  h1: "Privacy e trattamento dei dati", sub: "Datenschutz & Datenverarbeitung — cybergod.ai",
-  lead: "La versione tedesca di questa informativa è il testo giuridicamente vincolante; la presente traduzione italiana è fornita unicamente per agevolarne la lettura. cybergod.ai è uno strumento interno per l'analisi cyber in fase di pre-vendita. Questa pagina descrive quali dati trattiamo, su quale base giuridica, dove sono conservati e per quanto tempo li conserviamo — ai sensi degli Art. 13/14 GDPR.",
+  h1: "Privacy e trattamento dei dati", sub: "Datenschutz & Datenverarbeitung — Herkos",
+  lead: "La versione tedesca di questa informativa è il testo giuridicamente vincolante; la presente traduzione italiana è fornita unicamente per agevolarne la lettura. Herkos è uno strumento interno per l'analisi cyber in fase di pre-vendita. Questa pagina descrive quali dati trattiamo, su quale base giuridica, dove sono conservati e per quanto tempo li conserviamo — ai sensi degli Art. 13/14 GDPR.",
   s1: "1. Dove si trovano i Suoi dati",
   s1p: (<><strong>I Suoi dati personali restano nell'UE.</strong> L'applicazione, il database, le
        sessioni, i documenti generati e i log di sicurezza girano tutti su un unico server nel{" "}

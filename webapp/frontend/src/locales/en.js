@@ -312,7 +312,7 @@ export const keyed = {
   "login.prog2": "Verify",
   // ---- who we are / experience (added 7 Aug 2026) ---------------------------------------
   "guard.title": "Content protected",
-  "guard.body": "Right-click and page-source shortcuts are disabled on this site. The assessment methodology, wording and visuals are the intellectual property of Cybergod LLC / S4Biz Group.",
+  "guard.body": "Right-click and page-source shortcuts are disabled on this site. The assessment methodology, wording and visuals are the intellectual property of S4Biz Group (Stars4business OÜ, S4biz UG, S4BIZ Lda, CyberGod LLC).",
   "nav.about": "Who we are",
   "nav.partners": "Who it is for",
   "prt.situation": "Situation",

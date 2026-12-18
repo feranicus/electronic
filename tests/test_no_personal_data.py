@@ -43,9 +43,18 @@ def test_no_spreadsheet_is_tracked():
 NAMED = ("verifier.log", "verifier_checkpoint.json", "MEDDPICC STEP UP/DropletDocker/recipients.json")
 
 
+# Whole folders from the Colt years. Its code, templates and env example carry Colt AE addresses.
+FOLDERS = ("MEDDPICC STEP UP/",)
+
+
 def test_the_named_people_files_are_not_tracked():
     tracked = set(_tracked())
     assert not tracked & set(NAMED), sorted(tracked & set(NAMED))
+
+
+def test_the_colt_era_folders_are_not_tracked():
+    bad = [p for p in _tracked() if p.startswith(FOLDERS)]
+    assert not bad, bad[:5]
 
 
 def test_gitignore_keeps_them_out():

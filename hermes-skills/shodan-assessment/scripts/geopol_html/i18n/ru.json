@@ -39,10 +39,10 @@
     "localised default (see `strings`), so translating the placeholder text would be dead work."
   ],
   "untranslated": [
-    "{{COMPANY}} GEOPOL — Threat, Defence &amp; Secure by Design · Cybergod / S4Biz",
+    "{{COMPANY}} GEOPOL — Threat, Defence &amp; Secure by Design · S4Biz",
     "GEOPOL",
-    "cybergod.ai",
-    "/ s4biz",
+    "S4BIZ",
+    "/ herkos",
     "Managed DDoS protection",
     "+ Managed DDoS protection",
     "+ Managed SOC",
@@ -50,7 +50,7 @@
   ],
 
   "strings": {
-    "GEOPOL — Threat, Defence & Secure by Design · Cybergod / S4Biz": "GEOPOL — угрозы, защита и безопасность по умолчанию · Cybergod / S4Biz",
+    "GEOPOL — Threat, Defence & Secure by Design · S4Biz": "GEOPOL — угрозы, защита и безопасность по умолчанию · S4Biz",
     "Threat · Defence · Secure by Design": "Угрозы · Защита · Безопасность по умолчанию",
 
     "Scene 01 · The exposed estate": "Сцена 01 · Экспонированная инфраструктура",
@@ -100,7 +100,7 @@
     "Crown-jewel data exfiltration": "Эксфильтрация ключевых данных",
     "Managed DDoS protection scrubs the volumetric DDoS at the network edge — always-on, no customer kit. SASE/ZTNA (quick win) retires the public VPN portal and enforces identity, so the exploit and credential paths disappear. NGFW segmentation contains lateral movement to core systems; Managed SOC detects and stops ransomware; SSE secure egress blocks C2 and exfiltration. Figures illustrative.": "Managed DDoS protection очищает объёмный DDoS на сетевом периметре — постоянно и без оборудования на стороне заказчика. SASE/ZTNA (быстрый результат) выводит из эксплуатации публичный VPN-портал и вводит контроль идентичности, поэтому пути эксплуатации и подбора учётных данных исчезают. Сегментация NGFW сдерживает горизонтальное перемещение к ключевым системам; Managed SOC выявляет и останавливает программу-вымогатель; SSE защищённый исходящий трафик блокирует C2 и эксфильтрацию. Цифры иллюстративны.",
 
-    "Scene 05 · Secure by Design — CISA + BSI, by Cybergod / S4Biz": "Сцена 05 · Безопасность по умолчанию — CISA + BSI, от Cybergod / S4Biz",
+    "Scene 05 · Secure by Design — CISA + BSI, by S4Biz": "Сцена 05 · Безопасность по умолчанию — CISA + BSI, от S4Biz",
     "From": "От",
     "exposed": "экспозиции",
     "to": "к",
@@ -121,7 +121,7 @@
     "Secure-by-Design control active": "Мера «безопасность по умолчанию» активна",
     "Secure-by-Design (CISA &amp; BSI-aligned, delivered as managed services): own the security outcome, retire the public VPN portal behind ZTNA, gate the dev/SCM surface, segment core systems, DDoS-scrub at the network edge, enforce DMARC + patch KEV-listed CVEs, monitor continuously — designed in, not bolted on.": "Безопасность по умолчанию (в соответствии с CISA &amp; BSI, предоставляется как управляемые сервисы): взять на себя результат по безопасности, вывести публичный VPN-портал за ZTNA, закрыть поверхность разработки/SCM, сегментировать ключевые системы, очищать DDoS на сетевом периметре, внедрить DMARC и устранить CVE из перечня KEV, вести непрерывный мониторинг — заложено в проект, а не добавлено сверху.",
 
-    "CYBERGOD / S4BIZ · PREPARED FOR {{COMPANY_UPPER}} · ILLUSTRATIVE": "CYBERGOD / S4BIZ · ПОДГОТОВЛЕНО ДЛЯ {{COMPANY_UPPER}} · ИЛЛЮСТРАТИВНО",
+    "S4BIZ · PREPARED FOR {{COMPANY_UPPER}} · ILLUSTRATIVE": "S4BIZ · ПОДГОТОВЛЕНО ДЛЯ {{COMPANY_UPPER}} · ИЛЛЮСТРАТИВНО",
     "FEATURED ISSUE: EXPOSED SSL-VPN EDGE :8443 · FIX: SASE/ZTNA + MANAGED DDOS PROTECTION + MANAGED SOC": "КЛЮЧЕВАЯ ПРОБЛЕМА: ОТКРЫТЫЙ SSL-VPN ПЕРИМЕТР :8443 · РЕШЕНИЕ: SASE/ZTNA + MANAGED DDOS PROTECTION + MANAGED SOC",
 
     "Internet-facing edge": "Периметр, обращённый в интернет",

@@ -1332,6 +1332,23 @@ def do_tests():
             demo_ok = ("FABRICATED" in _txt.upper()) and ("Trojan Empire" in _txt)
             if not demo_ok:
                 print("    !! demo decks do not carry the FABRICATED notice on any slide")
+            # THE PUBLIC DEMO IS THE BRAND MOST PEOPLE SEE (18 Dec 2026). The brand gate below
+            # renders the SAMPLE fixtures, so the demo's own fixture text ("Colt SASE / ZTNA", "WHY
+            # COLT:") and the default GEOPOL remediation library in run_assessment.py were never
+            # read by anything: the public /demo decks said Colt on every remediation row. Read the
+            # demo's slides AND its document metadata (pptx author / title live in docProps).
+            if demo_ok:
+                _meta = ""
+                for _f in _pptx:
+                    _z = _zipfile.ZipFile(_f)
+                    _meta += " ".join(_z.read(_n).decode("utf8", "replace") for _n in _z.namelist()
+                                      if _n.startswith("docProps/"))
+                _hx = "".join(open(f, encoding="utf-8").read()
+                              for f in _dfiles if f.endswith(".html"))
+                _old = re.findall(r"(?i)\S{0,20}(?:colt|cybergod)\S{0,20}", _txt + " " + _meta + " " + _hx)
+                if _old:
+                    demo_ok = False
+                    print("    !! the public demo still carries the old brand: %s" % sorted(set(_old))[:5])
 
         # And the HTML must be POPULATED, not a hollow skeleton. Caught for real: the builder was
         # handed a content file that was never written, so node rendered the empty shell, a 35KB

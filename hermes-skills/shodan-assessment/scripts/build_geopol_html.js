@@ -193,7 +193,7 @@ shell = localiseShell(shell);        // must run BEFORE the scene/company substi
                                      // and {{COMPANY}} tokens survive inside translated strings.
 
 const company = C.company || "Target";
-const title = C.title || (company + " " + T("GEOPOL — Threat, Defence & Secure by Design · Cybergod / S4Biz"));
+const title = C.title || (company + " " + T("GEOPOL — Threat, Defence & Secure by Design · S4Biz"));
 
 // ---- scene-3 vectors/exposures/impacts + scene-2 actors are DATA, not frozen text ----
 // The canvas wires index into these by fixed position, so lengths are pinned: 6 vectors, 6 exposures,

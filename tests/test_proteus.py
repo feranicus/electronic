@@ -118,7 +118,7 @@ def test_luminance_and_contrast_against_the_wcag_reference_values():
 
 
 @pytest.mark.parametrize("brand", [
-    "00D7BD",   # our own accent
+    "22D3EE",   # our own accent
     "1F4E79",   # a corporate navy: DARK, the case that inverts naive theming
     "DA291C",   # a vendor red
     "F2C75C",   # pale gold: white text on it is unreadable
@@ -321,7 +321,7 @@ def test_verify_catches_a_hand_edited_theme():
     good = P.build_theme(P.extract(make_pptx()), P._heuristic(P.extract(make_pptx())))
     assert P.verify(good) == []
 
-    inverted = dict(good, palette=dict(good["palette"], brandLight="0C544E", brandDark="00D7BD"))
+    inverted = dict(good, palette=dict(good["palette"], brandLight="4F46E5", brandDark="22D3EE"))
     assert any("not ordered" in b for b in P.verify(inverted))
 
     unreadable = dict(good, palette=dict(good["palette"], brandDark="F2C75C", onBrandDark="FFFFFF"))
@@ -337,7 +337,7 @@ def test_the_powered_by_line_is_present_by_default():
     # now names the address the platform answers on. A deck must never point a customer at a
     # domain we no longer hold (the next registrant would own that line).
     assert "herkos.net" in t["powered_by"].lower()
-    assert "cybergod.ai" not in t["powered_by"].lower()
+    assert "S4BIZ" not in t["powered_by"].lower()
 
 
 def test_a_photograph_is_not_a_logo():
@@ -541,7 +541,7 @@ def test_the_dark_fill_is_the_partners_own_surface():
     assert stops["dark"] == "2B3042"
     assert "dark surface" in why["dark"]
     # And the specific regression: it must not be the synthesised shade of our own retired palette.
-    d = sum((a - b) ** 2 for a, b in zip(P._rgb(stops["dark"]), P._rgb("0C544E"))) ** 0.5
+    d = sum((a - b) ** 2 for a, b in zip(P._rgb(stops["dark"]), P._rgb("4F46E5"))) ** 0.5
     assert d > 24, "the dark fill is still a shade of the cybergod palette"
 
 

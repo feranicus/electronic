@@ -108,7 +108,7 @@ const html = `<!DOCTYPE html>
 <html lang="${LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(company)} — ${esc(D.jurisdiction_title || "Compliance")}</title>
 <style>
-:root{--teal:#00D7BD;--tealD:#0C544E;--ink:#eaf1fb;--mut:#9fb2cc;--bg:#070d15;--card:#0e1a2c;--line:#1c3050;--crit:#F20C36;--high:#FF7900;--med:#FFC33C;--gold:#F7C844}
+:root{--teal:#22D3EE;--tealD:#4F46E5;--ink:#eaf1fb;--mut:#9fb2cc;--bg:#070d15;--card:#0e1a2c;--line:#1c3050;--crit:#F20C36;--high:#FF7900;--med:#FFC33C;--gold:#F7C844}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif;line-height:1.55}
 .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
 a{color:var(--teal);text-decoration:none}
@@ -199,7 +199,7 @@ footer{padding:34px 0;color:var(--mut);font-size:12.5px}
   </section>
 </div>
 
-<footer><div class="wrap"><span class="wm">» cybergod.ai</span> &nbsp; ${esc(L("sources"))}</div></footer>
+<footer><div class="wrap"><span class="wm">» S4BIZ</span> &nbsp; ${esc(L("sources"))}</div></footer>
 <script>
 (function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{threshold:.12});
 document.querySelectorAll(".reveal").forEach(function(el){io.observe(el);});})();

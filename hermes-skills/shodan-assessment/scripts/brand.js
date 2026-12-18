@@ -11,9 +11,9 @@
  * value is consumed, and let anything unrecognised fall through unchanged.
  *
  * THE MAPPING IS BY VALUE, NOT BY KEY, and that is the trick that makes it small.
- * Our three brand stops are 00D7BD / 00A49A / 0C544E. Any default whose VALUE is one of those is a
+ * Our three brand stops are 22D3EE / 7C3AED / 4F46E5. Any default whose VALUE is one of those is a
  * brand surface wherever it appears, whatever the builder happens to call it — so `teal`,
- * `tealDark`, `evBg: "0C544E"` and any key a future builder adds are themed for free, while
+ * `tealDark`, `evBg: "4F46E5"` and any key a future builder adds are themed for free, while
  * crit/high/med/low, ink, divider, white and black are left alone because their values are not in
  * the ramp. Severity colours are semantic enums: a partner whose brand is red does not get green
  * criticals, and that property holds here by construction rather than by a list somebody maintains.
@@ -29,7 +29,7 @@ const path = require("path");
 
 // The stops the builders ship with. Mirrors proteus.REF; asserted equal by the test suite so the
 // two cannot drift into a state where a theme maps onto colours nothing uses.
-const REF = { light: "00D7BD", mid: "00A49A", dark: "0C544E" };
+const REF = { light: "22D3EE", mid: "7C3AED", dark: "4F46E5" };
 
 const NORM = (s) => String(s || "").trim().replace(/^#/, "").toUpperCase();
 
@@ -68,7 +68,7 @@ const active = () => !!theme();
  *
  * WHY IT RECURSES. `palette()` used to walk one flat object, so it only ever saw the colours that
  * went THROUGH it — and build_findings_deck.js has a SECOND colour table, `tagMap`, holding
- * `COLT: ["00D7BD", "121212"]` and `PSF: ["0C544E", "FFFFFF"]` as literals. Those bypassed the
+ * `COLT: ["22D3EE", "121212"]` and `PSF: ["4F46E5", "FFFFFF"]` as literals. Those bypassed the
  * mapping entirely, and a partner's deck shipped with 11 of our teal chips and 11 of our dark
  * ones still on it. Mapping by value is right; mapping by value in only one place is not.
  * The render gate missed it because its fixture produced no COLT or PSF tag — a gate is only as
@@ -112,7 +112,7 @@ function fonts(defaults) {
 
 const wordmark = () => {
   const t = theme();
-  return (t && String(t.wordmark || "").trim()) || "cybergod.ai";
+  return (t && String(t.wordmark || "").trim()) || "S4BIZ";
 };
 
 /** Absolute path to a validated logo file, or null. Never a path from the theme JSON directly. */

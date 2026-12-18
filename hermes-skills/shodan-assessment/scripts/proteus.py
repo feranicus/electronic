@@ -72,7 +72,14 @@ MIN_LOGO_PX = 24              # smaller than this is a bullet glyph or a spacer,
 
 # Our own reference ramp. The three stops the builders use, and the luminances a partner's ramp is
 # rebuilt to hit. Read from here rather than restated in brand.js: one home.
-REF = {"light": "00D7BD", "mid": "00A49A", "dark": "0C544E"}
+REF = {"light": "22D3EE", "mid": "7C3AED", "dark": "4F46E5"}
+# THE LUMINANCE TARGETS ARE NOT THE HOUSE COLOURS (18 Dec 2026). REF above is WHICH values in the
+# builders are brand surfaces (brand.js maps by value, so it must equal the builders' defaults, and
+# those moved from the old teal ramp to the S4Biz cyan / violet / indigo). The luminances a
+# partner's colours are pushed to are a LAYOUT property: every builder's text-on-fill pairing was
+# tuned against the original ramp, so derivation keeps targeting it. Changing the house colours
+# must not quietly change every partner's deck.
+LUM_REF = {"light": "00D7BD", "mid": "00A49A", "dark": "0C544E"}
 
 POWERED_BY = os.environ.get("BRAND_POWERED_BY", "Powered by herkos.net")
 
@@ -262,7 +269,7 @@ def ramp(brand):
     that carries DARK text; `tealDark` is a dark fill that carries LIGHT text. A partner's navy
     dropped into `teal` would put dark text on a dark fill on every slide at once.
     """
-    want = {k: luminance(v) for k, v in REF.items()}
+    want = {k: luminance(v) for k, v in LUM_REF.items()}
     lb = luminance(brand)
     # Which of our three stops is this colour closest to? That is where it belongs.
     slot = min(want, key=lambda k: abs(want[k] - lb))
@@ -293,7 +300,7 @@ def family(brand, f=None, overrides=None):
     is shown to the partner and is the difference between "we read your deck" and "trust us".
     """
     stops = ramp(brand)
-    want = {k: luminance(v) for k, v in REF.items()}
+    want = {k: luminance(v) for k, v in LUM_REF.items()}
     brand_slot = min(want, key=lambda k: abs(want[k] - luminance(brand)))
     why = {k: ("derived from your primary colour" if k != brand_slot else "your primary colour")
            for k in stops}

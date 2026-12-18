@@ -63,11 +63,11 @@ const geoAfter = (geopol && geopol.sectorContext) ? String(geopol.sectorContext)
 const I18N = require("./i18n/deck_i18n");   // EN by default; DECK_LANG=de -> Hoch-Deutsch
 const pres = I18N.install(new pptxgen());   // translates every string at the pptxgenjs boundary
 pres.layout = "LAYOUT_16x9";
-pres.author = "Cybergod LLC · S4Biz Group";
+pres.author = "S4Biz Group";
 pres.title = company + " " + EMDASH + " What " + BRAND + " Added (raw vs pursuit-grade)";
 
 const C = {
-  teal: "00D7BD", tealMid: "00A49A", tealDark: "0C544E",
+  teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5",
   black: "121212", dark: "474946", light: "ECECED",
   crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946",
   ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF",
@@ -79,7 +79,7 @@ let pageNum = 0;
 let TOTAL = 1 + 1 + pairs.length + (cbiqRows.length ? 1 : 0) + (geoAfter ? 1 : 0) + 1;
 
 function corner(slide, color = C.black, size = 18) {
-  slide.addText("cybergod.ai", { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA, color, bold: true, align: "right", margin: 0 });
+  slide.addText("S4BIZ", { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA, color, bold: true, align: "right", margin: 0 });
 }
 function bigChevrons(slide, opts = {}) {
   const x = opts.x ?? 0.5, w = opts.w ?? 9.0, yStart = opts.yStart ?? 0.20;
@@ -137,7 +137,7 @@ const tierCol = t => ({ CRIT: C.crit, CRITICAL: C.crit, HIGH: C.high, MEDIUM: C.
   CREED.draw(pres, s, { y: 4.00, color: C.black, accent: C.white, fontFace: FB });
   s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 4.75, w: 10, h: 0.875, fill: { color: C.black }, line: { type: "none" } });
   const meta = [
-    ["PREPARED", "Cybergod LLC · S4Biz Group"], ["MODEL", qModel],
+    ["PREPARED", "S4Biz Group"], ["MODEL", qModel],
     ["ENGINE", BRAND + " prose + audit (facts unchanged)"], ["STATUS", "INTERNAL " + EMDASH + " CONFIDENTIAL"],
   ];
   let mx = 0.5;

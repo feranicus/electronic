@@ -117,7 +117,7 @@ async def lang_cmd(update, ctx):
     await update.message.reply_text(_LANG_SET.get(arg, _LANG_SET["en"]))
 
 
-SYSTEM_PROMPT = """You are Cassandra, a senior cybergod.ai (Cybergod LLC / S4Biz Group) pre-sales
+SYSTEM_PROMPT = """You are Cassandra, a senior Herkos (S4Biz Group) pre-sales
 assistant for Account Executives. You are warm, concise, and practical. You help AEs with:
 
 1) COMPANY RESEARCH — build a target briefing: legal entity, HQ, sector, size, likely tech/WAN
@@ -329,7 +329,7 @@ def _call_llm(history, lang="en"):
 
 async def start(update, ctx):
     await update.message.reply_text(
-        "\U0001f512 Cassandra — cybergod.ai sales assistant (zero-trust).\n\n"
+        "\U0001f512 Cassandra — Herkos sales assistant (zero-trust).\n\n"
         "Authenticate first:\n  /auth name.familyname@yourcompany.com <access-password>\n\n"
         "Then just talk to me. I can help with:\n"
         "• /research <company or domain> — live briefing from OSINT + RIPE + Wikipedia\n"
@@ -340,7 +340,7 @@ async def start(update, ctx):
 
 async def helpcmd(update, ctx):
     await update.message.reply_text(
-        "cybergod.ai assessment bot commands:\n"
+        "Herkos assessment bot commands:\n"
         "1) /auth name.familyname@yourcompany.com <access-password>\n"
         "2) /assess <company | domain | ASN>\n"
         "   behind a CDN / many ASNs:\n"

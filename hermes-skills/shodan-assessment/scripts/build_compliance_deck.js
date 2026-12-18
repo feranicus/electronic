@@ -35,7 +35,7 @@ const EMDASH = "—", MIDDOT = "·", RAQUO = "»";
 
 // ---- palette (matches the security decks) ----
 const C = BRAND.palette({
-  teal: "00D7BD", tealMid: "00A49A", tealDark: "0C544E", black: "121212", dark: "474946",
+  teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5", black: "121212", dark: "474946",
   light: "ECECED", crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946",
   ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF", white: "FFFFFF", gold: "F7C844",
   navy: "1D2B4E", purple: "6B3FA0", green: "10B981",
@@ -78,7 +78,7 @@ const LABELS = {
   none: { en: "None recorded", de: "Keine erfasst", ru: "Не зафиксировано" },
   gapNone: { en: "No priority gaps recorded for this regime at the assumed scope. Confirm scope to finalise.", de: "Keine prioritären Lücken bei angenommenem Anwendungsbereich. Anwendungsbereich bestätigen.", ru: "Приоритетных пробелов по этому режиму при принятой области не зафиксировано. Подтвердите область для финализации." },
   status: { en: "INTERNAL " + EMDASH + " CONFIDENTIAL", de: "INTERN " + EMDASH + " VERTRAULICH", ru: "ВНУТРЕННИЙ " + EMDASH + " КОНФИДЕНЦИАЛЬНО" },
-  prepared: { en: "Cybergod LLC · S4Biz Group", de: "Cybergod LLC · S4Biz Group", ru: "Cybergod LLC · S4Biz Group" },
+  prepared: { en: "S4Biz Group", de: "S4Biz Group", ru: "S4Biz Group" },
   // -- assumptions table + priorities table. These used to be inline `LANG === "de" ? ... : ...`
   // ternaries, which is the same "language as a branch" defect the LANG line had: a third language
   // rendered German-or-English chrome no matter what the map said. Labels belong in the map.
@@ -145,7 +145,7 @@ function shortMoney(v) {
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9";
-pres.author = "Cybergod LLC · S4Biz Group";
+pres.author = "S4Biz Group";
 pres.title = company + " " + EMDASH + " " + (D.jurisdiction_title || "Compliance") + " " + (REGIME_TITLE[regimeArg] || {}).en;
 
 let pageNum = 0, TOTAL = 1;

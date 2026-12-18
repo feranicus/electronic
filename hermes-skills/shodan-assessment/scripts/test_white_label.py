@@ -256,7 +256,7 @@ def main():
         if _theirs:
             import collections as _co
             _dom = _co.Counter(_theirs).most_common(1)[0][0]
-            _near = [(s, _dist(_dom, s)) for s in (list(stops) + ["00B2A9", "0C544E"])]
+            _near = [(s, _dist(_dom, s)) for s in (list(stops) + ["00B2A9", "4F46E5"])]
             _s, _d = min(_near, key=lambda x: x[1])
             check(_d > 24, "%s: the dominant branded surface is not a shade of ours" % label,
                   "#%s is %.0f from #%s" % (_dom, _d, _s))

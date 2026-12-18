@@ -67,16 +67,16 @@ def findings():
                      "Under DSGVO Art. 32 and NIS2 Art. 21(2)(d) a credential store is a critical "
                      "asset requiring state-of-the-art access control."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt SASE / ZTNA — remove the vault from the public internet",
-                  "body": "WHY COLT: a patch closes one CVE; brokering the vault behind identity-aware "
+                 {"tag": "COLT", "title": "Managed SASE / ZTNA — remove the vault from the public internet",
+                  "body": "WHY MANAGED: a patch closes one CVE; brokering the vault behind identity-aware "
                           "access removes the entire public attack surface, so the next advisory is a "
                           "non-event. WHAT YOU GET: the vault reachable only by enrolled, MFA-verified "
-                          "identities on managed devices. HOW: Colt ZTNA connector inside your network, "
+                          "identities on managed devices. HOW: managed ZTNA connector inside your network, "
                           "no inbound firewall rule and no published DNS record, operated 24x7."},
-                 {"tag": "COLT", "title": "Colt Managed Security — KEV/EPSS-prioritised patching",
-                  "body": "WHY COLT: vault CVEs are exploited faster than a quarterly maintenance "
+                 {"tag": "COLT", "title": "Managed Security — KEV/EPSS-prioritised patching",
+                  "body": "WHY MANAGED: vault CVEs are exploited faster than a quarterly maintenance "
                           "window. WHAT YOU GET: the vault tracked as a tier-0 asset with emergency "
-                          "patch SLAs. HOW: KEV/EPSS-driven prioritisation with Colt-executed change."},
+                          "patch SLAs. HOW: KEV/EPSS-driven prioritisation with partner-executed change."},
                  {"tag": "PSF", "title": "PSF workshop: Secrets & PKI rationalisation",
                   "body": "Maps every credential store and API key, designs a zero-trust injection "
                           "model and produces a roadmap to retire the internet-facing vault entirely."}],
@@ -94,15 +94,15 @@ def findings():
                      "If this device also holds backup copies, a single compromise removes the "
                      "recovery path and with it the NIS2 Art. 21(2)(c) continuity obligation."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt SASE / ZTNA — take the management plane off the internet",
-                  "body": "WHY COLT: appliance firmware lags and cannot be hardened enough to survive "
+                 {"tag": "COLT", "title": "Managed SASE / ZTNA — take the management plane off the internet",
+                  "body": "WHY MANAGED: appliance firmware lags and cannot be hardened enough to survive "
                           "continuous exploitation; removing public reachability ends the exposure "
                           "class outright. WHAT YOU GET: staff and site-to-site access with no "
-                          "published management port. HOW: Colt-operated ZTNA broker with MFA."},
-                 {"tag": "COLT", "title": "Colt Managed Firewall — allowlist management access",
-                  "body": "WHY COLT: a default-deny edge policy is enforced independently of the "
+                          "published management port. HOW: partner-operated ZTNA broker with MFA."},
+                 {"tag": "COLT", "title": "Managed Firewall — allowlist management access",
+                  "body": "WHY MANAGED: a default-deny edge policy is enforced independently of the "
                           "appliance's own settings. WHAT YOU GET: scanners never reach the login. "
-                          "HOW: Colt-managed rulebase under change control."},
+                          "HOW: partner-managed rulebase under change control."},
                  {"tag": "VENDOR", "title": "Immutable off-appliance backup copy",
                   "body": "An encrypted NAS must not also destroy the recovery point. Immutable object "
                           "storage or offline rotation, proven by a restore test."}],
@@ -120,13 +120,13 @@ def findings():
                      "registrars are brute-forced continuously. Call metadata is personal data under "
                      "DSGVO Art. 32, and a compromised PBX enables convincing voice phishing."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt SASE / ZTNA — publish the web client to enrolled users only",
-                  "body": "WHY COLT: the softphone must reach the PBX; the whole internet need not. "
+                 {"tag": "COLT", "title": "Managed SASE / ZTNA — publish the web client to enrolled users only",
+                  "body": "WHY MANAGED: the softphone must reach the PBX; the whole internet need not. "
                           "WHAT YOU GET: remote working preserved while the management interface "
-                          "disappears from scans. HOW: Colt ZTNA for the client, SIP on Colt Voice "
+                          "disappears from scans. HOW: managed ZTNA for the client, SIP on the carrier's voice service "
                           "transport rather than the public internet."},
-                 {"tag": "COLT", "title": "Colt Voice / SIP trunking — carrier-side fraud controls",
-                  "body": "WHY COLT: destination and spend limits stop toll fraud at the carrier, not "
+                 {"tag": "COLT", "title": "Carrier SIP trunking — carrier-side fraud controls",
+                  "body": "WHY MANAGED: destination and spend limits stop toll fraud at the carrier, not "
                           "after the invoice. WHAT YOU GET: capped exposure with anomaly alerting."}],
              "refs": ["MITRE T1190", "MITRE T1621", "DSGVO Art.32"]},
 
@@ -141,8 +141,8 @@ def findings():
                      "compromised it provides a pivot into the internal network for encryption or "
                      "exfiltration, violating NIS2 Art. 21 network-security expectations."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt SASE/SSE with ZTNA — retire the public admin portal",
-                  "body": "WHY COLT: firewall rules only hide the port; ZTNA removes the need for a "
+                 {"tag": "COLT", "title": "Managed SASE/SSE with ZTNA — retire the public admin portal",
+                  "body": "WHY MANAGED: firewall rules only hide the port; ZTNA removes the need for a "
                           "public management interface at all. WHAT YOU GET: the portal vanishes from "
                           "scans, access is gated by MFA and device posture. HOW: cloud-delivered SSE."},
                  {"tag": "OSS", "title": "Teleport / OpenZiti",
@@ -164,10 +164,10 @@ def findings():
                      "estate, and breaches BSI TR-02102 crypto baselines for a mail path carrying "
                      "client correspondence."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt Managed Security — certificate lifecycle + monitoring",
-                  "body": "WHY COLT: expiry is a process failure, not a one-off fix; automated renewal "
+                 {"tag": "COLT", "title": "Managed Security — certificate lifecycle + monitoring",
+                  "body": "WHY MANAGED: expiry is a process failure, not a one-off fix; automated renewal "
                           "and alerting prevents recurrence. WHAT YOU GET: no surprise expiries and an "
-                          "auditable inventory. HOW: ACME automation with Colt-monitored alerting."}],
+                          "auditable inventory. HOW: ACME automation with partner-monitored alerting."}],
              "refs": ["BSI TR-02102", "DSGVO Art.32"]},
 
             {"id": "M1", "sev": "MEDIUM", "kind": "weak_tls", "_enriched": True,
@@ -182,8 +182,8 @@ def findings():
                      "4.1 and BSI TR-02102. Continued use is increasingly a contractual problem as "
                      "well as a technical one."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt Managed WAF — enforce modern TLS at the edge",
-                  "body": "WHY COLT: per-host configuration drifts; terminating TLS at a managed edge "
+                 {"tag": "COLT", "title": "Managed WAF — enforce modern TLS at the edge",
+                  "body": "WHY MANAGED: per-host configuration drifts; terminating TLS at a managed edge "
                           "applies one hardened policy everywhere. WHAT YOU GET: traffic upgraded to "
                           "TLS 1.2+ with central proof of compliance for auditors."}],
              "refs": ["RFC 8996", "PCI-DSS 4.1", "BSI TR-02102"]},
@@ -197,8 +197,8 @@ def findings():
                      "target, cutting reconnaissance time to near zero. It is cheap to remove and "
                      "contributes to ISO 27001 A.8.2 hardening expectations."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt Managed Firewall — sanitise outbound banners",
-                  "body": "WHY COLT: a uniform header-rewrite policy at the network edge covers every "
+                 {"tag": "COLT", "title": "Managed Firewall — sanitise outbound banners",
+                  "body": "WHY MANAGED: a uniform header-rewrite policy at the network edge covers every "
                           "host at once. WHAT YOU GET: generic responses that frustrate scanners."}],
              "refs": ["ISO 27001 A.8.2"]},
 
@@ -212,8 +212,8 @@ def findings():
                      "operation. On a virtualisation management plane the blast radius is every "
                      "workload the host carries."],
              "rem": [
-                 {"tag": "COLT", "title": "Colt Managed Security — CA-signed certificates + renewal",
-                  "body": "WHY COLT: a managed internal PKI gives every service a real trust anchor "
+                 {"tag": "COLT", "title": "Managed Security — CA-signed certificates + renewal",
+                  "body": "WHY MANAGED: a managed internal PKI gives every service a real trust anchor "
                           "without manual reissue. WHAT YOU GET: warnings disappear, MITM is detectable."}],
              "refs": ["BSI TR-02102"]},
 
@@ -224,7 +224,7 @@ def findings():
              "what": ["Ordinary web services on their expected ports."],
              "why": ["Baseline exposure with no defect observed. Recorded so that drift from this "
                      "baseline is visible on the next scan rather than discovered by an attacker."],
-             "rem": [{"tag": "COLT", "title": "Colt continuous external re-scan",
+             "rem": [{"tag": "COLT", "title": "Continuous external re-scan (Herkos)",
                       "body": "Keeps the surface measured over time instead of a point-in-time snapshot."}],
              "refs": []},
 
@@ -234,7 +234,7 @@ def findings():
              "cves": [],
              "what": ["SMTP is reachable, as a mail exchanger must be."],
              "why": ["Expected and necessary exposure; noted for completeness of the inventory."],
-             "rem": [{"tag": "COLT", "title": "Colt Managed Email Security",
+             "rem": [{"tag": "COLT", "title": "Managed Email Security",
                       "body": "Filtering and anti-spoofing in front of the transport."}],
              "refs": []},
         ],

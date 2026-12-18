@@ -58,20 +58,20 @@ const asText = v => Array.isArray(v) ? v.filter(x => x != null).map(String).join
 const I18N = require("./i18n/deck_i18n");   // EN by default; DECK_LANG=de -> Hoch-Deutsch
 const pres = I18N.install(new pptxgen());   // translates every string at the pptxgenjs boundary
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625"
-pres.author = "Cybergod LLC / S4Biz Group";
+pres.author = "S4Biz Group";
 pres.title = cust + " " + EMDASH + " GEOPOL Cyber Threat Assessment";
 
 // ---- Palette (COLT_DESIGN_SYSTEM.md 1.4) -- copied verbatim from VIP builder ----
 const C = BRAND.palette({
-  teal: "00D7BD", tealMid: "00A49A", tealDark: "0C544E",
+  teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5",
   black: "121212", dark: "474946", light: "ECECED",
   crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946",
   ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF", white: "FFFFFF",
-  evBg: "0C544E", evInk: "ECECED", green: "1E9E6A", gold: "F7C844",
+  evBg: "4F46E5", evInk: "ECECED", green: "1E9E6A", gold: "F7C844",
 });
 const { FH, FB, FM, FD, FA } = BRAND.fonts({ FH: "Georgia", FB: "Calibri", FM: "Consolas", FD: "Arial Black", FA: "Arial" });
 
-const FOOT = "INTERNAL " + EMDASH + " CYBERGOD / S4BIZ CONFIDENTIAL " + MIDDOT +
+const FOOT = "INTERNAL " + EMDASH + " S4BIZ CONFIDENTIAL " + MIDDOT +
   " NOT FOR EXTERNAL DISTRIBUTION " + MIDDOT + " STRATEGIC CTI";
 const CLASS = (d.classification || "INTERNAL " + EMDASH + " CONFIDENTIAL").toUpperCase();
 const R = () => pres.shapes.RECTANGLE;

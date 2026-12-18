@@ -70,9 +70,9 @@ export const IMPRESSUM = {
         wiadomości o naruszeniu niezwłocznie usuwamy takie odsyłacze.</>),
   s7: "Prawo autorskie",
   s7p: (<>Treści i utwory stworzone przez operatora na tych stronach podlegają niemieckiemu prawu
-        autorskiemu. Dokumenty analityczne generowane przez cybergod.ai stanowią wewnętrzny materiał
+        autorskiemu. Dokumenty analityczne generowane przez Herkos stanowią wewnętrzny materiał
         sprzedażowy i nie są przeznaczone do publicznego rozpowszechniania.</>),
-  note: "Uwaga: cybergod.ai jest wewnętrznym narzędziem o ograniczonym dostępie, służącym do analiz cyberbezpieczeństwa na etapie przedsprzedaży; nie jest udostępniane ogółowi odbiorców.",
+  note: "Uwaga: Herkos jest wewnętrznym narzędziem o ograniczonym dostępie, służącym do analiz cyberbezpieczeństwa na etapie przedsprzedaży; nie jest udostępniane ogółowi odbiorców.",
   todo: "⚠ Niniejsza nota prawna jest niekompletna. Przed publikacją należy uzupełnić imię i nazwisko, adres pocztowy oraz numer telefonu w OPERATOR (src/legal.jsx) — w Niemczech niekompletny Impressum może być podstawą wezwań do zaniechania naruszeń.",
 };
 
@@ -86,14 +86,14 @@ export const CONTACT = {
   tg: "Telegram", tgD: "Wiadomość bezpośrednia — ta sama platforma, na której działają boty analityczne.",
   gh: "GitHub", ghD: "Zaplecze techniczne i projekty.",
   access: "Wniosek o dostęp",
-  accessD: "cybergod.ai ma ograniczony dostęp: wymagany jest zatwierdzony partnerski adres e-mail. Prosimy podać w wiadomości nazwę firmy oraz adres, który ma zostać aktywowany.",
+  accessD: "Herkos ma ograniczony dostęp: wymagany jest zatwierdzony partnerski adres e-mail. Prosimy podać w wiadomości nazwę firmy oraz adres, który ma zostać aktywowany.",
   legal: "Informacje prawne: ", soon: "kanał wkrótce",
 };
 
 // ---------------------------------------------------------------- the /privacy page
 export const PRIVACY = {
-  h1: "Ochrona danych i ich przetwarzanie", sub: "Datenschutz & Datenverarbeitung — cybergod.ai",
-  lead: "Wersja niemiecka niniejszego tekstu jest wersją autentyczną i rozstrzygającą; niniejsze tłumaczenie udostępniono wyłącznie dla ułatwienia lektury. cybergod.ai jest wewnętrznym narzędziem do analiz cyberbezpieczeństwa na etapie przedsprzedaży. Na tej stronie wyjaśniono, jakie dane przetwarzamy, na jakiej podstawie prawnej, gdzie są przechowywane i jak długo je zachowujemy — zgodnie z art. 13/14 RODO.",
+  h1: "Ochrona danych i ich przetwarzanie", sub: "Datenschutz & Datenverarbeitung — Herkos",
+  lead: "Wersja niemiecka niniejszego tekstu jest wersją autentyczną i rozstrzygającą; niniejsze tłumaczenie udostępniono wyłącznie dla ułatwienia lektury. Herkos jest wewnętrznym narzędziem do analiz cyberbezpieczeństwa na etapie przedsprzedaży. Na tej stronie wyjaśniono, jakie dane przetwarzamy, na jakiej podstawie prawnej, gdzie są przechowywane i jak długo je zachowujemy — zgodnie z art. 13/14 RODO.",
   s1: "1. Gdzie przechowywane są Państwa dane",
   s1p: (<><strong>Państwa dane osobowe pozostają w UE.</strong> Aplikacja, baza danych, sesje,
        wygenerowane dokumenty oraz dzienniki bezpieczeństwa działają na jednym serwerze w{" "}

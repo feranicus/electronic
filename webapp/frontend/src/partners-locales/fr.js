@@ -654,6 +654,6 @@ export const sections = [
         "Où les données, et le serveur de licences, doivent être situés.",
       ] },
     ],
-    cta: { btn: "Écrivez-nous", ghost2: "Voir d'abord la démonstration publique", txt: "Cybergod LLC, membre du S4Biz Group" },
+    cta: { btn: "Écrivez-nous", ghost2: "Voir d'abord la démonstration publique", txt: "S4Biz Group (Stars4business OÜ, S4biz UG, S4BIZ Lda, CyberGod LLC)" },
   },
 ];

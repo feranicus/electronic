@@ -3921,7 +3921,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 "critical": counts["CRITICAL"], "high": counts["HIGH"], "medium": counts["MEDIUM"], "low": counts["LOW"]}
     if _partial:
         _summary["partial_estate"] = _partial
-    return {"target": {"company": company_name(ident), "audience": audience or "Internal — Cybergod LLC · S4Biz Group",
+    return {"target": {"company": company_name(ident), "audience": audience or "Internal — S4Biz Group",
                        "date": datetime.date.today().isoformat(),
                        "country": _cc,
                        "scope": _scope_line(ident)},

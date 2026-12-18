@@ -48,11 +48,11 @@ const OUT = process.argv[3] ||
 
 // ---------- palette / fonts (copied VERBATIM from the VIP builder) ----------
 const C = BRAND.palette({
-  teal: "00D7BD", tealMid: "00A49A", tealDark: "0C544E",
+  teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5",
   black: "121212", dark: "474946", light: "ECECED",
   crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946",
   ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF",
-  white: "FFFFFF", evBg: "0C544E", evInk: "ECECED",
+  white: "FFFFFF", evBg: "4F46E5", evInk: "ECECED",
   green: "1E9E6A", gold: "C9A227",
 });
 const { FH, FB, FM, FD, FA } = BRAND.fonts({ FH: "Georgia", FB: "Calibri", FM: "Consolas", FD: "Arial Black", FA: "Arial" });
@@ -66,7 +66,7 @@ const FOOT = CLASS + " " + MIDDOT + " ILLUSTRATIVE MODEL OUTPUT (" + (cur.code |
 const I18N = require("./i18n/deck_i18n");   // EN by default; DECK_LANG=de -> Hoch-Deutsch
 const pres = I18N.install(new pptxgen());   // translates every string at the pptxgenjs boundary
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625"
-pres.author = "Cybergod LLC · S4Biz Group";
+pres.author = "S4Biz Group";
 pres.title = cust + " " + EMDASH + " C-BIQ Business Impact Quantification";
 
 let pageNum = 0;

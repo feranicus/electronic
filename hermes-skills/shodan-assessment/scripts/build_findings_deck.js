@@ -54,7 +54,7 @@ const num = v => (v == null || v === "" || Number.isNaN(Number(v))) ? 0 : Number
 const tagLabel = { COLT: "MANAGED", VENDOR: "VENDOR", PSF: "PSF", OSS: "OSS" };
 // A SECOND colour table, so it goes through the same value mapping the palette does — see
 // brand.js::recolor. Without this the MANAGED and PSF chips keep our teal on a partner deck.
-const tagMap = BRAND.recolor({ VENDOR: ["FF7900", "FFFFFF"], COLT: ["00D7BD", "121212"], PSF: ["0C544E", "FFFFFF"], OSS: ["474946", "FFFFFF"] });
+const tagMap = BRAND.recolor({ VENDOR: ["FF7900", "FFFFFF"], COLT: ["22D3EE", "121212"], PSF: ["4F46E5", "FFFFFF"], OSS: ["474946", "FFFFFF"] });
 // dedup repeated IP:port evidence lines (keeps first occurrence, preserves order)
 const IPPORT = /\b\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}\b/;
 function dedupEvidence(lines) {
@@ -106,12 +106,12 @@ function remRows(f) {
 const I18N = require("./i18n/deck_i18n");   // EN by default; DECK_LANG=de -> Hoch-Deutsch
 const pres = I18N.install(new pptxgen());   // translates every string at the pptxgenjs boundary
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625"
-pres.author = "Cybergod LLC · S4Biz Group";
+pres.author = "S4Biz Group";
 pres.title = (t.company || "Target") + " " + EMDASH + " External Attack Surface Assessment";
 
 // ---- Palette (COLT_DESIGN_SYSTEM.md 1.4) -- copied verbatim from VIP builder ----
 const C = BRAND.palette({
-  teal: "00D7BD", tealMid: "00A49A", tealDark: "0C544E",
+  teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5",
   black: "121212", dark: "474946", light: "ECECED",
   crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946",
   ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF",
@@ -318,8 +318,8 @@ function drawTable(slide, rows, opts) {
   const clamp = (v, n) => { const s = String(v == null ? "" : v);
                             return s.length > n ? s.slice(0, n - 1).trimEnd() + "\u2026" : s; };
   const meta = [
-    ["PREPARED", "Cybergod LLC · S4Biz Group"],
-    ["FOR", clamp(t.audience || "Internal " + EMDASH + " Cybergod LLC · S4Biz Group", 110)],
+    ["PREPARED", "S4Biz Group"],
+    ["FOR", clamp(t.audience || "Internal " + EMDASH + " S4Biz Group", 110)],
     ["DATA SOURCE", clamp(t.scope || "Shodan host-record export", 190)],
     ["STATUS", "INTERNAL " + EMDASH + " CONFIDENTIAL"],
   ];
@@ -903,7 +903,7 @@ function caveatsSlide() {
     ["Severity is triage", "CRITICAL/HIGH/MED/LOW reflect exposure + exploitability signals (KEV/EPSS), not a penetration test."],
     ["No credentials used", "Findings are external-perspective only; internal/enterprise risk is out of scope here."],
     ["Confidence graded", "KEV-listed + banner-confirmed findings are high-confidence; version-only inferences are lower."],
-    ["Internal pursuit material", "Cybergod / S4Biz confidential " + EMDASH + " not an audit finding; do not forward to the customer as fact."],
+    ["Internal pursuit material", "S4Biz confidential " + EMDASH + " not an audit finding; do not forward to the customer as fact."],
   ];
   items.forEach(([tt, b], i) => {
     const zebra = i % 2 === 1 ? C.light : C.white;

@@ -10,6 +10,7 @@ Turns the Telegram-bot logic into a web app:
 """
 import subprocess, sys
 import os
+import shutil
 import re
 import json
 import time
@@ -503,8 +504,45 @@ DEMO_NOTICE = ("All results on this page are FABRICATED. Trojan Empire is a fict
                "of the deliverable. Nothing was scanned and no real organisation is described.")
 
 
+_DEMO_HASH = []        # computed once per process: the code only changes with a redeploy
+
+
+def _demo_inputs_hash() -> str:
+    """sha256 over everything that shapes the demo artifacts: the fixture, every builder, the brand
+    layer and the translation packs.
+
+    WHY (18 Dec 2026). The demo was built ONCE into the persistent /data/demo volume and then served
+    forever: `_demo_ready()` only asked whether a .pptx existed. So every rebrand of the builders
+    reached paying customers' decks and never reached the public /demo page, which kept serving
+    decks built months earlier, Colt-branded, to every visitor. The artifacts now carry a stamp of
+    the code that made them, and a different stamp means rebuild.
+    """
+    if _DEMO_HASH:
+        return _DEMO_HASH[0]
+    import hashlib
+    eng = Path(os.path.dirname(ENGINE))
+    h = hashlib.sha256()
+    pats = ("demo_build.py", "run_assessment.py", "build_*.js", "brand.js", "creed.js",
+            "i18n/*.json", "geopol_html/**/*")
+    for pat in pats:
+        for f in sorted(eng.glob(pat)):
+            if f.is_file():
+                h.update(f.relative_to(eng).as_posix().encode())
+                h.update(f.read_bytes())
+    _DEMO_HASH.append(h.hexdigest()[:16])
+    return _DEMO_HASH[0]
+
+
+_DEMO_STAMP = ".built-from"
+
+
 def _demo_ready() -> bool:
-    return DEMO_DIR.exists() and any(DEMO_DIR.glob("*.pptx"))
+    if not (DEMO_DIR.exists() and any(DEMO_DIR.glob("*.pptx"))):
+        return False
+    try:
+        return (DEMO_DIR / _DEMO_STAMP).read_text().strip() == _demo_inputs_hash()
+    except OSError:
+        return False                    # no stamp = built by code older than the stamp = stale
 
 
 _DEMO_LOCK = threading.Lock()
@@ -525,10 +563,23 @@ def _ensure_demo() -> bool:
             return True
         try:
             DEMO_DIR.mkdir(parents=True, exist_ok=True)
+            want = _demo_inputs_hash()
+            # Build BESIDE the live files, then swap each one in with os.replace: a visitor who
+            # downloads during a rebuild gets the old deck or the new one, never half of either.
+            tmp = DEMO_DIR / (".build-%d" % os.getpid())
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir(parents=True)
             r = subprocess.run([sys.executable,
                                 os.path.join(os.path.dirname(ENGINE), "demo_build.py"),
-                                "--out", str(DEMO_DIR)],
+                                "--out", str(tmp)],
                                capture_output=True, text=True, timeout=300)
+            built = sorted(tmp.glob("*.pptx")) + sorted(tmp.glob("*.html"))
+            if r.returncode == 0 and built:
+                for f in built:
+                    os.replace(f, DEMO_DIR / f.name)
+                (DEMO_DIR / _DEMO_STAMP).write_text(want)
+                _log(evt="demo_build", result="ok", stamp=want, files=len(built))
+            shutil.rmtree(tmp, ignore_errors=True)
             if not _demo_ready():
                 # A demo that silently fails to build looks identical to "no demo exists". Say so.
                 _log(evt="demo_build", result="error", rc=r.returncode,

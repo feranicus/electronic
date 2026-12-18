@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{{COMPANY}} GEOPOL — Threat, Defence &amp; Secure by Design · Cybergod / S4Biz</title>
+<title>{{COMPANY}} GEOPOL — Threat, Defence &amp; Secure by Design · S4Biz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
   :root{
     --bg:#05080E;--bg2:#0A111C;--panel:#0E1827;--line:#16243B;
     --ink:#E9F1FA;--dim:#8DA0BC;--faint:#54657F;
-    --teal:#00D7BD;--teal2:#0C544E;--tealg:#19F0D6;--green:#26D98A;
+    --teal:#22D3EE;--teal2:#4F46E5;--tealg:#19F0D6;--green:#26D98A;
     --amber:#FFC33C;--red:#FF3B57;--violet:#9E86FF;--orange:#FF7A33;--mint:#5FFFC2;
   }
   *{box-sizing:border-box}
@@ -72,7 +72,7 @@
 <div class="wrap">
   <header>
     <div><span class="brand">{{COMPANY_UPPER}} <b>GEOPOL</b></span> &nbsp;<span class="tag">Threat · Defence · Secure by Design</span></div>
-    <div class="wordmark">cybergod.ai <small>/ s4biz</small></div>
+    <div class="wordmark">S4BIZ <small>/ herkos</small></div>
   </header>
 
   <section id="s1">
@@ -93,7 +93,7 @@ __SCENE2__
       <span><i style="background:#FF7A33;border-radius:2px"></i>Initial access</span>
       <span><i style="background:#FF3B57;border-radius:2px"></i>Exploitation</span>
       <span><i style="background:#9E86FF;border-radius:2px"></i>Impact / ransomware</span>
-      <span><i style="background:#00D7BD;border-radius:2px"></i>DDoS / availability</span>
+      <span><i style="background:#22D3EE;border-radius:2px"></i>DDoS / availability</span>
       <span><i style="background:#5FFFC2;border-radius:2px"></i>Fraud / exfil</span>
     </div>
     <p class="caption">Vectors &#8594; exposures &#8594; impact, mapped to MITRE ATT&amp;CK · illustrative attack-path synthesis of the verified findings (KEV-listed CVE; exposed remote-access edge; exposed dev/SCM; look-alike domain.de look-alike).</p>
@@ -132,7 +132,7 @@ __SCENE2__
   </section>
 
   <section id="s5">
-    <div class="eyebrow">Scene 05 · Secure by Design — CISA + BSI, by Cybergod / S4Biz</div>
+    <div class="eyebrow">Scene 05 · Secure by Design — CISA + BSI, by S4Biz</div>
     <h1>From <span class="rd">exposed</span> to <span class="gr">secure by design</span>.</h1>
     <p class="sub">The same estate, two architectures. <b style="color:var(--ink)">Before</b>: a public remote-access portal, an exposed dev/SCM host, a KEV-flagged web fleet and a look-alike domain — every path reaches the crown-jewel data and core operations. <b style="color:var(--ink)">After</b>: a Secure-by-Design architecture — the VPN portal retired behind identity-first ZTNA, core systems segmented, DDoS scrubbing and a managed edge, DMARC against brand-abuse, continuous SOC monitoring — built and operated as managed services around the estate {{COMPANY}} already runs.</p>
     <div class="controls" id="sbdCtl">
@@ -157,14 +157,14 @@ __SCENE2__
   </section>
 
   <div class="foot">
-    <span>CYBERGOD / S4BIZ · PREPARED FOR {{COMPANY_UPPER}} · ILLUSTRATIVE</span>
+    <span>S4BIZ · PREPARED FOR {{COMPANY_UPPER}} · ILLUSTRATIVE</span>
     <span>FEATURED ISSUE: EXPOSED SSL-VPN EDGE :8443 · FIX: SASE/ZTNA + MANAGED DDOS PROTECTION + MANAGED SOC</span>
   </div>
 </div>
 
 <script>
 "use strict";
-const TEAL="#00D7BD",AMBER="#FFC33C",RED="#FF3B57",VIOLET="#9E86FF",ORANGE="#FF7A33",MINT="#5FFFC2",GREEN="#26D98A",CORE="#3b4a63";
+const TEAL="#22D3EE",AMBER="#FFC33C",RED="#FF3B57",VIOLET="#9E86FF",ORANGE="#FF7A33",MINT="#5FFFC2",GREEN="#26D98A",CORE="#3b4a63";
 function fit(cv){const r=cv.getBoundingClientRect();const d=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.max(2,r.width*d);cv.height=Math.max(2,r.height*d);const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);return {w:r.width,h:r.height};}
 function dpiFit(cv,ctx){const r=cv.getBoundingClientRect();const d=Math.min(window.devicePixelRatio||1,2);
@@ -297,7 +297,7 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
     {name:"NGFW SEGMENT",sub:"contain · core systems",col:VIOLET,fx:0.54,blocks:{LAT:0.96}},
     {name:"MANAGED SOC",sub:"detect · respond 24×7",col:AMBER,fx:0.66,blocks:{RANSOM:0.8}},
     {name:"SSE · SECURE EGRESS",sub:"block C2 · stop exfil",col:MINT,fx:0.78,blocks:{EXFIL:0.98,DDOS:0.99,VPN:0.99,LAT:0.99,CRED:0.99,RANSOM:0.99}}];
-  const stAvail=[6,38,64,80,92,99],stAbs=[5,30,55,76,90,99],stStatus=["ESTATE BREACHED","DDoS SCRUBBED","GATEWAY CLOSED","CONTAINED","DETECTED","SECURE"],stCol=[RED,"#3AA0FF","#00D7BD","#9E86FF",GREEN,GREEN];
+  const stAvail=[6,38,64,80,92,99],stAbs=[5,30,55,76,90,99],stStatus=["ESTATE BREACHED","DDoS SCRUBBED","GATEWAY CLOSED","CONTAINED","DETECTED","SECURE"],stCol=[RED,"#3AA0FF","#22D3EE","#9E86FF",GREEN,GREEN];
   let laneY=[],srcX,tx;
   function build(){const s=dpiFit(cv,ctx);W=s.w;H=s.h;const top=84,bot=H-66;laneY=LANES.map((l,i)=>top+i*(bot-top)/(LANES.length-1));srcX=W*0.205;tx=W*0.90;parts=[];spl=[];}
   build();window.addEventListener("resize",build);

@@ -320,7 +320,7 @@ export const keyed = {
   "login.prog2": "Weryfikacja",
   // ---- kim jesteśmy / doświadczenie (dodane 7 sierpnia 2026) ------------------------------
   "guard.title": "Treść chroniona",
-  "guard.body": "Prawy przycisk myszy i skróty do podglądu źródła strony są wyłączone w tej witrynie. Metodyka oceny, teksty i grafika stanowią własność intelektualną Cybergod LLC / S4Biz Group.",
+  "guard.body": "Prawy przycisk myszy i skróty do podglądu źródła strony są wyłączone w tej witrynie. Metodyka oceny, teksty i grafika stanowią własność intelektualną S4Biz Group (Stars4business OÜ, S4biz UG, S4BIZ Lda, CyberGod LLC).",
   "nav.about": "Kim jesteśmy",
   "nav.partners": "Dla kogo to jest",
   "prt.situation": "Sytuacja",

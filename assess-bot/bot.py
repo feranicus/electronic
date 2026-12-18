@@ -177,7 +177,7 @@ def _md(s):
 
 T = {
  "start": {
-  "en": ("\U0001f512 cybergod.ai Cyber Assessment bot — zero-trust access.\n\n"
+  "en": ("\U0001f512 Herkos Cyber Assessment bot — zero-trust access.\n\n"
          "To use this bot you must authenticate with your approved identity:\n"
          "  /auth name.familyname@yourcompany.com <access-password>\n\n"
          "After authentication:\n"
@@ -189,7 +189,7 @@ T = {
          "  /lang en | de | it | fr | es | pl  sets the language I speak to you in.\n\n"
          "2-step: after /auth I email a 6-digit code to that address; reply /verify <code>.\n"
          "\u26a0 Your /auth message contains a secret — delete it from this chat afterwards."),
-  "de": ("\U0001f512 cybergod.ai Cyber-Assessment-Bot — Zero-Trust-Zugang.\n\n"
+  "de": ("\U0001f512 Herkos Cyber-Assessment-Bot — Zero-Trust-Zugang.\n\n"
          "Zur Nutzung müssen Sie sich mit Ihrer freigegebenen Identität authentifizieren:\n"
          "  /auth name.nachname@ihrefirma.de <Zugangspasswort>\n\n"
          "Nach der Authentifizierung:\n"
@@ -201,7 +201,7 @@ T = {
          "  /lang en | de | it | fr | es | pl  legt fest, in welcher Sprache ich mit Ihnen spreche.\n\n"
          "2 Schritte: nach /auth sende ich einen 6-stelligen Code per E-Mail; antworten Sie /verify <Code>.\n"
          "\u26a0 Ihre /auth-Nachricht enthält ein Geheimnis — bitte anschließend aus dem Chat löschen."),
-  "it": ("\U0001f512 Bot di Cyber Assessment cybergod.ai — accesso zero-trust.\n\n"
+  "it": ("\U0001f512 Bot di Cyber Assessment Herkos — accesso zero-trust.\n\n"
          "Per usare questo bot deve autenticarsi con la Sua identità approvata:\n"
          "  /auth nome.cognome@azienda.it <password-di-accesso>\n\n"
          "Dopo l'autenticazione:\n"
@@ -213,7 +213,7 @@ T = {
          "  /lang en | de | it | fr | es | pl  imposta la lingua in cui Le parlo.\n\n"
          "Due passaggi: dopo /auth invio un codice di 6 cifre a quell'indirizzo; risponda /verify <codice>.\n"
          "\u26a0 Il Suo messaggio /auth contiene un segreto — lo elimini dalla chat subito dopo."),
-  "fr": ("\U0001f512 Bot d'évaluation cyber cybergod.ai — accès zero-trust.\n\n"
+  "fr": ("\U0001f512 Bot d'évaluation cyber Herkos — accès zero-trust.\n\n"
          "Pour utiliser ce bot, vous devez vous authentifier avec votre identité approuvée :\n"
          "  /auth prenom.nom@votreentreprise.fr <mot-de-passe-d-acces>\n\n"
          "Après l'authentification :\n"
@@ -226,7 +226,7 @@ T = {
          "Deux étapes : après /auth, j'envoie un code à 6 chiffres à cette adresse ; "
          "répondez /verify <code>.\n"
          "\u26a0 Votre message /auth contient un secret — supprimez-le ensuite de cette conversation."),
-  "es": ("\U0001f512 Bot de evaluación cibernética cybergod.ai — acceso zero-trust.\n\n"
+  "es": ("\U0001f512 Bot de evaluación cibernética Herkos — acceso zero-trust.\n\n"
          "Para usar este bot debe autenticarse con su identidad aprobada:\n"
          "  /auth nombre.apellido@suempresa.es <contraseña-de-acceso>\n\n"
          "Tras la autenticación:\n"
@@ -238,7 +238,7 @@ T = {
          "  /lang en | de | it | fr | es | pl  fija el idioma en el que le hablo.\n\n"
          "Dos pasos: tras /auth envío un código de 6 dígitos a esa dirección; responda /verify <código>.\n"
          "\u26a0 Su mensaje /auth contiene un secreto — elimínelo después de este chat."),
-  "pl": ("\U0001f512 Bot Cyber Assessment cybergod.ai — dostęp zero-trust.\n\n"
+  "pl": ("\U0001f512 Bot Cyber Assessment Herkos — dostęp zero-trust.\n\n"
          "Aby korzystać z bota, należy uwierzytelnić się zatwierdzoną tożsamością:\n"
          "  /auth imie.nazwisko@twojafirma.pl <hasło-dostępu>\n\n"
          "Po uwierzytelnieniu:\n"

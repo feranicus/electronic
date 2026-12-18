@@ -111,7 +111,7 @@ export default function Login() {
           {err && <div className="err">{err}</div>}
           <Link className="iam-back" to="/">{t("login.back")}</Link>
         </div>
-        <div className="iam-legal">Cybergod LLC · S4Biz Group · authorised use only<br />
+        <div className="iam-legal">S4Biz Group · Stars4business OÜ · S4biz UG · S4BIZ Lda · CyberGod LLC · authorised use only<br />
           <a href="/impressum">Impressum</a> · <a href="/privacy">Datenschutz / Privacy</a> · <a href="/contact">Kontakt</a></div>
       </main>
       </div>

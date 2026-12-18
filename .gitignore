@@ -91,6 +91,9 @@ marketing/campaign/shortlist_*.csv
 verifier.log
 verifier_checkpoint.json
 MEDDPICC STEP UP/DropletDocker/recipients.json
+# The whole Colt-era MEDDPICC mailer (Colt AE addresses in its code, templates and config) left
+# the repo on 18 Dec 2026. It stays on the operator's disk only.
+MEDDPICC STEP UP/
 marketing/campaign/sent.jsonl
 marketing/campaign/Connections.csv
 
