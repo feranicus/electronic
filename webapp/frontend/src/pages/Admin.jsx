@@ -4,6 +4,7 @@ import { adminUsers, adminSetUser, adminDisable, adminDeleteUser, adminSetRole,
 import { useT } from "../i18n";
 import Fleet from "./Fleet.jsx";
 import Tasks from "./Tasks.jsx";
+import Crm from "./Crm.jsx";
 
 // ADMINISTRATION — create users, assign and reset passwords, see who can reach the platform.
 //
@@ -160,9 +161,12 @@ export default function Admin() {
         <button type="button" role="tab" aria-selected={adminTab === "tasks"}
                 className={"admin-tab" + (adminTab === "tasks" ? " on" : "")}
                 onClick={() => setAdminTab("tasks")}>{t("admin.tabTasks")}</button>
+        <button type="button" role="tab" aria-selected={adminTab === "crm"}
+                className={"admin-tab" + (adminTab === "crm" ? " on" : "")}
+                onClick={() => setAdminTab("crm")}>{t("admin.tabCrm")}</button>
       </div>
 
-      {adminTab === "fleet" ? <Fleet /> : adminTab === "tasks" ? <Tasks /> : (<>
+      {adminTab === "fleet" ? <Fleet /> : adminTab === "tasks" ? <Tasks /> : adminTab === "crm" ? <Crm /> : (<>
 
       {err ? <div className="err">{err}</div> : null}
       {saved ? <div className="ok">{saved}</div> : null}

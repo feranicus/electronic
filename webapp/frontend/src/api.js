@@ -57,6 +57,12 @@ export const adminTasksUpsert = (email, name = "", admin = false) =>
   postJSON("/api/admin/tasks", { email, name, admin });
 export const adminTasksDisable = (email, disabled = true) =>
   postJSON("/api/admin/tasks/disable", { email, disabled });
+// Admin -> CRM (warpdrive at crm.herkos.net). Same shapes as Admin -> Kaneo; @s4biz.io only.
+export const adminCrm = () => getJSON("/api/admin/crm");
+export const adminCrmUpsert = (email, name = "", admin = false) =>
+  postJSON("/api/admin/crm", { email, name, admin });
+export const adminCrmDisable = (email, disabled = true) =>
+  postJSON("/api/admin/crm/disable", { email, disabled });
 // postJSON-backed: { ok, status, data }. data.password is the plaintext, returned ONCE.
 export const adminSetUser = (email, password, mustChange = true, note = "", role = "") =>
   postJSON("/api/admin/users", { email, password, must_change: mustChange, note, role });

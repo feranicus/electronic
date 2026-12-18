@@ -44,6 +44,7 @@ import Pipeline from "../src/pages/Pipeline.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
 import { TasksView } from "../src/pages/Tasks.jsx";
+import { CrmView } from "../src/pages/Crm.jsx";
 import Perseus from "../src/pages/Perseus.jsx";
 
 // ADMIN -> KANEO, rendered WITH DATA. The tab's default export fetches in useEffect, which SSR
@@ -72,9 +73,33 @@ function KaneoTab() {
                     onToggleAdmin={nop} onLock={nop} />;
 }
 
+// ADMIN -> CRM, rendered WITH DATA for the same reason as the Kaneo tab.
+const CRM_FIXTURE = {
+  people: [
+    { email: "owner@example.test", name: "Owner", admin: true, disabled: false, state: "active",
+      crm: { is_admin: true, is_active: true, last_signin_ts: 1797500000, last_action_ts: 1797500000,
+             open_deals: 2, won_deals: 1, open_value: "12000.00", open_activities: 3, changes_7d: 9 } },
+    { email: "new@example.test", name: "New", admin: false, disabled: false, state: "invited", crm: null },
+    { email: "gone@example.test", name: "Gone", admin: false, disabled: true, state: "disabled", crm: null },
+    { email: "walkin@example.test", name: "", admin: false, disabled: false, state: "domain",
+      crm: { is_admin: false, is_active: true, last_signin_ts: null, last_action_ts: null, open_deals: 0,
+             won_deals: 0, open_value: "0", open_activities: 0, changes_7d: 0 } },
+  ],
+  activity: [{ ts: 1797500000, email: "owner@example.test", entity_type: "deal", field: "stage_id",
+               subject: "Pilot" }],
+  totals: { deals_open: 2, deals_won: 1, deals_lost: 0, open_value: "12000.00", persons: 4, organizations: 2 },
+  received_ts: 1797500000, warning: "", floor: ["owner@example.test"],
+};
+function CrmTab() {
+  const [, , t] = useT();
+  const nop = () => Promise.resolve(true);
+  return <CrmView d={CRM_FIXTURE} t={t} busy={false} msg={null} onRefresh={nop} onAdd={nop}
+                  onToggleAdmin={nop} onLock={nop} />;
+}
+
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
-                WhiteLabel, KaneoTab, Perseus };
+                WhiteLabel, KaneoTab, CrmTab, Perseus };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -95,8 +120,8 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|fleet|ps|perseus)\.(?!herkos\.net)[a-z0-9]+\b/i;
-// "tasks.herkos.net" is the board's real hostname on the Kaneo tab, not a key.
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus)\.(?!herkos\.net)[a-z0-9]+\b/i;
+// "tasks.herkos.net" and "crm.herkos.net" are real hostnames on the admin tabs, not keys.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",
 // "the" (no), "son"… were pruned deliberately: a false positive here trains you to ignore the gate.

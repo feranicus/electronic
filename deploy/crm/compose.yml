@@ -1,0 +1,148 @@
+# The CRM (warpdrive) on the shared production droplet - its own compose project, `-p crm`.
+#
+# Shaped after warpdrive's own single-box topology (docker-compose.yml at the pinned release) with
+# the three changes that make it a good neighbour here:
+#   * NO CADDY OF ITS OWN and NO PUBLISHED PORT. videodead-caddy owns :443 for every site; the
+#     committed fragment deploy/caddy/crm.caddy routes crm.herkos.net and s3.crm.herkos.net to the
+#     containers below by name, behind herkos.net's sign-in gate.
+#   * THE IMAGE IS BUILT IN CI, never on this box (a Next.js build needs more memory than a shared
+#     4 GB droplet can lend without hurting every other site). .github/workflows/crm-image.yml
+#     builds the commit pinned in deploy/crm/VERSION; the agent loads it as crm-warpdrive:${CRM_TAG}.
+#   * HARD MEMORY CAPS on every service.
+#
+# Secrets live only in /opt/crm/.env (chmod 600), generated on the box by agent.py.
+name: crm
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: crm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  garage:
+    image: dxflrs/garage:v2.5.0
+    container_name: crm-garage
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_KEY}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garagemeta:/var/lib/garage/meta
+      - garagedata:/var/lib/garage/data
+    # proxy: the browser uploads straight to s3.crm.herkos.net with presigned URLs, through Caddy.
+    networks: [internal, proxy]
+    mem_limit: 256m
+
+  storagecors:
+    image: amazon/aws-cli:2.39.3
+    container_name: crm-storagecors
+    depends_on:
+      garage:
+        condition: service_started
+    environment:
+      AWS_ENDPOINT_URL: http://garage:3900
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: ${S3_REGION}
+      BUCKET: ${S3_BUCKET}
+      CORS_CONFIGURATION: '{"CORSRules":[{"AllowedOrigins":["${BASE_URL}"],"AllowedMethods":["GET","HEAD","POST"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}'
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        for attempt in $$(seq 1 30); do
+        aws s3api put-bucket-cors --bucket "$$BUCKET" --cors-configuration "$$CORS_CONFIGURATION" && exit 0;
+        echo "waiting for garage ($$attempt/30)"; sleep 2;
+        done; exit 1
+    networks: [internal]
+    mem_limit: 256m
+
+  # One-shot: apply warpdrive's forward-only migrations, then exit. Gates the long-running tier.
+  migrate:
+    image: crm-warpdrive:${CRM_TAG}
+    container_name: crm-migrate
+    command: ["node", "dist/migrate.mjs"]
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 384m
+
+  app:
+    image: crm-warpdrive:${CRM_TAG}
+    container_name: crm-app
+    restart: unless-stopped
+    command: ["node_modules/.bin/next", "start"]
+    env_file: .env
+    # Sign-in discovery and the token exchange go to https://crm.herkos.net/api/crmgate/oidc -
+    # the same public name the browser uses - pinned to the shared proxy's address so the call
+    # never depends on hairpin NAT through the droplet's public IP.
+    extra_hosts:
+      - "crm.herkos.net:${CADDY_IP}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storagecors:
+        condition: service_completed_successfully
+    networks: [internal, proxy]
+    mem_limit: 640m
+
+  ws:
+    image: crm-warpdrive:${CRM_TAG}
+    container_name: crm-ws
+    restart: unless-stopped
+    command: ["node", "dist/ws.mjs"]
+    env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal, proxy]
+    mem_limit: 256m
+
+  worker:
+    image: crm-warpdrive:${CRM_TAG}
+    container_name: crm-worker
+    restart: unless-stopped
+    command: ["node", "dist/worker.mjs"]
+    env_file: .env
+    extra_hosts:
+      - "crm.herkos.net:${CADDY_IP}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal, proxy]
+    mem_limit: 384m
+
+networks:
+  internal:
+    internal: true
+  proxy:
+    external: true
+    name: videodead_appnet
+
+volumes:
+  pgdata:
+  garagemeta:
+  garagedata:

@@ -1,0 +1,51 @@
+# crm:warpdrive BEGIN - the CRM (warpdrive) behind herkos.net's sign-in. Written by crm.py through
+# caddyguard, and only once colt-web's gate refuses an anonymous request for crm.herkos.net.
+crm.herkos.net {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	request_body {
+		max_size 80MB
+	}
+	# herkos.net's code sign-in and the OIDC provider warpdrive uses: served by colt-web, never
+	# behind the gate (the sign-in page cannot require being signed in).
+	handle /api/crmgate/* {
+		reverse_proxy colt-web:8000
+	}
+	handle {
+		route {
+			# The gate: no herkos.net code, no byte of the CRM. colt-web lets the email open pixel,
+			# the click redirect and /api/health through, and refuses everything else.
+			forward_auth colt-web:8000 {
+				uri /api/crmgate/check
+				copy_headers X-Crm-User
+			}
+			# Somebody past the gate has already signed in: skip warpdrive's own "Sign in with SSO"
+			# page and go straight to the provider, which answers at once. An error page is shown.
+			@login {
+				path /login
+				not query error=*
+			}
+			redir @login /auth/start/oidc?{query} 302
+			@ws path /_ws*
+			reverse_proxy @ws crm-ws:8080
+			reverse_proxy crm-app:3000
+		}
+	}
+}
+
+# Uploaded files, straight from the browser with presigned URLs. Not behind the gate: the cookie
+# is host-only, and a presigned URL is its own authorisation. Sandboxed so a stored HTML file can
+# never run or be framed (the same headers warpdrive's own Caddyfile sets).
+s3.crm.herkos.net {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "sandbox; default-src 'none'; frame-ancestors 'none'"
+		-Server
+	}
+	request_body {
+		max_size 80MB
+	}
+	reverse_proxy crm-garage:3900
+}
+# crm:warpdrive END

@@ -80,6 +80,7 @@ authenticated session is never blocked.
 | AI | Four models from four vendors through DigitalOcean's inference gateway. The chain is `enrich._FALLBACKS`; every call is metered and priced. |
 | Observability | Loki and Grafana at `herkos.net/observe`, Telegram alerts, an off-box uptime workflow. |
 | Team board | Kaneo at `tasks.herkos.net`, behind the same emailed-code sign-in ([docs/TASKS_KANEO.md](docs/TASKS_KANEO.md)). |
+| CRM | warpdrive at `crm.herkos.net`, behind the same emailed-code sign-in ([docs/CRM_WARPDRIVE.md](docs/CRM_WARPDRIVE.md)). |
 
 ## Repository map
 

@@ -2934,6 +2934,24 @@ def main():
         except Exception as _e:
             print("  [!] tasks board step skipped (%s) - never blocks a deploy" % type(_e).__name__)
 
+    # ---- THE CRM (warpdrive, crm.herkos.net) ------------------------------------------------
+    #      crm.py is a BUILDING BLOCK, same contract as tasks.py: its own compose project `-p crm`,
+    #      its own fragment through the guard, nightly pg_dump + files + restore proof. Exit 3 =
+    #      waiting (the CI image build, or the `crm` / `s3.crm` A records) - reported, not failed.
+    if web and not DRY:
+        try:
+            _cr = subprocess.run([sys.executable, os.path.join(HERE, "crm.py")],
+                                 capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", timeout=4200)
+            print("")
+            for _l in ((_cr.stdout or "") + (_cr.stderr or "")).rstrip().splitlines():
+                print("  " + _l.rstrip())
+            if _cr.returncode == 1:
+                VERIFY_FAILURES.append("crm.herkos.net (warpdrive): install, route, backup or "
+                                       "restore proof failed - crm.py printed which")
+        except Exception as _e:
+            print("  [!] CRM step skipped (%s) - never blocks a deploy" % type(_e).__name__)
+
     # ---- PATCH CADENCE ON BOTH DROPLETS ------------------------------------------------------
     #      secaudit.py is a BUILDING BLOCK, not a second command (operating principle 7).
     #      WHY IT EXISTS: the kernel CVE team published 432 CVEs across one weekend in July 2026.

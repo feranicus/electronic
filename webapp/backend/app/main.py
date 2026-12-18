@@ -977,6 +977,61 @@ def admin_tasks_disable(req: TasksDisableReq, request: Request):
     return {"ok": True, "person": row}
 
 
+@app.get("/api/admin/crm")
+def admin_crm(request: Request):
+    """Admin -> CRM (warpdrive, crm.herkos.net): the roster (who is an administrator, who is locked
+    out) and the snapshot of what everyone does there. Same doctrine as /api/admin/tasks."""
+    _require_admin(request)
+    try:
+        from . import crmboard
+        return crmboard.view()
+    except Exception as exc:
+        import traceback
+        print('{"evt":"crm_admin_error","err":%s}' % json.dumps(repr(exc)[:300]), flush=True)
+        print(traceback.format_exc(), flush=True)
+        return {"people": [], "activity": [], "totals": {}, "floor": [],
+                "error": "%s: %s" % (type(exc).__name__, str(exc)[:200])}
+
+
+@app.post("/api/admin/crm")
+def admin_crm_upsert(req: TasksPersonReq, request: Request):
+    """Add a person to the CRM roster or change their name / administrator flag. @s4biz.io only."""
+    admin = _require_admin(request)
+    from . import crmboard
+    email = (req.email or "").strip().lower()
+    if not crmboard.valid_email(email) or not crmboard.in_domain(email):
+        raise HTTPException(status_code=400, detail="the CRM is for @s4biz.io addresses only")
+    try:
+        import colt_auth
+        ok = bool(colt_auth.email_allowed(email))
+    except Exception:
+        ok = False
+    if not ok:
+        raise HTTPException(status_code=400, detail=(
+            "%s is not admitted by the herkos.net sign-in. Enable it on the Users tab first."
+            % email))
+    row = crmboard.upsert(email, name=req.name, admin=req.admin, by=admin)
+    _log(evt="crm_roster", user=admin, target=email, admin=row["admin"], action="upsert")
+    return {"ok": True, "person": row}
+
+
+@app.post("/api/admin/crm/disable")
+def admin_crm_disable(req: TasksDisableReq, request: Request):
+    """Lock a person out of the CRM (the gate refuses them at their next request; the sync marks
+    them inactive in warpdrive and revokes their sessions) or let them back in."""
+    admin = _require_admin(request)
+    from . import crmboard
+    try:
+        row = crmboard.set_disabled(req.email, req.disabled, by=admin)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="not an @s4biz.io address")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log(evt="crm_roster", user=admin, target=row["email"], disabled=row["disabled"],
+         action="disable" if row["disabled"] else "enable")
+    return {"ok": True, "person": row}
+
+
 @app.get("/api/admin/users")
 def admin_users(request: Request):
     """Everyone who can reach cybergod.ai, from all three sources that decide it.
@@ -1140,6 +1195,21 @@ def _tasks_login_notice(email, request):
 
 
 app.include_router(_taskgate.build_router(AUTH, log=_log, notify_login=_tasks_login_notice))
+
+# THE CRM (warpdrive, crm.herkos.net): the same code gate, plus a strict OIDC provider (discovery,
+# JWKS, RS256 ID token) because warpdrive verifies an ID token. Its own path prefix, /api/crmgate,
+# so the two gates never shadow each other's routes. Mounted before the SPA catch-all.
+from . import crmgate as _crmgate      # noqa: E402
+
+
+def _crm_login_notice(email, request):
+    from . import telemetry as _t, geoip as _g, notify as _n
+    _ip = _t.client_ip(request)
+    _n.notify_login(email, ip=_ip, ua=request.headers.get("user-agent", "")[:200],
+                    country=(request.headers.get("cf-ipcountry") or _g.country(_ip)), how="crm")
+
+
+app.include_router(_crmgate.build_router(AUTH, log=_log, notify_login=_crm_login_notice))
 
 from . import dealreg as _dealreg        # noqa: E402
 

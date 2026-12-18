@@ -1,0 +1,6 @@
+# The warpdrive release the CRM runs. ONE HOME: the image workflow builds exactly this, the droplet
+# agent loads exactly this, and tests/test_crm.py asserts the two agree.
+# A tag is a name that can move; the commit is what was reviewed. The workflow refuses a tag whose
+# commit is not the one written here.
+TAG=v2.31.1
+COMMIT=6711d569d2b4ffebec85181e505fcdf3c3121aeb

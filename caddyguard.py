@@ -213,6 +213,21 @@ if [ "%s" = "yes" ]; then
     echo "tasks:kaneo not installed yet (tasks.py writes it once the herkos.net sign-in gate answers)"
   fi
 
+  # crm:warpdrive (the CRM, crm.herkos.net). Same rule as tasks: compared only once crm.py has
+  # installed it, because crm.py writes it only after colt-web's gate refuses anonymous requests.
+  echo '__CRM_B64__' | base64 -d > /tmp/crm.caddy
+  if [ -f /opt/caddyguard/blocks/crm__warpdrive.caddy ]; then
+    if ! cmp -s /tmp/crm.caddy /opt/caddyguard/blocks/crm__warpdrive.caddy 2>/dev/null; then
+      echo "TAMPER/DRIFT: crm:warpdrive differs from the COMMITTED block - reinstalling it"
+      diff /opt/caddyguard/blocks/crm__warpdrive.caddy /tmp/crm.caddy 2>/dev/null | head -20
+      cp /tmp/crm.caddy /opt/caddyguard/blocks/crm__warpdrive.caddy
+    else
+      echo "crm:warpdrive matches the committed block (no host-side edit)"
+    fi
+  else
+    echo "crm:warpdrive not installed yet (crm.py writes it once the herkos.net sign-in gate answers)"
+  fi
+
   # THE UPSTREAM CONTRACT (CADDY_ARCHITECTURE.md 2). A perfect Caddyfile in front of a missing or
   # unreachable app container still returns an empty 200 — which is exactly what the operator saw.
   # Check the thing the config points AT, not only the config.
@@ -368,7 +383,8 @@ done
 echo "END"
 """ % (agent, _expect, _retire, _certs, svc, tmr, "check" if check_only else "install",
        "yes" if restore else "no", jhw, colt, pw)).replace(
-        "__TASKS_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "tasks.caddy")))
+        "__TASKS_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "tasks.caddy"))).replace(
+        "__CRM_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "crm.caddy")))
 
 
 def _selftest():

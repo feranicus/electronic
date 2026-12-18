@@ -1,0 +1,92 @@
+# The CRM image (warpdrive), built HERE and never on the production droplet.
+#
+# warpdrive publishes source, not images (its own deploy runs `docker compose up --build`). A
+# Next.js production build needs more memory than the shared 4 GB droplet can lend without hurting
+# every other site on it, so the build runs on a GitHub runner instead, from the exact commit pinned
+# in deploy/crm/VERSION, and is published as a release asset of this PUBLIC repository. The droplet
+# downloads it with no credential (there is none to leak or let expire), checks its sha256 and loads
+# it. deploy/crm/agent.py is the consumer; tests/test_crm.py asserts both read the same pin.
+name: crm-image
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/crm/VERSION", ".github/workflows/crm-image.yml"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: crm-image
+  cancel-in-progress: false
+
+permissions:
+  contents: write          # create the release and upload the image to it; nothing else
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the pin
+        id: pin
+        run: |
+          set -euo pipefail
+          TAG=$(sed -n 's/^TAG=//p' deploy/crm/VERSION)
+          COMMIT=$(sed -n 's/^COMMIT=//p' deploy/crm/VERSION)
+          test -n "$TAG" && test -n "$COMMIT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "release=crm-warpdrive-$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Already published?
+        id: have
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.pin.outputs.release }}" --repo "${{ github.repository }}" \
+               --json assets -q '.assets[].name' 2>/dev/null | grep -qx "warpdrive-${{ steps.pin.outputs.tag }}.tar.gz.sha256"; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already published - nothing to build"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch the pinned source and prove the tag still names the reviewed commit
+        if: steps.have.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ steps.pin.outputs.tag }}" https://github.com/sneg55/warpdrive.git wd
+          GOT=$(git -C wd rev-parse HEAD)
+          if [ "$GOT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::tag ${{ steps.pin.outputs.tag }} now points at $GOT, not the pinned ${{ steps.pin.outputs.commit }} - refusing to build"
+            exit 1
+          fi
+
+      - name: Build
+        if: steps.have.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          docker build wd --target runtime \
+            --build-arg APP_VERSION="${{ steps.pin.outputs.tag }}" \
+            --build-arg APP_COMMIT="${{ steps.pin.outputs.commit }}" \
+            -t "crm-warpdrive:${{ steps.pin.outputs.tag }}"
+          docker image inspect "crm-warpdrive:${{ steps.pin.outputs.tag }}" --format '{{.Size}}'
+
+      - name: Package and publish
+        if: steps.have.outputs.skip == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          F="warpdrive-${{ steps.pin.outputs.tag }}.tar.gz"
+          docker save "crm-warpdrive:${{ steps.pin.outputs.tag }}" | gzip -6 > "$F"
+          sha256sum "$F" | awk '{print $1}' > "$F.sha256"
+          ls -l "$F"; cat "$F.sha256"
+          gh release view "${{ steps.pin.outputs.release }}" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "${{ steps.pin.outputs.release }}" --repo "${{ github.repository }}" \
+              --title "CRM image: warpdrive ${{ steps.pin.outputs.tag }}" \
+              --notes "warpdrive ${{ steps.pin.outputs.tag }} (commit ${{ steps.pin.outputs.commit }}), built by crm-image.yml for crm.herkos.net. MIT licence, upstream https://github.com/sneg55/warpdrive." \
+              --latest=false
+          # The checksum is uploaded LAST: its presence is what the droplet treats as "complete".
+          gh release upload "${{ steps.pin.outputs.release }}" "$F" --clobber --repo "${{ github.repository }}"
+          gh release upload "${{ steps.pin.outputs.release }}" "$F.sha256" --clobber --repo "${{ github.repository }}"
