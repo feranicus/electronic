@@ -37,3 +37,7 @@ mmh3==5.3.1
 requests==2.34.2
 google-auth==2.62.0
 certifi==2026.10.19
+# Report 5 parses the served certificate chain (the CA keys behind C01). It arrived TRANSITIVELY via
+# google-auth, so its version was whatever the resolver picked; it is a direct import now, so it is
+# pinned by name like certifi. 51.0.1 is what the 19 Dec 2026 colt-web image already resolved.
+cryptography==51.0.1

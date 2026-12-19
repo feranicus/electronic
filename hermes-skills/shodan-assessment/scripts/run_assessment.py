@@ -800,6 +800,15 @@ def main():
     cj = derive_cbiq(fj); gj = derive_geopol(fj, ident, cj)
     json.dump(cj, open(os.path.join(a.outdir,"cbiq.json"),"w"), indent=2, ensure_ascii=False)
     json.dump(gj, open(os.path.join(a.outdir,"geopol.json"),"w"), indent=2, ensure_ascii=False)
+    # REPORT 5: PKI, crypto exposure and quantum readiness. Passive, deterministic, from the TLS/SSH
+    # fields of the owned hosts recon already fetched (fj["crypto_services"]). Writes quantum.json,
+    # quantum_cbom.json (CycloneDX 1.6) and quantum_findings.csv. An addition: a fault here is
+    # printed and never costs the customer Reports 1-4.
+    try:
+        from report5 import build as _r5
+        print(_r5.summary_line(_r5.write(a.outdir, fj)), file=sys.stderr)
+    except Exception as _e:
+        print("[warn] report5 skipped: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
 
     # 3) build all 3 decks
     _L = _suffix(a.lang)

@@ -2691,6 +2691,17 @@ TEMPLATES = {
 SEV_ORDER = ["CRITICAL","HIGH","MEDIUM","LOW"]
 
 # ------------------------------------------------------------------- run ---
+def _crypto_services(hosts):
+    """Report 5 input: report5.inventory over every OWNED banner. Never raises: Report 5 is an
+    addition and a fault in it must not cost the customer Reports 1-4."""
+    try:
+        from report5 import inventory as _inv
+        return _inv.services([m for _ms in (hosts or {}).values() for m in _ms])
+    except Exception as e:
+        print("[warn] report5 inventory skipped: %s: %s" % (type(e).__name__, e), file=sys.stderr)
+        return []
+
+
 def run(ident, F, audience, limit_per_query=500, progress=None):
     import shodan
     api = shodan.Shodan(os.environ["SHODAN_API_KEY"])
@@ -3926,6 +3937,10 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                        "country": _cc,
                        "scope": _scope_line(ident)},
             "identity": ident,
+            # REPORT 5 (PKI and quantum readiness) reads the TLS/SSH fields of exactly the hosts that
+            # passed the ownership gate above, so no neighbour's server can enter it. Slim records,
+            # never the raw banners; empty list when nothing carries crypto.
+            "crypto_services": _crypto_services(hosts),
             # THE ESTATE THE CUSTOMER'S OWN DNS PROVES, reported ALONGSIDE what a scanner saw.
             # ns03.ru delivered a deck reading "0 UNIQUE IPS · 0 ASNS · 0 COUNTRIES" for a company
             # with 12 live hostnames on 4 addresses. Every one of those addresses is theirs -- their
