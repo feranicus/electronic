@@ -548,13 +548,36 @@ for f in sorted(logfiles):
                     a["ok"] += 1
                 d = time.strftime("%Y-%m-%d", time.gmtime(ts))
                 a["day_calls"][d] = a["day_calls"].get(d, 0) + 1
-                if e.get("cost_usd") is not None and e.get("priced", True):
+                # THREE KINDS OF CALL, NEVER BLENDED (19 Dec 2026). A cost the CALLER priced is
+                # measured. A call whose caller had no rate for the model (priced=false) - every
+                # jobhw.org call on deepseek-v4.1-flash-1017, its chain head - still carries the
+                # API's own token counts, which are measured; only the PRICE is ours. A call with
+                # no usage block at all (a stream) is the only true blind spot. Counting the second
+                # kind as the third turned ~$20 of jobhw.org tokens into "unpriced calls" and the
+                # bill read UNEXPLAINED. And a call with tokens_known=false is NOT a $0 call.
+                try:
+                    _ti = int(e.get("tokens_in") or 0); _to = int(e.get("tokens_out") or 0)
+                except (TypeError, ValueError):
+                    _ti = _to = 0
+                _tokened = e.get("tokens_known") is not False and (_ti or _to)
+                _measured = False
+                if (e.get("cost_usd") is not None and e.get("priced", True)
+                        and e.get("tokens_known") is not False):
                     try:
                         c = float(e["cost_usd"])
                         a["usd"] += c; a["usd_rows"] += 1
                         a["day_usd"][d] = a["day_usd"].get(d, 0.0) + c
+                        _measured = True
                     except (TypeError, ValueError):
                         pass
+                if not _measured:
+                    if _tokened:
+                        a.setdefault("day_tin", {}); a.setdefault("day_tout", {})
+                        a["day_tin"][d] = a["day_tin"].get(d, 0) + _ti
+                        a["day_tout"][d] = a["day_tout"].get(d, 0) + _to
+                    else:
+                        a.setdefault("day_blind", {})
+                        a["day_blind"][d] = a["day_blind"].get(d, 0) + 1
                 for src, dst in (("tokens_in", "tin"), ("tokens_out", "tout"), ("tokens", "tok")):
                     try:
                         a[dst] += int(e.get(src) or 0)
@@ -1406,38 +1429,81 @@ def period_start(today=None):
 def measured_in_period(meter, inv, since_day, prices=None):
     """Everything we measured from since_day on, by source. Pure, so the test needs no network.
 
-    -> {"meter": usd, "events": usd, "ceiling": usd, "unpriced_calls": n, "sources": [...]}
-    `meter`   cybergod's llm_meter (enrich._call), per_day rows.
-    `events`  cost carried on evt=llm_call lines (jobhuntwow) - MEASURED by the caller itself.
+    -> {"meter", "events", "estimated", "ceiling", "unpriced_calls", "by_service", "sources"}
+    `meter`     cybergod's llm_meter (enrich._call), per_day rows.
+    `events`    cost carried on evt=llm_call lines (jobhuntwow) - MEASURED by the caller itself.
+    `estimated` the API's own token counts x model_watch.PRICES, for calls whose caller had no
+                rate for the model (priced=false). Measured tokens, our price table.
     `ceiling` the most our UNPRICED callers could have spent: calls with no cost on the event,
               priced at max_tokens out at the model's output rate. A bound, never a measurement.
     """
-    out = {"meter": 0.0, "events": 0.0, "ceiling": 0.0, "unpriced_calls": 0, "sources": []}
+    out = {"meter": 0.0, "events": 0.0, "estimated": 0.0,
+           "ceiling": 0.0, "unpriced_calls": 0, "sources": []}
     if not (meter or {}).get("error"):
         out["meter"] = sum(float(r.get("usd") or 0) for r in (meter or {}).get("per_day") or []
                            if str(r.get("day") or "") >= since_day)
         out["sources"].append("cybergod llm_meter")
     prices = _prices() if prices is None else prices
+    out["by_service"] = {}
+    if out["meter"]:
+        out["by_service"]["cybergod (llm_meter)"] = out["meter"]
     for key, r in ((inv or {}).get("spend") or {}).items():
         model = (key.split("|") + ["", "", ""])[2]
-        out["events"] += sum(float(v) for d, v in (r.get("day_usd") or {}).items()
-                             if d >= since_day)
-        if not r.get("usd_rows"):
+        svc = key.split("|")[0].split("/")[0]
+        _ev = sum(float(v) for d, v in (r.get("day_usd") or {}).items() if d >= since_day)
+        out["events"] += _ev
+        _before = out["estimated"]
+        if "day_blind" in r or "day_tin" in r:
+            # The inventory split the calls (see the agent): tokened ones are ESTIMATED from the
+            # API's token counts x model_watch.PRICES, blind ones raise the ceiling.
+            tin = sum(int(v) for d, v in (r.get("day_tin") or {}).items() if d >= since_day)
+            tout = sum(int(v) for d, v in (r.get("day_tout") or {}).items() if d >= since_day)
+            if tin or tout:
+                p = _rate(prices, model) or _dearest(prices)
+                if p:
+                    out["estimated"] += (tin * p[0] + tout * p[1]) / 1e6
+            blind = sum(int(v) for d, v in (r.get("day_blind") or {}).items() if d >= since_day)
+            if blind:
+                out["unpriced_calls"] += blind
+                usd, _how = price_row(model, {"calls": blind}, prices)
+                out["ceiling"] += usd or 0.0
+        elif not r.get("usd_rows"):
             calls = sum(int(v) for d, v in (r.get("day_calls") or {}).items() if d >= since_day)
             if calls:
                 out["unpriced_calls"] += calls
                 usd, _how = price_row(model, {"calls": calls}, prices)
                 out["ceiling"] += usd or 0.0
+        out["by_service"][svc] = (out["by_service"].get(svc, 0.0) + _ev
+                                  + out["estimated"] - _before)
     if (inv or {}).get("spend") is not None and not (inv or {}).get("error"):
         out["sources"].append("events.log (%d log file(s))" % len((inv or {}).get("logs") or {}))
     return out
 
 
+def _rate(prices, model):
+    """Exact id first, then the longest price key the id starts with: a snapshot suffix
+    (typesafe-jev-1.13.0, deepseek-v4.1-flash-1214) is the same product at the same rate."""
+    if model in prices:
+        return prices[model]
+    keys = sorted((k for k in prices if str(model).startswith(k)), key=len, reverse=True)
+    return prices[keys[0]] if keys else None
+
+
+def _dearest(prices):
+    """The dearest (in, out) rate we know: an unknown model is never priced cheap (CLAUDE.md)."""
+    if not prices:
+        return None
+    return (max(p[0] for p in prices.values()), max(p[1] for p in prices.values()))
+
+
 def reconcile(do_ai, measured):
-    """(verdict, gap). Pure. The thresholds live above, in one place."""
+    """(verdict, gap). Pure. The thresholds live above, in one place.
+
+    `estimated` (API token counts x our price table) counts as accounted: the tokens are the
+    API's own measurement, only the rate is ours, and the rate table is DO's published one."""
     if do_ai is None:
         return "UNKNOWN", None
-    accounted = measured["meter"] + measured["events"]
+    accounted = measured["meter"] + measured["events"] + measured.get("estimated", 0.0)
     gap = do_ai - accounted
     if gap <= max(TOLERANCE_USD, do_ai * TOLERANCE_FRAC):
         return "MATCH", gap
@@ -1517,9 +1583,18 @@ def render_reconciliation(do, meter, inv, today=None):
                                                                    or "no DO_API_TOKEN")))
     print("  our meter (cybergod)        : $%.4f" % m["meter"])
     print("  our events (other projects) : $%.4f" % m["events"])
+    print("  priced from token counts    : $%.4f   (calls whose caller had no rate for the model)"
+          % m.get("estimated", 0.0))
     print("  unpriced calls we logged    : %d   (ceiling $%.4f)" % (m["unpriced_calls"], m["ceiling"]))
     if gap is not None:
         print("  gap (DO minus measured)     : $%.4f" % gap)
+    # WHO SPENT IT. The operator's question is "which project", and the arithmetic above answers
+    # only "how much". Largest first; a project with $0 measured is still listed if it logged calls.
+    _bs = sorted((m.get("by_service") or {}).items(), key=lambda kv: -kv[1])
+    if _bs:
+        print("  by project (measured + priced from tokens, this period):")
+        for svc, usd in _bs:
+            print("    %-28s $%8.4f" % (svc[:28], usd))
     if verdict == "UNEXPLAINED":
         print("\n  DigitalOcean charged more than everything we measured AND everything our own")
         print("  unmetered callers could have spent. Two candidates, in the order to check:")

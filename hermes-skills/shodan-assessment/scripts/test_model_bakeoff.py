@@ -26,6 +26,7 @@ PROVED BY MUTATION
     * the [:6] cap applied to --unused           -> test_unused_is_uncapped FAILS
     * --model-bakeoff removed from ship.py       -> test_the_orchestrator_carries_it FAILS
 """
+import json
 import os
 import re
 import sys
@@ -39,6 +40,34 @@ if HERE not in sys.path:
 
 import enrich                                   # noqa: E402
 import model_watch                              # noqa: E402
+
+
+class _EBase:
+    """What probe() needs from enrich besides _call/_json: the shard-contract helpers, inert.
+    probe() asks a model the SHARD contract (enrich_parallel.shard_prompt), so a stub must carry
+    the pieces that prompt is built from. findings_that_fit -> 1: one finding per shard."""
+    PROMPT = "%s%s%s"
+
+    @staticmethod
+    def lang_block(lang):
+        return ""
+
+    @staticmethod
+    def _bible():
+        return ""
+
+    @staticmethod
+    def slim_payload(fj, batch):
+        return {"findings": batch}
+
+    @staticmethod
+    def findings_that_fit(model, seconds):
+        return 1
+
+    @staticmethod
+    def grounded(src, x):
+        return True, None
+
 
 SHIP = os.path.abspath(os.path.join(HERE, "..", "..", "..", "ship.py"))
 
@@ -296,8 +325,7 @@ def test_an_auth_failure_is_not_a_contract_failure(monkeypatch):
     """401 and 403 say nothing about the model. Rendering them as FAIL is a wrong verdict."""
     err = urllib.error.HTTPError("u", 401, "Unauthorized", {}, None)
 
-    class _E:
-        PROMPT = "p"
+    class _E(_EBase):
 
         @staticmethod
         def _call(*a, **k):
@@ -475,13 +503,15 @@ def test_probe_unpacks_what_call_actually_returns():
 def test_probe_succeeds_on_a_well_formed_answer(monkeypatch):
     calls = {}
 
-    class _E:
-        PROMPT = "p"
+    class _E(_EBase):
 
         @staticmethod
         def _call(text, model=None, timeout=None):
             calls["model"] = model
-            return ('{"exec_summary": "ok", "findings": []}', {"completion_tokens": 123})
+            calls["prompt"] = text
+            ids = re.search(r"no omissions: ([^\n]+)", text).group(1).split(", ")
+            return (json.dumps({"exec_summary": "ok", "findings": [{"id": i} for i in ids]}),
+                    {"completion_tokens": 123})
 
         @staticmethod
         def _json(s):
@@ -496,9 +526,37 @@ def test_probe_succeeds_on_a_well_formed_answer(monkeypatch):
     assert calls["model"] == "deepseek-3.2"
 
 
+def test_probe_asks_the_shard_contract_production_sends(monkeypatch):
+    """19 Dec 2026: the probe sent the WHOLE estate to kimi inside a 60s / 700-token ceiling and
+    reported it broken; production gives it one finding per shard. The probe must send what
+    enrich_parallel sends, and must fail when an id is missing, naming it."""
+    seen = {}
+
+    class _E(_EBase):
+        @staticmethod
+        def _call(text, model=None, timeout=None):
+            seen["text"], seen["timeout"] = text, timeout
+            return ('{"exec_summary": "x", "findings": [{"id": "NOT-ASKED"}]}',
+                    {"completion_tokens": 9})
+
+        @staticmethod
+        def _json(s):
+            return json.loads(s)
+
+    monkeypatch.setitem(sys.modules, "enrich", _E)
+    monkeypatch.setattr(model_watch, "entitled", lambda m: (True, ""))
+    r = model_watch.probe("kimi-k2.6", timeout=1)
+    assert "You are enriching a SUBSET of the estate" in seen["text"], "not the shard prompt"
+    assert seen["timeout"] >= 150, "the probe must get the shard slice production gets"
+    assert r["ok"] is False and "0/1 ids" in r["err"] and "missing" in r["err"], r
+    src = open(os.path.join(HERE, "model_watch.py"), encoding="utf-8").read()
+    body = src[src.index("def probe("):src.index("def main(")]
+    assert "EP.shard_prompt(" in body and "EP.shard_collect(" in body, \
+        "probe() rebuilt the shard contract instead of calling its one home"
+
+
 def test_probe_reports_contract_invalid_not_a_crash(monkeypatch):
-    class _E:
-        PROMPT = "p"
+    class _E(_EBase):
 
         @staticmethod
         def _call(*a, **k):
@@ -578,8 +636,7 @@ def test_an_overloaded_upstream_is_transient_not_a_verdict(monkeypatch):
     aborted the bake-off and told the operator to fix probe()."""
     calls = {"n": 0}
 
-    class _E:
-        PROMPT = "p"
+    class _E(_EBase):
 
         @staticmethod
         def _call(*a, **k):

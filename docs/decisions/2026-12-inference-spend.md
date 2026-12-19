@@ -285,3 +285,35 @@ Five mutations, all caught, including both halves of the ship.py call.
 - `spend_watch` alerts above **$1.00/day of unattributed** spend and the account has been burning
   ~$1.5/day since 3 December without paging. Either the meter is attributing it to us correctly, or
   the watchdog is blind. Unresolved, and worth settling next.
+
+## 19 Dec 2026: UNEXPLAINED was a price table, not a thief
+
+The reconciliation read UNEXPLAINED: DO's AI line $29.58, our measurement $5.17, a gap of $24.41
+against a $23.22 ceiling. DigitalOcean's own line items put $20.79 of it on DeepSeek V4.1 Flash
+1017, the chain head of BOTH projects, and cybergod's meter accounts for $1.10 of all models.
+
+The cause was one missing row. jobhw.org's head moved to `deepseek-v4.1-flash-1017` on 8 Dec in
+`llm.py` and never reached `llm_events.RATES`, so every answer, driver, extract, content and chat
+call was written `priced: false`. The bill check discarded those lines from the measurement and
+counted them as blind calls at a 1,200-token ceiling, although each one carried the API's own token
+counts. Two more rows were wrong against the invoice (kimi-k2.6 at a third of its price,
+mistral-3-14B at half its input price).
+
+- jobhuntwow `llm_events.RATES`: the head added, kimi and mistral corrected, all from the invoice.
+  `tests/test_model_rates.py` DERIVES every model jobhw.org can call from `llm.py` and fails on any
+  without a rate.
+- `cost_report.py`: three kinds of call, never blended. Priced by the caller = measured. Tokens but
+  no price = priced from the tokens with `model_watch.PRICES` (snapshot suffix matches its product).
+  No usage block (a stream) = the only blind call, and no longer a measured $0. The verdict now
+  prints spend **by project**.
+
+## 19 Dec 2026: "the chain is effectively 2 deep" was the probe, not the chain
+
+`model_watch.probe()` asked every chain model for the WHOLE estate inside a 60s timeout. kimi is
+held to a feasibility ceiling (700 tokens at its measured rate), so it was cut mid-JSON
+("Unterminated string"). Production never asks that: the serial call is skipped when it cannot
+fit, and each shard is sized to the model. The probe now builds its request with
+`enrich_parallel.shard_prompt()` and judges it with `shard_collect()` (one home for both, shared
+with production), sized by `findings_that_fit()` and given the shard slice, and it names the
+failure ("1/2 ids; missing H2", "unparseable after N tokens", "no findings[]; keys: ...") where it
+used to print `contract-invalid`. mistral-3-14B's real reason is unknown until the next run prints it.

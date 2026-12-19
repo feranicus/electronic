@@ -168,6 +168,9 @@ PRICES = {
     "glm-5.3":            (1.40,  4.40),   # reasoning, DO: "cannot be disabled"
     "mimo-v2.5-pro":      (0.80,  3.00),   # reasoning
     "kimi-k3":            (3.00, 15.00),   # reasoning
+    # --- not a text model: jobhw.org's answer scorer. DO invoice Dec 2026, verbatim:
+    #     "TypeSafe Jev Input tokens (53656485 @ $0.000042/thousand)" - output is not billed.
+    "typesafe-jev":       (0.042, 0.0),
 }
 
 
@@ -301,14 +304,51 @@ def entitled(mid):
     return True, ""
 
 
+def shard_for(E, EP, fj, mid):
+    """(batch, seconds): the first findings in severity order, as many as production would give
+    this model in one shard - min(SHARD_SIZE, findings_that_fit(model, ENRICH_SHARD_TIMEOUT)),
+    never fewer than one - and the slice it gets to answer them in."""
+    per = int(os.environ.get("ENRICH_SHARD_TIMEOUT", "150"))
+    findings = [f for f in (fj.get("findings") or []) if isinstance(f, dict) and f.get("id")]
+    ranked = [f for b in EP.shard(findings, 1) for f in b]
+    cap = max(1, min(EP.SHARD_SIZE, E.findings_that_fit(mid, per)))
+    return ranked[:cap], per
+
+
+def verdict_detail(j, want, got, ungrounded):
+    """Say WHY a contract failed, from what came back - never just "contract-invalid" (class 26)."""
+    if not isinstance(j, dict):
+        return "answer was %s, not an object" % type(j).__name__
+    if not j.get("findings"):
+        return "no findings[]; keys: %s" % ",".join(sorted(j)[:6])
+    missing = [w for w in want if w not in got and w not in ungrounded]
+    parts = ["%d/%d ids" % (len(got), len(want))]
+    if ungrounded:
+        parts.append("ungrounded %s" % ",".join(ungrounded))
+    if missing:
+        parts.append("missing %s" % ",".join(missing))
+    return "; ".join(parts)
+
+
 def probe(mid, timeout=60, _retried=False):
-    """Call the model with the REAL enrichment prompt. -> dict(ok, ms, err, tokens_out)."""
+    """Call the model on the SHARD contract production sends it. -> dict(ok, ms, err, tokens_out).
+
+    PROBE WHAT PRODUCTION ASKS (19 Dec 2026). This used to send the WHOLE-ESTATE prompt over the
+    full sample, inside `timeout` (60s). Production never asks that of a slow model: the serial
+    call is skipped when it cannot fit (enrich.findings_that_fit) and the map-reduce gives each
+    model a shard sized to what it can finish in ENRICH_SHARD_TIMEOUT. So kimi, held to a 700-token
+    feasibility ceiling, was asked for an entire estate, was cut mid-JSON ("Unterminated string")
+    and the deploy reported the chain "effectively 2 deep" - a verdict about a request nobody
+    sends. Now: the same shard prompt (enrich_parallel.shard_prompt, ONE HOME), the same per-model
+    shard size, the same slice, and the same acceptance (every id back AND grounded).
+    """
     ok_ent, why = entitled(mid)
     if not ok_ent:
         return {"ok": None, "ms": 0, "err": why, "tokens_out": 0, "skipped": True}
     try:
         sys.path.insert(0, HERE)
         import enrich as E
+        import enrich_parallel as EP
     except Exception as e:
         return {"ok": False, "ms": 0, "err": "enrich import failed: %s" % e, "tokens_out": 0}
     sample = os.path.join(HERE, "..", "sample", "findings.sample.json")
@@ -317,6 +357,11 @@ def probe(mid, timeout=60, _retried=False):
     except Exception:
         fj = {"findings": [{"id": "C1", "sev": "CRITICAL", "title": "Exposed VPN",
                             "evidence": ["1.2.3.4:443"]}], "target": {"company": "ProbeCo"}}
+    batch, per = shard_for(E, EP, fj, mid)
+    prompt, blind = EP.shard_prompt(E, fj, batch, "en")
+    if blind:
+        return {"ok": False, "ms": 0, "tokens_out": 0,
+                "err": "probe harness: sample findings not in the payload (%s)" % ", ".join(blind)}
     t0 = time.time()
     try:
         # READ THE SIGNATURE. enrich._call returns (text, usage_dict), NOT a string. Passing the
@@ -324,14 +369,19 @@ def probe(mid, timeout=60, _retried=False):
         # 42 second call to deepseek-3.2, and the control then reported that crash as a verdict
         # about the credential. Seventeen times in this workstream a helper has returned a
         # different shape than assumed; this is eighteen.
-        raw, usage = E._call(E.PROMPT + "\n\nRAW FINDINGS:\n" + json.dumps(fj)[:6000],
-                             model=mid, timeout=timeout)
+        raw, usage = E._call(prompt, model=mid, timeout=max(int(timeout or 0), per))
         ms = int((time.time() - t0) * 1000)
-        j = E._json(raw)
-        ok = isinstance(j, dict) and bool(j.get("exec_summary") or j.get("findings"))
-        return {"ok": ok, "ms": ms, "err": "" if ok else "contract-invalid",
-                "tokens_out": int((usage or {}).get("completion_tokens") or 0)
-                              or len(str(raw)) // 4}
+        tokens = int((usage or {}).get("completion_tokens") or 0) or len(str(raw)) // 4
+        try:
+            j = E._json(raw)
+        except Exception as pe:
+            return {"ok": False, "ms": ms, "tokens_out": tokens,
+                    "err": "unparseable (%s) after %d tokens" % (str(pe)[:40], tokens)}
+        got, ungrounded = EP.shard_collect(E, batch, j if isinstance(j, dict) else {})
+        want = [str(f.get("id")) for f in batch]
+        ok = len(got) == len(want)
+        err = "" if ok else verdict_detail(j, want, got, ungrounded)
+        return {"ok": ok, "ms": ms, "err": err, "tokens_out": tokens}
     except Exception as e:
         # AN AUTH FAILURE IS NOT A CONTRACT FAILURE, AND THE DIFFERENCE IS THE WHOLE VERDICT.
         # The first real bake-off printed nineteen rows of `FAIL ... HTTP Error 401: Unauthorized`

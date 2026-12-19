@@ -113,6 +113,51 @@ def shard(findings, size=SHARD_SIZE):
     return [b for b in buckets if b]
 
 
+def shard_prompt(E, fj, batch, lang="en"):
+    """(prompt, blind_ids) for ONE shard - the ONE HOME for what a shard is asked.
+
+    Used by _call_shard AND by model_watch.probe(), so a model is health-checked on exactly the
+    contract production sends it (19 Dec 2026: the probe asked kimi for the WHOLE estate inside a
+    60s ceiling it could never meet, while production gives it one finding per shard).
+    """
+    _lang = E.lang_block(lang)      # one registry; a per-file `if de` is how a language gets missed
+    # THE SAME PAYLOAD AS THE SERIAL PATH, NEVER SLICED. It used to be json.dumps(the WHOLE file)
+    # [:14000]; on AS37468 target.bgp alone passed 14,000 chars and the findings were cut off, so
+    # the model wrote BGP prose onto a database finding. Fail CLOSED if a finding is not visible.
+    _payload = E.slim_payload(fj, batch)
+    _pj = json.dumps(_payload, ensure_ascii=False)
+    _blind = [str(f.get("id")) for f in batch
+              if ('"id": %s' % json.dumps(f.get("id"), ensure_ascii=False)) not in _pj
+              or (f.get("title") and json.dumps(f.get("title"), ensure_ascii=False) not in _pj)]
+    if _blind:
+        return None, _blind
+    prompt = E.PROMPT % (E._bible(), _lang, _pj)
+    ids = [f.get("id") for f in batch]
+    prompt += ("\n\nYou are enriching a SUBSET of the estate. You MUST return a rewritten object "
+               "for EVERY one of these finding ids, with no omissions: %s\n"
+               "Every rule in the bible above applies in full to each of them — 3 sentences of "
+               "`why`, and 3-5 `rem` objects with COLT first." % ", ".join(str(i) for i in ids))
+    return prompt, []
+
+
+def shard_collect(E, batch, j):
+    """({id: finding}, ungrounded_ids) - what a shard answer contributes. ONE HOME, as above."""
+    got, ungrounded = {}, []
+    by_id = {str(f.get("id")): f for f in batch}
+    for x in ((j or {}).get("findings") or []):
+        if not (isinstance(x, dict) and x.get("id")):
+            continue
+        fid = str(x["id"])
+        if fid not in by_id:
+            continue                 # a shard may only write the findings it was given
+        ok_g, _hit = E.grounded(by_id[fid], x)
+        if not ok_g:
+            ungrounded.append(fid)   # stays MISSING -> retried on another vendor, else template
+            continue
+        got[fid] = x
+    return got, ungrounded
+
+
 def _call_shard(E, fj, batch, lang, idx, model=None, timeout=None, deadline=None):
     """One map task: full contract, but only this batch's findings. Returns (dict_by_id, meta).
 
@@ -142,23 +187,10 @@ def _call_shard(E, fj, batch, lang, idx, model=None, timeout=None, deadline=None
     # sentence and a single remediation row, and the deck rendered exactly that: lotto24.de finding
     # H1 came back with a 38-char `what`, a 259-char `why` and ONE `rem` where the slide has room
     # for five. Coverage said 100% because every id came back. Presence is not depth.
-    _lang = E.lang_block(lang)      # one registry; a per-file `if de` is how a language gets missed
-    # THE SAME PAYLOAD AS THE SERIAL PATH, NEVER SLICED. It used to be json.dumps(the WHOLE file)
-    # [:14000]; on AS37468 target.bgp alone passed 14,000 chars and the findings were cut off, so
-    # the model wrote BGP prose onto a database finding. Fail CLOSED if a finding is not visible.
-    _payload = E.slim_payload(fj, batch)
-    _pj = json.dumps(_payload, ensure_ascii=False)
-    _blind = [str(f.get("id")) for f in batch
-              if ('"id": %s' % json.dumps(f.get("id"), ensure_ascii=False)) not in _pj
-              or (f.get("title") and json.dumps(f.get("title"), ensure_ascii=False) not in _pj)]
+    prompt, _blind = shard_prompt(E, fj, batch, lang)
     if _blind:
         return {}, {"shard": idx, "ids": ids, "returned": [], "model": model, "ms": 0,
                     "error": "refused: findings not in the payload: %s" % ", ".join(_blind)}
-    prompt = E.PROMPT % (E._bible(), _lang, _pj)
-    prompt += ("\n\nYou are enriching a SUBSET of the estate. You MUST return a rewritten object "
-               "for EVERY one of these finding ids, with no omissions: %s\n"
-               "Every rule in the bible above applies in full to each of them — 3 sentences of "
-               "`why`, and 3-5 `rem` objects with COLT first." % ", ".join(str(i) for i in ids))
     try:
         # E._call returns (text, usage). Passing the TUPLE to _json() raised
         #     'tuple' object has no attribute 'find'
@@ -170,19 +202,7 @@ def _call_shard(E, fj, batch, lang, idx, model=None, timeout=None, deadline=None
         _out = int((_usage or {}).get("completion_tokens") or 0)
         if not isinstance(j, dict):
             j = {}
-        got, ungrounded = {}, []
-        by_id = {str(f.get("id")): f for f in batch}
-        for x in (j.get("findings") or []):
-            if not (isinstance(x, dict) and x.get("id")):
-                continue
-            fid = str(x["id"])
-            if fid not in by_id:
-                continue                 # a shard may only write the findings it was given
-            ok_g, _hit = E.grounded(by_id[fid], x)
-            if not ok_g:
-                ungrounded.append(fid)   # stays MISSING -> retried on another vendor, else template
-                continue
-            got[fid] = x
+        got, ungrounded = shard_collect(E, batch, j)
         if ungrounded:
             _log("[enrich-mr]   shard %d (%s): REJECTED prose for %s - it names nothing of the "
                  "finding it was written for" % (idx, model, ", ".join(ungrounded)))

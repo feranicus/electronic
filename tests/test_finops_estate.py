@@ -113,6 +113,14 @@ def estate(tmp_path, cr):
         # the evt== check behind it is what must refuse it. The line above never reaches that
         # check, which is why deleting it was a MISSED mutation the first time.
         {"evt": "http", "service": "retired-web", "route": "chat", "ts": now},
+        # 19 Dec 2026: jobhw.org's chain head, which its own rate table did not know. The tokens
+        # are the API's; only the price is missing. And a stream: no usage block at all.
+        {"evt": "llm_call", "service": "jhw-web", "model": "deepseek-v4.1-flash-1017",
+         "ts": now - 600, "cost_usd": 3.1, "priced": False, "tokens_known": True,
+         "tokens_in": 1000000, "tokens_out": 500000, "status": "200"},
+        {"evt": "llm_call", "service": "jhw-web", "model": "mistral-3-14B", "ts": now - 500,
+         "cost_usd": 0.0, "priced": True, "tokens_known": False, "tokens_in": 0,
+         "tokens_out": 0, "status": "stream"},
     ]
     (logdir / "events.log").write_bytes(
         ("\n".join(json.dumps(x) for x in lines) + "\nnot json\n").encode())
@@ -168,7 +176,7 @@ def test_the_log_is_found_through_the_mounts_not_a_guessed_path(estate):
     _r, inv = estate
     assert len(inv["logs"]) == 1, inv["logs"]
     m = list(inv["logs"].values())[0]
-    assert m["lines"] == 7 and m["matched"] == 3, m
+    assert m["lines"] == 9 and m["matched"] == 5, m
 
 
 def test_spend_is_split_by_service_and_the_window_is_honoured(estate):
@@ -179,6 +187,36 @@ def test_spend_is_split_by_service_and_the_window_is_honoured(estate):
     assert sp["jhw-web|llm_call|deepseek-3.2"]["usd"] == pytest.approx(0.0123)
     assert "colt-cassandra/cassandra|chat|deepseek-v4.1-flash-1017" in sp
     assert not any("|http|" in k for k in sp), "an http line was counted as a model call"
+
+
+def test_tokens_without_a_price_are_priced_from_the_tokens_not_left_blind(estate, cr):
+    """THE DECEMBER 2026 GAP. jobhw.org wrote priced=false for its chain head, with the API's
+    own token counts on every line. Those tokens are a measurement; counting the calls as blind
+    turned them into a 1,200-token-per-call ceiling and the bill read UNEXPLAINED. A stream with
+    no usage block is the only blind call, and it is NOT a $0 measured call either."""
+    import time
+    _r, inv = estate
+    sp = inv["spend"]
+    head = sp["jhw-web|llm_call|deepseek-v4.1-flash-1017"]
+    assert not head["usd_rows"], "a priced=false cost (the caller's guess) was counted as measured"
+    assert sum(head["day_tin"].values()) == 1000000 and sum(head["day_tout"].values()) == 500000
+    stream = sp["jhw-web|llm_call|mistral-3-14B"]
+    assert not stream["usd_rows"] and sum(stream["day_blind"].values()) == 1, \
+        "a call with no usage block was counted as a measured $0 call"
+    today = time.strftime("%Y-%m-01", time.gmtime())
+    m = cr.measured_in_period({}, inv, today,
+                              prices={"deepseek-v4.1-flash-1017": (0.30, 1.20),
+                                      "mistral-3-14B": (0.20, 0.20), "kimi-k2.6": (0.95, 4.0),
+                                      "deepseek-3.2": (0.50, 1.60)})
+    assert m["estimated"] == pytest.approx(0.30 + 0.60), m
+    v, gap = cr.reconcile(0.95, m)
+    assert v == "MATCH", (v, gap, m)
+    assert m["by_service"]["jhw-web"] == pytest.approx(0.0123 + 0.90), m["by_service"]
+
+
+def test_a_snapshot_suffix_prices_like_its_product(cr):
+    assert cr._rate({"typesafe-jev": (0.042, 0.0)}, "typesafe-jev-1.13.0") == (0.042, 0.0)
+    assert cr._rate({"x": (1, 1)}, "y") is None
 
 
 def test_a_droplet_that_never_answers_is_unknown_not_empty(cr):
