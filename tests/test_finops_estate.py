@@ -283,8 +283,9 @@ def test_unpriced_calls_raise_the_ceiling_not_the_measurement(cr):
     (5.00, 0.50, 0.00, 6.0, "EXPLAINABLE"),
     (5.00, 0.50, 0.00, 0.10, "UNEXPLAINED"),
     (0.00, 0.00, 0.00, 0.0, "MATCH"),
+    (29.58, 40.04, 0.00, 0.0, "AHEAD"),     # 19 Dec 2026: -$10.46 was printed as MATCH
 ])
-def test_four_verdicts_and_only_four(cr, do_ai, meter, events, ceiling, want):
+def test_the_verdicts_and_only_those(cr, do_ai, meter, events, ceiling, want):
     v, _gap = cr.reconcile(do_ai, {"meter": meter, "events": events, "ceiling": ceiling})
     assert v == want
 

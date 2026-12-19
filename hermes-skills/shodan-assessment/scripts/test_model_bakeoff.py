@@ -809,3 +809,14 @@ def test_a_stale_remote_copy_is_diagnosed_not_reported_as_a_result():
         "a stale remote model_watch.py would print an argparse error and be reported as output")
     assert "assess-bot/.env" in blk, "the fix is not named"
     assert "return 2" in blk, "a failed measurement must not exit 0"
+
+
+def test_every_deploy_measures_the_chain_not_only_a_new_catalog():
+    """19 Dec 2026: CHAIN HEALTH ran only when a NEW model appeared, so the deploy after
+    "effectively 2 deep" said "no new models" and measured nothing. ship.py passes --chain on
+    both paths (local and droplet), and the control/chain block honours it."""
+    src = open(os.path.join(HERE, "model_watch.py"), encoding="utf-8").read()
+    assert "(todo or a.chain) and not a.no_probe" in src
+    ship = open(os.path.join(HERE, "..", "..", "..", "ship.py"), encoding="utf-8").read()
+    i = ship.index("os.path.join(_eng, 'model_watch.py'), '--chain'")
+    assert "model_watch.py --chain" in ship[i:i + 900], "the droplet fallback dropped --chain"

@@ -432,6 +432,12 @@ def main():
     ap.add_argument("--unused", action="store_true",
                     help="probe every catalog model that is NOT in the current chain, uncapped")
     ap.add_argument("--timeout", type=int, default=60)
+    # EVERY DEPLOY, NOT ONLY WHEN THE CATALOG CHANGES (19 Dec 2026). CHAIN HEALTH lived inside the
+    # "new model appeared" branch, so the run after "the chain is effectively 2 deep" printed
+    # "no new models" and measured nothing: the question it raised could not be answered by the
+    # very next deploy. ship.py passes --chain; the probes run in parallel to fit its budget.
+    ap.add_argument("--chain", action="store_true",
+                    help="probe the control and every chain model even when nothing is new")
     a = ap.parse_args()
 
     ids, err = catalog()
@@ -536,7 +542,7 @@ def main():
     # shape of a key that predates them. The control is what turns that from a guess into a
     # reading.
     _control = None
-    if todo and not a.no_probe:
+    if (todo or a.chain) and not a.no_probe:
         _chain_live = []
         try:
             import enrich as _E
@@ -588,8 +594,11 @@ def main():
             print("\n  CHAIN HEALTH  (every model the engine will actually call)")
             print("  %-30s %-9s %-8s %s" % ("MODEL", "CONTRACT", "ms", "note"))
             print("  %-30s %-9s %-8s %s" % (_control, "ok", _cr["ms"], "control"))
+            from concurrent.futures import ThreadPoolExecutor as _TPE
+            with _TPE(max_workers=max(1, len(_rest))) as _px:
+                _res = dict(zip(_rest, _px.map(lambda m: probe(m, a.timeout), _rest)))
             for _m in _rest:
-                _r = probe(_m, a.timeout)
+                _r = _res[_m]
                 _v = ("ok" if _r["ok"] else ("AUTH" if _r.get("auth") else
                       ("BUSY" if _r.get("transient") else "FAIL")))
                 print("  %-30s %-9s %-8s %s" % (_m[:30], _v, _r["ms"], (_r["err"] or "")[:44]))

@@ -1409,6 +1409,8 @@ def render_spend(do, meter, ledger):
 #
 # FOUR VERDICTS, and only four:
 #   MATCH        DO's charge is within tolerance of what we measured.
+#   AHEAD        we measured MORE than DO billed, beyond tolerance: invoice lag or our list-rate
+#                estimate of cached input. Said, never alarmed, never passed as MATCH.
 #   EXPLAINABLE  the gap is larger, but no larger than the CEILING our own unpriced callers could
 #                have spent (calls we logged without a token count). Our blind spot, not a thief:
 #                the repair is to meter them.
@@ -1505,7 +1507,15 @@ def reconcile(do_ai, measured):
         return "UNKNOWN", None
     accounted = measured["meter"] + measured["events"] + measured.get("estimated", 0.0)
     gap = do_ai - accounted
-    if gap <= max(TOLERANCE_USD, do_ai * TOLERANCE_FRAC):
+    tol = max(TOLERANCE_USD, do_ai * TOLERANCE_FRAC)
+    # AHEAD, NOT MATCH (19 Dec 2026). The first run after tokens were priced read MATCH with a gap
+    # of -$10.46: we "measured" $40 against a $29.58 invoice. A check that cannot tell agreement
+    # from a 35% overshoot is decoration (class 3). Measuring MORE than DO billed is not a theft
+    # signal, so it does not alarm: the invoice preview lags by days, and DO bills cached input
+    # at a fraction of the list rate our estimate uses. But it is said, not passed.
+    if gap < -tol:
+        return "AHEAD", gap
+    if gap <= tol:
         return "MATCH", gap
     if gap <= measured["ceiling"] + TOLERANCE_USD:
         return "EXPLAINABLE", gap
@@ -1605,6 +1615,11 @@ def render_reconciliation(do, meter, inv, today=None):
     elif verdict == "EXPLAINABLE":
         print("\n  The gap fits inside what our own UNMETERED callers could have spent. Not a thief")
         print("  - a blind spot. Meter them and this becomes MATCH or UNEXPLAINED, never a guess.")
+    elif verdict == "AHEAD":
+        print("\n  We measured MORE than DigitalOcean has billed so far. Not a theft signal. Two")
+        print("  causes, both expected: the invoice PREVIEW lags by days, and DO bills cached input")
+        print("  tokens at a fraction of the list rate the token estimate uses. If it persists")
+        print("  into the next month's FINAL invoice, the price table is wrong - fix model_watch.PRICES.")
     elif verdict == "UNKNOWN":
         print("\n  One side could not be measured. This is NOT a pass.")
     return verdict
@@ -2413,7 +2428,7 @@ def reconcile_main():
         print("[!] estate inventory: %s" % inv["error"])
     render_bill(do)
     verdict = render_reconciliation(do, meter, inv)
-    return {"MATCH": 0, "EXPLAINABLE": 0, "UNEXPLAINED": 3}.get(verdict, 2)
+    return {"MATCH": 0, "EXPLAINABLE": 0, "AHEAD": 0, "UNEXPLAINED": 3}.get(verdict, 2)
 
 
 def main():

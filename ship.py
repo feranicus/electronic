@@ -2992,14 +2992,15 @@ def main():
     #      the V3.2 we still run, and nothing ever looked. Now every deploy looks.
     try:
         _eng = os.path.join(HERE, 'hermes-skills', 'shodan-assessment', 'scripts')
-        _mw = subprocess.run([sys.executable, os.path.join(_eng, 'model_watch.py')],
-                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+        # --chain: measure every chain model on every deploy, not only when the catalog changed.
+        _mw = subprocess.run([sys.executable, os.path.join(_eng, 'model_watch.py'), '--chain'],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=420)
         _out = (_mw.stdout or '').rstrip()
         if 'catalog unavailable' in _out or not _out:
             # The key is on the droplet. Run it where it can SEE the thing it checks.
             _out = (ssh("docker exec colt-web python3 "
-                        "/opt/shodan-skill/scripts/model_watch.py 2>&1 || true",
-                        timeout=240) or "").rstrip() or _out
+                        "/opt/shodan-skill/scripts/model_watch.py --chain 2>&1 || true",
+                        timeout=420) or "").rstrip() or _out
         print('')
         print(_out or '  model-watch: no output')
     except Exception as _e:
