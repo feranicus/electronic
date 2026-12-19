@@ -14,6 +14,8 @@ import { useT } from "../i18n";
 
 const APP = "https://crm.herkos.net/";
 const STONE = { active: "ok", invited: "", disabled: "bad", domain: "warn" };
+// warpdrive's email_accounts.status for the person's own Gmail; "none" = never connected.
+const MAILBOX = { connected: "ok", disconnected: "bad", none: "" };
 
 function when(v) {
   if (!v) return "—";
@@ -68,6 +70,8 @@ export function CrmView({ d, t, onRefresh, onAdd, onToggleAdmin, onLock, busy, m
         <div className="fleet-stat"><b>{n(tot.deals_open)}</b><span>{t("crm.openDeals")}</span></div>
         <div className="fleet-stat"><b>{n(tot.deals_won)}</b><span>{t("crm.won")}</span></div>
         <div className="fleet-stat"><b>{money(tot.open_value)}</b><span>{t("crm.openValue")}</span></div>
+        <div className="fleet-stat"><b>{n(tot.mailboxes)}</b><span>{t("crm.mailboxes")}</span></div>
+        <div className="fleet-stat"><b>{n(tot.threads_on_deals)}</b><span>{t("crm.onDeals")}</span></div>
         <div className="fleet-stat"><b>{when(d.received_ts)}</b><span>{t("tasks.dataFrom")}</span></div>
       </div>
 
@@ -108,6 +112,7 @@ export function CrmView({ d, t, onRefresh, onAdd, onToggleAdmin, onLock, busy, m
               <th>{t("crm.won")}</th>
               <th>{t("crm.openValue")}</th>
               <th>{t("crm.changes7d")}</th>
+              <th>{t("crm.mailbox")}</th>
               <th></th>
             </tr>
           </thead>
@@ -131,6 +136,12 @@ export function CrmView({ d, t, onRefresh, onAdd, onToggleAdmin, onLock, busy, m
                   <td>{k ? n(k.won_deals) : "—"}</td>
                   <td>{k ? money(k.open_value) : "—"}</td>
                   <td>{k ? n(k.changes_7d) : "—"}</td>
+                  <td>
+                    {k ? <span className={"pill " + (MAILBOX[k.mailbox || "none"] || "")}>
+                      {t("crm.mb." + (k.mailbox === "connected" || k.mailbox === "disconnected" ? k.mailbox : "none"))}
+                    </span> : "—"}
+                    {k && k.mailbox_sync_ts ? <><br /><span className="hint">{when(k.mailbox_sync_ts)}</span></> : null}
+                  </td>
                   <td className="admin-actions">
                     {fixed ? null : (
                       <>

@@ -198,3 +198,59 @@ def test_ship_installs_the_sync_and_its_timer():
         src = fh.read().decode("utf-8")
     assert "agent.py sync" in src and "crm-sync.timer" in src
     assert "OnUnitActiveSec=5min" in src
+
+
+# ---------------------------------------------------------------- Gmail (19 Dec 2026)
+GOOD = "1234567890-abc.apps.googleusercontent.com:GOCSPX-secretvalue"
+
+
+def test_the_google_client_parses_only_in_the_shape_google_issues():
+    assert agent.parse_google(GOOD) == ("1234567890-abc.apps.googleusercontent.com",
+                                        "GOCSPX-secretvalue")
+    for bad in ("", "GOCSPX-only", "someid:secret", GOOD.replace(":", " "),
+                "x.apps.googleusercontent.com:", "x.apps.googleusercontent.com:a b"):
+        assert agent.parse_google(bad) is None, bad
+
+
+def test_gmail_turns_on_as_a_set_and_never_opens_google_sign_in():
+    env, changed = agent.converge({}, "s" * 64, "172.19.0.2", "v2.31.1", "boss@s4biz.io",
+                                  agent.parse_google(GOOD))
+    assert env["GOOGLE_OAUTH_CLIENT_ID"].endswith(".apps.googleusercontent.com")
+    assert env["GOOGLE_OAUTH_CLIENT_SECRET"] == "GOCSPX-secretvalue"
+    assert env["GOOGLE_WORKSPACE_DOMAIN"] == "s4biz.io"
+    assert env["GOOGLE_SIGNIN_ENABLED"] == "false", \
+        "a Google client id would switch Google sign-in ON by default - a door around the code"
+    # A run where colt-web cannot answer KEEPS the client rather than turning Gmail off.
+    again, _ = agent.converge(env, None, None, None, None, None)
+    assert again["GOOGLE_OAUTH_CLIENT_ID"] == env["GOOGLE_OAUTH_CLIENT_ID"]
+    # Without a client none of the three is written (warpdrive validates them as a set).
+    off, _ = agent.converge({}, "s" * 64, "ip", "t", "boss@s4biz.io", None)
+    assert not any(k in off for k in ("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
+                                      "GOOGLE_WORKSPACE_DOMAIN"))
+    assert "OFF" in agent.gmail_line(off, None) and "ON" in agent.gmail_line(env, ("x", "y"))
+    assert "GOCSPX" not in agent.gmail_line(env, ("x", "y")), "the secret reached a log line"
+
+
+def test_install_reads_the_client_and_says_whether_gmail_is_on():
+    src = open(os.path.join(ROOT, "deploy", "crm", "agent.py"), "rb").read().decode("utf-8")
+    body = src[src.index("def cmd_install"):]
+    body = body[:body.index("\ndef ", 10)]
+    assert "colt_google()" in body and "gmail_line(" in body
+    assert body.index("colt_google()") < body.index("converge(")
+
+
+def test_the_snapshot_reports_mailboxes_and_mail_on_deals():
+    sql = agent.SQL_SNAPSHOT
+    for needle in ("email_accounts", "AS mailbox", "mailbox_sync_ts", "'threads_on_deals'",
+                   "'mailboxes'"):
+        assert needle in sql, needle
+
+
+def test_set_secret_proves_the_shape_and_hands_the_value_to_the_crm_in_one_command():
+    sys.modules.pop("set_secret", None)
+    import set_secret as S
+    ok, lines = S.prove("CRM_GOOGLE_OAUTH", GOOD)
+    assert ok and not any("GOCSPX" in ln for ln in lines)
+    ok, lines = S.prove("CRM_GOOGLE_OAUTH", "only-a-secret")
+    assert not ok
+    assert "agent.py install" in S.AFTER_WRITE["CRM_GOOGLE_OAUTH"]

@@ -364,9 +364,29 @@ def _shodan_probe(value, fetch=None):
     return out
 
 
+def _google_oauth_shape(value, fetch=None):
+    """CRM_GOOGLE_OAUTH = "<client id>:<client secret>" (the CRM's Gmail integration).
+    Google offers no endpoint that proves a client secret without a user's consent, so this proves
+    the SHAPE only, offline, and says so. The parser is deploy/crm/agent.parse_google (ONE HOME)."""
+    import importlib.util
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location(
+        "crm_agent_for_secret", os.path.join(here, "deploy", "crm", "agent.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    got = mod.parse_google(value)
+    if not got:
+        return {"ok": False, "why": "expected <id>.apps.googleusercontent.com:<secret> - the "
+                                    "client id and its secret from the Google Cloud console, "
+                                    "joined by one colon"}
+    return {"ok": True, "plan": "oauth-client", "credits": None, "searchable": True,
+            "why": "client %s... shape OK (Google proves the secret only at the first mailbox "
+                   "connection)" % got[0][:8]}
+
+
 # ONE HOME for "can this secret be proven before it is written". A name that is not here is written
 # unchecked, exactly as before - this adds a gate where one is possible, it does not invent one.
-VALIDATORS = {"SHODAN_API_KEY": _shodan_probe}
+VALIDATORS = {"SHODAN_API_KEY": _shodan_probe, "CRM_GOOGLE_OAUTH": _google_oauth_shape}
 
 
 def credential_shape(value):
@@ -430,6 +450,13 @@ def prove(name, value, fetch=None):
     return True, lines
 
 
+# A secret whose consumer is NOT a colt-stack container: after the write (which recreates colt-web
+# so it holds the new value), the consumer's own installer is run on the droplet so the new value
+# reaches it in the SAME command. Without this the CRM would see a new Gmail client only at the
+# next ship - a second command the operator would have to know about.
+AFTER_WRITE = {"CRM_GOOGLE_OAUTH": "test -f /opt/crm/agent.py && python3 /opt/crm/agent.py install"}
+
+
 def names_for(name):
     """Every name this value must be written under. One home for 'which names mean the key'."""
     return sorted(TWINS) if name in TWINS else [name]
@@ -451,6 +478,11 @@ def run(name, value):
         upsert_local(n, value, family)            # local first: it is what deploy.py ships
         r = subprocess.run(SSH + ["%s@%s" % (USER, HOST), remote_command(n, family)],
                            input=value.encode("utf-8"))  # VALUE only on stdin, never in argv
+        rc = rc or r.returncode
+    hook = AFTER_WRITE.get(name)
+    if hook and rc == 0:
+        print("   then   : %s" % hook)
+        r = subprocess.run(SSH + ["%s@%s" % (USER, HOST), hook], timeout=1800)
         rc = rc or r.returncode
     after = key_homes(family)
     fps = {f[2] for f in after}

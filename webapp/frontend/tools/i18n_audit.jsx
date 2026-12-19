@@ -78,16 +78,18 @@ const CRM_FIXTURE = {
   people: [
     { email: "owner@example.test", name: "Owner", admin: true, disabled: false, state: "active",
       crm: { is_admin: true, is_active: true, last_signin_ts: 1797500000, last_action_ts: 1797500000,
-             open_deals: 2, won_deals: 1, open_value: "12000.00", open_activities: 3, changes_7d: 9 } },
+             open_deals: 2, won_deals: 1, open_value: "12000.00", open_activities: 3, changes_7d: 9,
+             mailbox: "connected", mailbox_sync_ts: 1797500000 } },
     { email: "new@example.test", name: "New", admin: false, disabled: false, state: "invited", crm: null },
     { email: "gone@example.test", name: "Gone", admin: false, disabled: true, state: "disabled", crm: null },
     { email: "walkin@example.test", name: "", admin: false, disabled: false, state: "domain",
       crm: { is_admin: false, is_active: true, last_signin_ts: null, last_action_ts: null, open_deals: 0,
-             won_deals: 0, open_value: "0", open_activities: 0, changes_7d: 0 } },
+             won_deals: 0, open_value: "0", open_activities: 0, changes_7d: 0, mailbox: "disconnected" } },
   ],
   activity: [{ ts: 1797500000, email: "owner@example.test", entity_type: "deal", field: "stage_id",
                subject: "Pilot" }],
-  totals: { deals_open: 2, deals_won: 1, deals_lost: 0, open_value: "12000.00", persons: 4, organizations: 2 },
+  totals: { deals_open: 2, deals_won: 1, deals_lost: 0, open_value: "12000.00", persons: 4, organizations: 2,
+            mailboxes: 1, team_mailboxes: 0, threads: 5, threads_on_deals: 3 },
   received_ts: 1797500000, warning: "", floor: ["owner@example.test"],
 };
 function CrmTab() {

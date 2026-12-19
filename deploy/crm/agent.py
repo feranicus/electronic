@@ -82,6 +82,13 @@ GENERATED = {
     "GARAGE_RPC_SECRET": lambda: secrets.token_hex(32),
 }
 
+# Gmail: the Workspace every personal and team mailbox must belong to. warpdrive refuses any
+# other domain at connect time; the CRM itself is @s4biz.io only (crmboard.DOMAIN).
+GMAIL_DOMAIN = "s4biz.io"
+# The name the Google OAuth client is stored under in colt-web's env (python set_secret.py
+# CRM_GOOGLE_OAUTH, value "<client id>:<client secret>"). ONE secret so it is ONE command.
+GOOGLE_SECRET_NAME = "CRM_GOOGLE_OAUTH"
+
 # Converged on every run.
 FIXED = {
     "BASE_URL": PUBLIC_URL,
@@ -152,9 +159,14 @@ def read_env(path=None):
     return out
 
 
-def converge(current, client_secret=None, caddy_ip=None, tag=None, seed_admin=None):
+def converge(current, client_secret=None, caddy_ip=None, tag=None, seed_admin=None, google=None):
     """(new_env, changed_keys). Pure, so the test can drive it. A value colt-web could not supply
-    this time (secret, admin) is KEPT from the last run rather than blanked."""
+    this time (secret, admin, Google client) is KEPT from the last run rather than blanked.
+
+    `google` is (client_id, client_secret) for the Gmail integration. Warpdrive validates the three
+    GOOGLE_* values as a set (any one set = all three required), so they are written together or
+    not at all. GOOGLE_SIGNIN_ENABLED stays "false" from FIXED: setting a client id would otherwise
+    switch Google sign-in ON by default and open a second door around the herkos.net code."""
     env = dict(current)
     for k, make in GENERATED.items():
         if not env.get(k):
@@ -170,6 +182,9 @@ def converge(current, client_secret=None, caddy_ip=None, tag=None, seed_admin=No
         env["CRM_TAG"] = tag
     if seed_admin:
         env["SEED_ADMIN_EMAIL"] = seed_admin
+    if google and google[0] and google[1]:
+        env["GOOGLE_OAUTH_CLIENT_ID"], env["GOOGLE_OAUTH_CLIENT_SECRET"] = google[0], google[1]
+        env["GOOGLE_WORKSPACE_DOMAIN"] = GMAIL_DOMAIN
     changed = sorted(k for k in set(env) | set(current) if env.get(k) != current.get(k))
     return env, changed
 
@@ -199,6 +214,23 @@ def _colt(py):
 def colt_client_secret():
     v = _colt("from app import crmgate; print(crmgate.client_secret())")
     return v if len(v) == 64 and all(c in "0123456789abcdef" for c in v) else ""
+
+
+def parse_google(value):
+    """(client_id, client_secret) or None. The shape Google issues: an id ending in
+    .apps.googleusercontent.com, then ':' and a secret with no whitespace."""
+    v = (value or "").strip()
+    if ":" not in v:
+        return None
+    cid, sec = v.split(":", 1)
+    if not cid.endswith(".apps.googleusercontent.com") or not sec or any(c.isspace() for c in sec):
+        return None
+    return cid, sec
+
+
+def colt_google():
+    """The Gmail OAuth client from colt-web's env, or None (Gmail stays as it was, and says so)."""
+    return parse_google(_colt("import os; print(os.environ.get(%r, ''))" % GOOGLE_SECRET_NAME))
 
 
 def colt_admin():
@@ -347,6 +379,18 @@ def pull_public_images():
 # ---------------------------------------------------------------------------------------------
 # install / route / health
 # ---------------------------------------------------------------------------------------------
+def gmail_line(env, google):
+    """One line saying whether Gmail is on, and from what - never the secret (this repo is public)."""
+    cid = env.get("GOOGLE_OAUTH_CLIENT_ID", "")
+    if cid and env.get("GOOGLE_OAUTH_CLIENT_SECRET"):
+        src = "from %s" % GOOGLE_SECRET_NAME if google else "kept from the last run (%s not readable now)" % GOOGLE_SECRET_NAME
+        return ("gmail: ON for @%s mailboxes, client %s... (%s). Each person connects once at "
+                "Settings -> Email sync" % (env.get("GOOGLE_WORKSPACE_DOMAIN", ""), cid[:8], src))
+    return ("gmail: OFF - no Google OAuth client yet. One console job, then one secret "
+            "(%s = \"<client id>:<client secret>\"); see docs/CRM_WARPDRIVE.md, Email"
+            % GOOGLE_SECRET_NAME)
+
+
 def cmd_install():
     os.makedirs(ROOT, exist_ok=True)
     os.chmod(ROOT, 0o700)
@@ -371,7 +415,9 @@ def cmd_install():
         log("   [!] colt-web did not answer for %s - kept the previous value"
             % " and ".join(n for n, v in (("the OIDC client secret", secret),
                                           ("the first administrator", admin)) if not v))
-    env, changed = converge(current, secret, caddy_ip(caddy_container()), tag, admin)
+    google = colt_google()
+    env, changed = converge(current, secret, caddy_ip(caddy_container()), tag, admin, google)
+    log("   " + gmail_line(env, google))
     if changed or not os.path.exists(ENV):
         write_env(env)
         log("   .env converged, keys changed: %s" % (", ".join(changed) or "(new file)"))
@@ -708,7 +754,11 @@ SELECT json_build_object(
      (SELECT count(*) FROM change_logs c WHERE c.actor_id = u.id
        AND c.created_at > now() - interval '7 days') AS changes_7d,
      (SELECT extract(epoch from max(c.created_at))::bigint FROM change_logs c
-       WHERE c.actor_id = u.id) AS last_action_ts
+       WHERE c.actor_id = u.id) AS last_action_ts,
+     (SELECT ea.status::text FROM email_accounts ea WHERE ea.user_id = u.id
+       AND ea.kind = 'personal') AS mailbox,
+     (SELECT extract(epoch from ea.last_sync_at)::bigint FROM email_accounts ea
+       WHERE ea.user_id = u.id AND ea.kind = 'personal') AS mailbox_sync_ts
    FROM users u) x), '[]'::json),
  'activity', coalesce((SELECT json_agg(y) FROM (
    SELECT extract(epoch from c.created_at)::bigint AS ts, lower(u.email::text) AS email,
@@ -728,7 +778,13 @@ SELECT json_build_object(
    'open_value', (SELECT coalesce(sum(value), 0)::text FROM deals WHERE status = 'open'
                   AND deleted_at IS NULL AND archived_at IS NULL),
    'persons', (SELECT count(*) FROM persons WHERE deleted_at IS NULL),
-   'organizations', (SELECT count(*) FROM organizations WHERE deleted_at IS NULL)))
+   'organizations', (SELECT count(*) FROM organizations WHERE deleted_at IS NULL),
+   'mailboxes', (SELECT count(*) FROM email_accounts WHERE status::text = 'connected'),
+   'team_mailboxes', (SELECT count(*) FROM email_accounts WHERE kind = 'team'
+                      AND status::text = 'connected'),
+   'threads', (SELECT count(*) FROM email_threads WHERE trashed_at IS NULL),
+   'threads_on_deals', (SELECT count(*) FROM email_threads WHERE deal_id IS NOT NULL
+                        AND trashed_at IS NULL)))
 """
 
 COLT = "colt-web"

@@ -57,6 +57,34 @@ locked-out person on their next request without waiting for the sync. An empty o
 is never applied. No warpdrive user is ever deleted. A snapshot older than 20 minutes is shown with
 a warning naming the timer.
 
+## Email (Gmail, every @s4biz.io mailbox)
+
+Warpdrive syncs Gmail itself and links mail to records the way Pipedrive does: an inbound
+message is matched on the sender, an outbound one on the recipient, against the email addresses
+on Persons. The thread lands on that person, and on their deal automatically when they have
+exactly one open deal; with several, the person gets it and you pick the deal from the thread.
+Mail between @s4biz.io people only is never linked. So the one habit that makes it work is:
+**put the contact's email address on the Person.**
+
+Setting it up is one console job and one command, once:
+
+1. Google Cloud console, in a project owned by the s4biz.io Workspace: enable the **Gmail API**.
+2. Google Auth Platform: audience **Internal** (only s4biz.io accounts, no Google review needed),
+   data access scopes `openid`, `email`, `.../auth/gmail.modify`, `.../auth/gmail.send`.
+3. Clients -> Create client -> **Web application**, authorised redirect URIs
+   `https://crm.herkos.net/api/gmail/oauth/callback` and `https://crm.herkos.net/auth/callback`.
+4. `python set_secret.py CRM_GOOGLE_OAUTH` and paste `<client id>:<client secret>`. It checks the
+   shape, stores it beside colt-web's other secrets, then re-runs the CRM installer on the droplet
+   so warpdrive picks it up. Google sign-in stays OFF: the only way in is still the herkos.net code.
+
+Then each person, once: CRM -> Settings -> Email sync -> Connect, and approve. Personal mailboxes
+sync from that moment on; older mail is not imported. For history, an admin can connect a shared
+mailbox (e.g. sales@) under Settings -> Team mailboxes with 30, 90 or 180 days imported.
+
+Admin -> CRM shows each person's mailbox (connected, disconnected, not connected, last sync), how
+many mailboxes are connected and how many email threads sit on deals. `crm.py` prints
+`gmail: ON` or `gmail: OFF` on every ship.
+
 ## Upgrading warpdrive
 
 Change `TAG` and `COMMIT` in `deploy/crm/VERSION` (read the upstream CHANGELOG first) and ship. CI
