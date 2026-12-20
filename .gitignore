@@ -11,6 +11,9 @@ service-account*.json
 
 # ===================== generated / large / local =====================
 shodan-out/
+# every `python ship.py` console log (shiplog.py). Written WHILE ship.py runs `git add -A`, and
+# the repo is public: this line is load-bearing (tests/test_shiplog.py).
+release-logs/
 *.pptx
 *.tgz
 *.zip

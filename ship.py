@@ -3091,4 +3091,10 @@ def main():
 
 
 if __name__ == "__main__":
+    # THE SHIP LOG. The operator used to scroll cmd and copy ~3,000 lines into a chat after every
+    # run. shiplog re-runs this file as a child, keeps every byte in release-logs/ and mails +
+    # Telegrams the file; the child sees SHIP_LOG_CHILD=1 and runs main() below. Off in CI.
+    import shiplog
+    if shiplog.enabled():
+        sys.exit(shiplog.tee(sys.argv[1:], os.path.abspath(__file__), SSH, "%s@%s" % (USER, HOST)))
     main()

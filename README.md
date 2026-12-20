@@ -104,6 +104,11 @@ python ship.py           test, gate, deploy, verify (the only way anything reach
 python ship.py --test    the same tests CI runs, and nothing else
 ```
 
+Every `python ship.py` run keeps its whole console output in `release-logs/` (one file per run,
+named `<date>_<time>_<commit>_<OK|FAILED|INTERRUPTED>.log`, plus `latest.log`), and the same file is
+mailed to the alert mailbox and sent to Telegram (`shiplog.py` + `webapp/backend/app/ship_log.py`).
+The folder is gitignored. `SHIP_LOG=0` turns it off; it never runs in CI.
+
 Every other script in the root is a building block that `ship.py` calls, or a read-only diagnostic
 (`recover.py`, `fleet.py`, `cost_report.py`, `secaudit.py`, ...). New developers start with
 [docs/DEVELOPER-ONBOARDING.md](docs/DEVELOPER-ONBOARDING.md); the full engineering reference
