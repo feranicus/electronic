@@ -81,6 +81,30 @@ def test_pip_pins_read_exact_pins_only():
                                  ("uvicorn", "0.30.6"), ("pyyaml", "6.0.3")]
 
 
+def test_a_wildcard_is_a_range_not_a_version():
+    """20 Dec: `fastapi==0.141.*` was read as version "0.141.", which sorts below every release,
+    so 2021 advisories were reported against it. A range is named as unpinned instead."""
+    text = "fastapi==0.141.*\nrequests==2.*\nstarlette>=1.3.1\nstarlette==1.7.0\n"
+    assert cw.pip_pins(text) == [("starlette", "1.7.0")]
+    assert cw.pip_unpinned(text) == ["fastapi==0.141.*", "requests==2.*", "starlette>=1.3.1"]
+
+
+def test_a_git_commit_is_never_proposed_as_a_version():
+    v = {"affected": [{"package": {"ecosystem": "PyPI", "name": "fastapi"}, "ranges": [
+        {"type": "GIT", "events": [{"introduced": "0"}, {"fixed": "9d34ad0ee8a0dfbbcce06f76c2d5d851085024fc"}]},
+        {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.109.1"}]}]}]}
+    assert cw.fixed_for(v, "PyPI", "fastapi", "0.100.0") == "0.109.1"
+    assert cw.fixed_for(v, "PyPI", "fastapi", "0.141.1") == "", "fixed long ago is not a finding"
+
+
+def test_the_bot_rebuild_is_triggered_by_a_dependency_change():
+    """20 Dec: the image-size fix changed only package(-lock).json, every script hash matched,
+    and colt-assessbot kept image-size 1.2.1 ('already runs the current engine')."""
+    import ship
+    for f in ("package.json", "package-lock.json", "requirements.txt"):
+        assert f in ship.ENGINE_FILES, f
+
+
 def test_npm_lock_reads_nested_and_dev_packages():
     lock = {"packages": {"": {"name": "app"},
                          "node_modules/a": {"version": "1.0.0"},
@@ -154,7 +178,7 @@ def test_the_droplet_summarizer_dedupes_and_keeps_the_fix():
     rows, os_name = remote.summarize(TRIVY)
     assert os_name == "debian 12.8"
     assert len(rows) == 3, "the duplicated openssl row must collapse"
-    assert ["HIGH", "CVE-2026-0001", "openssl", "3.0.15-1", "3.0.16-1", "debian"] in rows
+    assert ["HIGH", "CVE-2026-0001", "openssl", "3.0.15-1", "3.0.16-1", "debian", ""] in rows
 
 
 def test_the_droplet_half_is_gentle_with_the_shared_box():
@@ -166,16 +190,98 @@ def test_the_droplet_half_is_gentle_with_the_shared_box():
             docs.add(id(n.body[0].value))
     lists = [[c.value for c in n.elts if isinstance(c, ast.Constant)]
              for n in ast.walk(tree) if isinstance(n, ast.List)]
-    trivy = [l for l in lists if "trivy" in l]
-    assert trivy, "no trivy invocation found"
-    t = trivy[0]
-    assert t[:4] == ["nice", "-n", "19", "ionice"] and t[t.index("--parallel") + 1] == "1"
+    trivy = [l for l in lists if l and l[0] == "trivy" and l != ["trivy", "--version"]]
+    assert len(trivy) >= 2, "SBOM generation AND the SBOM scan both run trivy"
+    # every trivy call goes through _nice(), and _nice really is nice + ionice
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
+    wrapped = [c for c in calls if getattr(c.func, "id", "") == "_nice"]
+    assert len(wrapped) == len(trivy), "a trivy call bypasses _nice()"
+    assert remote._nice(["x"])[:5] == ["nice", "-n", "19", "ionice", "-c3"]
+    gen = [l for l in trivy if "cyclonedx" in l][0]
+    assert gen[gen.index("--parallel") + 1] == "1"
     apt = [l for l in lists if "apt-get" in l]
     assert apt and "-s" in apt[0], "the host check must be a SIMULATION"
     words = {w for l in lists for w in l if isinstance(w, str)}
     for never in ("rm", "stop", "pull", "install", "build", "restart", "up", "kill"):
         assert never not in words, "the droplet half must not run `%s`" % never
     assert "MEM_FLOOR_MB" in {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+
+
+def test_the_vendor_status_rides_through_to_the_report():
+    rows, _ = remote.summarize({"Results": [{"Type": "debian", "Vulnerabilities": [
+        {"VulnerabilityID": "CVE-1", "PkgName": "curl", "InstalledVersion": "1", "FixedVersion": "",
+         "Severity": "HIGH", "Status": "will_not_fix"}]}]})
+    d = {"trivy": "x", "host": {}, "images": {"app:1": {"rows": rows, "containers": ["a"], "local_build": True}}}
+    img_f, _ = cw.image_findings(d)
+    md = cw.render("s", "WATCH", [], img_f, d, [], [("p", ROOT)])
+    assert "HIGH curl (will_not_fix)" in md
+
+
+def test_the_sbom_store_is_content_addressed_and_scanned_from_the_sbom():
+    assert remote.sbom_path("sha256:" + "ab" * 32).endswith("abababababababababababababababab.cdx.json")
+    src = open(os.path.join(ROOT, "deploy", "cvewatch", "remote.py"), encoding="utf-8").read()
+    assert '"sbom", "--quiet"' in src.replace("'", '"') or '["trivy", "sbom"' in src
+
+
+def test_component_index_reads_cyclonedx(tmp_path):
+    p = tmp_path / "x.cdx.json"
+    p.write_bytes(json.dumps({"components": [
+        {"name": "react-router", "version": "6.30.6", "type": "library", "purl": "pkg:npm/react-router@6.30.6",
+         "licenses": [{"license": {"id": "MIT"}}]}], "dependencies": [{"ref": "a"}, {"ref": "b"}]}).encode())
+    comps, edges = remote.components(str(p))
+    assert comps == [["react-router", "6.30.6", "library", "pkg:npm/react-router@6.30.6", "MIT"]] and edges == 2
+
+
+def test_repo_sbom_has_identity_graph_hashes_and_licenses():
+    d = cw.repo_cyclonedx("herkos.net", ROOT)
+    assert d["bomFormat"] == "CycloneDX" and d["specVersion"] == "1.6"
+    rr = [c for c in d["components"] if c["name"] == "react-router"][0]
+    assert rr["purl"].startswith("pkg:npm/react-router@") and rr["hashes"][0]["alg"] == "SHA-512"
+    assert len(rr["hashes"][0]["content"]) == 128
+    rrd = [x for x in d["dependencies"] if x["ref"].endswith("node_modules/react-router-dom")][0]
+    assert any(r.endswith("node_modules/react-router") for r in rrd["dependsOn"]), \
+        "the transitive edge react-router-dom -> react-router must be in the graph"
+    assert any(c["purl"].startswith("pkg:pypi/") for c in d["components"] if "purl" in c)
+    assert cw.repo_cyclonedx("herkos.net", ROOT)["serialNumber"] == d["serialNumber"], "deterministic"
+
+
+def test_npm_resolution_walks_up_like_npm():
+    pk = {"node_modules/a": {}, "node_modules/a/node_modules/b": {}, "node_modules/b": {}, "node_modules/c": {}}
+    assert cw._resolve(pk, "node_modules/a", "b") == "node_modules/a/node_modules/b"
+    assert cw._resolve(pk, "node_modules/c", "b") == "node_modules/b"
+    assert cw._resolve(pk, "node_modules/c", "zz") is None
+    # one level up, not straight to the root: a/x needs the b that a sees
+    pk["node_modules/a/node_modules/x"] = {}
+    assert cw._resolve(pk, "node_modules/a/node_modules/x", "b") == "node_modules/a/node_modules/b"
+
+
+def test_who_has_finds_repo_and_running_places_and_says_which_are_vulnerable(tmp_path, monkeypatch):
+    monkeypatch.setattr(cw, "REPORT_DIR", str(tmp_path))
+    monkeypatch.setattr(cw, "SBOM_LOCAL", str(tmp_path / "sbom"))
+    os.makedirs(tmp_path / "sbom")
+    (tmp_path / "sbom" / "images_latest.json").write_bytes(json.dumps({"colt-web:old": {
+        "containers": ["colt-web"], "components": [["react-router", "6.30.6", "library", "", ""]]}}).encode())
+    (tmp_path / "2026-12-20_0000_ACTION.json").write_bytes(json.dumps({"code": [], "images": [
+        {"name": "react-router", "version": "6.30.6", "id": "CVE-2026-139998"}]}).encode())
+    rows, have = cw.who_has("react-router", [("herkos.net", ROOT)])
+    assert have
+    assert ("running colt-web:old (colt-web)", "6.30.6", ["CVE-2026-139998"]) in rows
+    assert any(w.startswith("repo herkos.net") and v == "7.18.8" and not ids for w, v, ids in rows)
+
+
+def test_an_unparsed_lockfile_format_is_blind(tmp_path, monkeypatch):
+    monkeypatch.setattr(cw, "UNPARSED", [])
+    monkeypatch.setattr(cw, "_tracked", lambda root: ["web/yarn.lock", "web/package-lock.json",
+                                                      "node_modules/x/yarn.lock"])
+    cw.manifests("x")
+    assert cw.UNPARSED == ["web/yarn.lock"]
+
+
+def test_the_edge_check_is_reported():
+    d = {"trivy": "x", "images": {}, "host": {}, "edge": {"herkos.net": {"2048": "200", "8192": "200", "65536": "414"}}}
+    md = cw.render("s", "CLEAN", [], [], d, [], [("p", ROOT)])
+    assert "| herkos.net | 200 | 200 | 414 |" in md
+    assert cw.public_hosts() and all("." in h for h in cw.public_hosts())
 
 
 def _droplet():

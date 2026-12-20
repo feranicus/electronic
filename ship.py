@@ -467,7 +467,12 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # pptx_preview renders the partner's real cover on the White Label page. It is the
                 # ONLY thing standing between a wrong reading and a customer-facing deck, so a
                 # container running a stale copy would show a preview that is not what it builds.
-                "scripts/proteus.py", "scripts/brand.js", "scripts/pptx_preview.py"]
+                "scripts/proteus.py", "scripts/brand.js", "scripts/pptx_preview.py",
+                # THE DEPENDENCY MANIFESTS (20 Dec 2026). The image-size CVE fix changed ONLY
+                # package.json + package-lock.json, so every script hash matched and the bot
+                # deploy printed "already runs the current engine - skipping the rebuild": the
+                # fix never reached colt-assessbot. A dependency change IS an engine change.
+                "package.json", "package-lock.json", "requirements.txt"]
 ENGINE_LOCAL = os.path.join(HERE, "hermes-skills", "shodan-assessment")
 ENGINE_REMOTE = "/opt/shodan-skill"
 
@@ -2265,6 +2270,9 @@ def main():
     ap.add_argument("--decommission", metavar="SITES", default=None,
                     help="after a VERIFIED ship, retire these vhosts from the shared proxy "
                          "(names or a decommission.py group key, e.g. jev)")
+    ap.add_argument("--retire-stack", metavar="STACK", default=None,
+                    help="after a VERIFIED ship, back up and remove a whole non-web stack from "
+                         "the droplet (stackretire.RETIRABLE, e.g. amnezia)")
     ap.add_argument("--model-bakeoff", action="store_true",
                     help="measure every catalog model NOT in the chain, then exit. Changes nothing")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")
@@ -3095,6 +3103,24 @@ def main():
                                        % (a.decommission, _dc.returncode))
                 print("\n  [X] the decommission did not complete cleanly. Its own plan and")
                 print("      verification are printed above; `--undo <stamp>` puts it back.")
+
+    # ---- RETIRE A WHOLE STACK (operator, 20 Dec 2026: "remove Amnezia VPN from our server") ----
+    # Same slot and same rule as --decommission: last, and only behind a VERIFIED ship, so the
+    # code doing it is committed and a pre-existing fault is never blamed on the removal.
+    # stackretire.py backs up first, refuses a stack not on its list, never touches the firewall.
+    if a.retire_stack and not DRY:
+        print("\n" + "-" * 74)
+        print("  RETIRE STACK — %s" % a.retire_stack)
+        print("-" * 74)
+        if not ok:
+            print("  SKIPPED: this ship did not verify. Fix the ship, then re-run.")
+        else:
+            _rs = subprocess.run(
+                [sys.executable, os.path.join(HERE, "stackretire.py"), a.retire_stack, "--apply"],
+                encoding="utf-8", errors="replace", timeout=1200)
+            if _rs.returncode != 0:
+                ok = False
+                VERIFY_FAILURES.append("retire-stack %s returned %d" % (a.retire_stack, _rs.returncode))
 
     print("\n" + "=" * 74)
     if ok:

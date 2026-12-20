@@ -115,6 +115,9 @@ estate for CRITICAL / HIGH / MEDIUM CVEs: every pinned Python and npm package in
 (trivy, on the box, read-only). It writes the update plan (the version that fixes each package and
 how to install it) to `security-reports/latest.md` (gitignored) and mails + Telegrams it.
 `SHIP_CVE=0` skips it in a ship.
+Every running image gets a CycloneDX SBOM (kept on the droplet, re-scanned daily) and every project
+repo one in `security-reports/sbom/`. `python cvewatch.py --who-has <package>` answers "where do we run
+it, and is it vulnerable" from the last scan.
 
 Every other script in the root is a building block that `ship.py` calls, or a read-only diagnostic
 (`recover.py`, `fleet.py`, `cost_report.py`, `secaudit.py`, ...). New developers start with

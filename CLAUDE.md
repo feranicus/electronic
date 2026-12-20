@@ -36,7 +36,7 @@ the size budget, because a rule that is only written down goes stale, and this o
    in the droplet's own env files (`chmod 600`). `.gitignore` blocks `*.env`, `*_sa.json`, `data/`,
    `*.sqlite`, and `gitleaks` runs in CI. The only credential in GitHub-as-code is the deploy SSH
    key (a secret).
-4. **Non-destructive on the droplet.** Never disturb Amnezia VPN / VideoDead / joplin. The
+4. **Non-destructive on the droplet.** Never disturb VideoDead / joplin (Amnezia: retired). The
    colt-stack is an isolated compose project (`-p colt-stack`, `colt-*` names). No firewall
    changes. Patch automation only refreshes colt-stack images; other stacks get only shared
    OS/kernel patches.

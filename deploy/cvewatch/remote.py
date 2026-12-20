@@ -17,11 +17,22 @@ MEM_FLOOR_MB. It never starts, stops, pulls or rebuilds anything.
 A skipped image or a failed scan is recorded as BLIND, never as clean (defect class 1).
 """
 import json
+import os
 import subprocess
+import sys
+import time
 
 SEVERITIES = "CRITICAL,HIGH,MEDIUM"
 MEM_FLOOR_MB = 600
 SCAN_TIMEOUT_S = 600
+# THE SBOM STORE. One CycloneDX file per IMAGE ID (content-addressed: a rebuilt image is a new
+# file, an unchanged one is never re-generated). Every daily run re-scans the stored SBOMs against
+# that day's advisory database, which is what "governance" means here: a CVE published tomorrow is
+# found in an image built last month without touching the image.
+SBOM_DIR = "/var/lib/cvewatch/sbom"
+SBOM_KEEP_DAYS = 90
+# THE EDGE CHECK: how the shared proxy answers an over-long URI, per public host.
+EDGE_LENGTHS = (2048, 8192, 65536)
 
 
 def sh(args, timeout=120):
@@ -67,29 +78,124 @@ def summarize(report):
             if key in seen:
                 continue
             seen.add(key)
+            # The 7th field is the DISTRO / VENDOR verdict (Debian, Ubuntu, Alpine, Red Hat
+            # trackers): fixed, affected, will_not_fix, fix_deferred, end_of_life. "No fix yet"
+            # and "the vendor will never fix this" need different decisions.
             rows.append([(v.get("Severity") or "UNKNOWN").upper(), v.get("VulnerabilityID") or "?",
                          v.get("PkgName") or "?", v.get("InstalledVersion") or "",
-                         v.get("FixedVersion") or "", typ])
+                         v.get("FixedVersion") or "", typ, v.get("Status") or ""])
     os_ = (report or {}).get("Metadata", {}).get("OS") or {}
     return rows, ("%s %s" % (os_.get("Family", ""), os_.get("Name", ""))).strip()
 
 
+def _nice(args):
+    return ["nice", "-n", "19", "ionice", "-c3"] + args
+
+
+def _low_memory():
+    m = mem_available_mb()
+    if m != -1 and m < MEM_FLOOR_MB:
+        return "skipped: only %d MB available (floor %d) - not risking the shared box" % (m, MEM_FLOOR_MB)
+    return ""
+
+
+def image_id(ref):
+    rc, out, _ = sh(["docker", "image", "inspect", "--format", "{{.Id}}", ref])
+    return out.strip() if rc == 0 else ""
+
+
+def sbom_path(iid):
+    return os.path.join(SBOM_DIR, iid.replace("sha256:", "")[:32] + ".cdx.json")
+
+
+def make_sbom(ref, iid):
+    """CycloneDX for this image, generated ONCE per image id. -> (path, generated_now, blind)."""
+    path = sbom_path(iid)
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        return path, False, ""
+    low = _low_memory()
+    if low:
+        return "", False, low
+    os.makedirs(SBOM_DIR, exist_ok=True)
+    tmp = path + ".tmp"
+    rc, out, err = sh(_nice(["trivy", "image", "--quiet", "--format", "cyclonedx", "--parallel", "1",
+                             "--timeout", "%ds" % (SCAN_TIMEOUT_S - 30), "--output", tmp, ref]),
+                      timeout=SCAN_TIMEOUT_S)
+    if rc != 0 or not os.path.exists(tmp):
+        lines = (err or out).strip().splitlines()
+        return "", False, "SBOM generation rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")
+    os.replace(tmp, path)
+    return path, True, ""
+
+
+def components(path):
+    """[name, version, type, purl, licenses] for every component, and the graph size."""
+    try:
+        with open(path) as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return [], 0
+    out = []
+    for c in doc.get("components") or []:
+        lic = []
+        for l in c.get("licenses") or []:
+            x = l.get("license") or {}
+            lic.append(x.get("id") or x.get("name") or l.get("expression") or "")
+        out.append([c.get("name", ""), c.get("version", ""), c.get("type", ""), c.get("purl", ""),
+                    ",".join(sorted(set(filter(None, lic))))])
+    return out, len(doc.get("dependencies") or [])
+
+
 def scan(image):
-    if mem_available_mb() != -1 and mem_available_mb() < MEM_FLOOR_MB:
-        return {"blind": "skipped: only %d MB available (floor %d) - not risking the shared box"
-                         % (mem_available_mb(), MEM_FLOOR_MB)}
-    rc, out, err = sh(["nice", "-n", "19", "ionice", "-c3", "trivy", "image", "--quiet",
-                       "--scanners", "vuln", "--severity", SEVERITIES, "--format", "json",
-                       "--parallel", "1", "--timeout", "%ds" % (SCAN_TIMEOUT_S - 30), image],
+    """SBOM first, then the vulnerability scan OF THE SBOM: one artifact, two answers."""
+    iid = image_id(image)
+    if not iid:
+        return {"blind": "docker cannot inspect the image"}
+    path, fresh, blind = make_sbom(image, iid)
+    if blind:
+        return {"blind": blind, "image_id": iid}
+    rc, out, err = sh(_nice(["trivy", "sbom", "--quiet", "--scanners", "vuln", "--severity", SEVERITIES,
+                             "--format", "json", "--timeout", "%ds" % (SCAN_TIMEOUT_S - 30), path]),
                       timeout=SCAN_TIMEOUT_S)
     if rc != 0:
         lines = (err or out).strip().splitlines()
-        return {"blind": "trivy rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")}
+        return {"blind": "trivy rc %d: %s" % (rc, lines[-1][:200] if lines else "no output"), "image_id": iid}
     try:
         rows, os_name = summarize(json.loads(out))
     except ValueError as e:
-        return {"blind": "unreadable trivy output: %s" % e}
-    return {"rows": rows, "os": os_name}
+        return {"blind": "unreadable trivy output: %s" % e, "image_id": iid}
+    comps, edges = components(path)
+    return {"rows": rows, "os": os_name, "image_id": iid, "sbom": path, "sbom_new": fresh,
+            "components": comps, "dependency_edges": edges}
+
+
+def prune_sboms(keep_paths):
+    """Drop SBOMs of images nobody runs any more, after SBOM_KEEP_DAYS."""
+    cutoff, gone = time.time() - SBOM_KEEP_DAYS * 86400, 0
+    try:
+        for f in os.listdir(SBOM_DIR):
+            p = os.path.join(SBOM_DIR, f)
+            if p not in keep_paths and f.endswith(".cdx.json") and os.path.getmtime(p) < cutoff:
+                os.remove(p)
+                gone += 1
+    except OSError:
+        pass
+    return gone
+
+
+def edge_check(hosts):
+    """How the shared proxy answers a long URI, asked over loopback with the real Host and SNI.
+    Read-only GETs to OUR OWN proxy; nothing is sent anywhere else."""
+    out = {}
+    for h in hosts:
+        codes = {}
+        for n in EDGE_LENGTHS:
+            rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10",
+                              "--resolve", "%s:443:127.0.0.1" % h, "https://%s/%s" % (h, "a" * n)],
+                             timeout=20)
+            codes[str(n)] = code.strip() if rc == 0 else "err%d" % rc
+        out[h] = codes
+    return out
 
 
 def apt_security():
@@ -121,6 +227,8 @@ def main():
         res = scan(ref) if out["trivy"] else {"blind": "trivy is not installed on this host"}
         res.update(meta)
         out["images"][ref] = res
+    out["sbom_pruned"] = prune_sboms({m.get("sbom") for m in out["images"].values() if m.get("sbom")})
+    out["edge"] = edge_check([h for h in sys.argv[1:] if h.replace(".", "").replace("-", "").isalnum()])
     out["host"] = apt_security()
     out["mem_available_mb"] = mem_available_mb()
     print("CVEWATCH_JSON " + json.dumps(out, separators=(",", ":")))

@@ -75,6 +75,8 @@ def sev_rank(s):
 
 # ------------------------------------------------------------------ part 1: code we commit
 
+UNPARSED = []  # lockfiles in a format this sweep does not read (pnpm, yarn, shrinkwrap, bun)
+UNPINNED = []  # (project, file, line) requirement lines that are a range, not an exact pin
 MISSING = []   # projects whose repo is not on this machine (CI has this repo only) - named in the report
 
 
@@ -120,19 +122,45 @@ def manifests(root):
     files = [f.replace("\\", "/") for f in _tracked(root)]
     reqs = [f for f in files if re.search(r"(^|/)requirements[^/]*\.txt$", f)]
     locks = [f for f in files if f.endswith("package-lock.json") and "node_modules/" not in f]
+    # Lockfile formats this sweep does not parse yet. None exists in the estate on 20 Dec 2026; if
+    # one appears it is reported as BLIND, never skipped in silence.
+    for f in files:
+        if re.search(r"(^|/)(pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json|bun\.lockb)$", f) \
+                and "node_modules/" not in f and f not in UNPARSED:
+            UNPARSED.append(f)
     return reqs, locks
 
 
-_PIN = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._\-]*)(\[[^\]]*\])?\s*==\s*([A-Za-z0-9.+!\-_]+)")
+_PIN = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._\-]*)(\[[^\]]*\])?\s*==\s*([A-Za-z0-9.+!\-_]+)\s*$")
+_REQ = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._\-]*)(\[[^\]]*\])?\s*(==|>=|~=|<=|>|<|!=)?\s*(\S*)")
 
 
 def pip_pins(text):
+    """EXACT pins only. `fastapi==0.141.*` is a RANGE: the 20 Dec run read it as version
+    "0.141.", which sorts below every release ever made, so OSV's 2021 advisories were reported
+    against it. A range cannot be checked exactly; pip_unpinned() names it instead."""
     out = []
     for ln in text.splitlines():
         ln = ln.split("#", 1)[0].split(";", 1)[0].strip()
         m = _PIN.match(ln)
-        if m:
+        if m and "*" not in m.group(3):
             out.append((m.group(1).lower().replace("_", "-"), m.group(3)))
+    return out
+
+
+def pip_unpinned(text):
+    """Requirement lines that are not an exact version: the image runs whatever pip chose."""
+    out = []
+    for ln in text.splitlines():
+        ln = ln.split("#", 1)[0].split(";", 1)[0].strip()
+        if not ln or ln.startswith("-"):
+            continue
+        m = _PIN.match(ln)
+        if m and "*" not in m.group(3):
+            continue
+        r = _REQ.match(ln)
+        if r:
+            out.append(ln)
     return out
 
 
@@ -154,7 +182,11 @@ def inventory(roots):
         reqs, locks = manifests(root)
         for f in reqs:
             with open(os.path.join(root, f), "rb") as fh:
-                for name, ver in pip_pins(fh.read().decode("utf-8", "replace")):
+                text = fh.read().decode("utf-8", "replace")
+                for ln in pip_unpinned(text):
+                    if (label, f, ln) not in UNPINNED:
+                        UNPINNED.append((label, f, ln))
+                for name, ver in pip_pins(text):
                     rows.append({"project": label, "file": f, "eco": "PyPI", "name": name,
                                  "version": ver, "dev": False})
         for f in locks:
@@ -202,6 +234,10 @@ def fixed_for(v, eco, name, installed):
         if pk.get("ecosystem") != eco or pk.get("name", "").lower().replace("_", "-") != name.lower():
             continue
         for rng in aff.get("ranges") or []:
+            # GIT ranges carry COMMIT HASHES as "fixed" (the 20 Dec run proposed
+            # `fastapi==9d34ad0e...`). Only version-number ranges can name a version to install.
+            if rng.get("type") not in ("SEMVER", "ECOSYSTEM"):
+                continue
             for ev in rng.get("events") or []:
                 f = ev.get("fixed")
                 if f and vkey(f) > vkey(installed):
@@ -263,11 +299,22 @@ def _http_safe(http, url):
 
 # ------------------------------------------------------------------ part 2+3: the droplet
 
+def public_hosts():
+    try:
+        sys.path.insert(0, HERE)
+        import estate
+        return sorted(h for h in estate.LIVE if re.fullmatch(r"[a-z0-9.\-]+", h))
+    except Exception:
+        return []
+
+
 def scan_droplet(ssh_cmd, target, timeout=2700, runner=subprocess.run):
     try:
         with open(REMOTE, "rb") as fh:
             script = fh.read()
-        r = runner(list(ssh_cmd) + [target, "python3 -"], input=script, capture_output=True,
+        # The public hostnames ride along as argv for the EDGE check. DERIVED from estate.LIVE.
+        r = runner(list(ssh_cmd) + [target, "python3 - " + " ".join(public_hosts())], input=script,
+                   capture_output=True,
                    timeout=timeout)
         out = (r.stdout or b"").decode("utf-8", "replace")
         for ln in out.splitlines():
@@ -306,9 +353,10 @@ def image_findings(droplet):
             blind.append("%s: %s" % (ref, meta["blind"]))
             continue
         own = owner_of(ref, meta)
-        for sev, vid, pkg, inst, fixed, typ in meta.get("rows", []):
+        for sev, vid, pkg, inst, fixed, typ, *rest in meta.get("rows", []):
             out.append({"image": ref, "owner": own, "sev": sev, "id": vid, "name": pkg,
                         "version": inst, "fixed": fixed, "type": typ,
+                        "status": rest[0] if rest else "",
                         "containers": meta.get("containers", [])})
     return out, blind
 
@@ -355,7 +403,8 @@ def plan_images(findings):
         g["counts"][k] = g["counts"].get(k, 0) + 1
         bucket = "os" if f["type"].lower() in _OS_TYPES else "pkgs"
         it = g[bucket].setdefault(f["name"], {"version": f["version"], "fixed": f["fixed"],
-                                               "worst": f["sev"], "ids": [], "type": f["type"]})
+                                               "worst": f["sev"], "ids": [], "type": f["type"],
+                                               "status": f.get("status", "")})
         it["ids"].append(f["id"])
         if sev_rank(f["sev"]) < sev_rank(it["worst"]):
             it["worst"] = f["sev"]
@@ -440,10 +489,43 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
                     L.append("- %s%s %s %s -> %s  (%s) [%s]" % (mark, it["worst"], n, it["version"],
                              it["fixed"], ", ".join(sorted(set(it["ids"]))[:4]), label))
                 if nofix:
-                    L.append("- no fix yet: %s" % ", ".join("%s %s" % (it["worst"], n) for n, it in nofix[:15]))
+                    L.append("- no fix yet (vendor status): %s" % ", ".join(
+                        "%s %s%s" % (it["worst"], n, " (%s)" % it["status"] if it.get("status") else "")
+                        for n, it in nofix[:15]))
             L.append("")
 
-    L += ["## HOST (64.225.108.200)", ""]
+    L += ["## SBOM - the ingredients label", ""]
+    imgs_s = {r: m for r, m in ((droplet or {}).get("images") or {}).items() if m.get("components") is not None}
+    if imgs_s:
+        L.append("%d running image(s) have a CycloneDX SBOM on the droplet (%s), %d components, "
+                 "%d generated this run, %d stale SBOM(s) pruned. Every run re-scans the stored SBOMs "
+                 "against the day's advisories." % (
+                     len(imgs_s), "/var/lib/cvewatch/sbom", sum(len(m["components"]) for m in imgs_s.values()),
+                     sum(1 for m in imgs_s.values() if m.get("sbom_new")), (droplet or {}).get("sbom_pruned", 0)))
+    else:
+        L.append("No image SBOMs this run (the droplet was not scanned).")
+    L.append("Repo SBOMs (committed dependencies, purl + graph + hashes + licenses): security-reports/sbom/repo_*.cdx.json")
+    if UNPARSED:
+        L.append("Lockfiles NOT parsed (format not supported yet): " + ", ".join(UNPARSED))
+    L.append("")
+    edge = (droplet or {}).get("edge") or {}
+    L += ["## EDGE - how the shared proxy answers an over-long URI", ""]
+    if edge:
+        L.append("| host | %s |" % " | ".join("%d chars" % n for n in (2048, 8192, 65536)))
+        L.append("|---|---|---|---|")
+        for h, codes in sorted(edge.items()):
+            L.append("| %s | %s |" % (h, " | ".join(codes.get(str(n), "?") for n in (2048, 8192, 65536))))
+        L.append("A 2xx at 65536 chars means no URI length cap in front of that site.")
+    else:
+        L.append("Not measured this run.")
+    L.append("")
+    L += ["## NOT PINNED - these lines are ranges, so the scan cannot say what version runs", ""]
+    if UNPINNED:
+        L += ["- %s %s: `%s`" % (p, f, ln) for p, f, ln in UNPINNED]
+        L.append("Fix: pin every line exactly (`==X.Y.Z`). The image scan above shows what actually runs.")
+    else:
+        L.append("Every requirement line is an exact pin.")
+    L += ["", "## HOST (64.225.108.200)", ""]
     if host.get("blind"):
         L.append("BLIND: " + host["blind"])
     else:
@@ -466,6 +548,157 @@ def write(stamp, v, md, data):
             fh.write(payload)
         os.replace(path + ".tmp", path)
     return base + ".md"
+
+
+# ------------------------------------------------------------------ the SBOMs
+
+SBOM_LOCAL = os.path.join(REPORT_DIR, "sbom")
+
+
+def _purl(eco, name, ver):
+    if eco == "npm":
+        n = name.replace("@", "%40", 1) if name.startswith("@") else name
+        return "pkg:npm/%s@%s" % (n, ver)
+    return "pkg:pypi/%s@%s" % (name, ver)
+
+
+def _sri_hex(integrity):
+    """npm `integrity` (sha512-<base64>) -> CycloneDX hash, so the artifact can be verified."""
+    import base64
+    try:
+        alg, b64 = integrity.split(" ")[0].split("-", 1)
+        return {"alg": {"sha512": "SHA-512", "sha384": "SHA-384", "sha256": "SHA-256",
+                        "sha1": "SHA-1"}[alg], "content": base64.b64decode(b64).hex()}
+    except Exception:
+        return None
+
+
+def _resolve(packages, from_path, dep):
+    """npm's own lookup: the nearest node_modules/<dep> walking UP from the requiring package."""
+    base = from_path
+    while True:
+        cand = (base + "/node_modules/" + dep) if base else ("node_modules/" + dep)
+        if cand in packages:
+            return cand
+        if not base:
+            return None
+        i = base.rfind("/node_modules/")
+        base = base[:i] if i >= 0 else ""
+
+
+def repo_cyclonedx(label, root):
+    """A CycloneDX 1.6 SBOM of one project's COMMITTED dependencies: identity (purl), the
+    direct/transitive graph, integrity hashes and licenses from every lockfile, plus every exact
+    Python pin. Deterministic: same commit, same bytes."""
+    import hashlib
+    reqs, locks = manifests(root)
+    comps, deps, seen = [], [], set()
+    for f in locks:
+        try:
+            with open(os.path.join(root, f), "rb") as fh:
+                lock = json.loads(fh.read().decode("utf-8"))
+        except (OSError, ValueError):
+            continue
+        pk = lock.get("packages") or {}
+        top = pk.get("") or {}
+        app_ref = "app:%s:%s" % (label, f)
+        direct = list((top.get("dependencies") or {})) + list((top.get("devDependencies") or {}))
+        deps.append({"ref": app_ref, "dependsOn": sorted({
+            "%s:%s" % (f, r) for d in direct for r in [_resolve(pk, "", d)] if r})})
+        comps.append({"type": "application", "bom-ref": app_ref, "name": top.get("name") or f,
+                      "version": top.get("version", "")})
+        for path, meta in sorted(pk.items()):
+            if not path or "node_modules/" not in path or meta.get("link") or not meta.get("version"):
+                continue
+            name, ver = path.rsplit("node_modules/", 1)[-1], meta["version"]
+            ref = "%s:%s" % (f, path)
+            c = {"type": "library", "bom-ref": ref, "name": name, "version": ver,
+                 "purl": _purl("npm", name, ver),
+                 "scope": "optional" if meta.get("dev") else "required",
+                 "properties": [{"name": "lockfile", "value": f},
+                                {"name": "direct", "value": str(name in direct and path == "node_modules/" + name).lower()}]}
+            h = _sri_hex(meta.get("integrity") or "")
+            if h:
+                c["hashes"] = [h]
+            if meta.get("license"):
+                c["licenses"] = [{"expression": str(meta["license"])}]
+            if meta.get("resolved"):
+                c["externalReferences"] = [{"type": "distribution", "url": meta["resolved"]}]
+            comps.append(c)
+            on = sorted({"%s:%s" % (f, r) for d in list(meta.get("dependencies") or {}) +
+                         list(meta.get("optionalDependencies") or {}) for r in [_resolve(pk, path, d)] if r})
+            deps.append({"ref": ref, "dependsOn": on})
+    for f in reqs:
+        with open(os.path.join(root, f), "rb") as fh:
+            for name, ver in pip_pins(fh.read().decode("utf-8", "replace")):
+                ref = "%s:pypi:%s" % (f, name)
+                if ref in seen:
+                    continue
+                seen.add(ref)
+                comps.append({"type": "library", "bom-ref": ref, "name": name, "version": ver,
+                              "purl": _purl("PyPI", name, ver), "scope": "required",
+                              "properties": [{"name": "requirements", "value": f}]})
+    body = json.dumps(comps, sort_keys=True).encode()
+    return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+            "serialNumber": "urn:uuid:" + str(__import__("uuid").uuid5(
+                __import__("uuid").NAMESPACE_URL, "sbom:%s:%s" % (label, hashlib.sha256(body).hexdigest()))),
+            "metadata": {"component": {"type": "application", "name": label},
+                         "tools": {"components": [{"type": "application", "name": "cvewatch.py"}]}},
+            "components": comps, "dependencies": deps}
+
+
+def write_sboms(roots, droplet, stamp):
+    """security-reports/sbom/: one CycloneDX per project repo, plus the component index of every
+    running image (the full image SBOMs stay on the droplet in /var/lib/cvewatch/sbom)."""
+    os.makedirs(SBOM_LOCAL, exist_ok=True)
+    written = []
+    for label, root in roots:
+        doc = repo_cyclonedx(label, root)
+        p = os.path.join(SBOM_LOCAL, "repo_%s.cdx.json" % re.sub(r"[^\w.-]", "_", label))
+        with open(p + ".tmp", "wb") as fh:
+            fh.write(json.dumps(doc, indent=1).encode("utf-8"))
+        os.replace(p + ".tmp", p)
+        written.append((label, p, len(doc["components"])))
+    if droplet and droplet.get("images"):
+        idx = {ref: {k: m.get(k) for k in ("containers", "projects", "image_id", "sbom", "components",
+                                           "dependency_edges", "os")}
+               for ref, m in droplet["images"].items() if m.get("components") is not None}
+        for p in (os.path.join(SBOM_LOCAL, "images_%s.json" % stamp),
+                  os.path.join(SBOM_LOCAL, "images_latest.json")):
+            with open(p + ".tmp", "wb") as fh:
+                fh.write(json.dumps(idx).encode("utf-8"))
+            os.replace(p + ".tmp", p)
+    return written
+
+
+def who_has(name, roots=None):
+    """Every place a component lives: committed lockfiles/pins in every repo, and every RUNNING
+    image (from the last droplet scan). With the last report's findings, it says which are
+    vulnerable. -> rows [(where, version, vulnerable_ids)]"""
+    n = name.lower()
+    roots = roots or project_roots()
+    rows = [("repo %s: %s" % (r["project"], r["file"]), r["version"])
+            for r in inventory(roots) if r["name"].lower() == n]
+    try:
+        with open(os.path.join(SBOM_LOCAL, "images_latest.json"), "rb") as fh:
+            idx = json.loads(fh.read().decode("utf-8"))
+    except (OSError, ValueError):
+        idx = {}
+    for ref, m in sorted(idx.items()):
+        for c in m.get("components") or []:
+            if (c[0] or "").lower() == n:
+                rows.append(("running %s (%s)" % (ref, ", ".join(m.get("containers") or [])), c[1]))
+    vuln = {}
+    try:
+        latest = sorted(f for f in os.listdir(REPORT_DIR) if f.endswith(".json"))[-1]
+        with open(os.path.join(REPORT_DIR, latest), "rb") as fh:
+            rep_ = json.loads(fh.read().decode("utf-8"))
+        for f in (rep_.get("code") or []) + (rep_.get("images") or []):
+            if (f.get("name") or "").lower() == n:
+                vuln.setdefault(f.get("version"), set()).add(f.get("id"))
+    except (OSError, ValueError, IndexError):
+        pass
+    return [(w, v, sorted(vuln.get(v, []))) for w, v in sorted(set(rows))], bool(idx)
 
 
 def send(path, v, ssh_cmd, target, timeout=180):
@@ -520,7 +753,13 @@ def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False
     blind += b2
     if droplet and droplet.get("host", {}).get("blind"):
         blind.append("host apt: " + droplet["host"]["blind"])
+    if UNPARSED:
+        blind.append("lockfile format not parsed: " + ", ".join(UNPARSED))
     v = verdict(code_f, img_f, blind)
+    try:
+        write_sboms(roots, droplet, stamp)
+    except Exception as e:
+        blind.append("SBOM write failed: %s: %s" % (type(e).__name__, e))
     md = render(stamp, v, code_f, img_f, droplet, blind, roots)
     path = write(stamp, v, md, {"verdict": v, "code": code_f, "images": img_f,
                                 "droplet": droplet, "blind": blind, "packages_checked": len(rows)})
@@ -553,7 +792,18 @@ def main():
     ap.add_argument("--no-droplet", action="store_true", help="committed code only")
     ap.add_argument("--public", action="store_true", help="counts only on the console (CI logs)")
     ap.add_argument("--send", action="store_true", help="mail + Telegram the report via the droplet")
+    ap.add_argument("--who-has", metavar="NAME",
+                    help="every repo and RUNNING image that contains NAME, with versions; no scan")
     a = ap.parse_args()
+    if a.who_has:
+        rows, have_images = who_has(a.who_has)
+        print("  WHO HAS %s" % a.who_has)
+        for where, ver, ids in rows:
+            print("    %-14s %s%s" % (ver, where, ("   VULNERABLE: " + ", ".join(ids[:4])) if ids else ""))
+        live_bad = sum(1 for w, v, ids in rows if w.startswith("running") and ids)
+        print("  THE NUMBER: %d running place(s) with a known CVE in %s%s" % (
+            live_bad, a.who_has, "" if have_images else "  (no image SBOM index yet: run a full scan)"))
+        return 0
     return run(no_droplet=a.no_droplet, public=a.public, do_send=a.send)
 
 
