@@ -1,0 +1,1502 @@
+{
+ "version": "r5-1.0",
+ "generated": "2026-12-20",
+ "title": "Crypto Exposure and Quantum Readiness",
+ "target": {
+  "company": "Trojan Empire",
+  "country": "DE",
+  "scope": "demo",
+  "date": "2026-12-20"
+ },
+ "mode": "passive",
+ "services": 9,
+ "score": 66,
+ "grade": "C",
+ "pillars": {
+  "hygiene": {
+   "label": "Certificate hygiene",
+   "weight": 25,
+   "measured": true,
+   "penalty": 100,
+   "score": 56
+  },
+  "trust_2027": {
+   "label": "2027 trust changes",
+   "weight": 20,
+   "measured": true,
+   "penalty": 20,
+   "score": 91
+  },
+  "automation": {
+   "label": "Automation readiness",
+   "weight": 20,
+   "score": null,
+   "measured": false,
+   "penalty": 0
+  },
+  "pq_transport": {
+   "label": "Post-quantum transport",
+   "weight": 25,
+   "measured": true,
+   "penalty": 88,
+   "score": 61
+  },
+  "agility": {
+   "label": "Crypto agility and hygiene",
+   "weight": 10,
+   "measured": true,
+   "penalty": 100,
+   "score": 56
+  }
+ },
+ "pillars_not_measured": [
+  "automation"
+ ],
+ "cover": {
+  "certs_break_before": "2027-04-01",
+  "certs_breaking": 4,
+  "hndl_sensitive_services": 4
+ },
+ "findings": [
+  {
+   "id": "R5-C01-04d928",
+   "check": "C01",
+   "title": "Certificate chain anchored on an ECDSA P-256 CA key",
+   "pillar": "trust_2027",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "vpn.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "CA CN=Example Issuing CA uses ECDSA P-256; leaf valid until 2027-05-30",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+    "issuer": "Example Issuing CA",
+    "ca_key": "ECDSA P-256",
+    "ca_subject": "CN=Example Issuing CA",
+    "leaf_expires": "2027-05-30"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2027-03-01",
+    "label": "Chrome and Edge warn on chains with ECDSA P-256 CA keys"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "CA/B Forum SC-081v3"
+   ],
+   "fix": "Reissue on an RSA-3072 or ECDSA P-384 chain from a CA not affected; automate with ACME",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C04-5db444",
+   "check": "C04",
+   "title": "Certificate validity longer than the next CA/B Forum cap",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "mail.trojanempire.example",
+    "ip": "198.51.100.20",
+    "port": 993,
+    "sensitive": true,
+    "hosts": [
+     "mail.trojanempire.example:993"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Validity 395 days against a 200-day cap",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "issuer": "Example Issuing CA",
+    "issued": "2026-04-01",
+    "expires": "2027-05-01",
+    "validity_days": 395
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2027-03-15",
+    "label": "Public TLS certificates max 100 days (CA/B Forum SC-081v3)"
+   },
+   "regulation": [
+    "CA/B Forum SC-081v3",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue at or below the current cap and move renewal to ACME automation",
+   "effort": "S"
+  },
+  {
+   "id": "R5-T02-fe46fe",
+   "check": "T02",
+   "title": "No TLS 1.3, so no post-quantum key exchange is possible",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "Highest version TLSv1.2",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "tls_versions": [
+     "TLSv1",
+     "TLSv1.2"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "NIST IR 8547",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Enable TLS 1.3 (OpenSSL 3.5+ negotiates X25519MLKEM768 by default)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-T04-176d4b",
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "TLS 1.3 without a hybrid PQ group (negotiated x25519)",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "group": "x25519"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "GDPR Art. 32"
+   ],
+   "fix": "Enable X25519MLKEM768 (TLS library upgrade or one setting on modern stacks)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-T04-6a4db7",
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "mail.trojanempire.example",
+    "ip": "198.51.100.20",
+    "port": 993,
+    "sensitive": true
+   },
+   "detail": "TLS 1.3 without a hybrid PQ group (negotiated x25519)",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "group": "x25519"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "GDPR Art. 32"
+   ],
+   "fix": "Enable X25519MLKEM768 (TLS library upgrade or one setting on modern stacks)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-C03-eb8e34",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "vpn.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-0f7ff6",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "api.trojanempire.example",
+    "ip": "203.0.113.11",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "api.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-ec5686",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "shop.trojanempire.example",
+    "ip": "203.0.113.12",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "shop.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-5555a3",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "login.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-633090",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "www.trojanempire.example",
+    "ip": "203.0.113.14",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "www.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-a8c0a8",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "mail.trojanempire.example",
+    "ip": "198.51.100.20",
+    "port": 993,
+    "sensitive": true,
+    "hosts": [
+     "mail.trojanempire.example:993"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-2048",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-2048"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C03-1ce937",
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "pillar": "agility",
+   "asset": {
+    "host": "old.trojanempire.example",
+    "ip": "198.51.100.21",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "old.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Leaf key RSA-1024",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "issuer": "Example Issuing CA",
+    "leaf_key": "RSA-1024"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated"
+   },
+   "regulation": [
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue with RSA-3072 or ECDSA P-384 now; plan ML-DSA as CAs and HSMs support it",
+   "effort": "S"
+  },
+  {
+   "id": "R5-T04-445797",
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "shop.trojanempire.example",
+    "ip": "203.0.113.12",
+    "port": 443,
+    "sensitive": false
+   },
+   "detail": "TLS 1.3 without a hybrid PQ group (negotiated x25519)",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "group": "x25519"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "GDPR Art. 32"
+   ],
+   "fix": "Enable X25519MLKEM768 (TLS library upgrade or one setting on modern stacks)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-S01-577660",
+   "check": "S01",
+   "title": "SSH without post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "bastion.trojanempire.example",
+    "ip": "198.51.100.22",
+    "port": 22,
+    "sensitive": false
+   },
+   "detail": "SSH offers no mlkem768x25519 / sntrup761x25519 key exchange",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "ssh_kex": [
+     "curve25519-sha256",
+     "diffie-hellman-group14-sha1"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2031-12-31",
+    "label": "BSI TR-02102-1: classical key agreement alone no longer recommended"
+   },
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "NIST IR 8547",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Upgrade OpenSSH and offer mlkem768x25519-sha256 or sntrup761x25519-sha512",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C06-bd7cf5",
+   "check": "C06",
+   "title": "Certificate expired or expiring within 30 days",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "old.trojanempire.example",
+    "ip": "198.51.100.21",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "old.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Expired 2026-12-01",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "issuer": "Example Issuing CA",
+    "expires": "2026-12-01"
+   },
+   "mode": "passive",
+   "severity": "critical",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3"
+   ],
+   "fix": "Renew now and put the endpoint under automated renewal with expiry alerting",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C06-e50e77",
+   "check": "C06",
+   "title": "Certificate expired or expiring within 30 days",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "shop.trojanempire.example",
+    "ip": "203.0.113.12",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "shop.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Expires in 21 days",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "issuer": "Example Issuing CA",
+    "expires": "2027-01-10"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3"
+   ],
+   "fix": "Renew now and put the endpoint under automated renewal with expiry alerting",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C07-b77f46",
+   "check": "C07",
+   "title": "SHA-1 or MD5 in the certificate signature",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "login.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Signature sha1withrsaencryption",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "issuer": "Example Issuing CA",
+    "sig_alg": "sha1withrsaencryption"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3",
+    "BSI TR-02102-1/-2 (2026)"
+   ],
+   "fix": "Reissue with a SHA-256 or stronger signature",
+   "effort": "S"
+  },
+  {
+   "id": "R5-T01-f5615b",
+   "check": "T01",
+   "title": "TLS 1.0 or 1.1 still offered",
+   "pillar": "agility",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "Offers TLSv1",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "tls_versions": [
+     "TLSv1",
+     "TLSv1.2"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Disable TLS 1.0 and 1.1; keep TLS 1.2 and 1.3",
+   "effort": "S"
+  },
+  {
+   "id": "R5-S02-74e5a3",
+   "check": "S02",
+   "title": "SSH exposed to the internet",
+   "pillar": "agility",
+   "asset": {
+    "host": "bastion.trojanempire.example",
+    "ip": "198.51.100.22",
+    "port": 22,
+    "sensitive": false
+   },
+   "detail": "SSH answers on port 22",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "ssh_type": "ssh-rsa"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Put administrative SSH behind a VPN or ZTNA broker (cross-linked with Report 1)",
+   "effort": "M",
+   "scored": false
+  },
+  {
+   "id": "R5-S02-e54c38",
+   "check": "S02",
+   "title": "SSH exposed to the internet",
+   "pillar": "agility",
+   "asset": {
+    "host": "git.trojanempire.example",
+    "ip": "198.51.100.23",
+    "port": 22,
+    "sensitive": false
+   },
+   "detail": "SSH answers on port 22",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "ssh_type": "ssh-ed25519"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Put administrative SSH behind a VPN or ZTNA broker (cross-linked with Report 1)",
+   "effort": "M",
+   "scored": false
+  },
+  {
+   "id": "R5-C10-65dd6a",
+   "check": "C10",
+   "title": "Same key reused across several certificates or hosts",
+   "pillar": "agility",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "One key on 2 addresses",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "spki_sha256": "197b13bb74b2b0e760d09b80e443f08db4279044dff5471383ada410a22f70ec",
+    "hosts": [
+     "203.0.113.10",
+     "203.0.113.12"
+    ]
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": null,
+   "regulation": [
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Generate a distinct key per service; one compromise must not expose many",
+   "effort": "M"
+  },
+  {
+   "id": "R5-C10-9f1c33",
+   "check": "C10",
+   "title": "Same key reused across several certificates or hosts",
+   "pillar": "agility",
+   "asset": {
+    "host": "api.trojanempire.example",
+    "ip": "203.0.113.11",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "One key on 2 addresses",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "spki_sha256": "b5088333d292803b757e0eaaa45d6cf93e17a6f42e534b6b7550c120981de884",
+    "hosts": [
+     "203.0.113.11",
+     "203.0.113.14"
+    ]
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": null,
+   "regulation": [
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Generate a distinct key per service; one compromise must not expose many",
+   "effort": "M"
+  },
+  {
+   "id": "R5-T03-a661b3",
+   "check": "T03",
+   "title": "Weak cipher suite negotiated",
+   "pillar": "agility",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "AES256-SHA (RSA key transport (no forward secrecy))",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "cipher": "AES256-SHA"
+   },
+   "mode": "passive",
+   "severity": "medium",
+   "deadline": null,
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3"
+   ],
+   "fix": "Restrict to AEAD suites (AES-GCM, ChaCha20-Poly1305) with ECDHE",
+   "effort": "S"
+  }
+ ],
+ "by_check": [
+  {
+   "check": "C06",
+   "title": "Certificate expired or expiring within 30 days",
+   "count": 2,
+   "worst": "critical"
+  },
+  {
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "count": 3,
+   "worst": "high"
+  },
+  {
+   "check": "S02",
+   "title": "SSH exposed to the internet",
+   "count": 2,
+   "worst": "high"
+  },
+  {
+   "check": "C01",
+   "title": "Certificate chain anchored on an ECDSA P-256 CA key",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "C04",
+   "title": "Certificate validity longer than the next CA/B Forum cap",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "T02",
+   "title": "No TLS 1.3, so no post-quantum key exchange is possible",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "S01",
+   "title": "SSH without post-quantum key exchange",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "C07",
+   "title": "SHA-1 or MD5 in the certificate signature",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "T01",
+   "title": "TLS 1.0 or 1.1 still offered",
+   "count": 1,
+   "worst": "high"
+  },
+  {
+   "check": "C03",
+   "title": "Leaf key weak for the 2030 horizon",
+   "count": 7,
+   "worst": "medium"
+  },
+  {
+   "check": "C10",
+   "title": "Same key reused across several certificates or hosts",
+   "count": 2,
+   "worst": "medium"
+  },
+  {
+   "check": "T03",
+   "title": "Weak cipher suite negotiated",
+   "count": 1,
+   "worst": "medium"
+  }
+ ],
+ "top10": [
+  {
+   "id": "R5-C06-bd7cf5",
+   "check": "C06",
+   "title": "Certificate expired or expiring within 30 days",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "old.trojanempire.example",
+    "ip": "198.51.100.21",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "old.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Expired 2026-12-01",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "issuer": "Example Issuing CA",
+    "expires": "2026-12-01"
+   },
+   "mode": "passive",
+   "severity": "critical",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3"
+   ],
+   "fix": "Renew now and put the endpoint under automated renewal with expiry alerting",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C01-04d928",
+   "check": "C01",
+   "title": "Certificate chain anchored on an ECDSA P-256 CA key",
+   "pillar": "trust_2027",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "vpn.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "CA CN=Example Issuing CA uses ECDSA P-256; leaf valid until 2027-05-30",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+    "issuer": "Example Issuing CA",
+    "ca_key": "ECDSA P-256",
+    "ca_subject": "CN=Example Issuing CA",
+    "leaf_expires": "2027-05-30"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2027-03-01",
+    "label": "Chrome and Edge warn on chains with ECDSA P-256 CA keys"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "CA/B Forum SC-081v3"
+   ],
+   "fix": "Reissue on an RSA-3072 or ECDSA P-384 chain from a CA not affected; automate with ACME",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C04-5db444",
+   "check": "C04",
+   "title": "Certificate validity longer than the next CA/B Forum cap",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "mail.trojanempire.example",
+    "ip": "198.51.100.20",
+    "port": 993,
+    "sensitive": true,
+    "hosts": [
+     "mail.trojanempire.example:993"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Validity 395 days against a 200-day cap",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "issuer": "Example Issuing CA",
+    "issued": "2026-04-01",
+    "expires": "2027-05-01",
+    "validity_days": 395
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2027-03-15",
+    "label": "Public TLS certificates max 100 days (CA/B Forum SC-081v3)"
+   },
+   "regulation": [
+    "CA/B Forum SC-081v3",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Reissue at or below the current cap and move renewal to ACME automation",
+   "effort": "S"
+  },
+  {
+   "id": "R5-T02-fe46fe",
+   "check": "T02",
+   "title": "No TLS 1.3, so no post-quantum key exchange is possible",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "Highest version TLSv1.2",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "tls_versions": [
+     "TLSv1",
+     "TLSv1.2"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "NIST IR 8547",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Enable TLS 1.3 (OpenSSL 3.5+ negotiates X25519MLKEM768 by default)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-T04-176d4b",
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "vpn.trojanempire.example",
+    "ip": "203.0.113.10",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "TLS 1.3 without a hybrid PQ group (negotiated x25519)",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "group": "x25519"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "GDPR Art. 32"
+   ],
+   "fix": "Enable X25519MLKEM768 (TLS library upgrade or one setting on modern stacks)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-T04-6a4db7",
+   "check": "T04",
+   "title": "No hybrid post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "mail.trojanempire.example",
+    "ip": "198.51.100.20",
+    "port": 993,
+    "sensitive": true
+   },
+   "detail": "TLS 1.3 without a hybrid PQ group (negotiated x25519)",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "group": "x25519"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2030-12-31",
+    "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC"
+   },
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "NIST IR 8547",
+    "BSI TR-02102-1/-2 (2026)",
+    "GDPR Art. 32"
+   ],
+   "fix": "Enable X25519MLKEM768 (TLS library upgrade or one setting on modern stacks)",
+   "effort": "M"
+  },
+  {
+   "id": "R5-C07-b77f46",
+   "check": "C07",
+   "title": "SHA-1 or MD5 in the certificate signature",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true,
+    "hosts": [
+     "login.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Signature sha1withrsaencryption",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "issuer": "Example Issuing CA",
+    "sig_alg": "sha1withrsaencryption"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3",
+    "BSI TR-02102-1/-2 (2026)"
+   ],
+   "fix": "Reissue with a SHA-256 or stronger signature",
+   "effort": "S"
+  },
+  {
+   "id": "R5-T01-f5615b",
+   "check": "T01",
+   "title": "TLS 1.0 or 1.1 still offered",
+   "pillar": "agility",
+   "asset": {
+    "host": "login.trojanempire.example",
+    "ip": "203.0.113.13",
+    "port": 443,
+    "sensitive": true
+   },
+   "detail": "Offers TLSv1",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "tls_versions": [
+     "TLSv1",
+     "TLSv1.2"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Disable TLS 1.0 and 1.1; keep TLS 1.2 and 1.3",
+   "effort": "S"
+  },
+  {
+   "id": "R5-S01-577660",
+   "check": "S01",
+   "title": "SSH without post-quantum key exchange",
+   "pillar": "pq_transport",
+   "asset": {
+    "host": "bastion.trojanempire.example",
+    "ip": "198.51.100.22",
+    "port": 22,
+    "sensitive": false
+   },
+   "detail": "SSH offers no mlkem768x25519 / sntrup761x25519 key exchange",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "ssh_kex": [
+     "curve25519-sha256",
+     "diffie-hellman-group14-sha1"
+    ]
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": {
+    "date": "2031-12-31",
+    "label": "BSI TR-02102-1: classical key agreement alone no longer recommended"
+   },
+   "regulation": [
+    "BSI TR-02102-1/-2 (2026)",
+    "NIST IR 8547",
+    "NIS2 Art. 21(2)(h) cryptography and encryption"
+   ],
+   "fix": "Upgrade OpenSSH and offer mlkem768x25519-sha256 or sntrup761x25519-sha512",
+   "effort": "S"
+  },
+  {
+   "id": "R5-C06-e50e77",
+   "check": "C06",
+   "title": "Certificate expired or expiring within 30 days",
+   "pillar": "hygiene",
+   "asset": {
+    "host": "shop.trojanempire.example",
+    "ip": "203.0.113.12",
+    "port": 443,
+    "sensitive": false,
+    "hosts": [
+     "shop.trojanempire.example:443"
+    ],
+    "hosts_n": 1
+   },
+   "detail": "Expires in 21 days",
+   "evidence": {
+    "source": "shodan",
+    "banner_timestamp": "2026-12-17T08:12:44",
+    "leaf_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "issuer": "Example Issuing CA",
+    "expires": "2027-01-10"
+   },
+   "mode": "passive",
+   "severity": "high",
+   "deadline": null,
+   "regulation": [
+    "NIS2 Art. 21(2)(h) cryptography and encryption",
+    "DORA RTS (EU) 2024/1774 Art. 6-7",
+    "PCI DSS v4.0 Req. 4.2.1, 12.3.3"
+   ],
+   "fix": "Renew now and put the endpoint under automated renewal with expiry alerting",
+   "effort": "S"
+  }
+ ],
+ "estate": {
+  "certificates": 7,
+  "key_types": [
+   {
+    "name": "RSA-2048",
+    "count": 6
+   },
+   {
+    "name": "RSA-1024",
+    "count": 1
+   }
+  ],
+  "issuers": [
+   {
+    "name": "Example Issuing CA",
+    "count": 7
+   }
+  ],
+  "validity": [
+   {
+    "name": "<= 100 days",
+    "count": 2
+   },
+   {
+    "name": "101-200 days",
+    "count": 4
+   },
+   {
+    "name": "201-398 days",
+    "count": 1
+   }
+  ]
+ },
+ "transport_grid": [
+  {
+   "kind": "API",
+   "hybrid PQ": 1,
+   "classical only": 0,
+   "no TLS 1.3": 0,
+   "not tested": 0
+  },
+  {
+   "kind": "Mail",
+   "hybrid PQ": 0,
+   "classical only": 1,
+   "no TLS 1.3": 0,
+   "not tested": 0
+  },
+  {
+   "kind": "SSH",
+   "hybrid PQ": 1,
+   "classical only": 1,
+   "no TLS 1.3": 0,
+   "not tested": 0
+  },
+  {
+   "kind": "VPN portal",
+   "hybrid PQ": 0,
+   "classical only": 1,
+   "no TLS 1.3": 0,
+   "not tested": 0
+  },
+  {
+   "kind": "Web",
+   "hybrid PQ": 0,
+   "classical only": 1,
+   "no TLS 1.3": 1,
+   "not tested": 2
+  }
+ ],
+ "compliance": [
+  {
+   "regulation": "NIS2 Art. 21(2)(h) cryptography and encryption",
+   "worst": "critical",
+   "rag": "red",
+   "findings": 20
+  },
+  {
+   "regulation": "NIS2 Art. 21(2)(d) supply chain",
+   "worst": null,
+   "rag": "green",
+   "findings": 0
+  },
+  {
+   "regulation": "DORA RTS (EU) 2024/1774 Art. 6-7",
+   "worst": "critical",
+   "rag": "red",
+   "findings": 5
+  },
+  {
+   "regulation": "Cyber Resilience Act Annex I",
+   "worst": null,
+   "rag": "green",
+   "findings": 0
+  },
+  {
+   "regulation": "GDPR Art. 32",
+   "worst": "high",
+   "rag": "red",
+   "findings": 3
+  },
+  {
+   "regulation": "BSI TR-02102-1/-2 (2026)",
+   "worst": "high",
+   "rag": "red",
+   "findings": 15
+  },
+  {
+   "regulation": "NIST IR 8547",
+   "worst": "high",
+   "rag": "red",
+   "findings": 12
+  },
+  {
+   "regulation": "CA/B Forum SC-081v3",
+   "worst": "high",
+   "rag": "red",
+   "findings": 2
+  },
+  {
+   "regulation": "PCI DSS v4.0 Req. 4.2.1, 12.3.3",
+   "worst": "critical",
+   "rag": "red",
+   "findings": 5
+  }
+ ],
+ "effort": {
+  "S": 15,
+  "M": 6,
+  "L": 0
+ },
+ "clock": [
+  {
+   "key": "le_64",
+   "date": "2027-02-01",
+   "label": "Let's Encrypt default lifetime 64 days",
+   "findings": 0
+  },
+  {
+   "key": "ms_p256",
+   "date": "2027-02-01",
+   "label": "Microsoft removes trust in P-256 roots (Windows)",
+   "findings": 0
+  },
+  {
+   "key": "chrome_p256",
+   "date": "2027-03-01",
+   "label": "Chrome and Edge warn on chains with ECDSA P-256 CA keys",
+   "findings": 1
+  },
+  {
+   "key": "cabf_100",
+   "date": "2027-03-15",
+   "label": "Public TLS certificates max 100 days (CA/B Forum SC-081v3)",
+   "findings": 1
+  },
+  {
+   "key": "le_45",
+   "date": "2028-01-01",
+   "label": "Let's Encrypt moves to 45 days",
+   "findings": 0
+  },
+  {
+   "key": "cabf_47",
+   "date": "2029-03-15",
+   "label": "Public TLS certificates max 47 days; DCV reuse 10 days",
+   "findings": 0
+  },
+  {
+   "key": "eu_2030",
+   "date": "2030-12-31",
+   "label": "EU PQC roadmap: high-risk and critical infrastructure on PQC",
+   "findings": 11
+  },
+  {
+   "key": "nist_2030",
+   "date": "2030-12-31",
+   "label": "NIST IR 8547: quantum-vulnerable public-key algorithms deprecated",
+   "findings": 11
+  },
+  {
+   "key": "bsi_2031",
+   "date": "2031-12-31",
+   "label": "BSI TR-02102-1: classical key agreement alone no longer recommended",
+   "findings": 1
+  },
+  {
+   "key": "nist_2035",
+   "date": "2035-12-31",
+   "label": "NIST IR 8547: quantum-vulnerable algorithms disallowed; EU target",
+   "findings": 0
+  }
+ ],
+ "unknowns": [
+  {
+   "host": "www.trojanempire.example",
+   "ip": "203.0.113.14",
+   "port": 443,
+   "sensitive": false,
+   "why": "TLS 1.3 offered; PQ groups not tested by the scanner"
+  },
+  {
+   "host": "old.trojanempire.example",
+   "ip": "198.51.100.21",
+   "port": 443,
+   "sensitive": false,
+   "why": "TLS 1.3 offered; PQ groups not tested by the scanner"
+  }
+ ],
+ "not_yet_checked": {
+  "C02": "CCADB root programme lookup",
+  "C05": "CT renewal history",
+  "C09": "CT SAN history",
+  "C11": "CT wildcard history",
+  "C12": "CT issuer vs CAA",
+  "C13": "CAA (reported in Report 1)",
+  "T05": "verification mode",
+  "T06": "Cloudflare Radar handshake bug flags",
+  "T07": "vendor PQC support table",
+  "D01": "DNSSEC algorithms",
+  "D02": "DNSSEC algorithms",
+  "M01": "MTA-STS / DANE"
+ },
+ "not_visible": [
+  {
+   "area": "Internal AD CS and private CAs",
+   "question": "Which internal CAs issue your certificates, and on which key algorithms?"
+  },
+  {
+   "area": "HSMs and key stores",
+   "question": "Which HSM models and firmware hold your CA and signing keys, and do they support ML-DSA / ML-KEM?"
+  },
+  {
+   "area": "Code signing",
+   "question": "Which keys sign your software and firmware releases, and where do they live?"
+  },
+  {
+   "area": "IPsec / IKE between sites",
+   "question": "Which IKE groups and certificates protect site-to-site and remote-access VPN?"
+  },
+  {
+   "area": "IoT, OT and 802.1X device certificates",
+   "question": "How many device certificates exist, who issues them, and can they be renewed remotely?"
+  }
+ ],
+ "euro": null
+}

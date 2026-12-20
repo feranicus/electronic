@@ -550,6 +550,177 @@ echo "#### PORTS_AFTER"
 """
 
 
+# ------------------------------------------------------------------ THE DROPLET ITSELF DOES NOT ANSWER
+# 2026-12-20: every site on the box (jobhw.org, herkos.net, s4biz.io) TIMED OUT, mid-session, while the
+# staging twin answered TLS and jobhuntwow.com (GitHub Pages) answered. A TIMEOUT is not a REFUSAL: nothing
+# came back at all, so this is the host or its network, not the proxy - and the ssh-based steps below can
+# never run. The DigitalOcean API is the only view left: it says whether the droplet is on, what was done to
+# it last (a patch reboot, a DO maintenance event), and it can power-cycle it. The token is the one already on
+# this PC (assess-bot/.env, DO_API_TOKEN); its value is never printed. A power cycle is DESTRUCTIVE for
+# anything unsaved on the box (Amnezia VPN, joplin, every site) - all of which are already down - so it is
+# only ever done after the operator types the confirmation.
+import json as _json
+import socket as _socket
+import time as _time
+
+DO_API = os.environ.get("DO_API_URL", "https://api.digitalocean.com")
+_TOKEN_FILES = (os.path.join(HERE, "assess-bot", ".env"), os.path.join(HERE, ".env"),
+                os.path.join(HERE, "golive.secrets.env"))
+
+
+def tcp_state(host, port, timeout=6.0, connect=None) -> str:
+    """'open' | 'refused' | 'timeout' | 'error:<kind>'. One TCP handshake, nothing sent. PURE but for the socket."""
+    try:
+        c = (connect or _socket.create_connection)((host, port), timeout=timeout)
+        try:
+            c.close()
+        except Exception:
+            pass
+        return "open"
+    except ConnectionRefusedError:
+        return "refused"
+    except (_socket.timeout, TimeoutError):
+        return "timeout"
+    except OSError as e:
+        return "error:%s" % type(e).__name__
+
+
+def reachability(host, connect=None, tries=2) -> dict:
+    """{22: state, 443: state}, the best of `tries` attempts per port (a single lost SYN is not an outage)."""
+    out = {}
+    for port in (22, 443):
+        st = "timeout"
+        for _ in range(tries):
+            st = tcp_state(host, port, connect=connect)
+            if st == "open":
+                break
+        out[port] = st
+    return out
+
+
+def host_unreachable(r: dict) -> bool:
+    """Nothing answers on 22 OR 443 - not even a refusal. The host or its network is gone."""
+    return all(str(v) not in ("open", "refused") for v in r.values())
+
+
+def do_token(env=None, files=_TOKEN_FILES) -> tuple:
+    """(token, where). From the environment, else the .env files on THIS PC. The value is never printed."""
+    env = os.environ if env is None else env
+    if str(env.get("DO_API_TOKEN") or "").strip():
+        return env["DO_API_TOKEN"].strip(), "the environment"
+    for f in files:
+        try:
+            with open(f, "rb") as fh:
+                for raw in fh.read().decode("utf-8", "replace").splitlines():
+                    m = re.match(r"^\s*DO_API_TOKEN\s*=\s*(.+?)\s*$", raw)
+                    if m and m.group(1).strip().strip('"').strip("'"):
+                        return m.group(1).strip().strip('"').strip("'"), os.path.relpath(f, HERE)
+        except OSError:
+            continue
+    return "", "not found in the environment or %s" % ", ".join(os.path.relpath(f, HERE) for f in files)
+
+
+def do_call(method, path, token, body=None, opener=None, timeout=25):
+    req = urllib.request.Request(DO_API + path, method=method,
+                                 data=_json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+        raw = r.read()
+    return _json.loads(raw.decode("utf-8")) if raw else {}
+
+
+def find_droplet(listing: dict, ip: str) -> dict:
+    """The droplet whose public IPv4 is `ip` ({} if none). PURE."""
+    for d in (listing or {}).get("droplets") or []:
+        for n in ((d.get("networks") or {}).get("v4") or []):
+            if n.get("ip_address") == ip and n.get("type") == "public":
+                return d
+    return {}
+
+
+def droplet_verdict(d: dict, reach: dict) -> tuple:
+    """(action, sentence). action: 'power_on' | 'power_cycle' | 'wait' | 'none'. PURE."""
+    st = str(d.get("status") or "")
+    if not d:
+        return "none", "no droplet with this IP in the account the token belongs to - wrong account or the IP moved"
+    if st == "off":
+        return "power_on", "the droplet is POWERED OFF - that is the whole outage"
+    if st == "new":
+        return "wait", "the droplet is being created/restored - wait for it to become active"
+    if st == "active" and host_unreachable(reach):
+        return "power_cycle", ("DigitalOcean says it is ON, yet NOTHING answers on 22 or 443 - no refusal, just "
+                               "silence. If it still answers PING, the kernel is alive but drops every TCP "
+                               "connection: the box is thrashing (out of memory / CPU), its connection table is "
+                               "full, or a firewall changed. A dead proxy would REFUSE at once, not time out - so "
+                               "this is not Caddy. With ssh gone too, a power cycle is the only remedy from outside")
+    return "none", "the droplet is %s and answers on %s" % (st, ", ".join("%s=%s" % kv for kv in sorted(reach.items())))
+
+
+def unreachable_flow(a, connect=None, opener=None, ask=input, sleep=_time.sleep) -> int:
+    """The droplet does not answer at all. Read DigitalOcean's view; power-cycle ONLY on his typed yes."""
+    reach = reachability(HOST, connect=connect)
+    print("\n[0] Is the host itself reachable?  ssh/22: %s   https/443: %s" % (reach[22], reach[443]))
+    if not host_unreachable(reach):
+        return -1                                    # reachable: the ssh-based steps can run
+    print("   ! NOTHING answers - not even a refusal. Every site on %s is down for the same reason," % HOST)
+    print("     and no ssh step can run. Asking DigitalOcean what state the droplet is in.")
+    tok, where = do_token()
+    if not tok:
+        print("   [X] DO_API_TOKEN %s." % where)
+        print("       Do it by hand: cloud.digitalocean.com -> Droplets -> the droplet with %s ->" % HOST)
+        print("       Power -> Power cycle. Then run this command again.")
+        return 2
+    print("   token: from %s (value not shown)" % where)
+    try:
+        d = find_droplet(do_call("GET", "/v2/droplets?per_page=200", tok, opener=opener), HOST)
+    except Exception as e:
+        print("   [X] the DigitalOcean API did not answer (%s: %s)." % (type(e).__name__, str(e)[:160]))
+        print("       If it is your own internet: check it. Otherwise power-cycle from the DO console.")
+        return 2
+    if d:
+        print("   droplet: %s (id %s) status=%s, %s MB / %s vCPU, region %s" % (
+            d.get("name"), d.get("id"), d.get("status"), d.get("memory"), d.get("vcpus"),
+            (d.get("region") or {}).get("slug")))
+        try:
+            acts = do_call("GET", "/v2/droplets/%s/actions?per_page=6" % d["id"], tok, opener=opener).get("actions") or []
+            for ac in acts[:6]:
+                print("     last actions: %-14s %-11s %s" % (ac.get("type"), ac.get("status"), ac.get("started_at")))
+        except Exception as e:
+            print("     (its action history could not be read: %s)" % type(e).__name__)
+    action, why = droplet_verdict(d, reach)
+    print("\n   VERDICT: %s" % why)
+    if action in ("none", "wait"):
+        return 1
+    if a.dry:
+        print("   --dry: nothing was changed. Without --dry this would offer: %s" % action.replace("_", " "))
+        return 1
+    word = "POWER CYCLE" if action == "power_cycle" else "POWER ON"
+    print("\n   This hard-restarts the droplet. Everything on it (all sites, Amnezia VPN, joplin) is already down;")
+    print("   containers with a restart policy come back by themselves, and this script checks the rest after.")
+    try:
+        typed = ask("   Type %s to do it now (anything else cancels): " % word).strip().upper()
+    except EOFError:
+        typed = ""
+    if typed != word:
+        print("   cancelled - nothing was changed.")
+        return 1
+    try:
+        res = do_call("POST", "/v2/droplets/%s/actions" % d["id"], tok, body={"type": action}, opener=opener)
+        print("   %s requested (action id %s)." % (word, (res.get("action") or {}).get("id")))
+    except Exception as e:
+        print("   [X] DigitalOcean refused the %s: %s: %s" % (word, type(e).__name__, str(e)[:160]))
+        return 2
+    for i in range(40):                              # up to ~6 minutes for the box and its proxy
+        sleep(9)
+        r = reachability(HOST, connect=connect, tries=1)
+        if r[443] == "open":
+            print("   :443 answers again after ~%ds." % ((i + 1) * 9))
+            return 0
+    print("   [!] it was power-cycled but :443 has not answered after 6 minutes - check the DO console")
+    print("       (Droplet -> Access -> Recovery console) and send this output.")
+    return 2
+
+
 def main():
     ap = argparse.ArgumentParser(description="Diagnose and restore the droplet when sites refuse.")
     ap.add_argument("--dry", action="store_true", help="diagnose only, change nothing")
@@ -571,6 +742,13 @@ def main():
     if all(v for v in before.values()):
         print("\n   Everything already answers. Nothing to recover.")
         return 0
+
+    # A SILENT HOST is a different outage from a refusing proxy: first ask whether it answers at all.
+    rc0 = unreachable_flow(a)
+    if rc0 == 0:
+        print("\n   The host is back. Continuing with the inside view to start anything that did not come up.")
+    elif rc0 > 0:
+        return rc0
 
     print("\n[2/4] Inside view — one ssh session, read-only")
     out, err, rc = ssh_script(DIAGNOSE)

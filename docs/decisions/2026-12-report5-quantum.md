@@ -42,3 +42,19 @@ M01 (MTA-STS/DANE), the euro model, the deck and the live-report section, and th
 verification container.
 
 `tests/test_report5.py`: 20 tests on real generated X.509 chains; six mutations, all caught.
+
+## 20 Dec 2026: "I do not see any new report"
+
+The verint.com run computed Report 5 (`[report5] 376 service(s) - score 66/C - 18 cert(s) break
+before 2027-04-01 - 36 sensitive service(s) open to harvest-now - 1030 finding(s)`), but only as
+`quantum.json`, `quantum_cbom.json` and `quantum_findings.csv`, which the web app does not list,
+and the deck was still on the NEXT list. A report the customer cannot open does not exist.
+
+- `build_quantum_deck.js`: the nine slides of spec section 8, from `quantum.json` only.
+  Built by `run_assessment.py` as `<company>_Quantum_Readiness.pptx` and listed under DECKS.
+- The CBOM and CSV are written as `<company>_Quantum_CBOM.json` / `_Quantum_Findings.csv`
+  (`report5.build.names()`, one home for the suffix) and the web app lists and serves them.
+- 1,030 findings from 376 services: one certificate behind a load balancer was a finding on every
+  address. Certificate checks now collapse to one finding per (check, leaf), carrying every host.
+- The download tiles say PPTX / HTML / JSON / CSV / TXT from the file, and "four decks" became
+  "your reports" in all six languages.

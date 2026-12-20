@@ -804,9 +804,11 @@ def main():
     # fields of the owned hosts recon already fetched (fj["crypto_services"]). Writes quantum.json,
     # quantum_cbom.json (CycloneDX 1.6) and quantum_findings.csv. An addition: a fault here is
     # printed and never costs the customer Reports 1-4.
+    _r5_ok = False
     try:
         from report5 import build as _r5
-        print(_r5.summary_line(_r5.write(a.outdir, fj)), file=sys.stderr)
+        print(_r5.summary_line(_r5.write(a.outdir, fj, prefix=safe)), file=sys.stderr)
+        _r5_ok = True
     except Exception as _e:
         print("[warn] report5 skipped: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
 
@@ -853,6 +855,10 @@ def main():
     ok1=_node_build("build_findings_deck.js", os.path.join(a.outdir,"findings.json"), d1, a.lang)
     ok2=_node_build("build_cbiq_deck.js",     os.path.join(a.outdir,"cbiq.json"),     d2, a.lang)
     ok3=_node_build("build_geopol_deck.js",   os.path.join(a.outdir,"geopol.json"),   d3, a.lang)
+    # REPORT 5 deck: Crypto Exposure and Quantum Readiness. English layout for now (deck_i18n
+    # translates the strings it knows); built from quantum.json only, never from model prose.
+    d6=os.path.join(a.outdir,f"{safe}_Quantum_Readiness{_L}.pptx")
+    ok6=bool(_r5_ok) and _node_build("build_quantum_deck.js", os.path.join(a.outdir,"quantum.json"), d6, a.lang)
 
     # 3b) 4th deck — DELTAS (raw scan vs QWEN pursuit) — only when QWEN actually ran
     d4=os.path.join(a.outdir,f"{safe}_DELTAS{_L}.pptx")
@@ -945,7 +951,7 @@ def main():
     q = fj.get("target", {}).get("qwen", {}) or {}
     _ms = int((_t.time()-_t0)*1000)
     _ev(evt="assess_done", company=co, lang=a.lang, crit=s["critical"], high=s["high"], med=s["medium"], low=s["low"],
-        decks=sum(1 for x in (ok1, ok2, ok3) if x), qwen_used=(q.get("status") == "ok"),
+        decks=sum(1 for x in (ok1, ok2, ok3, ok6) if x), qwen_used=(q.get("status") == "ok"),
         qwen_model=q.get("model"), qwen_cost_usd=q.get("cost_usd", 0), total_ms=_ms)
     # --- persistent cost ledger (survives Loki retention) + lifetime snapshot for Grafana ---
     try:
@@ -969,6 +975,7 @@ def main():
     print(f"Threat actors (GEOPOL): {len(gj['actors'])}")
     print("DECKS:")
     _decks=[(ok1,d1),(ok2,d2),(ok3,d3)]
+    if _r5_ok: _decks.append((ok6,d6))      # Report 5: quantum readiness
     if fj.get("target",{}).get("qwen",{}).get("status")=="ok": _decks.append((ok4,d4))
     if ok5: _decks.append((ok5,d5))          # the combined HTML report (5th deliverable)
     for ok,p in _decks: print(("  OK  " if ok else "  FAIL")+p)

@@ -640,7 +640,7 @@ export const keyed = {
   "assess.noteKeepOpen": "Vous pouvez quitter cet onglet ou l'actualiser : l'exécution se poursuit sur le serveur et cette page se reconnecte à votre retour.",
   "assess.logStarting": "Démarrage…",
   "assess.statusWorking": "Traitement en cours. Deux minutes sont la norme ; un grand périmètre prend plus de temps et reste borné par le budget de temps de la reconnaissance.",
-  "assess.done": "Terminé. Vos quatre présentations sont prêtes.",
+  "assess.done": "Terminé. Vos rapports sont prêts.",
   "assess.download": "Télécharger",
   // Bannières de connexion en flux. assess.dropped est aussi comparée dans es.onopen pour effacer
   // la bannière : elle doit rester UNE seule clé (ne pas la scinder).

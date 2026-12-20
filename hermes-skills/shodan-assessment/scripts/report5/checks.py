@@ -283,10 +283,41 @@ NOT_YET = {"C02": "CCADB root programme lookup", "C05": "CT renewal history",
            "D01": "DNSSEC algorithms", "D02": "DNSSEC algorithms", "M01": "MTA-STS / DANE"}
 
 
+# A CERTIFICATE IS ONE FIX, HOWEVER MANY HOSTS SERVE IT. verint.com (19 Dec 2026) produced 1,030
+# findings from 376 services because one RSA-2048 certificate behind a load balancer was a finding on
+# every address. Certificate checks collapse to one finding per (check, leaf), carrying every host.
+CERT_CHECKS = ("C01", "C03", "C04", "C06", "C07", "C08")
+
+
+def _collapse(findings):
+    out, by = [], {}
+    for f in findings:
+        leaf = f["evidence"].get("leaf_sha256")
+        if f["check"] not in CERT_CHECKS or not leaf:
+            out.append(f)
+            continue
+        k = (f["check"], leaf)
+        a = f["asset"]
+        where = "%s:%s" % (a.get("host") or a.get("ip"), a.get("port"))
+        if k in by:
+            g = by[k]
+            g["asset"]["hosts_n"] += 1
+            if len(g["asset"]["hosts"]) < 25:
+                g["asset"]["hosts"].append(where)
+            if a.get("sensitive") and not g["asset"]["sensitive"]:
+                g["asset"]["sensitive"] = True
+            continue
+        f["asset"] = dict(a, hosts=[where], hosts_n=1)
+        by[k] = f
+        out.append(f)
+    return out
+
+
 def run(services, now):
     out = []
     for fn in ALL:
         out.extend(fn(services, now))
+    out = _collapse(out)
     order = {k: i for i, k in enumerate(R.SEVERITIES)}
     out.sort(key=lambda f: ((f["deadline"] or {}).get("date") or "9999", order[f["severity"]]))
     return out

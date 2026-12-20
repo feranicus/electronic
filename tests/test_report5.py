@@ -267,6 +267,61 @@ def test_recon_hands_report5_only_the_owned_hosts():
 def test_the_assessment_writes_report5_and_survives_its_failure():
     src = _src("run_assessment.py")
     i = src.index("from report5 import build as _r5")
-    assert "_r5.write(a.outdir, fj)" in src[i:i + 300]
+    assert "_r5.write(a.outdir, fj, prefix=safe)" in src[i:i + 300]
     assert src.rfind("try:", 0, i) > src.rfind("\n\n", 0, i), "report5 is not inside its own try"
     assert src.index('"geopol.json"),"w")') < i
+
+
+# ------------------------------------------------------------------ 20 Dec 2026: the report the customer sees
+def test_one_certificate_on_many_hosts_is_one_finding():
+    """verint.com: 376 services, 1,030 findings, because one certificate behind a load balancer was
+    a finding on every address. A certificate is one fix."""
+    b1 = banner(ip="203.0.113.10", key=("rsa", 2048))
+    b2 = banner(ip="203.0.113.11", key=("rsa", 2048))           # same fingerprint ("ab"*32)
+    _s, f = _run(b1, b2)
+    c03 = [x for x in f if x["check"] == "C03"]
+    assert len(c03) == 1 and c03[0]["asset"]["hosts_n"] == 2, c03
+    t04_like = [x for x in f if x["check"] == "T02"]
+    assert not t04_like                                           # both offer TLS 1.3
+
+
+def test_the_customer_files_carry_the_company_name(tmp_path):
+    rep = B.write(str(tmp_path), {"target": {"company": "X"}, "crypto_services": []}, now=TODAY,
+                  prefix="verint.com")
+    assert (tmp_path / "verint.com_Quantum_CBOM.json").exists()
+    assert (tmp_path / "verint.com_Quantum_Findings.csv").exists()
+    assert (tmp_path / "quantum.json").exists() and rep["services"] == 0
+
+
+def test_the_sample_report_renders_into_a_nine_slide_deck(tmp_path):
+    """READ THE DELIVERED ARTIFACT (class 49): the deck builds from the committed sample, has the
+    nine slides of spec section 8, and leaks no placeholder."""
+    import shutil
+    import subprocess
+    import zipfile
+    if not shutil.which("node"):
+        pytest.skip("node not on PATH")
+    out = tmp_path / "q.pptx"
+    r = subprocess.run(["node", os.path.join(SCRIPTS, "build_quantum_deck.js"),
+                        os.path.join(SCRIPTS, "..", "sample", "quantum.sample.json"), str(out)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if "Cannot find module 'pptxgenjs'" in (r.stderr or ""):
+        pytest.skip("pptxgenjs not resolvable here (the gate image sets NODE_PATH)")
+    assert r.returncode == 0, r.stderr[-600:]
+    z = zipfile.ZipFile(str(out))
+    slides = [n for n in z.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")]
+    assert len(slides) == 9, slides
+    text = " ".join(z.read(n).decode("utf-8") for n in slides)
+    for bad in ("undefined", "NaN", "[object Object]", "null /"):
+        assert bad not in text, bad
+    assert "Crypto Exposure and Quantum Readiness" in text and "Trojan Empire" in text
+
+
+def test_the_assessment_builds_the_deck_and_lists_every_file():
+    src = _src("run_assessment.py")
+    assert '"build_quantum_deck.js", os.path.join(a.outdir,"quantum.json"), d6' in src
+    assert "_decks.append((ok6,d6))" in src
+    assert "prefix=safe" in src and src.index('    safe = "".join(') < src.index("prefix=safe")
+    main = open(os.path.join(ROOT, "webapp", "backend", "app", "main.py"), "rb").read().decode("utf-8")
+    assert '"*' + B.CBOM_SUFFIX + '"' in main and '"*' + B.CSV_SUFFIX + '"' in main
+    assert B.CBOM_SUFFIX.lower() in main and B.CSV_SUFFIX.lower() in main, "download allow-list"

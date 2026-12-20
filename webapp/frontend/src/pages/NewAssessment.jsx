@@ -405,7 +405,7 @@ export default function NewAssessment() {
             <div className="decks">
               {decks.map((d) => (
                 <a key={d.name} className="deck" href={d.url} download>
-                  <div className="doc">PPTX</div>
+                  <div className="doc">{(String(d.name).split(".").pop() || "file").toUpperCase()}</div>
                   <div><div className="fn">{d.name}</div><div className="muted" style={{ fontSize: 12 }}>{t("assess.download")}</div></div>
                 </a>
               ))}

@@ -612,7 +612,7 @@ export const keyed = {
   "assess.noteKeepOpen": "Sie k\u00f6nnen diesen Tab verlassen oder neu laden: Der Lauf wird auf dem Server fortgesetzt, und diese Seite verbindet sich beim Zur\u00fcckkehren wieder.",
   "assess.logStarting": "Startet\u2026",
   "assess.statusWorking": "In Arbeit. Zwei Minuten sind typisch; eine gro\u00dfe Infrastruktur dauert l\u00e4nger und wird durch das Recon-Zeitbudget begrenzt.",
-  "assess.done": "Fertig. Ihre vier Pr\u00e4sentationen sind bereit.",
+  "assess.done": "Fertig. Ihre Berichte sind bereit.",
   "assess.download": "Herunterladen",
   // Banner der Streaming-Verbindung. assess.dropped wird in es.onopen mit genau diesem Wert
   // verglichen, um das Banner zu l\u00f6schen \u2014 der String muss EIN Schl\u00fcssel bleiben.

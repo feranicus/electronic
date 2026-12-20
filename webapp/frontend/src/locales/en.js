@@ -648,7 +648,7 @@ export const keyed = {
   "assess.noteKeepOpen": "You can leave this tab or refresh it: the run continues on the server and this page re-attaches when you come back.",
   "assess.logStarting": "Starting\u2026",
   "assess.statusWorking": "Working. Two minutes is typical; a large estate takes longer and is bounded by the recon time budget.",
-  "assess.done": "Done. Your four decks are ready.",
+  "assess.done": "Done. Your reports are ready.",
   "assess.download": "Download",
   // Streamed-connection banners. assess.dropped is also compared against in es.onopen to clear the
   // banner, so it must stay ONE key (do not split it).

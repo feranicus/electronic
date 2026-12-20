@@ -646,7 +646,7 @@ export const keyed = {
   "assess.noteKeepOpen": "Puede salir de esta pestaña o actualizarla: la ejecución continúa en el servidor y esta página se vuelve a conectar al regresar.",
   "assess.logStarting": "Arrancando…",
   "assess.statusWorking": "Procesando. Dos minutos es lo habitual; un perímetro grande tarda más y está limitado por el presupuesto de tiempo del reconocimiento.",
-  "assess.done": "Listo. Sus cuatro presentaciones están preparadas.",
+  "assess.done": "Listo. Sus informes están preparados.",
   "assess.download": "Descargar",
   // Avisos de la conexión en streaming. assess.dropped también se compara en es.onopen para borrar
   // el aviso: tiene que seguir siendo UNA sola clave (no dividirla).

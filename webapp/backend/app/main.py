@@ -1656,6 +1656,10 @@ def _collect_decks(job_id: str, jobdir: Path) -> list:
     # cost and the lifetime assessment count is worse than a privacy leak, it is a negotiating
     # position given away. The raw run.log is NEVER offered here.
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Run_Log_*.txt"))]
+    # REPORT 5's machine-readable half: the CycloneDX CBOM a PKI team imports, and the findings CSV
+    # for ticketing. Names come from report5.build.names() (`<company>_Quantum_CBOM.json`, ...).
+    out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_CBOM.json"))]
+    out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_Findings.csv"))]
     return out
 
 
@@ -2052,7 +2056,8 @@ def assess_deck(job_id: str, name: str, request: Request):
     low = name.lower()
     if ("/" in name or "\\" in name or ".." in name
             or not (low.endswith(".pptx") or low.endswith(".html")
-                    or (low.endswith(".txt") and "_run_log_" in low))):
+                    or (low.endswith(".txt") and "_run_log_" in low)
+                    or low.endswith("_quantum_cbom.json") or low.endswith("_quantum_findings.csv"))):
         raise HTTPException(status_code=400, detail="bad filename")
     jobdir = _job_dir(email, job_id)
     path = jobdir / name
@@ -2060,6 +2065,8 @@ def assess_deck(job_id: str, name: str, request: Request):
         raise HTTPException(status_code=404, detail="deck not found")
     media = ("text/html" if low.endswith(".html")
              else "text/plain; charset=utf-8" if low.endswith(".txt")
+             else "application/json" if low.endswith(".json")
+             else "text/csv; charset=utf-8" if low.endswith(".csv")
              else "application/vnd.openxmlformats-officedocument.presentationml.presentation")
     # HTML report and the run log open in the browser; decks download as attachments.
     disp = "inline" if (low.endswith(".html") or low.endswith(".txt")) else "attachment"

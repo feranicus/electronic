@@ -653,7 +653,7 @@ export const keyed = {
   "assess.noteKeepOpen": "Możesz opuścić tę kartę lub ją odświeżyć: przebieg trwa dalej na serwerze, a ta strona podłączy się ponownie po powrocie.",
   "assess.logStarting": "Uruchamianie…",
   "assess.statusWorking": "Praca w toku. Dwie minuty to norma; duża infrastruktura trwa dłużej i jest ograniczona budżetem czasu rozpoznania.",
-  "assess.done": "Gotowe. Cztery prezentacje czekają.",
+  "assess.done": "Gotowe. Raporty czekają.",
   "assess.download": "Pobierz",
   "assess.reconnected": "Ponowne połączenie z analizą, która już działa na serwerze.",
   "assess.dropped": "Połączenie przerwane — ponowne łączenie… (analiza działa dalej na serwerze)",

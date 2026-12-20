@@ -1,0 +1,420 @@
+{
+ "target": {
+  "company": "Trojan Empire",
+  "country": "DE",
+  "scope": "demo",
+  "date": "2026-12-20"
+ },
+ "crypto_services": [
+  {
+   "ip": "203.0.113.10",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "vpn.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "GlobalProtect Portal",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": true,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": [],
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-12-01",
+    "expires": "2027-05-30",
+    "expired": false,
+    "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "vpn.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": [
+    {
+     "subject": "CN=shop.example.com",
+     "self_signed": false,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "197b13bb74b2b0e760d09b80e443f08db4279044dff5471383ada410a22f70ec"
+    },
+    {
+     "subject": "CN=Example Issuing CA",
+     "self_signed": true,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "358a02e03c5049dc613306836211d0cc6b9a5cb61311095761d7ece484e59e38"
+    }
+   ]
+  },
+  {
+   "ip": "203.0.113.11",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "api.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": true,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": [
+     "X25519MLKEM768"
+    ],
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-12-01",
+    "expires": "2027-05-30",
+    "expired": false,
+    "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "api.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": [
+    {
+     "subject": "CN=shop.example.com",
+     "self_signed": false,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "b5088333d292803b757e0eaaa45d6cf93e17a6f42e534b6b7550c120981de884"
+    },
+    {
+     "subject": "CN=Example Issuing CA",
+     "self_signed": true,
+     "key": "rsa",
+     "curve": null,
+     "bits": 3072,
+     "spki_sha256": "4f4f141eabf77ca695fa0dd744a25876ce85f8ce9cd9a6d0a2ecad843309b27a"
+    }
+   ]
+  },
+  {
+   "ip": "203.0.113.12",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "shop.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": false,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": [],
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-12-01",
+    "expires": "2027-01-10",
+    "expired": false,
+    "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "shop.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": [
+    {
+     "subject": "CN=shop.example.com",
+     "self_signed": false,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "197b13bb74b2b0e760d09b80e443f08db4279044dff5471383ada410a22f70ec"
+    },
+    {
+     "subject": "CN=Example Issuing CA",
+     "self_signed": true,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "358a02e03c5049dc613306836211d0cc6b9a5cb61311095761d7ece484e59e38"
+    }
+   ]
+  },
+  {
+   "ip": "203.0.113.13",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "login.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": true,
+   "tls": {
+    "versions": [
+     "TLSv1",
+     "TLSv1.2"
+    ],
+    "versions_tested": true,
+    "cipher": "AES256-SHA",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": null,
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha1WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-12-01",
+    "expires": "2027-05-30",
+    "expired": false,
+    "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "login.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": []
+  },
+  {
+   "ip": "203.0.113.14",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "www.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": false,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": null,
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-12-01",
+    "expires": "2027-05-30",
+    "expired": false,
+    "sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "www.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": [
+    {
+     "subject": "CN=shop.example.com",
+     "self_signed": false,
+     "key": "ec",
+     "curve": "secp256r1",
+     "bits": 256,
+     "spki_sha256": "b5088333d292803b757e0eaaa45d6cf93e17a6f42e534b6b7550c120981de884"
+    },
+    {
+     "subject": "CN=Example Issuing CA",
+     "self_signed": true,
+     "key": "rsa",
+     "curve": null,
+     "bits": 3072,
+     "spki_sha256": "4f4f141eabf77ca695fa0dd744a25876ce85f8ce9cd9a6d0a2ecad843309b27a"
+    }
+   ]
+  },
+  {
+   "ip": "198.51.100.20",
+   "port": 993,
+   "transport": "tcp",
+   "hostnames": [
+    "mail.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": true,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": [],
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 2048,
+    "issued": "2026-04-01",
+    "expires": "2027-05-01",
+    "expired": false,
+    "sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "mail.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": []
+  },
+  {
+   "ip": "198.51.100.21",
+   "port": 443,
+   "transport": "tcp",
+   "hostnames": [
+    "old.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": false,
+   "tls": {
+    "versions": [
+     "TLSv1.2",
+     "TLSv1.3"
+    ],
+    "versions_tested": true,
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256,
+    "group": "x25519",
+    "kex_groups": null,
+    "jarm": null
+   },
+   "cert": {
+    "sig_alg": "sha256WithRSAEncryption",
+    "key_type": "rsa",
+    "key_bits": 1024,
+    "issued": "2026-12-01",
+    "expires": "2026-12-01",
+    "expired": false,
+    "sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+    "issuer": "Example Issuing CA",
+    "issuer_o": "Example CA",
+    "subject": "old.trojanempire.example",
+    "self_signed": false,
+    "sans": [],
+    "trusted": null
+   },
+   "chain": []
+  },
+  {
+   "ip": "198.51.100.22",
+   "port": 22,
+   "transport": "tcp",
+   "hostnames": [
+    "bastion.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": false,
+   "ssh": {
+    "type": "ssh-rsa",
+    "kex": [
+     "curve25519-sha256",
+     "diffie-hellman-group14-sha1"
+    ],
+    "host_keys": [],
+    "fingerprint": null
+   }
+  },
+  {
+   "ip": "198.51.100.23",
+   "port": 22,
+   "transport": "tcp",
+   "hostnames": [
+    "git.trojanempire.example"
+   ],
+   "product": "",
+   "version": "",
+   "title": "",
+   "timestamp": "2026-12-17T08:12:44",
+   "tags": [],
+   "sensitive": false,
+   "ssh": {
+    "type": "ssh-ed25519",
+    "kex": [
+     "mlkem768x25519-sha256",
+     "curve25519-sha256"
+    ],
+    "host_keys": [],
+    "fingerprint": null
+   }
+  }
+ ]
+}

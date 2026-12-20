@@ -633,7 +633,7 @@ export const keyed = {
   "assess.noteKeepOpen": "Può lasciare questa scheda o ricaricarla: l'esecuzione prosegue sul server e questa pagina si ricollega al suo ritorno.",
   "assess.logStarting": "Avvio…",
   "assess.statusWorking": "Elaborazione in corso. Due minuti sono la norma; un perimetro grande richiede più tempo ed è limitato dal budget di tempo della ricognizione.",
-  "assess.done": "Fatto. Le Sue quattro presentazioni sono pronte.",
+  "assess.done": "Fatto. I Suoi report sono pronti.",
   "assess.download": "Scarica",
   // Banner della connessione in streaming. assess.dropped viene confrontato con questo stesso
   // valore in es.onopen per azzerare il banner: deve restare UNA sola chiave.
