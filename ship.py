@@ -488,6 +488,18 @@ def _sha_local(rel):
 _SHA_CACHE = {}                       # container -> {relpath: sha}, for ONE ship.py run
 
 
+def _engine_line(line):
+    """'<relpath> <sha|MISSING>' -> (relpath, sha), or None. ONE HOME for parsing the in-container
+    hash dump. It used to accept a line only when the path contained "/", so the root-level
+    package.json / package-lock.json / requirements.txt (added 20 Dec) parsed as MISSING and the
+    16:23 ship failed "colt-web STILL runs stale code" on a container that was current (class 36:
+    the consumer had a shape nobody read). A line is ours when its path is one we asked for."""
+    parts = line.strip().split(" ")
+    if len(parts) == 2 and parts[0] in ENGINE_FILES:
+        return parts[0], parts[1]
+    return None
+
+
 def _sha_all_in_container(container, fresh=False):
     """sha256 of EVERY ENGINE_FILE inside a running container, in ONE ssh + ONE docker exec.
 
@@ -517,9 +529,9 @@ def _sha_all_in_container(container, fresh=False):
               timeout=60, echo=False)
     got = {}
     for line in (out or "").splitlines():
-        parts = line.strip().split(" ")
-        if len(parts) == 2 and "/" in parts[0]:
-            got[parts[0]] = parts[1]
+        hit = _engine_line(line)
+        if hit:
+            got[hit[0]] = hit[1]
     if got:                          # never cache an empty answer (a throttled ssh returns nothing)
         _SHA_CACHE[container] = got
     return got
@@ -543,9 +555,9 @@ def _prime_sha_cache(containers):
     for c in want:
         got = {}
         for line in sec.get(c, "").splitlines():
-            bits = line.strip().split(" ")
-            if len(bits) == 2 and "/" in bits[0]:
-                got[bits[0]] = bits[1]
+            hit = _engine_line(line)
+            if hit:
+                got[hit[0]] = hit[1]
         if got:
             _SHA_CACHE[c] = got
 
@@ -2097,9 +2109,9 @@ def do_verify(web, bots):
         if cont not in _SHA_CACHE:                      # came back in this batch, not from cache
             got = {}
             for line in sec.get("SHA_%s" % cont, "").splitlines():
-                bits = line.strip().split(" ")
-                if len(bits) == 2 and "/" in bits[0]:
-                    got[bits[0]] = bits[1]
+                hit = _engine_line(line)
+                if hit:
+                    got[hit[0]] = hit[1]
             if got:
                 _SHA_CACHE[cont] = got
         good, stale = engine_is_current(cont)          # now answered from the cache, no new ssh
@@ -2271,8 +2283,8 @@ def main():
                     help="after a VERIFIED ship, retire these vhosts from the shared proxy "
                          "(names or a decommission.py group key, e.g. jev)")
     ap.add_argument("--retire-stack", metavar="STACK", default=None,
-                    help="after a VERIFIED ship, back up and remove a whole non-web stack from "
-                         "the droplet (stackretire.RETIRABLE, e.g. amnezia)")
+                    help="after a VERIFIED ship, back up and remove non-web stacks from the "
+                         "droplet, comma-separated (stackretire.RETIRABLE: amnezia, videodead-app)")
     ap.add_argument("--model-bakeoff", action="store_true",
                     help="measure every catalog model NOT in the chain, then exit. Changes nothing")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")
@@ -3115,12 +3127,16 @@ def main():
         if not ok:
             print("  SKIPPED: this ship did not verify. Fix the ship, then re-run.")
         else:
-            _rs = subprocess.run(
-                [sys.executable, os.path.join(HERE, "stackretire.py"), a.retire_stack, "--apply"],
-                encoding="utf-8", errors="replace", timeout=1200)
-            if _rs.returncode != 0:
-                ok = False
-                VERIFY_FAILURES.append("retire-stack %s returned %d" % (a.retire_stack, _rs.returncode))
+            # A comma list retires several stacks in the one command; each runs alone and
+            # verifies alone, and a failure stops the ones after it.
+            for _stk in [x.strip() for x in a.retire_stack.split(",") if x.strip()]:
+                _rs = subprocess.run(
+                    [sys.executable, os.path.join(HERE, "stackretire.py"), _stk, "--apply"],
+                    encoding="utf-8", errors="replace", timeout=1200)
+                if _rs.returncode != 0:
+                    ok = False
+                    VERIFY_FAILURES.append("retire-stack %s returned %d" % (_stk, _rs.returncode))
+                    break
 
     print("\n" + "=" * 74)
     if ok:

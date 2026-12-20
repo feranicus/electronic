@@ -41,9 +41,20 @@ RETIRABLE = {
         "inner_dirs": ["/opt/amnezia"],      # where AmneziaVPN keeps its server config + keys
         "host_dirs": ["/opt/amnezia"],
     },
+    # PARTIAL: VideoDead's APP half. Its caddy (:443 for every site), loki (every project's logs)
+    # and grafana (herkos.net/observe) carry the estate and are never candidates; its monitoring
+    # (prometheus, cadvisor, node-exporter, its promtail) feeds that grafana and stays too.
+    # Each candidate must still PASS the gates in deploy/stackretire/partial.py on the day.
+    "videodead-app": {
+        "said": "20 Dec 2026: remove parts of video dead that only can be removed without "
+                "affecting the rest of the projects",
+        "containers": ["videodead-api-1", "videodead-worker-1", "videodead-browser-1",
+                       "videodead-cookie-exporter-1", "videodead-redis-1"],
+    },
 }
-# Never, whatever the list says: these carry every site or someone else's data.
+# Never, whatever the list says: these stack keys carry every site or someone else's data.
 NEVER = ("videodead", "joplin", "colt", "jhw", "s4biz", "crm", "tasks", "caddy", "loki", "grafana")
+PARTIAL = os.path.join(HERE, "deploy", "stackretire", "partial.py")
 
 REMOTE = r'''
 import json, os, subprocess, sys, time
@@ -51,6 +62,7 @@ MODE, STACK, PREFIX = sys.argv[1], sys.argv[2], sys.argv[3]
 INNER = [d for d in sys.argv[4].split(",") if d]
 HOSTD = [d for d in sys.argv[5].split(",") if d]
 SITES = [s for s in sys.argv[6].split(",") if s and s != "-"]
+UA = sys.argv[7] if len(sys.argv) > 7 else "Mozilla/5.0"
 
 def sh(a, t=120):
     try:
@@ -148,7 +160,7 @@ rc, ss, _ = sh(["sh", "-c", "ss -ulnt 2>/dev/null"])
 R["ports_still_listening"] = [p for p in ports if (":" + p.split("/")[0] + " ") in ss]
 R["sites"] = {}
 for s in SITES:
-    rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10",
+    rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10", "-A", UA,
                       "--resolve", "%s:443:127.0.0.1" % s, "https://%s/" % s], 20)
     R["sites"][s] = code.strip() if rc == 0 else "err%d" % rc
 print("RETIRE_JSON " + json.dumps(R))
@@ -174,23 +186,43 @@ def _sites():
         return []
 
 
+def _ua():
+    """The browser user agent the bot gate serves. ONE HOME: check_bot_gate.BROWSER."""
+    try:
+        sys.path.insert(0, HERE)
+        import check_bot_gate
+        return check_bot_gate.BROWSER[1]
+    except Exception:
+        return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"
+
+
 def plan_args(stack, apply, sites):
     cfg = RETIRABLE[stack]
+    if "containers" in cfg:
+        return ["python3", "-", "apply" if apply else "plan", stack, ",".join(cfg["containers"]),
+                ",".join(sites) or "-", _ua()]
     return ["python3", "-", "apply" if apply else "plan", stack, cfg["container_prefix"],
-            ",".join(cfg["inner_dirs"]), ",".join(cfg["host_dirs"]), ",".join(sites) or "-"]
+            ",".join(cfg["inner_dirs"]), ",".join(cfg["host_dirs"]), ",".join(sites) or "-", _ua()]
 
 
 def run(stack, apply=False, runner=subprocess.run):
     stack = (stack or "").strip().lower()
-    if stack not in RETIRABLE or any(stack.startswith(n) for n in NEVER):
+    if stack not in RETIRABLE or stack in NEVER:
         print("  [X] %r is not a retirable stack. Retirable: %s. Never: %s."
               % (stack, ", ".join(RETIRABLE), ", ".join(NEVER)))
         return 2
     ssh_cmd, target = _ssh()
     sites = _sites()
-    cmd = list(ssh_cmd) + [target, " ".join(plan_args(stack, apply, sites))]
+    # QUOTED: the user agent has spaces and parentheses, and ssh hands this line to a shell.
+    import shlex
+    cmd = list(ssh_cmd) + [target, " ".join(shlex.quote(x) for x in plan_args(stack, apply, sites))]
     try:
-        r = runner(cmd, input=REMOTE.encode("utf-8"), capture_output=True, timeout=900)
+        if "containers" in RETIRABLE[stack]:
+            with open(PARTIAL, "rb") as fh:
+                script = fh.read()
+        else:
+            script = REMOTE.encode("utf-8")
+        r = runner(cmd, input=script, capture_output=True, timeout=900)
     except subprocess.TimeoutExpired:
         # A timeout is an UNKNOWN outcome, never retried (class 41).
         print("  [?] the droplet did not answer in 900s - state UNKNOWN. Run it again to see the plan.")
@@ -207,7 +239,59 @@ def run(stack, apply=False, runner=subprocess.run):
     return report(res, RETIRABLE[stack])
 
 
+def report_partial(res, cfg):
+    stack, mode = res["stack"], res["mode"]
+    print("  RETIRE %s  (%s, named containers only)   the operator: \"%s\"" % (stack, mode.upper(), cfg["said"]))
+    if res.get("refused"):
+        print("  [X] " + res["refused"])
+        return 1
+    print("    live Caddyfile read from %s" % res.get("caddyfile", "?"))
+    for c in res.get("containers", []):
+        print("    candidate %-28s %-8s image %s  connected in: %s"
+              % (c["name"], c["state"], c["image"], ", ".join(c.get("peers") or []) or "nobody"))
+    act = res.get("activity") or {}
+    if act:
+        print("    IS ANYBODY USING IT? (measured now, read-only)")
+        for n, x in sorted(act.items()):
+            print("      %-28s %s" % (n, x.get("verdict", "?")))
+            print("        up since %s, restarts %s, cpu %s, mem %s, net %s, log lines 24h/7d %s/%s"
+                  % (x.get("started") or "?", x.get("restarts"), x.get("cpu", "-"), x.get("mem", "-"),
+                     x.get("net", "-"), x.get("log_lines_24h"), x.get("log_lines_168h")))
+            if x.get("last_log"):
+                print("        last log line: %s" % x["last_log"])
+    for n in res.get("remove", []):
+        print("    REMOVE    %s" % n)
+    for n, why in sorted((res.get("keep") or {}).items()):
+        print("    KEEP      %-28s %s" % (n, why))
+    for ln in res.get("steps", []):
+        print("    - " + ln)
+    if res.get("backup"):
+        print("    saved     %s (docker inspect of each removed container, chmod 600, stays on the box)"
+              % res["backup"]["path"])
+    sites = res.get("sites", {})
+    bad_sites = {s: c for s, c in sites.items() if not c.startswith(("2", "3", "401"))}
+    freed = (res.get("mem_after_kb", 0) - res.get("mem_before_kb", 0)) // 1024
+    if mode == "plan":
+        print("    sites now: %s" % (", ".join("%s %s" % kv for kv in sorted(sites.items())) or "-"))
+        print("  DRY RUN - nothing changed. `python ship.py --retire-stack %s` removes the REMOVE lines."
+              % stack)
+        return 0
+    ok = not res.get("left") and not res.get("others_lost") and not res.get("must_run_down") \
+        and not bad_sites
+    print("    verify    left=%s  other containers stopped=%s  proxy/loki/grafana down=%s  sites=%s  memory %+d MB"
+          % (res.get("left") or "none", res.get("others_lost") or "none",
+             res.get("must_run_down") or "none",
+             ", ".join("%s %s" % kv for kv in sorted(sites.items())) or "-", freed))
+    print("  %s" % ("OK  %d VideoDead app container(s) removed; volumes, images and compose file kept, so "
+                    "`docker compose -p videodead up -d <service>` in /opt/videodead restores any of them"
+                    % len(res.get("remove", []))
+                    if ok else "[X] retirement did not verify - read the lines above"))
+    return 0 if ok else 1
+
+
 def report(res, cfg):
+    if res.get("partial"):
+        return report_partial(res, cfg)
     stack, mode = res["stack"], res["mode"]
     print("  RETIRE %s  (%s)   the operator: \"%s\"" % (stack, mode.upper(), cfg["said"]))
     if not res.get("containers"):

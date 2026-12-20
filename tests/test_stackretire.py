@@ -162,8 +162,10 @@ def test_the_firewall_is_only_ever_read():
             for n in ast.walk(tree) if isinstance(n, ast.List)]
     fw = [c for c in cmds if "ufw" in c or "iptables" in c or "nft" in c]
     assert fw and all(("status" in c or " -S" in c) for c in fw), fw
+    # Write verbs are checked on the FIREWALL commands only: curl's `-A <user agent>` is not an
+    # iptables append (it matched the first version of this check once the probe went browser).
     for verb in (" -A ", " -D ", " -I ", "ufw allow", "ufw delete", "ufw deny"):
-        assert not any(verb in c for c in cmds), verb
+        assert not any(verb in c for c in fw), verb
 
 
 def test_ship_runs_it_only_behind_a_verified_ship():

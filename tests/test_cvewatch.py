@@ -105,6 +105,19 @@ def test_the_bot_rebuild_is_triggered_by_a_dependency_change():
         assert f in ship.ENGINE_FILES, f
 
 
+def test_every_engine_file_survives_the_hash_parser():
+    """16:23 ship: the parser kept only paths containing '/', so the three root files read as
+    MISSING and a current colt-web failed the deploy. DERIVED from ENGINE_FILES (class 35), and the
+    old parser shape is gone from every call site."""
+    import ship
+    for f in ship.ENGINE_FILES:
+        assert ship._engine_line("%s %s" % (f, "a" * 64)) == (f, "a" * 64), f
+        assert ship._engine_line("%s MISSING" % f) == (f, "MISSING"), f
+    assert ship._engine_line("Warning: something else") is None
+    src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
+    assert '"/" in parts[0]' not in src and '"/" in bits[0]' not in src
+
+
 def test_npm_lock_reads_nested_and_dev_packages():
     lock = {"packages": {"": {"name": "app"},
                          "node_modules/a": {"version": "1.0.0"},
