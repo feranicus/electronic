@@ -161,7 +161,7 @@ def render(hours=24, events_log=None):
     from datetime import datetime, timezone
     def ts(t): return datetime.fromtimestamp(t, timezone.utc).strftime("%H:%M") if t else "-"
     L = []
-    L.append("cybergod.ai — attacker / abuse digest  (last %dh)" % hours)
+    L.append("herkos.net — attacker / abuse digest  (last %dh)" % hours)
     L.append("=" * 72)
     s = d["summary"]
     L.append("  Distinct source IPs : %d  (%d classed as bots/scanners)" % (s["distinct_ips"], s["bot_ips"]))

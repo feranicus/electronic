@@ -245,6 +245,9 @@ shell = shell.replace(/\{\{COMPANY_UPPER\}\}/g, esc(company.toUpperCase()));
 shell = shell.replace(/\{\{COMPANY\}\}/g, esc(company));
 shell = shell.replace(/<title>[^<]*<\/title>/, "<title>" + esc(title) + "</title>");
 
+// Fonts go in last, after localisation, so no i18n pass ever scans 100 KB of base64.
+shell = shell.replace("<style>", () => require("./fonts/embed")() + "<style>");
+
 reportCoverage();
 fs.writeFileSync(OUT, shell);
 console.log("[ok] " + OUT + "  (" + (Buffer.byteLength(shell) / 1024).toFixed(0) + " KB)");

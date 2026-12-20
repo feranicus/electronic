@@ -150,7 +150,7 @@ def email(subject, body, to=None, attachments=None):
 def both(subject, body):
     """Fire both channels. Independent: email failing must not silence Telegram."""
     t = telegram("🚨 *%s*\n\n%s" % (subject, body))
-    e = email("[cybergod.ai] " + subject, body)
+    e = email("[herkos.net] " + subject, body)
     _log(evt="alert_delivery", channel="both", telegram=bool(t), email=bool(e), subject=subject[:120])
     return t or e
 
@@ -194,7 +194,7 @@ def notify_login(email, ip="", ua="", country="", how="web"):
         return
     _log(evt="login_notice", user=email, ip=ip, country=country, how=how)
     body = ("\n".join([
-        "%s just signed in to cybergod.ai." % email,
+        "%s just signed in to herkos.net." % email,
         "",
         "When    : %s" % _stamp(),
         "Via     : %s" % how,

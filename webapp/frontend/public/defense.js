@@ -169,10 +169,10 @@ function castle(){
   x.beginPath(); x.moveTo(1380,304); x.lineTo(1478,316+wav); x.lineTo(1464,334);
   x.lineTo(1478,352+wav); x.lineTo(1380,340); x.closePath(); x.fill(); x.stroke();
 
-  x.font='800 30px Unbounded, sans-serif'; x.textAlign="center";
+  x.font='800 30px "Space Grotesk", sans-serif'; x.textAlign="center";
   x.fillStyle="#EAFBF8"; x.shadowColor="rgba(0,215,189,.9)"; x.shadowBlur=22;
-  x.fillText("cybergod.ai",CX+28,760); x.shadowBlur=0;
-  x.font='600 11.5px "JetBrains Mono", monospace'; x.fillStyle="#6F8398";
+  x.fillText("herkos.net",CX+28,760); x.shadowBlur=0;
+  x.font='600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#6F8398";
   x.fillText("FRA1 · EU",CX+28,782);
   x.textAlign="left";
 
@@ -217,12 +217,12 @@ function roster(){
     x.fillStyle="#fff"; x.beginPath(); x.arc(232,L.y,3.4,0,6.283); x.fill();
 
     x.textAlign="left";
-    x.font='700 16px Unbounded, sans-serif'; x.fillStyle="#EDF4FF";
+    x.font='700 16px "Space Grotesk", sans-serif'; x.fillStyle="#EDF4FF";
     x.fillText(L.t,258,L.y+1);
-    x.font='400 11.5px "JetBrains Mono", monospace'; x.fillStyle="#71849B";
+    x.font='400 11.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#71849B";
     x.fillText(L.e,258,L.y+19);
     x.textAlign="right";
-    x.font='700 15px "JetBrains Mono", monospace'; x.fillStyle=hexa(L.c,.95);
+    x.font='700 15px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle=hexa(L.c,.95);
     x.fillText(L.n,214,L.y+5);
     x.textAlign="left";
 
@@ -233,7 +233,7 @@ function roster(){
     x.beginPath(); x.moveTo(300,L.y); x.lineTo(shieldX(L.y),L.y); x.stroke();
   });
   x.textAlign="left";
-  x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#4E5F76";
+  x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#4E5F76";
   x.fillText("DISTINCT SOURCES PER CLASS",118,TOP-34);
 }
 function hexa(h,a){
@@ -245,28 +245,28 @@ function hexa(h,a){
 function hud(){
   var bx=1180, by=40;
   x.textAlign="right";
-  x.font='800 44px Unbounded, sans-serif';
+  x.font='800 44px "Space Grotesk", sans-serif';
   x.fillStyle=sealed?"#00F0D4":"#E9F1FA";
   x.fillText(blocked.toLocaleString("en-US"),1560,by+34);
-  x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#6F8398";
+  x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#6F8398";
   x.fillText(LIVE?"PROBES MET · LIVE":"SHOTS MET AT THE WALL",1560,by+54);
 
-  x.font='800 30px Unbounded, sans-serif';
+  x.font='800 30px "Space Grotesk", sans-serif';
   x.fillStyle=integrity>=100?"#26D98A":(integrity>70?"#FFC33C":"#FF3B57");
   x.fillText(Math.round(integrity)+"%",1560,by+108);
-  x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#6F8398";
+  x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#6F8398";
   x.fillText("ESTATE INTEGRITY",1560,by+128);
 
   var st = LIVE ? "LIVE · " + (liveStats?(liveStats.sources+" SOURCES SEEN"):"CONNECTED")
        : act>=3 ? (sealed?"SEALED · 48/48 CLASSES":"CLOSING") :
            (act===2 ? "UNRECOGNISED CLASSES GETTING THROUGH" : "HOLDING");
   var sc = act===2 ? "#FF3B57" : (sealed?"#00F0D4":"#FFC33C");
-  x.font='700 12px "JetBrains Mono", monospace'; x.fillStyle=sc;
+  x.font='700 12px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle=sc;
   x.fillText(st,1560,by+160);
 
-  x.font='800 22px Unbounded, sans-serif'; x.fillStyle="#26D98A";
+  x.font='800 22px "Space Grotesk", sans-serif'; x.fillStyle="#26D98A";
   x.fillText("0",1560,by+206);
-  x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#6F8398";
+  x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#6F8398";
   x.fillText("REAL VISITORS BLOCKED",1560,by+224);
   x.textAlign="left";
 }
@@ -277,11 +277,11 @@ function caption(){
   if(fade<=0)return;
   x.globalAlpha=fade;
   x.textAlign="left";
-  x.font='700 11px "JetBrains Mono", monospace'; x.fillStyle="#00D7BD";
+  x.font='700 11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#00D7BD";
   x.fillText(A.name,118,64);
-  x.font='800 30px Unbounded, sans-serif'; x.fillStyle="#EDF4FF";
+  x.font='800 30px "Space Grotesk", sans-serif'; x.fillStyle="#EDF4FF";
   x.fillText(A.title,118,100);
-  x.font='400 13px Inter, sans-serif'; x.fillStyle="#7E90A8";
+  x.font='400 13px Manrope, sans-serif'; x.fillStyle="#7E90A8";
   x.fillText(A.sub,118,126);
   x.globalAlpha=1;
 }
@@ -291,7 +291,7 @@ function panel(){
   if(panelIn<=0.01)return;
   x.save(); x.globalAlpha=panelIn;
   var px=1160, py=752;
-  x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#6F8398";
+  x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#6F8398";
   x.textAlign="left"; x.fillText("REVIEWING AFTER THE FACT · NOT IN THE REQUEST PATH",px,py-14);
   MODELS.forEach(function(m,i){
     var mx=px+(i%2)*210, my=py+Math.floor(i/2)*34;
@@ -299,7 +299,7 @@ function panel(){
     x.fillStyle="rgba(255,255,255,.04)"; x.fill();
     x.strokeStyle="rgba(0,215,189,.35)"; x.lineWidth=1; x.stroke();
     x.fillStyle="#00F0D4"; x.beginPath(); x.arc(mx+13,my+13,3.2,0,6.283); x.fill();
-    x.font='600 11px "JetBrains Mono", monospace'; x.fillStyle="#CFE0F2";
+    x.font='600 11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#CFE0F2";
     x.fillText(m,mx+24,my+17);
   });
   x.restore();
@@ -446,7 +446,7 @@ function frame(now){
   friends.forEach(function(f){
     glow(f.x,f.y,16,"rgba(38,217,138,.55)",1);
     x.fillStyle="#9affc9"; x.beginPath(); x.arc(f.x,f.y,4.4,0,6.283); x.fill();
-    x.font='600 10.5px "JetBrains Mono", monospace'; x.fillStyle="#26D98A"; x.textAlign="right";
+    x.font='600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; x.fillStyle="#26D98A"; x.textAlign="right";
     x.fillText(f.name,f.x-12,f.y+4); x.textAlign="left";
   });
   bursts.forEach(function(b){
@@ -454,7 +454,7 @@ function frame(now){
     x.beginPath(); x.arc(b.x,b.y,b.r*b.life,0,6.283); x.fill(); x.globalAlpha=1;
   });
   floats.forEach(function(f){
-    x.globalAlpha=Math.max(0,f.life); x.font='600 11px "JetBrains Mono", monospace';
+    x.globalAlpha=Math.max(0,f.life); x.font='600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     x.fillStyle=f.c; x.fillText(f.t,f.x,f.y); x.globalAlpha=1;
   });
 
@@ -464,7 +464,7 @@ function frame(now){
   if(act===5 && T-ACTS[5].at>1800){
     var fade=Math.min(1,(T-ACTS[5].at-1800)/900);
     x.globalAlpha=fade; x.textAlign="center";
-    x.font='400 14px Inter, sans-serif'; x.fillStyle="#8FA3BC";
+    x.font='400 14px Manrope, sans-serif'; x.fillStyle="#8FA3BC";
     x.fillText("The two loudest addresses in the log were real people. Variety, not volume, is "+
                "what separates them from a scanner.",W/2,846);
     x.globalAlpha=1; x.textAlign="left";

@@ -127,7 +127,7 @@ def announce(ip, evidence, verdicts=None, already_done="tarpitted, then blocked 
                              "path": evidence.get("last_path", "")}
         _write(PENDING, pend)
 
-        lines = ["\U0001f6e1 UNDER ATTACK — cybergod.ai",
+        lines = ["\U0001f6e1 UNDER ATTACK — herkos.net",
                  "",
                  "IP      : %s%s" % (ip, " (%s)" % evidence.get("country") if evidence.get("country") else ""),
                  "Signals : %s" % ", ".join(evidence.get("reasons", []) or ["-"]),
@@ -540,7 +540,7 @@ def announce_fleet(name, service, ip, paths, send=None, now=None):
                  "Probes  : %d distinct paths" % len(paths)]
         lines += ["  %s" % p for p in paths[:6]]
         lines += ["",
-                  "NOTHING has been done automatically. cybergod has no code in %s's request path; "
+                  "NOTHING has been done automatically. Herkos has no code in %s's request path; "
                   "it can only ask that project's own sidecar to hold an address." % name,
                   "Every option below is TIME-BOXED and expires by itself -- the longest is %dh, "
                   "and there is no permanent hold on this menu. The ask itself expires in %dh."
@@ -741,7 +741,7 @@ def apply_decisions(shield):
                 elif action == "abuse":
                     from . import abuse_report
                     r = abuse_report.report(ip, categories="21,15",
-                                            comment="Automated web scanning against cybergod.ai")
+                                            comment="Automated web scanning against herkos.net")
                     if r:
                         done.append("%s reported to AbuseIPDB" % ip)
                     else:

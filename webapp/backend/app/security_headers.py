@@ -32,8 +32,8 @@ import os
 # or if this list grows an origin the page does not use. A CSP written from memory is a CSP that
 # either breaks the site or permits things nobody checked.
 # --------------------------------------------------------------------------------------------
-FONT_CSS = "https://fonts.googleapis.com"
-FONT_FILES = "https://fonts.gstatic.com"
+# No third-party origin at all: fonts are self-hosted under /fonts (Dec 2026), so a page view
+# sends the visitor's IP to nobody but us.
 
 CSP = "; ".join([
     "default-src 'self'",
@@ -42,8 +42,8 @@ CSP = "; ".join([
     # 'unsafe-inline' IS required for styles: React writes style="..." attributes on elements,
     # and a nonce cannot be applied to an attribute. Inline CSS is a far smaller hazard than
     # inline script - it cannot call an API or read a cookie.
-    "style-src 'self' 'unsafe-inline' " + FONT_CSS,
-    "font-src 'self' data: " + FONT_FILES,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob:",
     "media-src 'self'",                    # the Cassandra hero video, same origin
     "connect-src 'self'",                  # XHR/fetch/EventSource: the SSE assessment stream
@@ -80,7 +80,7 @@ HEADERS = {
     "X-Permitted-Cross-Domain-Policies": "none",
     # Version disclosure is free reconnaissance. It is also the FIRST thing our own engine's
     # banner detectors read on a customer's estate.
-    "Server": "cybergod",
+    "Server": "herkos",
 }
 
 # Anything under these prefixes is owner-scoped or live, and must never sit in a shared cache.

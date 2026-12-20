@@ -95,7 +95,7 @@ def fire(rule, subject, title, lines, severity="HIGH"):
 
     body = "\n".join(str(x) for x in lines)
     stamp = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(now))
-    full = "%s\n\nWhen : %s\nRule : %s\nWhere: cybergod.ai (colt-web)\n\n%s\n\n" \
+    full = "%s\n\nWhen : %s\nRule : %s\nWhere: herkos.net (colt-web)\n\n%s\n\n" \
            "Grafana: herkos.net/observe -> 'Cybergod Web (cybergod.ai)' -> Security row" % (
                title, stamp, rule, body)
     notify._log(evt="security_alert", rule=rule, severity=severity, subject=str(subject)[:120],
@@ -123,7 +123,7 @@ def observe_http(ev):
     if _count("req:all", DDOS_WIN) >= DDOS_REQ_N:
         ips = _distinct("req:all", DDOS_WIN)
         if len(ips) >= DDOS_IP_N:
-            fire("ddos", "global", "Possible DDoS / traffic flood on cybergod.ai",
+            fire("ddos", "global", "Possible DDoS / traffic flood on herkos.net",
                  ["Requests in %ds: %d  (threshold %d)" % (DDOS_WIN, _count("req:all", DDOS_WIN), DDOS_REQ_N),
                   "Distinct source IPs: %d  (threshold %d)" % (len(ips), DDOS_IP_N),
                   "Sample IPs: %s" % ", ".join(list(ips)[:12]),
@@ -134,7 +134,7 @@ def observe_http(ev):
 
     # 2) single-source flood (scraper / brute-force runner)
     if _count("req:%s" % ip, BURST_IP_WIN) >= BURST_IP_N:
-        fire("ip_burst", ip, "Single IP flooding cybergod.ai",
+        fire("ip_burst", ip, "Single IP flooding herkos.net",
              ["IP: %s" % ip,
               "Requests in %ds: %d (threshold %d)" % (BURST_IP_WIN, _count("req:%s" % ip, BURST_IP_WIN), BURST_IP_N),
               "Client: %s / %s / %s" % (ev.get("browser"), ev.get("os"), ev.get("device")),
@@ -147,7 +147,7 @@ def observe_http(ev):
         _push("probe:%s" % ip, path, PROBE_404_WIN)
         n = _count("probe:%s" % ip, PROBE_404_WIN)
         if n >= 3:
-            fire("path_probe", ip, "Vulnerability scanner probing cybergod.ai",
+            fire("path_probe", ip, "Vulnerability scanner probing herkos.net",
                  ["IP: %s" % ip, "Suspicious paths in %ds: %d" % (PROBE_404_WIN, n),
                   "Paths: %s" % ", ".join(list(_distinct("probe:%s" % ip, PROBE_404_WIN))[:10]),
                   "UA: %s (%s)" % (ev.get("ua", "")[:120], ev.get("bot_name")),
@@ -157,7 +157,7 @@ def observe_http(ev):
     if status == 404:
         _push("404:%s" % ip, path, PROBE_404_WIN)
         if _count("404:%s" % ip, PROBE_404_WIN) >= PROBE_404_N:
-            fire("dir_bruteforce", ip, "Directory brute-force against cybergod.ai",
+            fire("dir_bruteforce", ip, "Directory brute-force against herkos.net",
                  ["IP: %s" % ip, "404s in %ds: %d" % (PROBE_404_WIN, _count("404:%s" % ip, PROBE_404_WIN)),
                   "UA: %s" % ev.get("ua", "")[:160]])
 
@@ -200,7 +200,7 @@ def observe_login_failure(email, ip, reason, ua=""):
     _push("sprayip:%s" % ip, email, SPRAY_WIN)
     n = _count("fail:%s" % (email or ip), FAIL_LOGIN_WIN)
     if n >= FAIL_LOGIN_N:
-        fire("login_failed", email or ip, "Repeated failed logins on cybergod.ai",
+        fire("login_failed", email or ip, "Repeated failed logins on herkos.net",
              ["Email tried : %s" % (email or "-"),
               "Source IP   : %s" % ip,
               "Failures    : %d in %d min (threshold %d)" % (n, FAIL_LOGIN_WIN // 60, FAIL_LOGIN_N),

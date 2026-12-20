@@ -103,14 +103,14 @@ NOT_FOUND_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>404 — not found</title>
 <meta name="robots" content="noindex,nofollow"><style>
 html,body{height:100%;margin:0}
-body{background:#0a1526;color:#eaf1fb;font-family:Inter,"Segoe UI",Arial,sans-serif;
+body{background:#F6F8FC;color:#0C1428;font-family:Manrope,"Segoe UI",system-ui,Arial,sans-serif;
 display:grid;place-items:center;text-align:center;padding:24px}
-h1{font-size:64px;margin:0;font-weight:800;letter-spacing:-2px}
-p{color:#93a9ce;margin:10px 0 0;font-size:16px}
-b{color:#00B2A9;font-weight:800}
+h1{font-family:"Space Grotesk","Segoe UI",sans-serif;font-size:64px;margin:0;font-weight:800;letter-spacing:-2px}
+p{color:#5C6B85;margin:10px 0 0;font-size:16px}
+b{color:#0E7490;font-weight:800}
 </style></head><body><div>
 <h1>404</h1><p>This page could not be found.</p>
-<p style="margin-top:18px;font-size:14px"><b>&#10095; cybergod.ai</b></p>
+<p style="margin-top:18px;font-size:14px"><b>&#10095; herkos.net</b></p>
 </div></body></html>"""
 
 
@@ -347,7 +347,7 @@ def note_visit(ev, cls):
                     browser=cls.get("browser"), os=cls.get("os"), device=cls.get("device"),
                     ref=ev.get("ref"))
         body = "\n".join([
-            "A person just opened cybergod.ai.%s" % _infra_label,
+            "A person just opened herkos.net.%s" % _infra_label,
             "",
             "When    : %s" % time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(now)),
             "Page    : %s" % path,
@@ -359,7 +359,7 @@ def note_visit(ev, cls):
             "Bots are served a 404 and never reach this alert.",
             "One alert per visitor per %d hour(s)." % max(1, VISIT_DEDUPE_S // 3600),
         ])
-        notify.fire_and_forget(notify.both, "Visitor on cybergod.ai — %s" % path, body)
+        notify.fire_and_forget(notify.both, "Visitor on herkos.net — %s" % path, body)
     except Exception:
         pass
 

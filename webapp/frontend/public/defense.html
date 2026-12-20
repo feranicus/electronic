@@ -3,28 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Siege - what actually hits cybergod.ai</title>
+<title>Siege - what actually hits herkos.net</title>
 <meta name="description" content="Eight attack classes, 604 scanner-like sources. A measured record, and a live feed.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#04060c;overflow:hidden;
-    font-family:"Inter",system-ui,sans-serif;color:#E9F1FA}
+    font-family:Manrope,system-ui,sans-serif;color:#E9F1FA}
   #wrap{position:fixed;inset:0;display:grid;place-items:center}
   canvas{display:block;max-width:100vw;max-height:100vh}
   #bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06);z-index:5}
   #bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00D7BD,#37C8FF,#9E86FF)}
-  #replay{position:fixed;right:18px;bottom:16px;z-index:6;font-family:"JetBrains Mono",monospace;
+  #replay{position:fixed;right:18px;bottom:16px;z-index:6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8A9BB4;cursor:pointer;
     border:1px solid rgba(140,170,210,.25);background:rgba(10,17,29,.7);padding:8px 14px;
     border-radius:999px;user-select:none;transition:.2s}
   #replay:hover{color:#00D7BD;border-color:rgba(0,215,189,.5)}
-  #mode{position:fixed;right:18px;top:14px;z-index:6;font-family:"JetBrains Mono",monospace;
+  #mode{position:fixed;right:18px;top:14px;z-index:6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     font-size:10px;letter-spacing:.22em;color:#00D7BD;border:1px solid rgba(0,215,189,.35);
     background:rgba(0,215,189,.08);padding:5px 11px;border-radius:999px}
-  #note{position:fixed;left:18px;bottom:14px;z-index:6;font-family:"JetBrains Mono",monospace;
+  #note{position:fixed;left:18px;bottom:14px;z-index:6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     font-size:10px;line-height:1.6;color:#5D6E86;max-width:52vw}
   @media(max-width:720px){#note{max-width:70vw;font-size:9px}#replay{padding:7px 11px;font-size:10px}}
 </style>

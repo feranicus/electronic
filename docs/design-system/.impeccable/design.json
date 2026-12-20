@@ -1,0 +1,785 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T18:02:08+00:00",
+  "title": "Design System: Herkos",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#F6F8FC",
+        "cssVar": "--navy",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#A4A5A8",
+          "#C7C9CC",
+          "#ECEEF2"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#FBFCFE",
+        "cssVar": "--navy2",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616162",
+          "#828283",
+          "#A4A5A6",
+          "#C8C9CB",
+          "#EDEEF0"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#FFFFFF",
+        "cssVar": "--card",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E3E9F2",
+        "cssVar": "--line",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#242527",
+          "#404245",
+          "#5F6165",
+          "#7F8388",
+          "#A1A5AC",
+          "#C4C9D1",
+          "#E9EFF8"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#D3DCEA",
+        "cssVar": "--line2",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#232528",
+          "#3F4247",
+          "#5D6168",
+          "#7D838B",
+          "#9FA6B0",
+          "#C1CAD7",
+          "#E7EFFC"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0C1428",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "#040A1C",
+          "#1C2438",
+          "#3A4254",
+          "#5A6172",
+          "#7C8291",
+          "#A0A5B1",
+          "#C5C9D2",
+          "#EBEEF6"
+        ]
+      },
+      "slate-body": {
+        "role": "neutral",
+        "displayName": "Slate Body",
+        "canonical": "#3A4863",
+        "cssVar": "--body",
+        "tonalRamp": [
+          "#040B1A",
+          "#1A2539",
+          "#34425C",
+          "#54617B",
+          "#76839A",
+          "#9BA5BA",
+          "#C0CADA",
+          "#E8EFFC"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#5C6B85",
+        "cssVar": "--mut",
+        "tonalRamp": [
+          "#060B16",
+          "#1C2535",
+          "#374256",
+          "#53627A",
+          "#75839C",
+          "#99A6BC",
+          "#BFCADD",
+          "#E6EFFF"
+        ]
+      },
+      "action-indigo": {
+        "role": "primary",
+        "displayName": "Action Indigo",
+        "canonical": "#4F46E5",
+        "cssVar": "--cta",
+        "tonalRamp": [
+          "#0C0043",
+          "#1C0073",
+          "#3222A6",
+          "#4B41DC",
+          "#686DFA",
+          "#8B97FF",
+          "#B1BFFF",
+          "#DAE8FF"
+        ]
+      },
+      "action-indigo-deep": {
+        "role": "primary",
+        "displayName": "Action Indigo Deep",
+        "canonical": "#4338CA",
+        "cssVar": "--cta-d",
+        "tonalRamp": [
+          "#0C0045",
+          "#1D0074",
+          "#3222A6",
+          "#4B47D2",
+          "#6A72EB",
+          "#8E9AFF",
+          "#B5C1FF",
+          "#DDE9FF"
+        ]
+      },
+      "action-indigo-wash": {
+        "role": "primary",
+        "displayName": "Action Indigo Wash",
+        "canonical": "#EEF0FE",
+        "cssVar": "--cta-l",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#242527",
+          "#414246",
+          "#606167",
+          "#818289",
+          "#A3A4AE",
+          "#C7C8D4",
+          "#EBEDFB"
+        ]
+      },
+      "signal-teal": {
+        "role": "secondary",
+        "displayName": "Signal Teal",
+        "canonical": "#0E7490",
+        "cssVar": "--teal",
+        "tonalRamp": [
+          "#000F1C",
+          "#002B3D",
+          "#004A60",
+          "#046C87",
+          "#418DA7",
+          "#70B0C7",
+          "#9ED3E6",
+          "#CCF7FF"
+        ]
+      },
+      "signal-teal-wash": {
+        "role": "secondary",
+        "displayName": "Signal Teal Wash",
+        "canonical": "#E6F7FB",
+        "cssVar": "--teal-l",
+        "tonalRamp": [
+          "#090C0C",
+          "#232626",
+          "#3E4344",
+          "#5C6364",
+          "#7B8486",
+          "#9CA7AA",
+          "#BECCCF",
+          "#E1F2F6"
+        ]
+      },
+      "verdict-violet": {
+        "role": "tertiary",
+        "displayName": "Verdict Violet",
+        "canonical": "#7C3AED",
+        "cssVar": "--purple",
+        "tonalRamp": [
+          "#15003F",
+          "#2F006E",
+          "#4D0BA0",
+          "#6E2DD6",
+          "#8D59FB",
+          "#AC87FF",
+          "#CEB2FF",
+          "#F2DDFF"
+        ]
+      },
+      "verdict-violet-wash": {
+        "role": "tertiary",
+        "displayName": "Verdict Violet Wash",
+        "canonical": "#F3EEFE",
+        "cssVar": "--purple-l",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#252427",
+          "#424146",
+          "#626067",
+          "#838189",
+          "#A6A3AE",
+          "#CBC7D4",
+          "#F0EBFB"
+        ]
+      },
+      "deck-cyan": {
+        "role": "tertiary",
+        "displayName": "Deck Cyan",
+        "canonical": "#22D3EE",
+        "cssVar": "--cyan-br",
+        "tonalRamp": [
+          "#000F14",
+          "#002C34",
+          "#004C58",
+          "#006E7E",
+          "#0093A7",
+          "#15B9D1",
+          "#48DFF9",
+          "#8DFFFF"
+        ]
+      },
+      "amber-text": {
+        "role": "semantic",
+        "displayName": "Amber Text",
+        "canonical": "#B45309",
+        "cssVar": "--gold",
+        "tonalRamp": [
+          "#220000",
+          "#480E00",
+          "#702800",
+          "#9C4300",
+          "#C2652C",
+          "#E18D5F",
+          "#FFB68F",
+          "#FFDFBE"
+        ]
+      },
+      "amber-fill": {
+        "role": "semantic",
+        "displayName": "Amber Fill",
+        "canonical": "#F59E0B",
+        "cssVar": "--gold-f",
+        "tonalRamp": [
+          "#180600",
+          "#3B1D00",
+          "#613700",
+          "#8A5300",
+          "#B57100",
+          "#E29100",
+          "#FFB64A",
+          "#FFDF88"
+        ]
+      },
+      "amber-wash": {
+        "role": "semantic",
+        "displayName": "Amber Wash",
+        "canonical": "#FEF6E7",
+        "cssVar": "--gold-l",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262522",
+          "#44423E",
+          "#64615B",
+          "#86827A",
+          "#AAA49A",
+          "#CFC8BC",
+          "#F5EEDF"
+        ]
+      },
+      "green-text": {
+        "role": "semantic",
+        "displayName": "Green Text",
+        "canonical": "#047857",
+        "cssVar": "--green",
+        "tonalRamp": [
+          "#001205",
+          "#00301C",
+          "#005036",
+          "#007353",
+          "#439475",
+          "#73B599",
+          "#A0D8BF",
+          "#CEFBE6"
+        ]
+      },
+      "green-fill": {
+        "role": "semantic",
+        "displayName": "Green Fill",
+        "canonical": "#10B981",
+        "cssVar": "--green-f",
+        "tonalRamp": [
+          "#001204",
+          "#003019",
+          "#005132",
+          "#00754D",
+          "#009A6A",
+          "#2EC18A",
+          "#73E3B1",
+          "#AAFFD9"
+        ]
+      },
+      "green-wash": {
+        "role": "semantic",
+        "displayName": "Green Wash",
+        "canonical": "#E7F7F1",
+        "cssVar": "--green-l",
+        "tonalRamp": [
+          "#090C0B",
+          "#232625",
+          "#3F4341",
+          "#5C6360",
+          "#7C8581",
+          "#9DA8A4",
+          "#BFCDC8",
+          "#E3F3ED"
+        ]
+      },
+      "red-text": {
+        "role": "semantic",
+        "displayName": "Red Text",
+        "canonical": "#BE123C",
+        "cssVar": "--red",
+        "tonalRamp": [
+          "#2D0000",
+          "#570008",
+          "#85001F",
+          "#B50937",
+          "#D7495B",
+          "#F57982",
+          "#FFA6AB",
+          "#FFD3D6"
+        ]
+      },
+      "red-fill": {
+        "role": "semantic",
+        "displayName": "Red Fill",
+        "canonical": "#F43F5E",
+        "cssVar": "--red-f",
+        "tonalRamp": [
+          "#280000",
+          "#52000E",
+          "#7F0024",
+          "#B01D3C",
+          "#E33755",
+          "#FF6579",
+          "#FF97A2",
+          "#FFC6CD"
+        ]
+      },
+      "red-wash": {
+        "role": "semantic",
+        "displayName": "Red Wash",
+        "canonical": "#FEECF0",
+        "cssVar": "--red-l",
+        "tonalRamp": [
+          "#0D0A0B",
+          "#272425",
+          "#464042",
+          "#665F61",
+          "#897F82",
+          "#AEA1A4",
+          "#D4C5C8",
+          "#FBE9ED"
+        ]
+      },
+      "evidence-canvas": {
+        "role": "neutral",
+        "displayName": "Evidence Canvas",
+        "canonical": "#0E1230",
+        "cssVar": "--d-canvas",
+        "tonalRamp": [
+          "#060722",
+          "#1D2240",
+          "#3A405C",
+          "#5A6079",
+          "#7C8196",
+          "#A0A4B5",
+          "#C5C9D5",
+          "#EBEEF9"
+        ]
+      },
+      "evidence-surface": {
+        "role": "neutral",
+        "displayName": "Evidence Surface",
+        "canonical": "#171B3D",
+        "cssVar": "--d-surface",
+        "tonalRamp": [
+          "#060723",
+          "#1D2143",
+          "#3A405F",
+          "#595F7C",
+          "#7B819A",
+          "#9FA4B9",
+          "#C5C8D8",
+          "#EBEEFA"
+        ]
+      },
+      "evidence-line": {
+        "role": "neutral",
+        "displayName": "Evidence Line",
+        "canonical": "#2C3168",
+        "cssVar": "--d-line",
+        "tonalRamp": [
+          "#06042A",
+          "#1B1E4E",
+          "#363C71",
+          "#555D8E",
+          "#777FAB",
+          "#9BA3C8",
+          "#C1C7E6",
+          "#E8EDFF"
+        ]
+      },
+      "evidence-ink": {
+        "role": "neutral",
+        "displayName": "Evidence Ink",
+        "canonical": "#EEF1FF",
+        "cssVar": "--d-ink",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#242527",
+          "#414246",
+          "#606167",
+          "#808289",
+          "#A2A4AE",
+          "#C6C8D4",
+          "#EBEEFC"
+        ]
+      },
+      "evidence-muted": {
+        "role": "neutral",
+        "displayName": "Evidence Muted",
+        "canonical": "#A6ADD8",
+        "cssVar": "--d-mut",
+        "tonalRamp": [
+          "#090A14",
+          "#222433",
+          "#3D4055",
+          "#5B5F7B",
+          "#7A80A2",
+          "#9BA2CB",
+          "#C0C6EF",
+          "#E6ECFF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "App page titles."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Card and demo headings."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Sentence under a heading, muted."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text; ink on phones."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Hints, meta, tables, notices."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Button labels."
+      },
+      "button-small": {
+        "displayName": "Button Small",
+        "purpose": "Small button labels: header, table rows."
+      },
+      "kicker": {
+        "displayName": "Kicker",
+        "purpose": "Uppercase teal line above a section heading."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and table headers."
+      },
+      "eyebrow-mono": {
+        "displayName": "Eyebrow Mono",
+        "purpose": "Article eyebrows and rail titles; machine-owned identifiers."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Big numbers with tabular numerals."
+      }
+    },
+    "gradients": [
+      {
+        "name": "brand",
+        "value": "linear-gradient(135deg,#4F46E5 0%,#7C3AED 55%,#C026D3 100%)",
+        "purpose": "Phone chrome, menus, login brand panel, ContentGuard, icon."
+      },
+      {
+        "name": "progress",
+        "value": "linear-gradient(90deg,#0E7490,#7C3AED)",
+        "purpose": "Progress fill and the animated pill."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "ambient",
+        "value": "0 1px 2px rgba(12,20,40,.05), 0 8px 24px rgba(12,20,40,.06)",
+        "purpose": "Panels, scrolled header (--sh)."
+      },
+      {
+        "name": "lifted",
+        "value": "0 2px 4px rgba(12,20,40,.06), 0 18px 44px rgba(79,70,229,.10)",
+        "purpose": "Login card, menus, phone mock, film (--sh-l)."
+      },
+      {
+        "name": "action-glow",
+        "value": "0 2px 6px rgba(79,70,229,.22)",
+        "purpose": "Primary button at rest; 0 8px 22px rgba(79,70,229,.30) on hover."
+      }
+    ],
+    "focus": [
+      {
+        "name": "field-ring",
+        "value": "0 0 0 3px rgba(79,70,229,.16)",
+        "purpose": "Input focus, with an indigo border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2,.7,.2,1)",
+        "purpose": "Reveals, messages, tab transitions (--ease)."
+      },
+      {
+        "name": "control",
+        "value": "150ms-200ms",
+        "purpose": "Hover and state changes on controls."
+      },
+      {
+        "name": "reveal",
+        "value": "800ms",
+        "purpose": "Scroll reveal: opacity plus 38px rise."
+      },
+      {
+        "name": "progress",
+        "value": "450ms cubic-bezier(.4,0,.2,1)",
+        "purpose": "Progress width changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tiny",
+        "value": "380px"
+      },
+      {
+        "name": "phone",
+        "value": "720px"
+      },
+      {
+        "name": "grid-collapse",
+        "value": "860px"
+      },
+      {
+        "name": "rail",
+        "value": "920px"
+      },
+      {
+        "name": "header",
+        "value": "1000px"
+      },
+      {
+        "name": "landscape-short",
+        "value": "max-height 480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single action on a view.",
+      "html": "<button class=\"ds-btn\">Run assessment</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 20px;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-weight:800;font-size:15px;cursor:pointer;background:#4F46E5;color:#fff;box-shadow:0 2px 6px rgba(79,70,229,.22);transition:.18s}.ds-btn:hover{background:#4338CA;transform:translateY(-1px);box-shadow:0 8px 22px rgba(79,70,229,.30)}.ds-btn:active{transform:none}.ds-btn:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px}.ds-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action: Demo, Log out, Cancel.",
+      "html": "<button class=\"ds-btn-ghost\">See the demo</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;border-radius:999px;padding:12px 20px;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-weight:800;font-size:15px;cursor:pointer;background:#fff;color:#0C1428;border:1.5px solid #D3DCEA;transition:.18s}.ds-btn-ghost:hover{background:#EEF0FE;border-color:#4F46E5;color:#4F46E5}.ds-btn-ghost:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px}.ds-btn-ghost:active{background:#EEF0FE}"
+    },
+    {
+      "name": "Gold Button",
+      "kind": "button",
+      "refersTo": "button-gold",
+      "description": "The warm booking action.",
+      "html": "<button class=\"ds-btn-gold\">Book a call</button>",
+      "css": ".ds-btn-gold{border:0;border-radius:999px;padding:12px 20px;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-weight:800;font-size:15px;cursor:pointer;background:#F59E0B;color:#3B2708;box-shadow:0 2px 6px rgba(245,158,11,.24);transition:.18s}.ds-btn-gold:hover{background:#E08E06}.ds-btn-gold:focus-visible{outline:3px solid rgba(180,83,9,.35);outline-offset:2px}.ds-btn-gold:active{background:#E08E06}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form field with label and sunlight-proof focus ring.",
+      "html": "<label class=\"ds-label\" for=\"ds-co\">Company or domain</label><input id=\"ds-co\" class=\"ds-input\" placeholder=\"e.g. caixabank.es\">",
+      "css": ".ds-label{display:block;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-size:12px;font-weight:700;color:#5C6B85;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}.ds-input{width:100%;box-sizing:border-box;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;font-size:15px;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;background:#fff;color:#0C1428;outline:none;transition:.15s}.ds-input::placeholder{color:#5C6B85}.ds-input:hover{border-color:#D3DCEA}.ds-input:focus-visible,.ds-input:focus{border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,.16)}"
+    },
+    {
+      "name": "Notice set",
+      "kind": "custom",
+      "refersTo": "notice-warn",
+      "description": "OK, warn and error slips; amber is guidance, red is failure.",
+      "html": "<div class=\"ds-n ds-ok\">Saved. The account can sign in now.</div><div class=\"ds-n ds-warn\">Run stopped. The server restarted; nothing was lost.</div><div class=\"ds-n ds-err\">The request failed: 502 from the engine.</div>",
+      "css": ".ds-n{font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-size:14px;border-radius:10px;padding:10px 12px;margin-top:10px;border:1px solid}.ds-ok{color:#047857;background:#E7F7F1;border-color:#B7E4D3}.ds-warn{color:#B45309;background:#FEF6E7;border-color:#F5DFB4}.ds-err{color:#BE123C;background:#FEECF0;border-color:#F6C7D2}"
+    },
+    {
+      "name": "Tag and chip",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Teal tag for metadata, pill chip for choices.",
+      "html": "<span class=\"ds-tag\">PPTX</span> <button class=\"ds-chip\">NIS2</button>",
+      "css": ".ds-tag{font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;font-size:12px;background:#FBFCFE;border:1px solid #E3E9F2;border-radius:8px;padding:5px 10px;color:#0E7490;font-weight:700}.ds-chip{font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;background:#FBFCFE;border:1px solid #E3E9F2;border-radius:999px;padding:6px 13px;font-size:13px;color:#0C1428;cursor:pointer;transition:.2s}.ds-chip:hover{border-color:#0E7490;transform:translateY(-2px)}.ds-chip:focus-visible{outline:3px solid rgba(14,116,144,.35);outline-offset:2px}.ds-chip:active{transform:none}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White sheet, hairline edge, ambient lift.",
+      "html": "<section class=\"ds-panel\"><h3>Mapping the estate</h3><p>Phase 3 of 5 · 1:12 elapsed</p></section>",
+      "css": ".ds-panel{background:#fff;border:1px solid #E3E9F2;border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(12,20,40,.05),0 8px 24px rgba(12,20,40,.06);font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif;color:#3A4863}.ds-panel h3{margin:0 0 6px;font:700 19px 'Space Grotesk','Segoe UI',sans-serif;color:#0C1428}.ds-panel p{margin:0;font-size:14px;color:#5C6B85;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Sidebar navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "App sidebar; active item on indigo wash.",
+      "html": "<nav class=\"ds-nav\"><a class=\"on\" href=\"#\">Assess</a><a href=\"#\">History</a><a href=\"#\">Compliance</a></nav>",
+      "css": ".ds-nav{width:236px;background:#fff;border:1px solid #E3E9F2;border-radius:16px;padding:14px}.ds-nav a{display:flex;padding:11px 12px;border-radius:11px;color:#5C6B85;font:600 14px Manrope,'Segoe UI',system-ui,sans-serif;text-decoration:none;margin-bottom:3px}.ds-nav a:hover,.ds-nav a.on{background:#EEF0FE;color:#4F46E5}.ds-nav a:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:1px}.ds-nav a:active{background:#EEF0FE}"
+    },
+    {
+      "name": "Evidence Log",
+      "kind": "custom",
+      "refersTo": "evidence-log",
+      "description": "Signature exhibit: machine output on the dark evidence set, with progress above it.",
+      "html": "<div class=\"ds-prog\"><i style=\"width:60%\"></i></div><div class=\"ds-log\"><div>shodan: 41 services on AS37517</div><div>ripestat: 3 prefixes owned</div><div>enrich: 4 models, 38 s</div></div>",
+      "css": ".ds-prog{height:8px;border-radius:999px;background:#E3E9F2;overflow:hidden;margin-bottom:12px}.ds-prog i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0E7490,#7C3AED)}.ds-log{background:#0E1230;border:1px solid #2C3168;border-radius:12px;color:#A6ADD8;padding:14px 16px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}.ds-log div{color:#EEF1FF;padding:2px 0;border-bottom:1px dashed rgba(44,49,104,.7)}.ds-log div:last-child{border-bottom:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Daylight Dossier",
+    "overview": "Herkos turns an attacker's view of a company into evidence a board can act on, and the people who carry that evidence are partner sellers reading on a phone between meetings, often outdoors. The system is built for that scene. Paper-light surfaces, near-black ink and a measured slate scale keep every line readable when sunlight takes half the screen's contrast away. Nothing on the page is decorative enough to compete with the facts.\n\nThe dossier has exactly one thing to press. Indigo is the action and only the action, so the primary button is always the most distinct object on the screen. Everything else speaks in quieter registers: teal for signposts, violet for verdicts and figures, amber for \"read this before you go on\", red only when something really broke. The machine stays visible but contained: log streams, code and the architecture map sit in small dark evidence blocks, framed like exhibits clipped into the file.\n\nThe look rejects the genre it sells into. No black hacker canvas, no neon glow, no scan-line theatre, no fear-red dashboards. The previous dark teal palette was another company's and was retired on 8 Aug 2026; it survives only as a list of things not to bring back.",
+    "keyCharacteristics": [
+      "Light, high-contrast reading surfaces, every text pair measured at WCAG AA or better.",
+      "One reserved action colour; buttons are pills, everything else is quieter.",
+      "Softly lifted panels: hairline borders with faint ambient shadow, lift only on the thing you can press.",
+      "Dark used only for machine evidence, never for reading.",
+      "The brand gradient is app chrome on phones, never body decoration on desktop.",
+      "Phone rules are first-class: ink body text, 16px fields, safe-area-aware fixed bars."
+    ],
+    "rules": [
+      {
+        "name": "The One Action Rule",
+        "body": "Action Indigo as a solid fill appears only on a control. Never on a heading, link, border or inert block. `tools/contrast_gate.mjs` fails the build otherwise, and it also fails if `.btn` ever loses it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Is Not Red Rule",
+        "body": "A refusal, a cancelled run or a disclaimer is guidance, so it is amber and carries a next step. Red is reserved for something that broke.",
+        "section": "colors"
+      },
+      {
+        "name": "The Exhibit Rule",
+        "body": "Dark surfaces exist only to frame machine output. If a reader has to read more than a few lines of prose on it, it belongs on a light surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured Pair Rule",
+        "body": "No text colour ships without a measured ratio against every surface it can land on (4.5:1 body, 3:1 large text and component edges). A colour picked by eye on a good monitor is not measured.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Space Grotesk speaks in headings, Manrope speaks in everything else. Mono is not a third voice; it only labels things the machine produced.",
+        "section": "typography"
+      },
+      {
+        "name": "The Daylight Body Rule",
+        "body": "Under 720px body text is Ink, not Slate. Sunlight takes the contrast; the type gives it back.",
+        "section": "typography"
+      },
+      {
+        "name": "The Row Is Arithmetic Rule",
+        "body": "A horizontal row of controls is added up in its longest language (German and Polish overflow first) before it ships. `tools/header_layout.mjs` measures the header at 360px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Fixed Bar Pays Rent Rule",
+        "body": "A fixed bar takes no space in the flow, so every page it covers pads its bottom by tab-bar height plus the safe-area inset plus 24px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only The Pressable Lifts Rule",
+        "body": "On hover, only controls move (1 to 3px up, with a stronger shadow). Inert panels never animate their elevation.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Means Press Rule",
+        "body": "The full pill radius belongs to things you can press or toggle, and to status pills. Containers are never pills.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** use Action Indigo (#4F46E5) as a solid fill only on buttons and active toggles.",
+      "**Do** measure every new text colour against Canvas (#F6F8FC), Raised (#FBFCFE) and Panel (#FFFFFF) before shipping; 4.5:1 for body text.",
+      "**Do** set body text to Ink (#0C1428) under 720px and fields to at least 16px.",
+      "**Do** use amber (#B45309 on #FEF6E7) with a next step for refusals, stopped runs and disclaimers.",
+      "**Do** keep dark (#0E1230) for logs, code, the map and the demo hero only.",
+      "**Do** reuse the existing tokens through `var(--…)`; a variable that is used must be defined in `:root`.",
+      "**Do** give every looping animation a `prefers-reduced-motion` exit.",
+      "**Do** pad pages under fixed bars by `calc(var(--tabbar) + var(--sab) + 24px)` and use `100dvh`, never `100vh`."
+    ],
+    "donts": [
+      "**Don't** use Action Indigo for a heading, link, border or inert block.",
+      "**Don't** bring back the retired dark teal palette (#0A1526, #00B2A9, `rgba(0,178,169,…)`) or dark-theme reds (#FF5C74, #FF6B83).",
+      "**Don't** put white or faint-white text and overlays on a light surface; translucent white belongs only on the gradient and dark blocks.",
+      "**Don't** use Deck Cyan (#22D3EE) on a light surface.",
+      "**Don't** style a refusal or cancellation like an error.",
+      "**Don't** spread the brand gradient across desktop chrome or body sections; it is phone chrome, menus, the login panel and the icon.",
+      "**Don't** use a black canvas, neon glow or scan-line effects to signal \"security\".",
+      "**Don't** add a z-index fix to a popover inside the sticky header; portal it."
+    ]
+  }
+}

@@ -62,7 +62,7 @@ def _chain_or(default):
 
 MODELS = _chain_or(["deepseek-v4.1-flash-1017", "kimi-k2.6"])
 
-PROMPT = """You are writing the release notes for cybergod.ai, an external cyber-risk and
+PROMPT = """You are writing the release notes for Herkos (herkos.net), an external cyber-risk and
 compliance assessment platform. You are one of four models writing them independently; your text
 will be shown beside the others, so write YOUR view rather than a consensus.
 
@@ -212,7 +212,7 @@ def main():
     reviews = [_ask(m, _facts_text(facts)) for m in MODELS]
     body = compose(facts, reviews)
     subject = "Release %s — %s" % (facts.get("tag", "?"),
-                                   (facts.get("message") or "cybergod.ai")[:80])
+                                   (facts.get("message") or "herkos.net")[:80])
 
     if "--print" in sys.argv:
         print(body)
@@ -224,7 +224,7 @@ def main():
         # Independent channels on purpose: the Gmail API being unavailable must not also silence
         # Telegram, and vice versa. notify.both() already enforces that separation.
         sent_tg = bool(notify.telegram("*%s*\n\n```\n%s\n```" % (subject, body[:3200])))
-        sent_mail = bool(notify.email("[cybergod.ai] " + subject, body))
+        sent_mail = bool(notify.email("[herkos.net] " + subject, body))
     except Exception as e:
         print("release_notes: delivery failed: %s: %s" % (type(e).__name__, e))
 

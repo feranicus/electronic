@@ -159,8 +159,8 @@ def assess(asns, org=None, discovery_ok=None):
         "fine_band": NIS2_FINES,
         "note": "Entity class (essential vs important) is decided by sector+size — set in the compliance module.",
     }
-    remediation = ["Add a second, path-diverse transit provider (Colt IP Access / dual-upstream)",
-                   "Terminate on two geographically separate Colt PoPs",
+    remediation = ["Add a second, path-diverse transit provider (dual-upstream IP transit)",
+                   "Terminate on two geographically separate PoPs",
                    "Layer managed DDoS + SD-WAN for automatic failover",
                    "Document it in the Art 21 BC/DR plan to close the audit gap"]
     return {"org": org, "origin_asns": asns, "has_own_asn": has_own_asn,

@@ -64,7 +64,7 @@ def report_digest(digest, dry_run=False):
             out.append({"ip": ip, "status": "already-reported"}); continue
         cats = sorted({c for r in a.get("rules", []) for c in RULE_CAT.get(r, [14])}) or [14]
         mitre = " ".join(m["id"] for m in a.get("mitre", []))
-        comment = ("Automated recon/scan against cybergod.ai. Rules: %s. MITRE: %s. "
+        comment = ("Automated recon/scan against herkos.net. Rules: %s. MITRE: %s. "
                    "Sample paths: %s. Detected by colt-web security monitoring."
                    % (",".join(a.get("rules", [])) or "scan", mitre or "T1595.003",
                       ", ".join(a.get("sample_paths", [])[:5])))

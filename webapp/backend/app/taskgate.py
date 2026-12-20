@@ -119,16 +119,22 @@ def _safe_next(nxt):
     return n
 
 
-_CSS = ("body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1230;"
-        "color:#EAF1FB;font-family:Inter,'Segoe UI',Arial,sans-serif}"
-        "form{background:#161B45;padding:32px 36px;border-radius:14px;width:340px}"
-        "h1{font-size:20px;margin:0 0 6px}p{color:#93A9CE;font-size:14px;margin:0 0 18px}"
-        "label{display:block;font-size:13px;margin:12px 0 4px;color:#C9D6EE}"
-        "input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid "
-        "#3B4480;background:#0E1230;color:#fff;font-size:15px}"
-        "button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;"
-        "background:#4F46E5;color:#fff;font-size:15px;font-weight:700;cursor:pointer}"
-        ".err{color:#F87171;font-size:13px;margin-top:10px}")
+_CSS = ("body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F8FC;"
+        "color:#0C1428;font-family:Manrope,'Segoe UI',system-ui,Arial,sans-serif}"
+        "form{background:#FFFFFF;border:1px solid #E3E9F2;padding:32px 36px;border-radius:20px;width:340px;"
+        "box-shadow:0 2px 4px rgba(12,20,40,.06),0 18px 44px rgba(79,70,229,.10)}"
+        "h1{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:20px;margin:0 0 6px}"
+        "p{color:#5C6B85;font-size:14px;margin:0 0 18px}"
+        "label{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;"
+        "margin:12px 0 4px;color:#5C6B85}"
+        "input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid "
+        "#E3E9F2;background:#FFFFFF;color:#0C1428;font-size:16px}"
+        "input:focus{outline:none;border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,.16)}"
+        "button{margin-top:18px;width:100%;padding:12px 20px;border:0;border-radius:999px;"
+        "background:#4F46E5;color:#fff;font-size:15px;font-weight:800;cursor:pointer;"
+        "box-shadow:0 2px 6px rgba(79,70,229,.22)}button:hover{background:#4338CA}"
+        ".err{color:#BE123C;background:#FEECF0;border:1px solid #F6C7D2;border-radius:10px;"
+        "padding:10px 12px;font-size:14px;margin-top:10px}")
 
 
 def _page(title, body, status=200):

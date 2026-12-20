@@ -90,7 +90,7 @@ export default function Landing() {
       cleanups.push(() => window.removeEventListener("resize", sz));
       const sp = () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.2 + 0.4,
         vx: Math.random() * 0.3 - 0.15, vy: -Math.random() * 0.4 - 0.05, a: Math.random() * 0.5 + 0.1,
-        c: Math.random() > 0.7 ? "247,200,68" : "0,178,169" });
+        c: Math.random() > 0.7 ? "245,158,11" : "14,116,144" });
       for (let i = 0; i < 90; i++) ps.push(sp());
       let alive = true;
       const dr = () => {

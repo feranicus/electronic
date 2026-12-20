@@ -551,7 +551,7 @@ def send(d=None):
     try:
         from . import notify
         today = d["stats"]["series"][-1] if d["stats"]["series"] else {"attacks": 0}
-        notify.email("cybergod.ai attack digest - %d today" % today["attacks"], body)
+        notify.email("herkos.net attack digest - %d today" % today["attacks"], body)
         # notify.telegram(text, reply_markup=None) — there is no markdown parameter, and passing
         # one raises TypeError. It is also deliberately plain: an attacker controls the path text
         # in this body, a stray _ or * makes Telegram reject the whole message as malformed

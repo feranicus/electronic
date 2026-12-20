@@ -312,7 +312,7 @@ def render(v):
     """Plain text. Telegram gets no Markdown: a model id or a caller name can carry an underscore,
     Telegram then rejects the whole message as malformed entities, and the alert that matters most
     is the one that silently never arrives."""
-    L = ["AI SPEND ALERT - cybergod.ai" if v.get("spike") else "AI spend - normal",
+    L = ["AI SPEND ALERT - herkos.net" if v.get("spike") else "AI spend - normal",
          time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(v.get("ts") or _now())), ""]
     for r in v.get("reasons") or []:
         L.append("! " + r)
@@ -377,7 +377,7 @@ def run_once(force=False):
         except Exception:
             ok_tg = False
         try:
-            ok_mail = bool(notify.email("AI spend alert - cybergod.ai", body))
+            ok_mail = bool(notify.email("AI spend alert - herkos.net", body))
         except Exception:
             ok_mail = False
     v["alerted"] = ok_tg or ok_mail

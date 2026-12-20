@@ -37,7 +37,7 @@ except Exception:                                            # pragma: no cover 
 
 PROMPT = _G.GUARD_PREAMBLE + """
 
-You are one of four independent models reviewing the ACTIVE DEFENCE of cybergod.ai,
+You are one of four independent models reviewing the ACTIVE DEFENCE of herkos.net,
 a public web application. You will be shown deterministic evidence only. Three other models are
 reviewing the same evidence separately; write YOUR reading, not a consensus.
 
@@ -168,7 +168,7 @@ def consensus(reviews, current):
 def compose(ev, reviews, applied, rejected, notes):
     answered = [r for r in reviews if not r.get("error")]
     sh = ev.get("shield", {})
-    L = ["SHIELD REVIEW — cybergod.ai",
+    L = ["SHIELD REVIEW — herkos.net",
          "blocked now : %d" % len(sh.get("blocked") or {}),
          "watching    : %d IP(s) | seen in the last hour: %d"
          % (sh.get("watching", 0), sh.get("seen_ips_1h", 0)),
@@ -226,8 +226,8 @@ def main():
     sent_tg = sent_mail = False
     try:
         from . import notify
-        sent_tg = bool(notify.telegram("*Shield review — cybergod.ai*\n\n```\n%s\n```" % body[:3200]))
-        sent_mail = bool(notify.email("[cybergod.ai] shield review", body))
+        sent_tg = bool(notify.telegram("*Shield review — herkos.net*\n\n```\n%s\n```" % body[:3200]))
+        sent_mail = bool(notify.email("[herkos.net] shield review", body))
     except Exception as e:
         print("shield_panel: delivery failed: %s: %s" % (type(e).__name__, e))
     print("shield_panel: %d/%d answered | applied=%s | telegram=%s | email=%s"

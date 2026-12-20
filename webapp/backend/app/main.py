@@ -39,7 +39,7 @@ from .settings import (
     SESSION_COOKIE_SECURE, CORS_ORIGINS,
 )
 
-app = FastAPI(title="Cybergod.ai Sales & Pre-Sales API", version="1.0.0")
+app = FastAPI(title="Herkos Sales & Pre-Sales API", version="1.0.0")
 
 # PERSEUS SIDECAR — blocks what the hub published and reports every request to the
 # shared event log, which is what makes this project visible in cybergod.ai ->
@@ -631,7 +631,7 @@ def demo_meta():
             "ready": ready, "decks": decks,
             "access_contact": "feranicus@s4biz.io",
             "access_note": ("Live assessments against your own estate are available to "
-                            "Cybergod partners and licensed customers.")}
+                            "Herkos partners and licensed customers.")}
 
 
 @app.get("/api/demo/deck/{name}")
@@ -2389,7 +2389,7 @@ def spa(full_path: str):
         return FileResponse(str(index))
     # tolerate dist/ being absent during dev
     return HTMLResponse(
-        "<h1>cybergod.ai</h1>"
+        "<h1>Herkos</h1>"
         "<p>Frontend build not found (webapp/frontend/dist). The API is live under /api/.</p>",
         status_code=200,
     )

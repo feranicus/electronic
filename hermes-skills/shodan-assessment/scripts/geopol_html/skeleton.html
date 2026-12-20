@@ -4,9 +4,6 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>{{COMPANY}} GEOPOL — Threat, Defence &amp; Secure by Design · S4Biz</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#05080E;--bg2:#0A111C;--panel:#0E1827;--line:#16243B;
@@ -16,7 +13,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-    font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    font-family:"Manrope",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
   body{background:
     radial-gradient(1200px 700px at 82% -8%, rgba(0,215,189,.10), transparent 60%),
     radial-gradient(900px 600px at -8% 30%, rgba(158,134,255,.05), transparent 60%),
@@ -28,43 +25,43 @@
   .wrap{position:relative;z-index:3}
   header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
     padding:14px 26px;background:rgba(5,8,14,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .brand{font-family:"Unbounded";font-weight:800;letter-spacing:.06em;font-size:15px}
+  .brand{font-family:"Space Grotesk";font-weight:800;letter-spacing:.06em;font-size:15px}
   .brand b{color:var(--teal)}
-  .tag{font-family:"JetBrains Mono";font-size:10.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+  .tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
   /* header wordmark. The CLASS was renamed as well as the text: this file is DELIVERED to the
      customer, so a stale brand left in its source is still a stale brand, and a brand gate that
      greps the artifact would trip on it forever. Safe here because the class is referenced exactly
      once, in this file — unlike the deck builders' JSON keys, which are lookup keys and must stay.
      14px, not 17: the new wordmark is ~3x longer and collided with the left-hand brand block. */
   .wordmark{font-family:Arial,sans-serif;font-weight:800;font-size:14px;color:var(--teal)}
-  .wordmark small{font-family:"JetBrains Mono";font-weight:600;font-size:9.5px;color:var(--dim);letter-spacing:.12em}
+  .wordmark small{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;font-size:9.5px;color:var(--dim);letter-spacing:.12em}
   section{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:50px 26px 38px;position:relative}
-  .eyebrow{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--teal);margin-bottom:9px}
-  h1{font-family:"Unbounded";font-weight:800;font-size:clamp(25px,4.1vw,48px);line-height:1.03;margin:0 0 8px}
+  .eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--teal);margin-bottom:9px}
+  h1{font-family:"Space Grotesk";font-weight:800;font-size:clamp(25px,4.1vw,48px);line-height:1.03;margin:0 0 8px}
   h1 .hl{color:var(--teal)} h1 .rd{color:var(--red)} h1 .gr{color:var(--green)}
   .sub{color:var(--dim);max-width:980px;font-size:clamp(13px,1.45vw,15.5px);line-height:1.5;margin:0 0 16px}
   canvas{display:block;width:100%;height:100%}
   .stage{position:relative;flex:1;min-height:440px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
     background:linear-gradient(180deg, rgba(14,24,39,.55), rgba(5,8,14,.2))}
   .stage.tall{min-height:560px;flex:none}
-  .legend{position:absolute;left:18px;bottom:16px;display:flex;gap:16px;flex-wrap:wrap;font-family:"JetBrains Mono";font-size:10.5px;color:var(--dim);z-index:5}
+  .legend{position:absolute;left:18px;bottom:16px;display:flex;gap:16px;flex-wrap:wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--dim);z-index:5}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
   .legend.static{position:static;left:auto;bottom:auto;margin-top:12px}
   .statbar{position:absolute;right:18px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:5;text-align:right}
   .stat{background:rgba(5,8,14,.6);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-width:172px}
-  .stat .n{font-family:"Unbounded";font-weight:800;font-size:22px;color:var(--teal);line-height:1}
-  .stat .l{font-family:"JetBrains Mono";font-size:8.5px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-top:4px}
+  .stat .n{font-family:"Space Grotesk";font-weight:800;font-size:22px;color:var(--teal);line-height:1}
+  .stat .l{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-top:4px}
   .stat.bad .n{color:var(--red)}
-  .stat .pill{display:inline-block;font-family:"JetBrains Mono";font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;letter-spacing:.06em}
+  .stat .pill{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;letter-spacing:.06em}
   .controls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 13px;align-items:center}
-  .btn{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.04em;color:var(--dim);background:var(--panel);
+  .btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.04em;color:var(--dim);background:var(--panel);
     border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer;transition:all .18s;user-select:none}
   .btn:hover{border-color:var(--teal);color:var(--ink)}
   .btn.active{background:var(--teal);color:#04221d;border-color:var(--teal);font-weight:700}
   .btn .n{opacity:.55;margin-right:7px;font-weight:700}
-  .hint{font-family:"JetBrains Mono";font-size:10px;color:var(--faint);margin-left:6px}
-  .caption{font-family:"JetBrains Mono";font-size:11px;color:var(--faint);margin-top:13px;letter-spacing:.04em;max-width:1040px}
-  .foot{padding:20px 26px;border-top:1px solid var(--line);color:var(--faint);font-family:"JetBrains Mono";font-size:10.5px;letter-spacing:.08em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .hint{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--faint);margin-left:6px}
+  .caption{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--faint);margin-top:13px;letter-spacing:.04em;max-width:1040px}
+  .foot{padding:20px 26px;border-top:1px solid var(--line);color:var(--faint);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;letter-spacing:.08em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
   @media(max-width:680px){.statbar{position:static;flex-direction:row;flex-wrap:wrap;margin-top:10px}.legend{position:static;margin-top:10px}.stage{min-height:520px}}
 </style>
 </head>
@@ -200,7 +197,7 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
       ctx.arc(x,y,n.r*(n.crit?(0.8+0.5*pulse):1),0,6.2832);ctx.fill();
       if(n.crit){ctx.globalAlpha=0.25*pulse;ctx.beginPath();ctx.arc(x,y,n.r*3.4*pulse,0,6.2832);ctx.fillStyle=RED;ctx.fill();}
       ctx.globalAlpha=1;}
-    ctx.fillStyle="rgba(255,59,87,.85)";ctx.font="600 11px 'JetBrains Mono', monospace";ctx.textAlign="center";
+    ctx.fillStyle="rgba(255,59,87,.85)";ctx.font="600 11px ui-monospace, Menlo, monospace";ctx.textAlign="center";
     ctx.fillText("EXPOSED ESTATE · 0 BEHIND MANAGED EDGE",cx,cy+Math.min(W,H)*0.16+18);
     requestAnimationFrame(frame);}
   requestAnimationFrame(frame);
@@ -225,14 +222,14 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
     g.addColorStop(0,"rgba(0,215,189,"+(0.16+0.06*Math.sin(t*2))+")");g.addColorStop(1,"rgba(0,215,189,0)");
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(target.x,target.y,110,0,6.2832);ctx.fill();
     ctx.strokeStyle="rgba(0,215,189,.5)";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(target.x,target.y,30+2*Math.sin(t*2),0,6.2832);ctx.stroke();
-    ctx.fillStyle="rgba(233,241,250,.9)";ctx.font="700 13px 'Unbounded', sans-serif";ctx.textAlign="center";ctx.fillText("{{COMPANY_UPPER}}",target.x,target.y-44);
-    ctx.font="500 9.5px 'JetBrains Mono', monospace";ctx.fillStyle="rgba(141,160,188,.85)";ctx.fillText("customer data · core service",target.x,target.y+52);
+    ctx.fillStyle="rgba(233,241,250,.9)";ctx.font="700 13px 'Space Grotesk', sans-serif";ctx.textAlign="center";ctx.fillText("{{COMPANY_UPPER}}",target.x,target.y-44);
+    ctx.font="500 9.5px ui-monospace, Menlo, monospace";ctx.fillStyle="rgba(141,160,188,.85)";ctx.fillText("customer data · core service",target.x,target.y+52);
     for(const s of sources){ctx.save();ctx.beginPath();const pr=6+1.6*Math.sin(t*2.4+s.ph);
       const gg=ctx.createRadialGradient(s.x,s.y,1,s.x,s.y,22);gg.addColorStop(0,s.col);gg.addColorStop(1,"transparent");
       ctx.fillStyle=gg;ctx.globalAlpha=.5;ctx.arc(s.x,s.y,22,0,6.2832);ctx.fill();ctx.restore();
       ctx.beginPath();ctx.fillStyle=s.col;ctx.arc(s.x,s.y,pr,0,6.2832);ctx.fill();
-      ctx.fillStyle="rgba(233,241,250,.92)";ctx.font="700 11px 'Unbounded',sans-serif";ctx.textAlign="left";ctx.fillText(s.name,s.x+14,s.y-2);
-      ctx.fillStyle="rgba(141,160,188,.8)";ctx.font="400 9px 'JetBrains Mono',monospace";ctx.fillText(s.meth,s.x+14,s.y+11);}
+      ctx.fillStyle="rgba(233,241,250,.92)";ctx.font="700 11px 'Space Grotesk',sans-serif";ctx.textAlign="left";ctx.fillText(s.name,s.x+14,s.y-2);
+      ctx.fillStyle="rgba(141,160,188,.8)";ctx.font="400 9px ui-monospace, Menlo,monospace";ctx.fillText(s.meth,s.x+14,s.y+11);}
     spawn();
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.p+=p.sp;
       if(p.p>=1){ctx.globalAlpha=0.6;ctx.beginPath();ctx.fillStyle=p.s.col;ctx.arc(target.x,target.y,3,0,6.2832);ctx.fill();ctx.globalAlpha=1;particles.splice(i,1);continue;}
@@ -261,14 +258,14 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
   function ptOn(x1,y1,x2,y2,tt){const cx=(x1+x2)/2;return [cubic(x1,cx,cx,x2,tt),cubic(y1,y1,y2,y2,tt)];}
   function wire(x1,y1,x2,y2,col,a){const cx=(x1+x2)/2;ctx.strokeStyle=col;ctx.globalAlpha=a;ctx.lineWidth=1.1;
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(cx,y1,cx,y2,x2,y2);ctx.stroke();ctx.globalAlpha=1;}
-  function chip(cx,y,text,col){ctx.font="600 10px 'Inter',sans-serif";const w=ctx.measureText(text).width+16,h=19,x=cx-w/2;
+  function chip(cx,y,text,col){ctx.font="600 10px 'Manrope',sans-serif";const w=ctx.measureText(text).width+16,h=19,x=cx-w/2;
     rrect(ctx,x,y-h/2,w,h,6);ctx.fillStyle="rgba(10,18,30,.94)";ctx.fill();ctx.strokeStyle=col;ctx.globalAlpha=.85;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;
     ctx.fillStyle="#E9F1FA";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,cx,y);ctx.textBaseline="alphabetic";}
   function spawn(){if(parts.length<95&&Math.random()<0.55){
     if(Math.random()<0.5){const e=LM[(Math.random()*LM.length)|0];parts.push({x1:laR,y1:ly[e[0]],x2:maL,y2:my[e[1]],col:LEFT[e[0]][1],p:0,sp:0.008+Math.random()*0.01});}
     else{const e=MR[(Math.random()*MR.length)|0];parts.push({x1:maR,y1:my[e[0]],x2:raL,y2:ry[e[1]],col:e[2],p:0,sp:0.008+Math.random()*0.01});}}}
   function frame(){t+=0.016;ctx.clearRect(0,0,W,H);
-    ctx.font="700 10px 'JetBrains Mono',monospace";ctx.fillStyle="rgba(141,160,188,.8)";ctx.textAlign="center";ctx.textBaseline="alphabetic";
+    ctx.font="700 10px ui-monospace, Menlo,monospace";ctx.fillStyle="rgba(141,160,188,.8)";ctx.textAlign="center";ctx.textBaseline="alphabetic";
     ctx.fillText("THREAT VECTORS",lx,28);ctx.fillText("{{COMPANY_UPPER}} EXPOSURES",mx,28);ctx.fillText("IMPACT · CROWN JEWELS",rx,28);
     LM.forEach(e=>wire(laR,ly[e[0]],maL,my[e[1]],LEFT[e[0]][1],0.12));
     MR.forEach(e=>wire(maR,my[e[0]],raL,ry[e[1]],e[2],0.12));
@@ -311,22 +308,22 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
     parts.push({key:l.key,col:l.col,x:srcX,y:laneY[i]+(Math.random()-0.5)*10,vx:2.4+Math.random()*1.7,proc:0,r:1.4+Math.random()*1.3});}});}
   function frame(){t+=0.016;ctx.clearRect(0,0,W,H);const aw=active();
     LANES.forEach((l,i)=>{ctx.strokeStyle="rgba(141,160,188,.05)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(srcX,laneY[i]);ctx.lineTo(tx,laneY[i]);ctx.stroke();});
-    ctx.fillStyle="rgba(255,59,87,.95)";ctx.font="700 11px 'Unbounded',sans-serif";ctx.textAlign="left";ctx.fillText("OPPORTUNISTIC RANSOMWARE AFFILIATE",W*0.03,52);
-    ctx.fillStyle="rgba(141,160,188,.8)";ctx.font="400 9px 'JetBrains Mono',monospace";ctx.fillText("exposed :8443 VPN · valid-account / edge exploit",W*0.03,66);
-    LANES.forEach((l,i)=>{ctx.font="600 9.5px 'Inter',sans-serif";const w=ctx.measureText(l.name).width+14;
+    ctx.fillStyle="rgba(255,59,87,.95)";ctx.font="700 11px 'Space Grotesk',sans-serif";ctx.textAlign="left";ctx.fillText("OPPORTUNISTIC RANSOMWARE AFFILIATE",W*0.03,52);
+    ctx.fillStyle="rgba(141,160,188,.8)";ctx.font="400 9px ui-monospace, Menlo,monospace";ctx.fillText("exposed :8443 VPN · valid-account / edge exploit",W*0.03,66);
+    LANES.forEach((l,i)=>{ctx.font="600 9.5px 'Manrope',sans-serif";const w=ctx.measureText(l.name).width+14;
       rrect(ctx,W*0.02,laneY[i]-9,w,18,5);ctx.fillStyle="rgba(10,18,30,.92)";ctx.fill();ctx.strokeStyle=l.col;ctx.globalAlpha=.85;ctx.lineWidth=1.1;ctx.stroke();ctx.globalAlpha=1;
       ctx.fillStyle="#E9F1FA";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(l.name,W*0.02+7,laneY[i]);ctx.textBaseline="alphabetic";});
     aw.forEach((w,wi)=>{const isFab=w.name.indexOf('EGRESS')>=0;
       if(isFab){rrect(ctx,w.x-30,72,60,H-138,12);ctx.fillStyle="rgba(95,255,194,.06)";ctx.fill();ctx.strokeStyle=w.col;ctx.globalAlpha=.8;ctx.lineWidth=1.6;ctx.stroke();ctx.globalAlpha=1;}
       else{const grd=ctx.createLinearGradient(w.x-16,0,w.x+16,0);grd.addColorStop(0,"rgba(0,0,0,0)");grd.addColorStop(.5,w.col+"33");grd.addColorStop(1,"rgba(0,0,0,0)");
         ctx.fillStyle=grd;ctx.fillRect(w.x-16,70,32,H-128);ctx.strokeStyle=w.col;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w.x,72);ctx.lineTo(w.x,H-58);ctx.stroke();ctx.globalAlpha=1;}
-      ctx.fillStyle=w.col;ctx.font="700 10.5px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText(w.name,w.x,60);if(w.name==="SASE · ZTNA"){ctx.font="700 8px 'JetBrains Mono',monospace";ctx.fillStyle=w.col;ctx.fillText("QUICK WIN",w.x,46);}
-      ctx.fillStyle="rgba(141,160,188,.85)";ctx.font="400 7.5px 'JetBrains Mono',monospace";const wd=w.sub.split(" · ");
+      ctx.fillStyle=w.col;ctx.font="700 10.5px ui-monospace, Menlo,monospace";ctx.textAlign="center";ctx.fillText(w.name,w.x,60);if(w.name==="SASE · ZTNA"){ctx.font="700 8px ui-monospace, Menlo,monospace";ctx.fillStyle=w.col;ctx.fillText("QUICK WIN",w.x,46);}
+      ctx.fillStyle="rgba(141,160,188,.85)";ctx.font="400 7.5px ui-monospace, Menlo,monospace";const wd=w.sub.split(" · ");
       ctx.fillText(wd.slice(0,Math.ceil(wd.length/2)).join(" · "),w.x,H-36);ctx.fillText(wd.slice(Math.ceil(wd.length/2)).join(" · "),w.x,H-26);});
     const col=stCol[state];rrect(ctx,tx-12,H*0.5-46,62,92,12);ctx.fillStyle="rgba(10,18,30,.95)";ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.globalAlpha=.9;ctx.stroke();ctx.globalAlpha=1;
     if(state>=4){ctx.strokeStyle="rgba(95,255,194,"+(0.4+0.3*Math.sin(t*3))+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx+19,H*0.5,60,-1.0,1.0);ctx.stroke();}
-    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Unbounded',sans-serif";ctx.textAlign="center";ctx.fillText("{{COMPANY_UPPER}}",tx+19,H*0.5-2);
-    ctx.fillStyle=col;ctx.font="400 8px 'JetBrains Mono',monospace";ctx.fillText("CROWN JEWELS",tx+19,H*0.5+13);
+    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Space Grotesk',sans-serif";ctx.textAlign="center";ctx.fillText("{{COMPANY_UPPER}}",tx+19,H*0.5-2);
+    ctx.fillStyle=col;ctx.font="400 8px ui-monospace, Menlo,monospace";ctx.fillText("CROWN JEWELS",tx+19,H*0.5+13);
     spawn();
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;
       if(p.proc<aw.length){const w=aw[p.proc];if(p.x>=w.x){const pb=w.blocks[p.key];
@@ -365,15 +362,15 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
       grd.addColorStop(0,"rgba(0,0,0,0)");grd.addColorStop(.5,"rgba(0,215,189,"+(0.18*a)+")");grd.addColorStop(1,"rgba(0,0,0,0)");
       ctx.fillStyle=grd;ctx.fillRect(shieldX-18,46,36,H-96);
       ctx.strokeStyle="rgba(0,215,189,"+(0.35+0.5*a)+")";ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(shieldX,48);ctx.lineTo(shieldX,H-50);ctx.stroke();
-      ctx.fillStyle="rgba(0,215,189,"+a+")";ctx.font="700 11px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText("SASE/ZTNA + MANAGED SOC",shieldX,36);}
+      ctx.fillStyle="rgba(0,215,189,"+a+")";ctx.font="700 11px ui-monospace, Menlo,monospace";ctx.textAlign="center";ctx.fillText("SASE/ZTNA + MANAGED SOC",shieldX,36);}
     const sg=ctx.createRadialGradient(sx,sy,2,sx,sy,32);sg.addColorStop(0,"rgba(255,59,87,.45)");sg.addColorStop(1,"rgba(255,59,87,0)");
     ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,32,0,6.283);ctx.fill();
     ctx.fillStyle=RED;ctx.beginPath();ctx.arc(sx,sy,8,0,6.283);ctx.fill();
-    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Unbounded',sans-serif";ctx.textAlign="center";ctx.fillText("INTERNET",sx,sy-22);
+    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Space Grotesk',sans-serif";ctx.textAlign="center";ctx.fillText("INTERNET",sx,sy-22);
     const ccol=mix(RED,GREEN,secure);rrect(ctx,coreX-58,coreY-44,52,88,12);ctx.fillStyle="rgba(10,18,30,.95)";ctx.fill();
     ctx.strokeStyle=ccol;ctx.lineWidth=2.4;ctx.globalAlpha=.9;ctx.stroke();ctx.globalAlpha=1;
-    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Unbounded',sans-serif";ctx.fillText("{{COMPANY_UPPER}}",coreX-32,coreY-6);
-    ctx.fillStyle=ccol;ctx.font="400 8px 'JetBrains Mono',monospace";ctx.fillText("crown-jewel data",coreX-32,coreY+8);ctx.fillText("core service",coreX-32,coreY+19);
+    ctx.fillStyle="#E9F1FA";ctx.font="700 10px 'Space Grotesk',sans-serif";ctx.fillText("{{COMPANY_UPPER}}",coreX-32,coreY-6);
+    ctx.fillStyle=ccol;ctx.font="400 8px ui-monospace, Menlo,monospace";ctx.fillText("crown-jewel data",coreX-32,coreY+8);ctx.fillText("core service",coreX-32,coreY+19);
     for(let i=0;i<NW;i++){if(Math.random()<0.35){const oy=(i-(NW-1)/2)*H*0.082;parts.push({oy,p:0,sp:0.01+Math.random()*0.008});}}
     const stopP=secure>0.1?(shieldX-sx)/(coreX-sx):1.06;
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.p+=p.sp;const oy=p.oy;const y1=sy+oy*0.4,y2=coreY+oy;const cx=(sx+coreX)/2;
@@ -383,7 +380,7 @@ function qbez(a,c,b,t){const u=1-t;return u*u*a+2*u*t*c+t*t*b;}
       else{const x=qbez(sx,cx,coreX,p.p),y=qbez(y1,(y1+y2)/2,y2,p.p);
         ctx.fillStyle=secure>0.1?"#FFB0BB":RED;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(x,y,1.8,0,6.283);ctx.fill();ctx.globalAlpha=1;}}
     const cyP=H-28,cw=W/PRIN.length;ctx.textAlign="center";
-    PRIN.forEach((pr,i)=>{const x=cw*(i+0.5);ctx.font="600 9.5px 'Inter',sans-serif";const w=ctx.measureText(pr).width+18;
+    PRIN.forEach((pr,i)=>{const x=cw*(i+0.5);ctx.font="600 9.5px 'Manrope',sans-serif";const w=ctx.measureText(pr).width+18;
       rrect(ctx,x-w/2,cyP-10,w,20,6);ctx.fillStyle=secure>0.5?"rgba(38,217,138,.16)":"rgba(20,30,46,.85)";ctx.fill();
       ctx.strokeStyle=secure>0.5?GREEN:"#2b3b52";ctx.globalAlpha=.9;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;
       ctx.fillStyle=secure>0.5?"#9affc9":"#56657f";ctx.fillText(pr,x,cyP+4);});

@@ -84,7 +84,7 @@ def build(hours=24):
 
     L = []
     day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    L.append("cybergod.ai — daily access report")
+    L.append("herkos.net — daily access report")
     L.append("Window: last %dh  ·  generated %s UTC" % (hours, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")))
     L.append("=" * 72)
     L.append("")
@@ -155,7 +155,7 @@ def build(hours=24):
 
 def send(hours=24):
     day, body = build(hours)
-    ok = notify.email("cybergod.ai — daily access report %s" % day, body)
+    ok = notify.email("herkos.net — daily access report %s" % day, body)
     notify._log(evt="daily_report", result="sent" if ok else "error", window_h=hours)
     return ok, body
 
@@ -197,9 +197,9 @@ async def scheduler():
                 blob = ("\n\n" + "=" * 60 + "\n").join(
                     "%s  (%s)\n\n%s" % (d["net"], d.get("holder") or "holder unknown", d["complaint"])
                     for d in drafts[:6])
-                notify.email("cybergod.ai - abuse complaints ready to file (%d returning actor(s))"
+                notify.email("herkos.net - abuse complaints ready to file (%d returning actor(s))"
                              % len(drafts),
-                             "These returning actors probed cybergod.ai on 2+ days. Review and file "
+                             "These returning actors probed herkos.net on 2+ days. Review and file "
                              "with the named abuse desk. Nothing has been sent automatically.\n\n"
                              "Networks: %s\n\n%s" % (nets, blob))
                 notify._log(evt="abuse_complaints_drafted", count=len(drafts), nets=nets[:200])
@@ -211,5 +211,5 @@ if __name__ == "__main__":
     day, body = build(24)
     print(body)
     if "--print" not in sys.argv:
-        ok = notify.email("cybergod.ai — daily access report %s" % day, body)
+        ok = notify.email("herkos.net — daily access report %s" % day, body)
         print("\n[email] sent:", ok)
