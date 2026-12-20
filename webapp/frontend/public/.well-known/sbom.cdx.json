@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:4429e54e-c578-891f-a90d-6dc55d62530f",
+  "serialNumber": "urn:uuid:a82145f0-45b8-cc8c-b422-74fb6b5d62e0",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-19T18:13:13Z",
+    "timestamp": "2026-12-20T10:52:39Z",
     "tools": [
       {
         "vendor": "Cybergod LLC",
@@ -15,7 +15,7 @@
     "component": {
       "type": "application",
       "name": "cybergod.ai",
-      "version": "2d1c9c65b0ac",
+      "version": "d99ef9e00dc0",
       "supplier": {
         "name": "Cybergod LLC / S4Biz Group"
       }
@@ -31,7 +31,7 @@
       },
       {
         "name": "cybergod:components",
-        "value": "134"
+        "value": "135"
       }
     ]
   },
@@ -388,13 +388,6 @@
     },
     {
       "type": "library",
-      "name": "@remix-run/router",
-      "version": "1.23.4",
-      "purl": "pkg:npm/@remix-run/router@1.23.4",
-      "scope": "required"
-    },
-    {
-      "type": "library",
       "name": "@rolldown/pluginutils",
       "version": "1.0.0-beta.27",
       "purl": "pkg:npm/@rolldown/pluginutils@1.0.0-beta.27",
@@ -654,6 +647,13 @@
     },
     {
       "type": "library",
+      "name": "cookie",
+      "version": "1.1.1",
+      "purl": "pkg:npm/cookie@1.1.1",
+      "scope": "required"
+    },
+    {
+      "type": "library",
       "name": "debug",
       "version": "4.4.3",
       "purl": "pkg:npm/debug@4.4.3",
@@ -802,15 +802,15 @@
     {
       "type": "library",
       "name": "react-router",
-      "version": "6.30.6",
-      "purl": "pkg:npm/react-router@6.30.6",
+      "version": "7.18.8",
+      "purl": "pkg:npm/react-router@7.18.8",
       "scope": "required"
     },
     {
       "type": "library",
       "name": "react-router-dom",
-      "version": "6.30.6",
-      "purl": "pkg:npm/react-router-dom@6.30.6",
+      "version": "7.18.8",
+      "purl": "pkg:npm/react-router-dom@7.18.8",
       "scope": "required"
     },
     {
@@ -832,6 +832,13 @@
       "name": "semver",
       "version": "6.3.2",
       "purl": "pkg:npm/semver@6.3.2",
+      "scope": "required"
+    },
+    {
+      "type": "library",
+      "name": "set-cookie-parser",
+      "version": "2.7.3",
+      "purl": "pkg:npm/set-cookie-parser@2.7.3",
       "scope": "required"
     },
     {

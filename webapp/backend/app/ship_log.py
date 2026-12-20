@@ -20,7 +20,7 @@ import sys
 
 # A line the operator must read. Derived from the vocabulary ship.py and its gates already print
 # (`[X]` = stop, `[!]` = warning, `[?]` = unknown), never from a list of check names.
-ATTENTION = re.compile(r"^\s*(\[X\]|\[!\]|\[\?\]|\[silent\])|NO-GO|STAGING GATE: (?!GO)|"
+ATTENTION = re.compile(r"^\s*(?:- )?(\[X\]|\[!\]|\[\?\]|\[silent\])|NO-GO|STAGING GATE: (?!GO)|"
                        r"FINISHED WITH WARNINGS|Traceback \(most recent call last\)|"
                        r"\bFAILED\b(?!.*\b0 failed\b)")
 DONE = re.compile(r"^\s*(DONE in \d+s|FINISHED WITH WARNINGS in \d+s|ALL TESTS PASSED|"
@@ -62,10 +62,11 @@ def last_outcome(text):
     return m.group(1).strip() if m else ""
 
 
-def summary(text, rc, seconds, commit):
+def summary(text, rc, seconds, commit, title=""):
     lines = text.splitlines()
     att = attention_lines(text)
-    L = ["ship.py %s  |  %ss  |  commit %s  |  %d lines"
+    L = [("%s  |  %d lines" % (title, len(lines))) if title else
+         "ship.py %s  |  %ss  |  commit %s  |  %d lines"
          % (verdict(rc), seconds, commit or "?", len(lines))]
     end = last_outcome(text)
     if end:
@@ -76,7 +77,7 @@ def summary(text, rc, seconds, commit):
         L += ["  " + a for a in att]
     else:
         L.append("Nothing flagged [X] / [!] / NO-GO.")
-    L += ["", "The full console log is attached."]
+    L += ["", "The full %s is attached." % ("report" if title else "console log")]
     return "\n".join(L)
 
 
@@ -92,6 +93,7 @@ def main(argv=None):
     ap.add_argument("--rc", type=int, default=0)
     ap.add_argument("--seconds", default="?")
     ap.add_argument("--commit", default="")
+    ap.add_argument("--title", default="", help="subject prefix, e.g. cve-watch-ACTION (default: ship)")
     ap.add_argument("--print", dest="dry", action="store_true")
     a = ap.parse_args(argv)
     name = re.sub(r"[^\w.\-]", "_", a.name)[:120] or "ship.log"
@@ -101,8 +103,9 @@ def main(argv=None):
         print("ship_log: empty log on stdin, nothing sent")
         return 1
     text = data.decode("utf-8", "replace")
-    body = summary(text, a.rc, a.seconds, a.commit)
-    subject = "ship %s - %s" % (a.commit or name, verdict(a.rc))
+    title = re.sub(r"[^\w.\-]", "_", a.title)[:60]
+    body = summary(text, a.rc, a.seconds, a.commit, title)
+    subject = (title or "ship %s - %s" % (a.commit or name, verdict(a.rc)))
     if a.dry:
         print(body)
         return 0

@@ -240,3 +240,20 @@ gate instead of reading it.
 The vendor and advisory material this was checked against is listed in the reply that produced this
 document; the CVE facts above come from Rapid7, Qualys, Datadog Security Labs, Microsoft, Sophos
 and SonicWall write-ups, cross-checked against each other, with the one outlier noted.
+
+## 20 Dec 2026 - the three HIGHs trivy reported on colt-web
+
+- **react-router 6.30.6, CVE-2026-139998** (ReDoS in route matching; trivy: fixed 7.18.3 / 8.3.1,
+  no 6.x fix). Our routing runs in the visitor's browser, so the realistic impact was a frozen tab
+  from a crafted link, but it was the only fix on offer: `react-router-dom` pinned to **7.18.8**
+  (exact, not a range). Our surface is BrowserRouter/MemoryRouter/Routes/Route/Link/NavLink/
+  useNavigate/useLocation, all unchanged in v7. Same upgrade applied to the two siblings (class 33):
+  jobhuntwow-app/frontend and S4biz new website/webapp/frontend; the S4biz render gate imported
+  `react-router-dom/server`, which v7 removed, and now imports StaticRouter from the main entry.
+- **image-size 1.2.1, CVE-2025-71329 / -71330** (fixed 2.0.3). Pulled in only by pptxgenjs 4.0.1,
+  which is the latest release and whose code never require()s it (it asks for `sizeof`). Unreachable,
+  removed anyway: npm `overrides` forces **2.0.4** in hermes-skills/shodan-assessment, the one
+  lockfile both engine images install from.
+- `npm audit --omit=dev`: 0 vulnerabilities in all three frontends and the engine. Guard:
+  `tests/test_js_vuln_floors.py` fails if any committed lockfile resolves below the fixed versions
+  (the deploy scan only REPORTS a HIGH, it does not stop it).

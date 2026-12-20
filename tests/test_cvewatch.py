@@ -1,0 +1,293 @@
+"""cvewatch.py: every CRITICAL/HIGH/MEDIUM in the estate, and the version that fixes it.
+
+No network: OSV and the droplet are stubbed with the SHAPES they really return (OSV querybatch +
+/vulns, trivy JSON), and the droplet half's own summarizer is the code under test, not a copy.
+"""
+import ast
+import json
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import importlib.util  # noqa: E402
+
+import cvewatch as cw  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("cvewatch_remote",
+                                               os.path.join(ROOT, "deploy", "cvewatch", "remote.py"))
+remote = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(remote)
+
+# ------------------------------------------------------------------ fixtures in the real shapes
+
+GHSA_RR = {  # the 20 Dec react-router finding
+    "id": "GHSA-x8j4-g9rr-8j87", "aliases": ["CVE-2026-139998"],
+    "database_specific": {"severity": "HIGH"},
+    "affected": [{"package": {"ecosystem": "npm", "name": "react-router"},
+                  "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "7.18.3"}]}]}]}
+GHSA_IS = {
+    "id": "GHSA-aaaa-bbbb-cccc", "aliases": ["CVE-2025-71329"],
+    "database_specific": {"severity": "MODERATE"},
+    "affected": [{"package": {"ecosystem": "npm", "name": "image-size"},
+                  "ranges": [{"type": "SEMVER", "events": [{"introduced": "1.0.0"}, {"fixed": "1.2.2"},
+                                                           {"introduced": "2.0.0"}, {"fixed": "2.0.3"}]}]}]}
+PYSEC = {  # PyPA entries carry NO severity; the GHSA alias does
+    "id": "PYSEC-2026-1", "aliases": ["CVE-2024-22195", "GHSA-h5c8-rqwp-cp95"],
+    "affected": [{"package": {"ecosystem": "PyPI", "name": "jinja2"},
+                  "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "3.1.3"}]}]}]}
+GHSA_J = {"id": "GHSA-h5c8-rqwp-cp95", "database_specific": {"severity": "MODERATE"}}
+NOFIX = {"id": "GHSA-nofx-nofx-nofx", "aliases": ["CVE-2026-1"], "database_specific": {"severity": "CRITICAL"},
+         "affected": [{"package": {"ecosystem": "npm", "name": "left-pad"},
+                       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}]}]}]}
+VULNS = {v["id"]: v for v in (GHSA_RR, GHSA_IS, PYSEC, GHSA_J, NOFIX)}
+HITS = {("npm", "react-router", "6.30.6"): ["GHSA-x8j4-g9rr-8j87"],
+        ("npm", "image-size", "1.2.1"): ["GHSA-aaaa-bbbb-cccc"],
+        ("PyPI", "jinja2", "3.1.2"): ["PYSEC-2026-1"],
+        ("npm", "left-pad", "1.0.0"): ["GHSA-nofx-nofx-nofx"]}
+
+
+def fake_osv(url, body=None):
+    if url.endswith("/querybatch"):
+        return {"results": [{"vulns": [{"id": i} for i in HITS.get(
+            (q["package"]["ecosystem"], q["package"]["name"], q["version"]), [])]}
+            for q in body["queries"]]}
+    return VULNS[url.rsplit("/", 1)[-1]]
+
+
+ROWS = [
+    {"project": "herkos.net", "file": "webapp/frontend/package-lock.json", "eco": "npm",
+     "name": "react-router", "version": "6.30.6", "dev": False},
+    {"project": "herkos.net", "file": "hermes-skills/shodan-assessment/package-lock.json", "eco": "npm",
+     "name": "image-size", "version": "1.2.1", "dev": False},
+    {"project": "jobhw.org", "file": "backend/requirements.txt", "eco": "PyPI",
+     "name": "jinja2", "version": "3.1.2", "dev": False},
+    {"project": "herkos.net", "file": "webapp/frontend/package-lock.json", "eco": "npm",
+     "name": "left-pad", "version": "1.0.0", "dev": True},
+    {"project": "herkos.net", "file": "webapp/frontend/package-lock.json", "eco": "npm",
+     "name": "react", "version": "18.3.1", "dev": False},
+]
+
+
+# ------------------------------------------------------------------ parsing what we commit
+
+def test_pip_pins_read_exact_pins_only():
+    text = "fastapi==0.141.2  # web\nstarlette==1.7.0 ; python_version>'3'\nuvicorn[standard]==0.30.6\n" \
+           "requests>=2\n-r other.txt\n# x==1\nPyYAML==6.0.3\n"
+    assert cw.pip_pins(text) == [("fastapi", "0.141.2"), ("starlette", "1.7.0"),
+                                 ("uvicorn", "0.30.6"), ("pyyaml", "6.0.3")]
+
+
+def test_npm_lock_reads_nested_and_dev_packages():
+    lock = {"packages": {"": {"name": "app"},
+                         "node_modules/a": {"version": "1.0.0"},
+                         "node_modules/a/node_modules/b": {"version": "2.0.0", "dev": True},
+                         "node_modules/linked": {"link": True, "resolved": "../x"}}}
+    assert cw.npm_packages(lock) == [("a", "1.0.0", False), ("b", "2.0.0", True)]
+
+
+def test_every_project_repo_is_derived_from_the_rollout_list():
+    roots = cw.project_roots()
+    assert ("herkos.net", ROOT) in roots or any(r == ROOT for _, r in roots)
+    src = open(os.path.join(ROOT, "cvewatch.py"), encoding="utf-8").read()
+    assert "perseus.ROLLOUT" in src and "spec_from_file_location" in src
+
+
+def test_the_real_lockfiles_are_inventoried():
+    rows = cw.inventory([("herkos.net", ROOT)])
+    names = {(r["eco"], r["name"]) for r in rows}
+    assert ("npm", "react-router") in names and ("npm", "pptxgenjs") in names
+    assert any(e == "PyPI" for e, _ in names)
+
+
+# ------------------------------------------------------------------ OSV -> findings
+
+def test_osv_findings_carry_severity_cve_and_the_fixed_version():
+    found, blind = cw.scan_code(ROWS, http=fake_osv)
+    assert blind == ""
+    by = {f["name"]: f for f in found}
+    assert by["react-router"]["sev"] == "HIGH" and by["react-router"]["id"] == "CVE-2026-139998"
+    assert by["react-router"]["fixed"] == "7.18.3"
+    assert by["image-size"]["sev"] == "MEDIUM", "MODERATE must map to MEDIUM"
+    assert by["image-size"]["fixed"] == "1.2.2", "the SMALLEST fix above the installed version"
+    assert by["jinja2"]["sev"] == "MEDIUM", "a PYSEC entry takes its severity from the GHSA alias"
+    assert by["left-pad"]["fixed"] == "" and by["left-pad"]["sev"] == "CRITICAL"
+    assert "react" not in by
+
+
+def test_osv_unreachable_is_blind_never_clean():
+    def down(url, body=None):
+        raise OSError("no route")
+    found, blind = cw.scan_code(ROWS, http=down)
+    assert found == [] and "NOT checked" in blind
+    assert cw.verdict([], [], [blind]) == "UNKNOWN"
+
+
+def test_version_order_is_numeric_not_lexical():
+    assert cw.vkey("7.18.3") > cw.vkey("7.9.0")
+    assert cw.vkey("2.0.10") > cw.vkey("2.0.9")
+    assert cw.vkey("3.1.3") > cw.vkey("3.1.2")
+
+
+# ------------------------------------------------------------------ the droplet half
+
+TRIVY = {"Metadata": {"OS": {"Family": "debian", "Name": "12.8"}},
+         "Results": [
+             {"Target": "colt-web (debian 12.8)", "Class": "os-pkgs", "Type": "debian",
+              "Vulnerabilities": [
+                  {"VulnerabilityID": "CVE-2026-0001", "PkgName": "openssl", "InstalledVersion": "3.0.15-1",
+                   "FixedVersion": "3.0.16-1", "Severity": "HIGH"},
+                  {"VulnerabilityID": "CVE-2026-0001", "PkgName": "openssl", "InstalledVersion": "3.0.15-1",
+                   "FixedVersion": "3.0.16-1", "Severity": "HIGH"},
+                  {"VulnerabilityID": "CVE-2026-0002", "PkgName": "zlib1g", "InstalledVersion": "1.2",
+                   "FixedVersion": "", "Severity": "MEDIUM"}]},
+             {"Target": "Python", "Class": "lang-pkgs", "Type": "python-pkg",
+              "Vulnerabilities": [{"VulnerabilityID": "CVE-2026-0003", "PkgName": "starlette",
+                                   "InstalledVersion": "1.7.0", "FixedVersion": "1.7.1",
+                                   "Severity": "CRITICAL"}]}]}
+
+
+def test_the_droplet_summarizer_dedupes_and_keeps_the_fix():
+    rows, os_name = remote.summarize(TRIVY)
+    assert os_name == "debian 12.8"
+    assert len(rows) == 3, "the duplicated openssl row must collapse"
+    assert ["HIGH", "CVE-2026-0001", "openssl", "3.0.15-1", "3.0.16-1", "debian"] in rows
+
+
+def test_the_droplet_half_is_gentle_with_the_shared_box():
+    src = open(os.path.join(ROOT, "deploy", "cvewatch", "remote.py"), encoding="utf-8").read()
+    tree = ast.parse(src)
+    docs = set()
+    for n in ast.walk(tree):            # docstrings explain; they must not satisfy a check (class 4)
+        if isinstance(n, (ast.Module, ast.FunctionDef)) and n.body and isinstance(n.body[0], ast.Expr):
+            docs.add(id(n.body[0].value))
+    lists = [[c.value for c in n.elts if isinstance(c, ast.Constant)]
+             for n in ast.walk(tree) if isinstance(n, ast.List)]
+    trivy = [l for l in lists if "trivy" in l]
+    assert trivy, "no trivy invocation found"
+    t = trivy[0]
+    assert t[:4] == ["nice", "-n", "19", "ionice"] and t[t.index("--parallel") + 1] == "1"
+    apt = [l for l in lists if "apt-get" in l]
+    assert apt and "-s" in apt[0], "the host check must be a SIMULATION"
+    words = {w for l in lists for w in l if isinstance(w, str)}
+    for never in ("rm", "stop", "pull", "install", "build", "restart", "up", "kill"):
+        assert never not in words, "the droplet half must not run `%s`" % never
+    assert "MEM_FLOOR_MB" in {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+
+
+def _droplet():
+    return {"trivy": "Version: 0.69.3", "host": {"packages": ["openssh-server"]}, "images": {
+        "ghcr.io/feranicus/colt-web:latest": {"rows": remote.summarize(TRIVY)[0], "containers": ["colt-web"],
+                                              "projects": ["colt-stack"], "local_build": True},
+        "postgres:16-alpine": {"rows": [["HIGH", "CVE-2026-9", "libpq", "16.1", "16.2", "alpine"]],
+                               "containers": ["crm-postgres"], "projects": ["crm"], "local_build": False},
+        "grafana/grafana:latest": {"rows": [["CRITICAL", "CVE-2026-8", "grafana", "11", "12", "gobinary"]],
+                                   "containers": ["videodead-grafana-1"], "projects": ["videodead"]},
+        "lscr.io/linuxserver/chromium:latest": {"blind": "skipped: only 400 MB available",
+                                                "containers": ["videodead-browser-1"], "projects": []}}}
+
+
+def test_image_ownership_is_measured_not_guessed_from_the_name():
+    d = _droplet()["images"]
+    assert cw.owner_of("ghcr.io/feranicus/colt-web:latest", d["ghcr.io/feranicus/colt-web:latest"]) == "ours-build"
+    assert cw.owner_of("postgres:16-alpine", d["postgres:16-alpine"]) == "ours-upstream", \
+        "postgres has no slash either; only the missing registry digest marks a local build"
+    assert cw.owner_of("grafana/grafana:latest", d["grafana/grafana:latest"]) == "other"
+    assert cw.owner_of("jhw-web:local", {"containers": ["jhw-web"], "local_build": True}) == "ours-build"
+
+
+def test_a_skipped_image_is_blind_and_other_stacks_never_drive_action():
+    img_f, blind = cw.image_findings(_droplet())
+    assert any("chromium" in b for b in blind)
+    others = [f for f in img_f if f["owner"] == "other"]
+    assert others and all(f["sev"] == "CRITICAL" for f in others)
+    assert cw.verdict([], others, []) == "WATCH", "a fixable CRITICAL in VideoDead is not our ACTION"
+
+
+def test_an_empty_droplet_answer_is_blind_not_clean():
+    _, blind = cw.image_findings({"trivy": "", "images": {}, "host": {"packages": []}})
+    assert len(blind) == 2 and cw.verdict([], [], blind) == "UNKNOWN"
+
+
+@pytest.mark.parametrize("code,img,blind,want", [
+    ([], [], [], "CLEAN"),
+    ([{"sev": "MEDIUM", "fixed": "1.2"}], [], [], "WATCH"),
+    ([{"sev": "HIGH", "fixed": ""}], [], [], "WATCH"),
+    ([{"sev": "HIGH", "fixed": "7.18.3"}], [], [], "ACTION"),
+    ([], [{"sev": "CRITICAL", "fixed": "1", "owner": "ours-upstream"}], [], "ACTION"),
+    ([], [], ["droplet scan timed out"], "UNKNOWN"),
+    ([{"sev": "HIGH", "fixed": "2"}], [], ["droplet down"], "ACTION"),
+])
+def test_verdicts(code, img, blind, want):
+    assert cw.verdict(code, img, blind) == want
+    assert cw.EXIT[want] == {"CLEAN": 0, "WATCH": 0, "ACTION": 3, "UNKNOWN": 2}[want]
+
+
+# ------------------------------------------------------------------ the plan and the report
+
+def test_the_plan_bumps_each_package_once_to_the_version_that_fixes_every_advisory():
+    extra = dict(ROWS[0], sev="CRITICAL", id="CVE-2026-2", fixed="7.18.8")
+    found, _ = cw.scan_code(ROWS, http=fake_osv)
+    plan = cw.plan_code(found + [extra])
+    rr = plan[("herkos.net", "webapp/frontend/package-lock.json")]["react-router"]
+    assert rr["fixed"] == "7.18.8" and rr["worst"] == "CRITICAL"
+    assert set(rr["ids"]) == {"CVE-2026-139998", "CVE-2026-2"}
+    assert "MAJOR VERSION" in cw.action_code("npm", "react-router", rr, "webapp/frontend/package-lock.json")
+    j = plan[("jobhw.org", "backend/requirements.txt")]["jinja2"]
+    assert cw.action_code("PyPI", "jinja2", j, "backend/requirements.txt") == \
+        "pin jinja2==3.1.3 in backend/requirements.txt"
+
+
+def test_the_report_flags_what_needs_doing_and_names_what_it_could_not_see():
+    found, _ = cw.scan_code(ROWS, http=fake_osv)
+    img_f, blind = cw.image_findings(_droplet())
+    v = cw.verdict(found, img_f, blind)
+    md = cw.render("2026-12-20_0540", v, found, img_f, _droplet(), blind, [("herkos.net", ROOT)])
+    assert v == "ACTION" and md.startswith("# CVE watch 2026-12-20_0540 - ACTION")
+    assert "- [!] HIGH react-router 6.30.6 -> 7.18.3" in md
+    assert "- [!] CRITICAL starlette 1.7.0 -> 1.7.1" in md
+    assert "- [!] HIGH openssl 3.0.15-1 -> 3.0.16-1" in md
+    assert "NO FIXED VERSION YET" in md and "left-pad" in md
+    assert "- [!] CRITICAL grafana" not in md, "other stacks are reported, never flagged as ours"
+    assert "openssh-server" in md and "chromium" in md
+    # the ship-log summary on the droplet reads exactly these marks
+    sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
+    from app import ship_log
+    att = ship_log.attention_lines(md)
+    assert any("react-router" in a for a in att) and not any("grafana" in a for a in att)
+
+
+def test_reports_are_gitignored_because_the_repo_is_public():
+    gi = [ln.strip() for ln in open(os.path.join(ROOT, ".gitignore"), encoding="utf-8")]
+    assert "security-reports/" in gi
+
+
+def test_public_mode_prints_counts_not_package_names(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cw, "REPORT_DIR", str(tmp_path))
+    monkeypatch.setattr(cw, "project_roots", lambda: [("herkos.net", ROOT)])
+    monkeypatch.setattr(cw, "inventory", lambda roots: ROWS)
+    monkeypatch.setattr(cw, "_http", fake_osv)
+    monkeypatch.setattr(cw, "scan_droplet", lambda *a, **k: (_droplet(), ""))
+    rc = cw.run(ssh_cmd=["x"], target="y", public=True)
+    out = capsys.readouterr().out
+    assert rc == 3
+    assert "react-router" not in out and "starlette" not in out and "CVE-" not in out
+    assert "CRITICAL" in out and "ACTION" in out
+    assert os.path.exists(tmp_path / "latest.md")
+
+
+# ------------------------------------------------------------------ wiring
+
+def test_ship_runs_it_after_every_release_and_the_daily_workflow_runs_it_off_box():
+    ship = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
+    tree = ast.parse(ship)
+    calls = [ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.Call)
+             and "cvewatch.py" in ast.unparse(n)]
+    assert calls and "--send" in calls[0], "ship.py must run cvewatch.py --send"
+    wf = open(os.path.join(ROOT, ".github", "workflows", "cve-daily.yml"), encoding="utf-8").read()
+    assert "schedule:" in wf and "python cvewatch.py --public --send" in wf
+    assert "upload-artifact" not in wf, "a public repo must not publish the CVE map"
+    assert "set -o pipefail" in wf

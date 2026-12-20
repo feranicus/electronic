@@ -109,6 +109,13 @@ named `<date>_<time>_<commit>_<OK|FAILED|INTERRUPTED>.log`, plus `latest.log`), 
 mailed to the alert mailbox and sent to Telegram (`shiplog.py` + `webapp/backend/app/ship_log.py`).
 The folder is gitignored. `SHIP_LOG=0` turns it off; it never runs in CI.
 
+Every release and every morning (`.github/workflows/cve-daily.yml`), `cvewatch.py` checks the whole
+estate for CRITICAL / HIGH / MEDIUM CVEs: every pinned Python and npm package in every project repo
+(OSV), every image of every running container on the droplet and the host's apt security updates
+(trivy, on the box, read-only). It writes the update plan (the version that fixes each package and
+how to install it) to `security-reports/latest.md` (gitignored) and mails + Telegrams it.
+`SHIP_CVE=0` skips it in a ship.
+
 Every other script in the root is a building block that `ship.py` calls, or a read-only diagnostic
 (`recover.py`, `fleet.py`, `cost_report.py`, `secaudit.py`, ...). New developers start with
 [docs/DEVELOPER-ONBOARDING.md](docs/DEVELOPER-ONBOARDING.md); the full engineering reference

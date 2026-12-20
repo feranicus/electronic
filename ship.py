@@ -3040,6 +3040,23 @@ def main():
             print("  [!] release notes skipped (%s) — the release itself is unaffected."
                   % type(_e).__name__)
 
+        # CVE WATCH (operator, 20 Dec 2026): every release, and every morning off-box
+        # (cve-daily.yml), check the WHOLE estate for CRITICAL/HIGH/MEDIUM and write the update
+        # plan. After the deploy, so it scans what is now running. Report-only, never fails the
+        # ship; the full report is mailed + Telegrammed by cvewatch itself. SHIP_CVE=0 skips it.
+        if os.environ.get("SHIP_CVE", "1").strip() != "0" and not DRY:
+            try:
+                _cv = subprocess.run([sys.executable, os.path.join(HERE, "cvewatch.py"), "--send"],
+                                     capture_output=True, text=True, encoding="utf-8",
+                                     errors="replace", timeout=3000)
+                print((_cv.stdout or "").rstrip() or "  CVE watch: no output")
+                if _cv.returncode == 3:
+                    print("  [!] CVE watch: a CRITICAL/HIGH we can fix is open - the plan is in "
+                          "security-reports/latest.md")
+            except Exception as _e:
+                print("  [!] CVE watch skipped (%s) - the release itself is unaffected."
+                      % type(_e).__name__)
+
         # Remember the UI that just went live, so the next ship only asks for a preview when the
         # frontend has actually changed since this one.
         try:
