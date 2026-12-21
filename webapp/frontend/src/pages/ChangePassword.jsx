@@ -9,7 +9,10 @@ import { useT } from "../i18n";
 // with 403 password_change_required until the change is made. This screen exists so the user is
 // told why, rather than meeting a wall of failed requests. A control that lives only in the router
 // is a suggestion.
-export default function ChangePassword({ forced = false, onDone }) {
+// THE POLICY IS THE SERVER'S (user_store.password_problem). minLen comes from /api/me so the
+// browser stops a short password before the round trip; the server still decides.
+export default function ChangePassword({ forced = false, minLen, onDone }) {
+  const n = Number(minLen) > 0 ? Number(minLen) : 30;
   const [, , t] = useT();
   const [cur, setCur] = useState("");
   const [a, setA] = useState("");
@@ -48,16 +51,16 @@ export default function ChangePassword({ forced = false, onDone }) {
         <div className="fld">
           <div className="label">{t("pw.new")}</div>
           <input className="input" type="password" value={a} onChange={(e) => setA(e.target.value)}
-                 autoComplete="new-password" required minLength={12} />
+                 autoComplete="new-password" required minLength={n} />
         </div>
         <div className="fld">
           <div className="label">{t("pw.repeat")}</div>
           <input className="input" type="password" value={b} onChange={(e) => setB(e.target.value)}
-                 autoComplete="new-password" required minLength={12} />
+                 autoComplete="new-password" required minLength={n} />
         </div>
         <button className="btn" disabled={busy || !a || !b}>{t("pw.save")}</button>
       </form>
-      <p className="hint">{t("pw.hint")}</p>
+      <p className="hint">{t("pw.hint").replace("{n}", String(n))}</p>
     </div>
   );
 }

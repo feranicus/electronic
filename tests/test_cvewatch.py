@@ -208,7 +208,9 @@ def test_the_droplet_half_is_gentle_with_the_shared_box():
     # every trivy call goes through _nice(), and _nice really is nice + ionice
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
     wrapped = [c for c in calls if getattr(c.func, "id", "") == "_nice"]
-    assert len(wrapped) == len(trivy), "a trivy call bypasses _nice()"
+    niced_trivy = [c for c in wrapped if isinstance(c.args[0], ast.List) and c.args[0].elts
+                   and getattr(c.args[0].elts[0], "value", None) == "trivy"]
+    assert len(niced_trivy) == len(trivy), "a trivy call bypasses _nice()"
     assert remote._nice(["x"])[:5] == ["nice", "-n", "19", "ionice", "-c3"]
     gen = [l for l in trivy if "cyclonedx" in l][0]
     assert gen[gen.index("--parallel") + 1] == "1"
@@ -431,4 +433,5 @@ def test_the_edge_check_asks_as_a_browser():
     curls = [[c.value if isinstance(c, ast.Constant) else "<var>" for c in n.elts]
              for n in ast.walk(tree) if isinstance(n, ast.List) and n.elts
              and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "curl"]
-    assert curls and all("-A" in c for c in curls)
+    edge = [c for c in curls if "%{http_code}" in c]     # the probes of OUR proxy, not downloads
+    assert edge and all("-A" in c for c in edge)

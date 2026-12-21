@@ -66,7 +66,23 @@ def db_path():
 # hashes keep verifying and only new ones get the higher cost.
 _N, _R, _P, _DKLEN = 2 ** 14, 8, 1, 32
 _MAXMEM = 64 * 1024 * 1024          # 128*n*r = 16 MB; give OpenSSL room so it does not refuse
-MIN_PASSWORD_LEN = int(os.environ.get("MIN_PASSWORD_LEN", "12"))
+# THE PASSWORD POLICY HAS ONE HOME: password_problem(). Operator, 21 Dec 2026: "minimum 30 ...
+# including special characters". Applies to every password SET from now on (admin reset, self
+# change, generated); a stored hash is never re-judged, so nobody is locked out by the change.
+MIN_PASSWORD_LEN = max(30, int(os.environ.get("MIN_PASSWORD_LEN", "30")))
+SPECIALS = "!#%+-=?@^_~*:."      # the generator's set; ANY non-alphanumeric counts when a person types one
+
+
+def password_problem(pw):
+    """-> None if the password meets the policy, else the reason a person can act on."""
+    pw = pw or ""
+    if len(pw) < MIN_PASSWORD_LEN:
+        return "password must be at least %d characters (this one has %d)" % (MIN_PASSWORD_LEN, len(pw))
+    if len(pw) > 1024:
+        return "password is too long"
+    if not any(not c.isalnum() and not c.isspace() for c in pw):
+        return "password must contain at least one special character (e.g. ! # % + - = ? @ _ ~)"
+    return None
 
 # A fixed salt used ONLY to burn the same CPU on a miss as on a hit. It protects nothing and is
 # deliberately not secret.
@@ -164,7 +180,12 @@ def generate_password(words=None, length=16):
     was transcribed wrongly is a password that ends up in more places than it should.
     """
     alphabet = "".join(c for c in (string.ascii_letters + string.digits) if c not in "0O1lI")
-    return "".join(secrets.choice(alphabet) for _ in range(max(MIN_PASSWORD_LEN, int(length))))
+    n = max(MIN_PASSWORD_LEN, int(length))
+    chars = [secrets.choice(alphabet) for _ in range(n - 3)] + [secrets.choice(SPECIALS) for _ in range(3)]
+    for i in range(len(chars) - 1, 0, -1):          # Fisher-Yates with the CSPRNG: specials anywhere
+        j = secrets.randbelow(i + 1)
+        chars[i], chars[j] = chars[j], chars[i]
+    return "".join(chars)
 
 
 def set_password(email, password, must_change=True, by="", note=None):
@@ -172,8 +193,9 @@ def set_password(email, password, must_change=True, by="", note=None):
     e = _norm(email)
     if not e or "@" not in e:
         raise ValueError("a valid email address is required")
-    if len(password or "") < MIN_PASSWORD_LEN:
-        raise ValueError("password must be at least %d characters" % MIN_PASSWORD_LEN)
+    problem = password_problem(password)
+    if problem:
+        raise ValueError(problem)
     salt = secrets.token_bytes(32)
     h = _derive(password, salt)
     now = time.time()

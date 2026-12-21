@@ -291,9 +291,10 @@ def report_partial(res, cfg):
           % (res.get("left") or "none", res.get("others_lost") or "none",
              res.get("must_run_down") or "none",
              ", ".join("%s %s" % kv for kv in sorted(sites.items())) or "-", freed))
-    print("  %s" % ("OK  %d VideoDead app container(s) removed; volumes, images and compose file kept, so "
-                    "`docker compose -p videodead up -d <service>` in /opt/videodead restores any of them"
-                    % len(res.get("remove", []))
+    dirs = sorted({c.get("workdir") for c in res.get("containers", []) if c.get("workdir")}) or ["its compose dir"]
+    print("  %s" % ("OK  %d %s container(s) removed; volumes, images and compose file kept, so "
+                    "`docker compose up -d <service>` in %s restores any of them"
+                    % (len(res.get("remove", [])), stack, ", ".join(dirs))
                     if ok else "[X] retirement did not verify - read the lines above"))
     return 0 if ok else 1
 

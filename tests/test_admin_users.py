@@ -8,6 +8,7 @@ a version of this feature that lets everybody in.
 No httpx, no starlette.testclient (see the note in test_security_headers.py): the ASGI app is
 called directly with the standard library so this runs on the operator's Windows Python too.
 """
+import ast
 import importlib
 import os
 import sys
@@ -49,34 +50,34 @@ def us(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------------------------
 
 def test_the_plaintext_password_is_never_stored(us):
-    us.set_password("a@s4biz.io", "correct horse battery")
+    us.set_password("a@s4biz.io", "correct horse battery!xxxxxxxxx")
     raw = open(us.db_path(), "rb").read()
-    assert b"correct horse battery" not in raw, "the password is recoverable from the database file"
+    assert b"correct horse battery!xxxxxxxxx" not in raw, "the password is recoverable from the database file"
     # ...and no listing or lookup can hand it back either.
     assert "password" not in (us.get("a@s4biz.io") or {})
     assert all("password" not in r and "pw_hash" not in r for r in us.list_all())
 
 
 def test_right_and_wrong_passwords(us):
-    us.set_password("a@s4biz.io", "correct horse battery", must_change=False)
-    assert us.check_password("a@s4biz.io", "correct horse battery") == (True, False)
+    us.set_password("a@s4biz.io", "correct horse battery!xxxxxxxxx", must_change=False)
+    assert us.check_password("a@s4biz.io", "correct horse battery!xxxxxxxxx") == (True, False)
     assert us.check_password("a@s4biz.io", "Correct horse battery") == (False, False)
     assert us.check_password("a@s4biz.io", "") == (False, False)
-    assert us.check_password("nobody@s4biz.io", "correct horse battery") == (False, False)
+    assert us.check_password("nobody@s4biz.io", "correct horse battery!xxxxxxxxx") == (False, False)
 
 
 def test_must_change_survives_until_the_user_changes_it(us):
-    us.set_password("a@s4biz.io", "issued-by-the-admin", must_change=True)
-    assert us.check_password("a@s4biz.io", "issued-by-the-admin") == (True, True)
-    us.set_password("a@s4biz.io", "chosen-by-the-user", must_change=False)
-    assert us.check_password("a@s4biz.io", "chosen-by-the-user") == (True, False)
-    assert us.check_password("a@s4biz.io", "issued-by-the-admin")[0] is False, "the old one still works"
+    us.set_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx", must_change=True)
+    assert us.check_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx") == (True, True)
+    us.set_password("a@s4biz.io", "chosen-by-the-user!xxxxxxxxxxxx", must_change=False)
+    assert us.check_password("a@s4biz.io", "chosen-by-the-user!xxxxxxxxxxxx") == (True, False)
+    assert us.check_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx")[0] is False, "the old one still works"
 
 
 def test_a_disabled_account_cannot_log_in_and_does_not_fall_back(us):
-    us.set_password("a@s4biz.io", "issued-by-the-admin", must_change=False)
+    us.set_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx", must_change=False)
     us.set_disabled("a@s4biz.io", True)
-    assert us.check_password("a@s4biz.io", "issued-by-the-admin") == (False, False)
+    assert us.check_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx") == (False, False)
     # has_account must stay TRUE while disabled. If it went False, colt_auth would decide there is
     # no assigned password and admit the user on the SHARED one, which would make "disable" a
     # button that does nothing.
@@ -96,7 +97,7 @@ def test_generated_passwords_avoid_characters_that_get_misread(us):
 
 
 def test_delete_removes_the_credential(us):
-    us.set_password("a@s4biz.io", "issued-by-the-admin")
+    us.set_password("a@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx")
     assert us.delete("a@s4biz.io") is True
     assert us.has_account("a@s4biz.io") is False
     assert us.delete("a@s4biz.io") is False
@@ -129,15 +130,15 @@ def test_an_assigned_password_wins_and_the_shared_one_stops_working_for_them(ca)
     """This is what makes the Administration page mean anything: resetting or revoking one person
     cannot be sidestepped by falling back to the secret everybody knows."""
     import user_store
-    user_store.set_password("named@s4biz.io", "their-own-password", must_change=False)
-    assert ca.password_ok("named@s4biz.io", "their-own-password") == (True, False)
+    user_store.set_password("named@s4biz.io", "their-own-password!xxxxxxxxxxxx", must_change=False)
+    assert ca.password_ok("named@s4biz.io", "their-own-password!xxxxxxxxxxxx") == (True, False)
     assert ca.password_ok("named@s4biz.io", "the-old-shared-secret")[0] is False
 
 
 def test_must_change_is_reported_through_the_gate(ca):
     import user_store
-    user_store.set_password("named@s4biz.io", "issued-by-the-admin", must_change=True)
-    assert ca.password_ok("named@s4biz.io", "issued-by-the-admin") == (True, True)
+    user_store.set_password("named@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx", must_change=True)
+    assert ca.password_ok("named@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx") == (True, True)
 
 
 def test_a_broken_store_refuses_rather_than_promoting_everyone_to_the_shared_password(ca,
@@ -186,27 +187,27 @@ def test_creating_an_account_is_itself_the_authorisation(ca):
     """
     import user_store
     assert ca.email_allowed("stranger@example.com") is False, "not authorised before"
-    user_store.set_password("stranger@example.com", "a-perfectly-good-password", must_change=False)
+    user_store.set_password("stranger@example.com", "a-perfectly-good-password!xxxxx", must_change=False)
     assert ca.email_allowed("stranger@example.com") is True, (
         "an account an administrator created cannot log in; the Administration page would then be "
         "unable to do the only thing it exists for")
-    assert ca.password_ok("stranger@example.com", "a-perfectly-good-password")[0] is True
+    assert ca.password_ok("stranger@example.com", "a-perfectly-good-password!xxxxx")[0] is True
 
 
 def test_disabling_removes_the_authorisation_not_just_the_password(ca):
     """Otherwise 'disable' would take the password away and leave the identity authorised, and the
     account could come back on the shared password the moment it was deleted."""
     import user_store
-    user_store.set_password("stranger@example.com", "a-perfectly-good-password", must_change=False)
+    user_store.set_password("stranger@example.com", "a-perfectly-good-password!xxxxx", must_change=False)
     user_store.set_disabled("stranger@example.com", True)
     assert ca.email_allowed("stranger@example.com") is False
-    assert ca.password_ok("stranger@example.com", "a-perfectly-good-password")[0] is False
+    assert ca.password_ok("stranger@example.com", "a-perfectly-good-password!xxxxx")[0] is False
     assert ca.password_ok("stranger@example.com", "the-old-shared-secret")[0] is False
 
 
 def test_deleting_the_account_withdraws_access_again(ca):
     import user_store
-    user_store.set_password("stranger@example.com", "a-perfectly-good-password", must_change=False)
+    user_store.set_password("stranger@example.com", "a-perfectly-good-password!xxxxx", must_change=False)
     assert ca.email_allowed("stranger@example.com") is True
     user_store.delete("stranger@example.com")
     assert ca.email_allowed("stranger@example.com") is False, (
@@ -421,7 +422,7 @@ def test_the_administrator_is_not_exempt_from_the_forced_change(tmp_path, monkey
     sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
     from app import main
     monkeypatch.setattr(main, "user_store", user_store, raising=False)
-    user_store.set_password("feranicus@s4biz.io", "issued-to-the-admin", must_change=True)
+    user_store.set_password("feranicus@s4biz.io", "issued-to-the-admin!xxxxxxxxxxx", must_change=True)
     r = _request("/api/admin/users", "GET", email="feranicus@s4biz.io")
     assert r["status"] == 403 and r["json"].get("detail") == "password_change_required", (
         "an administrator owing a password change still reached the admin page (%d %r)"
@@ -440,15 +441,15 @@ def test_a_functional_endpoint_refuses_while_a_password_change_is_owed(tmp_path,
     main.user_store = user_store                   # point main at the scratch store
     monkeypatch.setattr(main, "user_store", user_store, raising=False)
     del _orig_us                                    # monkeypatch owns the restore now
-    user_store.set_password("owing@s4biz.io", "issued-by-the-admin", must_change=True)
+    user_store.set_password("owing@s4biz.io", "issued-by-the-admin!xxxxxxxxxxx", must_change=True)
     r = _request("/api/history", "GET", email="owing@s4biz.io")
     assert r["status"] == 403 and r["json"].get("detail") == "password_change_required", (
         "a user who owes a password change reached /api/history (%d %r)" % (r["status"], r["json"]))
     # ...and the change-password route itself must still be reachable, or it is a locked door.
     r2 = _request("/api/auth/change-password", "POST", email="owing@s4biz.io",
-                  body={"new_password": "a-password-they-chose"})
+                  body={"new_password": "a-password-they-chose!xxxxxxxxx"})
     assert r2["status"] == 200, "change-password is blocked by the state it exists to leave (%d)" % r2["status"]
-    assert user_store.check_password("owing@s4biz.io", "a-password-they-chose") == (True, False)
+    assert user_store.check_password("owing@s4biz.io", "a-password-they-chose!xxxxxxxxx") == (True, False)
 
 
 def test_api_me_reports_admin_and_must_change():
@@ -745,3 +746,73 @@ def test_the_page_is_told_what_each_role_allows(tmp_path, monkeypatch):
             "%s is shown with the wrong verbs" % key)
         unknown = set(r["perms"]) - set(page["permissions"])
         assert not unknown, "%s shows verbs with no description: %s" % (key, sorted(unknown))
+
+
+# ------------------------------------------------------------------ the policy (21 Dec 2026)
+# Operator: "minimum 30 items including special characters". ONE HOME: user_store.password_problem.
+
+def test_the_policy_is_thirty_characters_with_a_special_one(tmp_path, monkeypatch):
+    monkeypatch.setenv("USER_DB", str(tmp_path / "u.sqlite"))
+    monkeypatch.setenv("MIN_PASSWORD_LEN", "12")       # an old .env value must not weaken it
+    import user_store as us
+    importlib.reload(us)
+    assert us.MIN_PASSWORD_LEN == 30
+    assert "at least 30" in us.password_problem("A" * 28 + "!")
+    assert "special" in us.password_problem("A" * 40)
+    assert "special" in us.password_problem("A" * 35 + "     ")   # a space is not a special character
+    assert us.password_problem("A" * 29 + "!") is None
+    with pytest.raises(ValueError):
+        us.set_password("a@s4biz.io", "A" * 40)
+    us.set_password("a@s4biz.io", "A" * 29 + "#", must_change=False)
+    assert us.check_password("a@s4biz.io", "A" * 29 + "#") == (True, False)
+
+
+def test_a_generated_password_meets_the_policy_every_time(tmp_path, monkeypatch):
+    monkeypatch.setenv("USER_DB", str(tmp_path / "u.sqlite"))
+    import user_store as us
+    importlib.reload(us)
+    for _ in range(200):
+        p = us.generate_password()
+        assert us.password_problem(p) is None, p
+        assert not set(p) & set("0O1lI"), "the read-aloud alphabet still holds"
+    assert len({us.generate_password() for _ in range(50)}) == 50
+
+
+def test_every_door_that_sets_a_password_asks_the_one_policy():
+    """The admin reset, the self-service change and the store itself: none may keep its own rule."""
+    src = open(os.path.join(ROOT, "webapp", "backend", "app", "main.py"), encoding="utf-8").read()
+    tree = ast.parse(src)
+    fn = {n.name: ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    assert "password_problem" in fn["change_password"]
+    assert "MIN_PASSWORD_LEN" not in fn["change_password"], "a second length rule in the route"
+    store = open(os.path.join(ROOT, "user_store.py"), encoding="utf-8").read()
+    sp = [ast.unparse(n) for n in ast.walk(ast.parse(store))
+          if isinstance(n, ast.FunctionDef) and n.name == "set_password"][0]
+    assert "password_problem(" in sp
+
+
+def test_the_admin_page_offers_reset_on_every_row():
+    jsx = open(os.path.join(ROOT, "webapp", "frontend", "src", "pages", "Admin.jsx"), encoding="utf-8").read()
+    i = jsx.index('<td className="admin-actions">')
+    cell = jsx[i:jsx.index("</td>", i)]
+    assert "startReset(u)" in cell
+    assert cell.index("startReset(u)") < cell.index("u.has_password && !u.is_admin"), (
+        "the reset button must not sit behind the has_password / not-admin condition")
+    for lang in ("en", "de", "it", "fr", "es", "pl"):
+        loc = open(os.path.join(ROOT, "webapp", "frontend", "src", "locales", lang + ".js"), encoding="utf-8").read()
+        assert '"admin.reset"' in loc and '"admin.resetFor"' in loc
+        assert "{n}" in loc.split('"pw.hint"')[1].split("\n")[0], lang + ": pw.hint must not restate the number"
+
+
+def test_reset_owes_a_change_for_others_but_not_for_the_admin_themself(tmp_path, monkeypatch):
+    us = _role_env(tmp_path, monkeypatch)
+    me = "feranicus@s4biz.io"
+    pw = "my-own-chosen-password-2026-dec!"
+    r = _request("/api/admin/users", "POST", email=me, body={"email": "dima@s4biz.io", "must_change": True})
+    assert r["status"] == 200 and us.password_problem(r["json"]["password"]) is None
+    assert us.check_password("dima@s4biz.io", r["json"]["password"]) == (True, True)
+    r = _request("/api/admin/users", "POST", email=me, body={"email": "dima@s4biz.io", "password": "short!"})
+    assert r["status"] == 400 and "at least 30" in r["json"]["detail"]
+    r = _request("/api/admin/users", "POST", email=me, body={"email": me, "password": pw, "must_change": True})
+    assert r["status"] == 200, r["json"]
+    assert us.check_password(me, pw) == (True, False), "the admin would be forced to type a second one"

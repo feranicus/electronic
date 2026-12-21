@@ -36,6 +36,7 @@ VERDICT / exit code:  CLEAN 0 · WATCH 0 (medium only, or no fix exists yet, or 
 import argparse
 import concurrent.futures as cf
 import datetime
+import html
 import json
 import os
 import re
@@ -319,7 +320,8 @@ def scan_droplet(ssh_cmd, target, timeout=2700, runner=subprocess.run):
             ua = check_bot_gate.BROWSER[1]
         except Exception:
             ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"
-        remote_cmd = " ".join(["python3", "-", "--ua", shlex.quote(ua)] + public_hosts())
+        remote_cmd = " ".join(["python3", "-", "--ua", shlex.quote(ua), "--drive", DRIVE_FOLDER]
+                              + public_hosts())
         r = runner(list(ssh_cmd) + [target, remote_cmd], input=script,
                    capture_output=True,
                    timeout=timeout)
@@ -501,6 +503,17 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
                         for n, it in nofix[:15]))
             L.append("")
 
+    h = (droplet or {}).get("html") or {}
+    dr = (droplet or {}).get("drive") or {}
+    L += ["## HTML report (scan2html)", ""]
+    if h.get("name"):
+        L.append("%s: %d images, %d KB, scan2html %s, sha256 %s" % (h["name"], h.get("reports", 0),
+                 h.get("bytes", 0) // 1024, h.get("scan2html"), (h.get("sha256") or "")[:16]))
+        L.append("Google Drive (SBOM Herkos): %s" % ("uploaded - " + dr.get("said", "") if dr.get("ok")
+                                                     else "NOT uploaded - " + dr.get("said", "")))
+    else:
+        L.append("Not built: %s" % (h.get("blind") or "droplet not scanned"))
+    L.append("")
     L += ["## SBOM - the ingredients label", ""]
     imgs_s = {r: m for r, m in ((droplet or {}).get("images") or {}).items() if m.get("components") is not None}
     if imgs_s:
@@ -723,6 +736,86 @@ def send(path, v, ssh_cmd, target, timeout=180):
         return False, "%s: %s" % (type(e).__name__, e)
 
 
+# ---------------------------------------------------------------------- the daily HTML report
+# Operator, 21 Dec 2026: "lets build scan2html ... every day update this report and send it to our
+# google drive ... as well as on my personal pc". The page is BUILT on the droplet (where the Trivy
+# reports are), uploaded to Drive by colt-web (where the Google credentials are), and PULLED to the
+# PC by a Windows scheduled task that runs `python cvewatch.py --pull-html` (installed by ship.py).
+DRIVE_FOLDER = "1LZ_T2EjJoX7250n5zmO_eEh7m_C5GKEf"        # My Drive > SBOM Herkos (owner: the admin)
+PC_DIR = os.environ.get("SBOM_PC_DIR") or os.path.join(os.path.expanduser("~"), "Downloads", "SBOM Herkos")
+PC_TASK = "Herkos SBOM report"
+PC_TASK_TIME = "08:15"          # local; the off-box daily scan runs 05:40 UTC and uploads ~06:00 UTC
+REMOTE_HTML = "/var/lib/cvewatch/html/latest.html"
+
+
+def pull_html(ssh_cmd=None, target=None, dest=None, runner=subprocess.run, today=None):
+    """Copy the droplet's latest report to the PC: <dest>/herkos_sbom_<date>.html + latest.html.
+    -> (ok, message). One ssh session; the bytes come back on stdout (no scp, no temp files)."""
+    dest = dest or PC_DIR
+    if ssh_cmd is None:
+        ssh_cmd, target = default_ssh()
+    try:
+        r = runner(list(ssh_cmd) + [target, "stat -c %%Y %s && cat %s" % (REMOTE_HTML, REMOTE_HTML)],
+                   capture_output=True, timeout=180)
+    except Exception as e:
+        return False, "pull failed: %s: %s" % (type(e).__name__, e)
+    out = r.stdout or b""
+    head, _, body = out.partition(b"\n")
+    if r.returncode != 0 or not head.strip().isdigit() or len(body) < 1000:
+        err = (r.stderr or b"").decode("utf-8", "replace").strip()[-200:]
+        return False, "no report on the droplet yet (rc %s%s)" % (r.returncode, ": " + err if err else "")
+    day = today or datetime.datetime.utcfromtimestamp(int(head)).strftime("%Y-%m-%d")
+    os.makedirs(dest, exist_ok=True)
+    name = "herkos_sbom_%s.html" % day
+    for fn in (name, "latest.html"):
+        p = os.path.join(dest, fn)
+        with open(p + ".tmp", "wb") as fh:
+            fh.write(body)
+        os.replace(p + ".tmp", p)
+    return True, "%s (%d KB)" % (os.path.join(dest, name), len(body) // 1024)
+
+
+def pc_task_xml(python, script, at=PC_TASK_TIME):
+    """Task Scheduler XML: daily, and StartWhenAvailable so a PC that was off catches up."""
+    return """<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Herkos: copy the daily CVE + SBOM HTML report (cvewatch.py --pull-html)</Description></RegistrationInfo>
+  <Triggers><CalendarTrigger><StartBoundary>2026-12-22T%s:00</StartBoundary><Enabled>true</Enabled>
+    <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers>
+  <Settings><StartWhenAvailable>true</StartWhenAvailable><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
+    <ExecutionTimeLimit>PT15M</ExecutionTimeLimit><Enabled>true</Enabled></Settings>
+  <Actions Context="Author"><Exec><Command>%s</Command><Arguments>"%s" --pull-html</Arguments>
+    <WorkingDirectory>%s</WorkingDirectory></Exec></Actions>
+</Task>
+""" % (at, html.escape(python), html.escape(script), html.escape(os.path.dirname(script)))
+
+
+def install_pc_task(runner=subprocess.run, is_windows=None):
+    """Register (or refresh) the daily Windows task. Idempotent: /F replaces our own task by name."""
+    if not (os.name == "nt" if is_windows is None else is_windows):
+        return "pc task: not Windows - skipped"
+    import tempfile
+    # pythonw.exe when it exists: the same interpreter without a console window popping up at 08:15.
+    exe = sys.executable
+    w = os.path.join(os.path.dirname(exe), "pythonw.exe")
+    xml = pc_task_xml(w if os.path.exists(w) else exe, os.path.abspath(__file__))
+    fd, path = tempfile.mkstemp(suffix=".xml")
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(b"\xff\xfe" + xml.encode("utf-16-le"))
+    try:
+        r = runner(["schtasks", "/Create", "/TN", PC_TASK, "/XML", path, "/F"], capture_output=True,
+                   timeout=60)
+        ok = r.returncode == 0
+        msg = ((r.stdout or b"") + (r.stderr or b"")).decode("utf-8", "replace").strip()
+    except Exception as e:
+        ok, msg = False, "%s: %s" % (type(e).__name__, e)
+    finally:
+        os.remove(path)
+    return ("pc task: '%s' daily at %s -> %s" % (PC_TASK, PC_TASK_TIME, PC_DIR)) if ok \
+        else "pc task NOT installed: %s" % msg[-200:]
+
+
 def default_ssh():
     host = os.environ.get("DROPLET_HOST", "64.225.108.200")
     user = os.environ.get("DROPLET_USER", "root")
@@ -739,7 +832,7 @@ def default_ssh():
     return cmd, "%s@%s" % (user, host)
 
 
-def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False):
+def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False, pc=None):
     roots = project_roots()
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     blind = []
@@ -785,6 +878,19 @@ def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False
             if ln.startswith("- [!]"):
                 print("    " + ln[2:][:200])
         print("    report: %s" % path)
+    h = (droplet or {}).get("html") or {}
+    dr = (droplet or {}).get("drive") or {}
+    if h.get("name"):
+        print("    html report: %s (%d KB, %d images, scan2html %s) | Google Drive: %s"
+              % (h["name"], h.get("bytes", 0) // 1024, h.get("reports", 0), h.get("scan2html"),
+                 "uploaded" if dr.get("ok") else "NOT uploaded" + ("" if public else " - " + dr.get("said", "")[-220:])))
+    elif droplet is not None:
+        print("    [?] html report not built: %s" % h.get("blind", "no answer"))
+    # The operator's PC gets its copy now (a ship) and every morning (the Windows task).
+    if (os.name == "nt" if pc is None else pc) and not public and h.get("name"):
+        ok_pull, msg = pull_html(ssh_cmd, target)
+        print("    pc copy: %s" % msg)
+        print("    " + install_pc_task())
     if do_send:
         if ssh_cmd is None:
             ssh_cmd, target = default_ssh()
@@ -798,10 +904,16 @@ def main():
     ap = argparse.ArgumentParser(description="CVE watch: every CRITICAL/HIGH/MEDIUM in the estate.")
     ap.add_argument("--no-droplet", action="store_true", help="committed code only")
     ap.add_argument("--public", action="store_true", help="counts only on the console (CI logs)")
+    ap.add_argument("--pull-html", action="store_true",
+                    help="only copy the droplet's latest HTML report to the PC folder (the daily task)")
     ap.add_argument("--send", action="store_true", help="mail + Telegram the report via the droplet")
     ap.add_argument("--who-has", metavar="NAME",
                     help="every repo and RUNNING image that contains NAME, with versions; no scan")
     a = ap.parse_args()
+    if a.pull_html:
+        ok, msg = pull_html()
+        print("  SBOM report -> %s" % msg)
+        return 0 if ok else 2
     if a.who_has:
         rows, have_images = who_has(a.who_has)
         print("  WHO HAS %s" % a.who_has)

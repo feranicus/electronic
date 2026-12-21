@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adminUsers, adminSetUser, adminDisable, adminDeleteUser, adminSetRole,
          adminSetMail } from "../api.js";
 import { useT } from "../i18n";
@@ -33,6 +33,8 @@ export default function Admin() {
   const [note, setNote] = useState("");
   const [issued, setIssued] = useState(null);   // { email, password } — shown once, then cleared
   const [q, setQ] = useState("");
+  const formRef = useRef(null);
+  const pwRef = useRef(null);
   // A sub-menu, as asked for: Users | Fleet | Kaneo. The tab is PRESENTATION ONLY -- every
   // /api/admin/* route independently depends on _require_admin, so hiding a tab is not
   // a control and showing one grants nothing.
@@ -112,6 +114,17 @@ export default function Admin() {
     load();
   }
 
+  // RESET = THE SAME FORM, PRE-FILLED. Issuing a password to an address that already has one
+  // replaces it (user_store.set_password is an upsert), so a second code path would be a second
+  // policy. The button only makes that discoverable: it names the address and puts the cursor in
+  // the password box. Blank still generates one.
+  function startReset(u) {
+    setEmail(u.email); setPw(""); setNote(""); setNewRole("user"); setErr(""); setIssued(null);
+    setSaved(t("admin.resetFor").replace("{email}", u.email));
+    if (formRef.current && formRef.current.scrollIntoView) formRef.current.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => { if (pwRef.current) pwRef.current.focus(); }, 0);
+  }
+
   async function remove(u) {
     if (!window.confirm(t("admin.confirmRemove").replace("{email}", u.email))) return;
     setBusy(true);
@@ -172,7 +185,7 @@ export default function Admin() {
       {saved ? <div className="ok">{saved}</div> : null}
 
       {/* ---- issue or reset a password ---- */}
-      <form className="card admin-new" onSubmit={submit}>
+      <form className="card admin-new" onSubmit={submit} ref={formRef}>
         <div className="assess-row">
           <div className="fld">
             <div className="label">{t("admin.email")}</div>
@@ -181,10 +194,10 @@ export default function Admin() {
           </div>
           <div className="fld">
             <div className="label">{t("admin.password")}</div>
-            <input className="input" value={pw} onChange={(e) => setPw(e.target.value)}
+            <input className="input" value={pw} onChange={(e) => setPw(e.target.value)} ref={pwRef}
                    placeholder={t("admin.pwPlaceholder")} autoComplete="new-password" />
             <div className="hint">{t("admin.pwHint").replace(
-              "{n}", String((data && data.min_password_len) || 12))}</div>
+              "{n}", String((data && data.min_password_len) || 30))}</div>
           </div>
           <div className="fld">
             <div className="label">{t("admin.note")}</div>
@@ -324,6 +337,10 @@ export default function Admin() {
                   {u.quota ? <span className="muted"> / {u.quota}</span> : null}
                 </td>
                 <td className="admin-actions">
+                  <button type="button" className="btn ghost sm" disabled={busy}
+                          onClick={() => startReset(u)}>
+                    {t("admin.reset")}
+                  </button>
                   {u.has_password && !u.is_admin ? (
                     <>
                       <button type="button" className="btn ghost sm" disabled={busy}

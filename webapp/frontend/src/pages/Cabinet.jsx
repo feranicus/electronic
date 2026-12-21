@@ -58,7 +58,7 @@ export default function Cabinet() {
       <div className="cab">
         <Sidebar email={me.email} isAdmin={false} />
         <main className="main">
-          <ChangePassword forced onDone={refresh} />
+          <ChangePassword forced minLen={me.min_password_len} onDone={refresh} />
         </main>
       </div>
     );
@@ -74,7 +74,7 @@ export default function Cabinet() {
           <Route path="assistant" element={<Assistant />} />
           <Route path="history" element={<History />} />
           <Route path="brand" element={<WhiteLabel />} />
-          <Route path="password" element={<ChangePassword onDone={refresh} />} />
+          <Route path="password" element={<ChangePassword minLen={me && me.min_password_len} onDone={refresh} />} />
           {/* Rendered only for an administrator. This is convenience, not security: /api/admin/*
               refuses anyone not on colt_auth.ADMIN_EMAILS regardless of what the SPA renders. */}
           {/* THE ROUTE IS GATED BY THE VERB, not by a domain or a title. "just for users that are

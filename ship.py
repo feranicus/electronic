@@ -2511,6 +2511,28 @@ def main():
         print("=" * 74)
         return
 
+    # THE ARCHITECTURE DOCUMENTS (operator, 21 Dec 2026: "always 3 documents ... we keep adding all
+    # the time"). Regenerated from the code BEFORE the commit, so every release carries a diagram,
+    # white paper and Word file that describe it: facts measured by docs/architecture/archgen.py,
+    # narrative reviewed weekly. Non-fatal: documentation never blocks a release.
+    if not DRY and not GATES_OFFLINE:
+        try:
+            _req = os.path.join(HERE, "docs", "architecture", "requirements.txt")
+            try:
+                import docx as _docx  # noqa: F401
+            except ImportError:
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", _req],
+                               capture_output=True, timeout=300)
+            _ag = subprocess.run([sys.executable, os.path.join(HERE, "docs", "architecture", "archgen.py")],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                 timeout=300)
+            print((_ag.stdout or "").rstrip() or "  architecture: no output")
+            if _ag.returncode != 0:
+                print("  [!] architecture documents not refreshed: %s" % (_ag.stderr or "").strip()[-300:])
+        except Exception as _e:
+            print("  [!] architecture documents not refreshed (%s) - the release is unaffected."
+                  % type(_e).__name__)
+
     do_git(a.message or "ship: engine + web update")
 
     # Facts the release notes will quote. Set here so they can never be unbound: `--no-stage` is a

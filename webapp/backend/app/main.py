@@ -831,7 +831,7 @@ def me(request: Request, response: Response):
     except Exception:
         pass
     return {"email": email, "is_admin": is_admin, "must_change": _must_change(email),
-            "role": role, "perms": perms}
+            "role": role, "perms": perms, "min_password_len": user_store.MIN_PASSWORD_LEN}
 
 
 # ---------------- password self-service ----------------
@@ -842,9 +842,9 @@ def change_password(req: ChangePwReq, request: Request):
     handle."""
     email = _require_email(request)
     new = (req.new_password or "").strip()
-    if len(new) < user_store.MIN_PASSWORD_LEN:
-        raise HTTPException(status_code=400,
-                            detail="password must be at least %d characters" % user_store.MIN_PASSWORD_LEN)
+    problem = user_store.password_problem(new)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
     owed = _must_change(email)
     # PROVE IT IS STILL YOU. A session cookie is a bearer token: if it were enough on its own, a
     # borrowed laptop would be a password change. The one exception is the very first login on an
@@ -1308,8 +1308,11 @@ def admin_create_user(req: AdminUserReq, request: Request):
     # administrator is still authenticated and authorised, and the act is logged below with WHO
     # granted it. Revocation is disable or delete on this same screen.
     pw = (req.password or "").strip() or user_store.generate_password()
+    # AN ADMINISTRATOR RESETTING THEIR OWN PASSWORD CHOSE IT, so owing a change would only make
+    # them type a second one. Anybody else's reset is a password somebody else has seen: owed.
+    must_change = bool(req.must_change) and email != admin
     try:
-        rec = user_store.set_password(email, pw, must_change=bool(req.must_change),
+        rec = user_store.set_password(email, pw, must_change=must_change,
                                       by=admin, note=(req.note or "").strip() or None)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -1325,7 +1328,7 @@ def admin_create_user(req: AdminUserReq, request: Request):
         except HTTPException as e:
             role_detail = ("the account and password were created, but the role was NOT applied: "
                            "%s" % e.detail)
-    _log(evt="admin_user_set", user=admin, target=email, must_change=bool(req.must_change),
+    _log(evt="admin_user_set", user=admin, target=email, must_change=must_change,
          role=(req.role or "").strip().lower() or None)
     import roles as _roles
     return {"ok": True, "user": rec, "password": pw,          # shown once, never stored

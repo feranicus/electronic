@@ -118,6 +118,17 @@ how to install it) to `security-reports/latest.md` (gitignored) and mails + Tele
 Every running image gets a CycloneDX SBOM (kept on the droplet, re-scanned daily) and every project
 repo one in `security-reports/sbom/`. `python cvewatch.py --who-has <package>` answers "where do we run
 it, and is it vulnerable" from the last scan.
+The same scan renders one interactive HTML page (scan2html v0.3.27, SHA-256 pinned) on the droplet,
+which colt-web uploads to the "SBOM Herkos" Google Drive folder (`webapp/backend/app/drive_put.py`).
+A Windows task installed by the ship, "Herkos SBOM report" (daily 08:15, catches up if the PC was off),
+copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
+`docs/decisions/2026-12-scan2html.md`.
+
+The architecture is three documents in `docs/architecture/`: the diagram (`herkos_architecture.svg`),
+the white paper (`HERKOS_ARCHITECTURE.md`) and its Word copy (`HERKOS_ARCHITECTURE.docx`).
+`docs/architecture/archgen.py` measures them from the code and every `python ship.py` refreshes them
+before it commits; the narrative is reviewed weekly.
+
 
 Every other script in the root is a building block that `ship.py` calls, or a read-only diagnostic
 (`recover.py`, `fleet.py`, `cost_report.py`, `secaudit.py`, ...). New developers start with

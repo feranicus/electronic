@@ -16,10 +16,13 @@ MEM_FLOOR_MB. It never starts, stops, pulls or rebuilds anything.
 
 A skipped image or a failed scan is recorded as BLIND, never as clean (defect class 1).
 """
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tarfile
 import time
 
 SEVERITIES = "CRITICAL,HIGH,MEDIUM"
@@ -29,7 +32,21 @@ SCAN_TIMEOUT_S = 600
 # file, an unchanged one is never re-generated). Every daily run re-scans the stored SBOMs against
 # that day's advisory database, which is what "governance" means here: a CVE published tomorrow is
 # found in an image built last month without touching the image.
-SBOM_DIR = "/var/lib/cvewatch/sbom"
+BASE_DIR = os.environ.get("CVEWATCH_DIR", "/var/lib/cvewatch")
+SBOM_DIR = os.path.join(BASE_DIR, "sbom")
+# THE HUMAN-READABLE REPORT (operator, 21 Dec 2026: "lets build scan2html"). Each image's full
+# Trivy JSON is kept (latest per image), and scan2html turns all of them into ONE interactive HTML
+# page. The plugin is a third-party binary, so it is PINNED to a version and its SHA-256 (the
+# GitHub release digest, read 21 Dec 2026) and never installed from a moving name. Trivy itself was
+# hit by a supply-chain attack in March 2026 (CVE-2026-33634); a plugin is the same risk.
+REPORTS_DIR = os.path.join(BASE_DIR, "reports")
+HTML_DIR = os.path.join(BASE_DIR, "html")
+BIN_DIR = os.path.join(BASE_DIR, "bin")
+SCAN2HTML_VERSION = "0.3.27"
+SCAN2HTML_SHA256 = "860c72f01237abf8e64144cd09b0facb1ba3b514b2963ae9471f6a2aa1df0e6d"   # linux-amd64
+SCAN2HTML_URL = ("https://github.com/fatihtokus/scan2html/releases/download/v%s/scan2html_%s_linux-amd64.tar.gz"
+                 % (SCAN2HTML_VERSION, SCAN2HTML_VERSION))
+HTML_KEEP_DAYS = 30
 SBOM_KEEP_DAYS = 90
 # THE EDGE CHECK: how the shared proxy answers an over-long URI, per public host.
 EDGE_LENGTHS = (2048, 8192, 65536)
@@ -161,12 +178,120 @@ def scan(image):
         lines = (err or out).strip().splitlines()
         return {"blind": "trivy rc %d: %s" % (rc, lines[-1][:200] if lines else "no output"), "image_id": iid}
     try:
-        rows, os_name = summarize(json.loads(out))
+        report = json.loads(out)
+        rows, os_name = summarize(report)
     except ValueError as e:
         return {"blind": "unreadable trivy output: %s" % e, "image_id": iid}
     comps, edges = components(path)
     return {"rows": rows, "os": os_name, "image_id": iid, "sbom": path, "sbom_new": fresh,
-            "components": comps, "dependency_edges": edges}
+            "components": comps, "dependency_edges": edges, "report": save_report(image, report)}
+
+
+def _slug(s):
+    return "".join(c if c.isalnum() or c in "-_." else "_" for c in s)[:120]
+
+
+def save_report(image, report):
+    """Keep the full Trivy JSON for this image (the HTML is built from it). The scan ran on the
+    SBOM file, so the artifact is renamed to the IMAGE - a report must name what is running."""
+    try:
+        os.makedirs(REPORTS_DIR, exist_ok=True)
+        report["ArtifactName"] = image
+        p = os.path.join(REPORTS_DIR, _slug(image) + ".json")
+        with open(p + ".tmp", "w") as fh:
+            json.dump(report, fh)
+        os.replace(p + ".tmp", p)
+        return p
+    except OSError:
+        return ""
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def ensure_scan2html(fetch=None):
+    """-> (path to the pinned scan2html binary, blind). Downloaded once, verified by SHA-256,
+    and only the one regular file named scan2html is taken out of the archive (no tar paths
+    are trusted, so a crafted ../ member cannot land anywhere)."""
+    exe = os.path.join(BIN_DIR, "scan2html-%s" % SCAN2HTML_VERSION)
+    if os.path.exists(exe):
+        return exe, ""
+    os.makedirs(BIN_DIR, exist_ok=True)
+    tgz = os.path.join(BIN_DIR, "scan2html.tgz")
+    rc, _, err = (fetch or sh)(["curl", "-sfL", "--max-time", "120", "-o", tgz, SCAN2HTML_URL], 150)
+    if rc != 0 or not os.path.exists(tgz):
+        return "", "scan2html download failed (curl rc %d) - no HTML report this run" % rc
+    got = _sha256(tgz)
+    if got != SCAN2HTML_SHA256:
+        os.remove(tgz)
+        return "", "scan2html checksum MISMATCH (got %s) - refused, no HTML report" % got[:16]
+    try:
+        with tarfile.open(tgz, "r:gz") as tf:
+            m = [x for x in tf.getmembers() if x.isreg() and os.path.basename(x.name) == "scan2html"]
+            if not m:
+                return "", "scan2html archive has no scan2html binary"
+            data = tf.extractfile(m[0]).read()
+    except (tarfile.TarError, OSError) as e:
+        return "", "scan2html archive unreadable (%s)" % type(e).__name__
+    finally:
+        if os.path.exists(tgz):
+            os.remove(tgz)
+    with open(exe + ".tmp", "wb") as fh:
+        fh.write(data)
+    os.chmod(exe + ".tmp", 0o755)
+    os.replace(exe + ".tmp", exe)
+    return exe, ""
+
+
+def build_html(report_paths, stamp):
+    """ONE interactive page from every image's report. -> dict for the JSON answer."""
+    paths = [p for p in report_paths if p and os.path.exists(p)]
+    if not paths:
+        return {"blind": "no Trivy reports to render"}
+    exe, blind = ensure_scan2html()
+    if blind:
+        return {"blind": blind}
+    os.makedirs(HTML_DIR, exist_ok=True)
+    name = "herkos_sbom_%s.html" % stamp
+    dest = os.path.join(HTML_DIR, name)
+    tmp = dest + ".tmp.html"
+    title = "Herkos estate - CVE + SBOM report %s (%d images)" % (stamp, len(paths))
+    rc, out, err = sh(_nice([exe, "generate", "--scan2html-flags", "--report-title", title,
+                             "--output", tmp, "--from", ",".join(paths)]), 300)
+    if rc != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 1000:
+        lines = (err or out).strip().splitlines()
+        return {"blind": "scan2html rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")}
+    os.replace(tmp, dest)
+    shutil.copyfile(dest, os.path.join(HTML_DIR, "latest.html.tmp"))
+    os.replace(os.path.join(HTML_DIR, "latest.html.tmp"), os.path.join(HTML_DIR, "latest.html"))
+    cutoff = time.time() - HTML_KEEP_DAYS * 86400
+    for f in os.listdir(HTML_DIR):
+        p = os.path.join(HTML_DIR, f)
+        if f.startswith("herkos_sbom_") and os.path.getmtime(p) < cutoff:
+            os.remove(p)
+    return {"path": dest, "name": name, "bytes": os.path.getsize(dest), "reports": len(paths),
+            "sha256": _sha256(dest), "scan2html": SCAN2HTML_VERSION}
+
+
+def drive_upload(html, folder):
+    """Hand the page to colt-web, which holds the Google credentials, over stdin. -> dict."""
+    if not folder or not html.get("path"):
+        return {"ok": False, "said": "skipped (no folder or no report)"}
+    try:
+        with open(html["path"], "rb") as fh:
+            data = fh.read()
+        r = subprocess.run(["docker", "exec", "-i", "colt-web", "python3", "-m", "app.drive_put",
+                            "--name", html["name"], "--folder", folder], input=data,
+                           capture_output=True, timeout=180)
+        said = (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+        return {"ok": r.returncode == 0 and "drive_put: ok" in said, "said": said[-400:]}
+    except Exception as e:
+        return {"ok": False, "said": "%s: %s" % (type(e).__name__, e)}
 
 
 def prune_sboms(keep_paths):
@@ -230,10 +355,24 @@ def main():
         res.update(meta)
         out["images"][ref] = res
     out["sbom_pruned"] = prune_sboms({m.get("sbom") for m in out["images"].values() if m.get("sbom")})
+    keep = {_slug(r) + ".json" for r in out["images"]}
+    try:
+        for f in os.listdir(REPORTS_DIR):
+            if f.endswith(".json") and f not in keep:
+                os.remove(os.path.join(REPORTS_DIR, f))
+    except OSError:
+        pass
     args = sys.argv[1:]
-    ua = "Mozilla/5.0"
-    if args[:1] == ["--ua"] and len(args) > 1:
-        ua, args = args[1], args[2:]
+    ua, folder = "Mozilla/5.0", ""
+    while args[:1] and args[0] in ("--ua", "--drive") and len(args) > 1:
+        if args[0] == "--ua":
+            ua = args[1]
+        else:
+            folder = args[1]
+        args = args[2:]
+    stamp = time.strftime("%Y-%m-%d")
+    out["html"] = build_html([m.get("report") for m in out["images"].values()], stamp)
+    out["drive"] = drive_upload(out["html"], folder)
     out["edge"] = edge_check([h for h in args if h.replace(".", "").replace("-", "").isalnum()], ua)
     out["host"] = apt_security()
     out["mem_available_mb"] = mem_available_mb()
