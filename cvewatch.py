@@ -313,7 +313,14 @@ def scan_droplet(ssh_cmd, target, timeout=2700, runner=subprocess.run):
         with open(REMOTE, "rb") as fh:
             script = fh.read()
         # The public hostnames ride along as argv for the EDGE check. DERIVED from estate.LIVE.
-        r = runner(list(ssh_cmd) + [target, "python3 - " + " ".join(public_hosts())], input=script,
+        import shlex
+        try:
+            import check_bot_gate           # ONE HOME for the browser user agent
+            ua = check_bot_gate.BROWSER[1]
+        except Exception:
+            ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"
+        remote_cmd = " ".join(["python3", "-", "--ua", shlex.quote(ua)] + public_hosts())
+        r = runner(list(ssh_cmd) + [target, remote_cmd], input=script,
                    capture_output=True,
                    timeout=timeout)
         out = (r.stdout or b"").decode("utf-8", "replace")

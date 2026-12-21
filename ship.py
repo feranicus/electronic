@@ -2284,7 +2284,7 @@ def main():
                          "(names or a decommission.py group key, e.g. jev)")
     ap.add_argument("--retire-stack", metavar="STACK", default=None,
                     help="after a VERIFIED ship, back up and remove non-web stacks from the "
-                         "droplet, comma-separated (stackretire.RETIRABLE: amnezia, videodead-app)")
+                         "droplet, comma-separated (stackretire.RETIRABLE: amnezia, videodead-app, jev)")
     ap.add_argument("--model-bakeoff", action="store_true",
                     help="measure every catalog model NOT in the chain, then exit. Changes nothing")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")

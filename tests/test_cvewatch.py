@@ -410,3 +410,25 @@ def test_ship_runs_it_after_every_release_and_the_daily_workflow_runs_it_off_box
     assert "schedule:" in wf and "python cvewatch.py --public --send" in wf
     assert "upload-artifact" not in wf, "a public repo must not publish the CVE map"
     assert "set -o pipefail" in wf
+
+
+def test_the_edge_check_asks_as_a_browser():
+    """20 Dec 18:09: herkos.net / s4biz.io read 404 at 2k and 8k - the bot gate answering curl's
+    own user agent, not a URI cap. The UA has one home, check_bot_gate.BROWSER."""
+    import check_bot_gate
+    seen = {}
+
+    class R:
+        returncode, stdout, stderr = 0, b'CVEWATCH_JSON {"images": {}}', b""
+
+    def runner(cmd, **kw):
+        seen["cmd"] = cmd[-1]
+        return R()
+    cw.scan_droplet(["ssh"], "root@x", runner=runner)
+    assert "--ua" in seen["cmd"] and "Chrome/120" in seen["cmd"]
+    assert seen["cmd"].startswith("python3 - --ua '")
+    tree = ast.parse(open(os.path.join(ROOT, "deploy", "cvewatch", "remote.py"), encoding="utf-8").read())
+    curls = [[c.value if isinstance(c, ast.Constant) else "<var>" for c in n.elts]
+             for n in ast.walk(tree) if isinstance(n, ast.List) and n.elts
+             and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "curl"]
+    assert curls and all("-A" in c for c in curls)

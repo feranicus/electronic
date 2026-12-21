@@ -312,6 +312,8 @@ def main():
     remove, keep = decide(info, candidates, caddy_text, peer_map, peer_notes, busy)
     ip_owner = {ip: n for n, d in info.items() for ip in ips_of(d)}
     R["containers"] = [{"name": c, "image": ((info[c].get("Config") or {}).get("Image", "")),
+                        "workdir": ((info[c].get("Config") or {}).get("Labels") or {}).get(
+                            "com.docker.compose.project.working_dir", ""),
                         "state": (info[c].get("State") or {}).get("Status", ""),
                         "ports": sorted(((info[c].get("NetworkSettings") or {}).get("Ports") or {})),
                         "peers": sorted(ip_owner.get(ip, ip) for ip in peer_map.get(c, set()))}

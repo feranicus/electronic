@@ -183,15 +183,17 @@ def prune_sboms(keep_paths):
     return gone
 
 
-def edge_check(hosts):
+def edge_check(hosts, ua="Mozilla/5.0"):
     """How the shared proxy answers a long URI, asked over loopback with the real Host and SNI.
     Read-only GETs to OUR OWN proxy; nothing is sent anywhere else."""
     out = {}
     for h in hosts:
         codes = {}
         for n in EDGE_LENGTHS:
+            # AS A BROWSER: the bot gate answers curl's own user agent with 404, which is what the
+            # first run's "herkos.net 404" measured. err55 = the proxy closed the connection.
             rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10",
-                              "--resolve", "%s:443:127.0.0.1" % h, "https://%s/%s" % (h, "a" * n)],
+                              "-A", ua, "--resolve", "%s:443:127.0.0.1" % h, "https://%s/%s" % (h, "a" * n)],
                              timeout=20)
             codes[str(n)] = code.strip() if rc == 0 else "err%d" % rc
         out[h] = codes
@@ -228,7 +230,11 @@ def main():
         res.update(meta)
         out["images"][ref] = res
     out["sbom_pruned"] = prune_sboms({m.get("sbom") for m in out["images"].values() if m.get("sbom")})
-    out["edge"] = edge_check([h for h in sys.argv[1:] if h.replace(".", "").replace("-", "").isalnum()])
+    args = sys.argv[1:]
+    ua = "Mozilla/5.0"
+    if args[:1] == ["--ua"] and len(args) > 1:
+        ua, args = args[1], args[2:]
+    out["edge"] = edge_check([h for h in args if h.replace(".", "").replace("-", "").isalnum()], ua)
     out["host"] = apt_security()
     out["mem_available_mb"] = mem_available_mb()
     print("CVEWATCH_JSON " + json.dumps(out, separators=(",", ":")))

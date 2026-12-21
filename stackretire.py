@@ -51,6 +51,13 @@ RETIRABLE = {
         "containers": ["videodead-api-1", "videodead-worker-1", "videodead-browser-1",
                        "videodead-cookie-exporter-1", "videodead-redis-1"],
     },
+    # jev.best: retired 19 Nov 2026 (estate.RETIRED; its vhosts already come off the proxy every
+    # ship), but its container kept running for a month and carried 2 CRITICAL CVEs (perseus
+    # client never imported it either). Operator, 21 Dec 2026: "retire all jev.best".
+    "jev": {
+        "said": "21 Dec 2026: retire all jev.best",
+        "containers": ["jev-api"],
+    },
 }
 # Never, whatever the list says: these stack keys carry every site or someone else's data.
 NEVER = ("videodead", "joplin", "colt", "jhw", "s4biz", "crm", "tasks", "caddy", "loki", "grafana")
@@ -249,6 +256,8 @@ def report_partial(res, cfg):
     for c in res.get("containers", []):
         print("    candidate %-28s %-8s image %s  connected in: %s"
               % (c["name"], c["state"], c["image"], ", ".join(c.get("peers") or []) or "nobody"))
+        if c.get("workdir"):
+            print("              compose dir %s (kept: source and compose file stay on the box)" % c["workdir"])
     act = res.get("activity") or {}
     if act:
         print("    IS ANYBODY USING IT? (measured now, read-only)")

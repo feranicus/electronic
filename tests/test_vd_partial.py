@@ -213,3 +213,16 @@ def test_videodead_app_is_retirable_but_videodead_is_not():
     assert "videodead-app" in sr.RETIRABLE
     assert sr.run("videodead", apply=True, runner=lambda *a, **k: (_ for _ in ()).throw(AssertionError)) == 2
     assert not set(P.KEEP_MUST_RUN) & set(CANDS)
+
+
+def test_jev_is_retirable_by_its_container_only():
+    """21 Dec 2026: "retire all jev.best". Its vhosts are already off the proxy (estate.RETIRED);
+    the container is the part still running."""
+    import estate
+    assert "jev.best" in estate.RETIRED
+    assert sr.RETIRABLE["jev"]["containers"] == ["jev-api"]
+    assert sr.plan_args("jev", False, ["herkos.net"])[4] == "jev-api"
+    info = {"jev-api": ct("jev-api", "api", project="jev", ip="172.19.0.40"),
+            "videodead-caddy-1": ct("videodead-caddy-1", "caddy", ip="172.19.0.2")}
+    remove, keep = P.decide(info, ["jev-api"], CADDY, {})
+    assert remove == ["jev-api"], keep

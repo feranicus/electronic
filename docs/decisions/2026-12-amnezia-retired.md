@@ -88,3 +88,11 @@ own Swagger docs PATH (and ENABLE_SWAGGER=false), not a host. A bare `VAR=name` 
 host only when the variable says it holds one (HOST/ADDR/SERVER/UPSTREAM/BACKEND/TARGET/ENDPOINT/
 BROKER/REDIS/_URL/URI); `name:port`, `//name` and `@name` count anywhere. With that, the measured
 plan is all five app containers REMOVE; redis was only kept because api stayed.
+
+## jev.best, 21 Dec 2026 ("retire all jev.best")
+
+Its vhosts have been off the proxy since 19 Nov (`estate.RETIRED`, applied by caddyguard every
+ship) and perseus stopped rolling it out on 6 Dec, but the `jev-api` container kept running and the
+18:09 CVE watch found 2 CRITICALs in it (perl-base, certifi). `RETIRABLE["jev"]` = `["jev-api"]`
+through the same measured gates as VideoDead's app; the report now also prints each container's
+compose working directory so the source left on the box can be found. Image and source stay.
