@@ -124,6 +124,10 @@ A Windows task installed by the ship, "Herkos SBOM report" (daily 08:15, catches
 copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
 `docs/decisions/2026-12-scan2html.md`.
 
+Every CRITICAL in a running container is fixed by `critfix.py` (ship.py runs it after the CVE watch):
+measured by trivy, newer image or derived patch or replacement, health-checked, rolled back on failure,
+re-asserted hourly. `docs/decisions/2026-12-critfix.md`.
+
 MOM decks to tasks: every action item in every S4biz MOM deck (`~/Downloads/Tactiq`, the same files
 as Drive "S4biz Team > MOM") becomes a task in the MOM project on tasks.herkos.net, assigned to the
 administrator, once each (`momtasks.py` -> `app.mom_tasks`; no LLM). Runs after every ship and hourly

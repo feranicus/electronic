@@ -46,3 +46,18 @@ refused and removed; path-traversal member ignored; docker exec reaches only col
 upload OK only on Google's confirmation; create vs update; the missing-scope message names the client
 id and never a token; pull writes dated + latest; no report is said, not written; task XML catches up.
 Mutations (checksum check off, confirmation check off, `--drive` dropped) each fail a test.
+
+## 22 Dec 2026 - the first run produced an empty page
+
+Measured in the 21 Dec 18:15 report: `Not built: scan2html rc 0: ... has been created successfully!`.
+Cause, read in scan2html v0.3.27 `internal/report/generator.go` + `internal/common/common.go`: the
+page is built from `report_template.html`, read from the directory of the scan2html EXECUTABLE,
+and a read failure is ignored (`templateContent, _ :=`), so it writes an empty file, returns 0 and
+logs success. `ensure_scan2html()` had extracted only the binary. So no page, no Drive upload and
+nothing for the PC task to copy.
+
+Fix: the release is installed whole into `bin/scan2html-v0.3.27/` (every regular file by basename),
+the install counts only when `scan2html` AND `report_template.html` are there, an archive without
+the template is refused, and the size check names what it saw ("page is 0 bytes ... template
+missing?") instead of echoing scan2html's own success line. A stub that behaves like the real
+generator (template beside the binary, silent when missing) is in `tests/test_sbom_html.py`.

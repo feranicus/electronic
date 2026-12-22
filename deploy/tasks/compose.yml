@@ -8,12 +8,18 @@
 # droplet, never in git).
 #
 # PINNED. A pull of a moving tag is an upgrade nobody decided on. Kaneo v2.49.0 (2 Nov 2026) is the
-# release this was written against; raise KANEO_TAG here, in git, to upgrade.
+# release this was written against; raise the tag here, in git, to upgrade.
+# 22 Dec 2026: Kaneo 2.53.0 and Postgres 16.16 on Alpine 3.25, because 2.49.0 carried CRITICAL nginx
+# and cross-spawn and the old postgres:16-alpine a CRITICAL Go stdlib in gosu (the 16.16 build ships
+# gosu 1.20). Same Postgres major; Kaneo runs its own forward migrations at start, and the daily
+# backup plus the one tasks.py takes before every install are the way back. Anything still CRITICAL
+# after that is patched by critfix (deploy/critfix/agent.py) through /opt/critfix/overrides/tasks.yml,
+# which the tasks agent includes.
 name: tasks
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine3.25
     container_name: tasks-postgres
     # Only the three variables Postgres needs. env_file would hand it AUTH_SECRET and the Google
     # client secret too, which this container has no use for.
@@ -33,7 +39,7 @@ services:
       retries: 10
 
   kaneo:
-    image: ghcr.io/usekaneo/kaneo:2.49.0
+    image: ghcr.io/usekaneo/kaneo:2.53.0
     container_name: tasks-kaneo
     env_file: .env
     depends_on:

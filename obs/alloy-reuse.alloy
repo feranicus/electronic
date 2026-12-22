@@ -1,0 +1,43 @@
+// Ships the Colt bots' events.log into the EXISTING Loki (the shared videodead-loki-1).
+// The same job, labels and JSON stages obs/promtail-reuse.yml had; promtail reached end of life
+// and its last image carries CRITICAL Go stdlib CVEs, so the shipper is Grafana Alloy (22 Dec 2026).
+// LOKI_URL comes from the container environment, exactly as it did for promtail.
+
+local.file_match "coltbots" {
+  path_targets = [{
+    "__path__"  = "/logs/events.log",
+    "container" = "assess-bot",
+    "job"       = "coltbots",
+  }]
+}
+
+loki.source.file "coltbots" {
+  targets    = local.file_match.coltbots.targets
+  forward_to = [loki.process.coltbots.receiver]
+}
+
+loki.process "coltbots" {
+  stage.json {
+    expressions = {
+      evt     = "evt",
+      bot     = "bot",
+      company = "company",
+      status  = "status",
+    }
+  }
+
+  stage.labels {
+    values = {
+      evt = "",
+      bot = "",
+    }
+  }
+
+  forward_to = [loki.write.shared.receiver]
+}
+
+loki.write "shared" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}

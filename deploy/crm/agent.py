@@ -59,8 +59,8 @@ RELEASES = os.environ.get("CRM_RELEASES",
                           "https://github.com/feranicus/electronic/releases/download")
 BACKUP_DIR = os.environ.get("CRM_BACKUP_DIR", "/var/backups/crm-db")
 KEEP_LOCAL, KEEP_REMOTE = 14, 60
-RESTORE_IMAGE = "postgres:16-alpine"               # same major as compose.yml - asserted by test
-PUBLIC_IMAGES = ("postgres:16-alpine", "dxflrs/garage:v2.5.0", "amazon/aws-cli:2.39.3")
+RESTORE_IMAGE = "postgres:16.16-alpine3.25"               # same major as compose.yml - asserted by test
+PUBLIC_IMAGES = ("postgres:16.16-alpine3.25", "dxflrs/garage:v2.5.0", "amazon/aws-cli:2.39.3")
 MIN_FREE_MB = 1200                                 # refuse a FIRST start below this
 HOSTNAME = socket.gethostname()
 OIDC_GROUP = "herkos-crm"                          # must equal crmgate.GROUP - asserted by test
@@ -287,8 +287,14 @@ def health_status(name):
     return out.strip() if rc == 0 else "absent"
 
 
+# critfix (deploy/critfix/agent.py) patches a CRITICAL this pinned image still carries through an
+# override file; including it here is what keeps every install from reverting that patch.
+CRITFIX_OVERRIDE = "/opt/critfix/overrides/%s.yml" % PROJECT
+
+
 def compose(*args, timeout=600):
-    return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE, "--env-file", ENV] + list(args),
+    ovr = ["-f", CRITFIX_OVERRIDE] if os.path.exists(CRITFIX_OVERRIDE) else []
+    return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE] + ovr + ["--env-file", ENV] + list(args),
               timeout=timeout)
 
 

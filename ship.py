@@ -3099,6 +3099,24 @@ def main():
                 print("  [!] CVE watch skipped (%s) - the release itself is unaffected."
                       % type(_e).__name__)
 
+        # CRITICAL FIX (operator, 22 Dec 2026: "all critical issues must be updated/fixed ... do
+        # not move anything from it to next"). After the CVE watch, so it works from THIS ship's
+        # reports. Every running container outside the pipeline's own images: measured, remedied,
+        # health-checked, rolled back on failure. A CRITICAL that is still running after it is
+        # printed by name and makes this line loud; the release itself is not rolled back for it.
+        # SHIP_CRITFIX=0 skips it.
+        if os.environ.get("SHIP_CRITFIX", "1").strip() != "0" and not DRY:
+            try:
+                _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")],
+                                     capture_output=True, text=True, encoding="utf-8",
+                                     errors="replace", timeout=5700)
+                print((_cf.stdout or "").rstrip() or "  critfix: no output")
+                if _cf.returncode != 0:
+                    print("  [!!] CRITICAL vulnerabilities are still running - the list is above.")
+            except Exception as _e:
+                print("  [!!] critfix did not run (%s) - CRITICALs were NOT fixed this ship."
+                      % type(_e).__name__)
+
         # MOM -> TASKS (operator, 21 Dec 2026): every action item in every MOM deck becomes a
         # task on tasks.herkos.net, once. After the deploy, because app.mom_tasks ships in this
         # colt-web image. On Windows it also (re)installs the hourly task that keeps doing it for

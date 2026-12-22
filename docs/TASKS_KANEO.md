@@ -8,7 +8,7 @@ Gantt views, a backlog, roles, custom fields and time tracking.
 | Piece | Where |
 |---|---|
 | Compose project | `-p tasks` from `deploy/tasks/compose.yml`, copied to `/opt/tasks/compose.yml` |
-| Containers | `tasks-kaneo` (ghcr.io/usekaneo/kaneo:2.49.0, 768 MB limit), `tasks-postgres` (postgres:16-alpine, 512 MB limit) |
+| Containers | `tasks-kaneo` (ghcr.io/usekaneo/kaneo:2.53.0, 768 MB limit), `tasks-postgres` (postgres:16.16-alpine3.25, 512 MB limit) |
 | Networks | Postgres on an `internal` network with no route out; Kaneo on that plus `videodead_appnet`, so the shared Caddy reaches it by name. No port is published on the host |
 | Secrets | `/opt/tasks/.env`, chmod 600, generated on the droplet, never replaced, never in git |
 | Proxy | `deploy/caddy/tasks.caddy`, fragment `tasks:kaneo`, written through `caddyguard write` (validated, rolled back on failure) and checked for tampering on every ship like the other committed blocks. `/api/gate/*` goes to colt-web; everything else passes Caddy `forward_auth` to colt-web first |

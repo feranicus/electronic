@@ -214,12 +214,28 @@ def _sha256(path):
     return h.hexdigest()
 
 
+# THE BINARY IS NOT THE TOOL (22 Dec 2026). scan2html reads `report_template.html` from the
+# directory its OWN executable lives in (common.ReadPluginFile -> os.Executable()), and ignores the
+# error when it is missing: it writes an EMPTY page and still logs "created successfully!". The
+# first install took only the binary out of the archive, so every run produced 0 bytes and the
+# report said "rc 0 ... created successfully" under "Not built". The release is installed WHOLE
+# (every regular file, flat, by basename) into its own versioned directory, and the install is
+# complete only when the template is there.
+SCAN2HTML_NEEDS = ("scan2html", "report_template.html")
+HTML_MIN_BYTES = 100_000             # the empty template alone is ~0.9 MB; anything far below is broken
+
+
+def scan2html_dir():
+    return os.path.join(BIN_DIR, "scan2html-v%s" % SCAN2HTML_VERSION)
+
+
 def ensure_scan2html(fetch=None):
-    """-> (path to the pinned scan2html binary, blind). Downloaded once, verified by SHA-256,
-    and only the one regular file named scan2html is taken out of the archive (no tar paths
-    are trusted, so a crafted ../ member cannot land anywhere)."""
-    exe = os.path.join(BIN_DIR, "scan2html-%s" % SCAN2HTML_VERSION)
-    if os.path.exists(exe):
+    """-> (path to the pinned scan2html binary, blind). Downloaded once, verified by SHA-256.
+    No tar member path is trusted: each regular file is written by its BASENAME into the
+    versioned directory, so a crafted ../ member cannot land anywhere else."""
+    d = scan2html_dir()
+    exe = os.path.join(d, "scan2html")
+    if all(os.path.exists(os.path.join(d, n)) for n in SCAN2HTML_NEEDS):
         return exe, ""
     os.makedirs(BIN_DIR, exist_ok=True)
     tgz = os.path.join(BIN_DIR, "scan2html.tgz")
@@ -230,21 +246,28 @@ def ensure_scan2html(fetch=None):
     if got != SCAN2HTML_SHA256:
         os.remove(tgz)
         return "", "scan2html checksum MISMATCH (got %s) - refused, no HTML report" % got[:16]
+    files = {}
     try:
         with tarfile.open(tgz, "r:gz") as tf:
-            m = [x for x in tf.getmembers() if x.isreg() and os.path.basename(x.name) == "scan2html"]
-            if not m:
-                return "", "scan2html archive has no scan2html binary"
-            data = tf.extractfile(m[0]).read()
+            for m in tf.getmembers():
+                name = os.path.basename(m.name)
+                if m.isreg() and name and not name.startswith(".") and name not in files:
+                    files[name] = tf.extractfile(m).read()
     except (tarfile.TarError, OSError) as e:
         return "", "scan2html archive unreadable (%s)" % type(e).__name__
     finally:
         if os.path.exists(tgz):
             os.remove(tgz)
-    with open(exe + ".tmp", "wb") as fh:
-        fh.write(data)
-    os.chmod(exe + ".tmp", 0o755)
-    os.replace(exe + ".tmp", exe)
+    missing = [n for n in SCAN2HTML_NEEDS if n not in files]
+    if missing:
+        return "", "scan2html archive lacks %s - refused" % ", ".join(missing)
+    os.makedirs(d, exist_ok=True)
+    for name, data in files.items():
+        p = os.path.join(d, name)
+        with open(p + ".tmp", "wb") as fh:
+            fh.write(data)
+        os.chmod(p + ".tmp", 0o755 if name == "scan2html" else 0o644)
+        os.replace(p + ".tmp", p)
     return exe, ""
 
 
@@ -263,9 +286,16 @@ def build_html(report_paths, stamp):
     title = "Herkos estate - CVE + SBOM report %s (%d images)" % (stamp, len(paths))
     rc, out, err = sh(_nice([exe, "generate", "--scan2html-flags", "--report-title", title,
                              "--output", tmp, "--from", ",".join(paths)]), 300)
-    if rc != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 1000:
-        lines = (err or out).strip().splitlines()
-        return {"blind": "scan2html rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")}
+    # SAY WHICH CHECK FAILED. "rc 0 ... created successfully" under "Not built" hid the empty page.
+    size = os.path.getsize(tmp) if os.path.exists(tmp) else -1
+    if rc != 0 or size < HTML_MIN_BYTES:
+        lines = [ln for ln in (err or out).strip().splitlines() if "ERROR" in ln or "FATAL" in ln] or \
+            (err or out).strip().splitlines()
+        why = ("rc %d" % rc) if rc != 0 else ("no page written" if size < 0 else
+                                              "page is %d bytes, under %d - template missing?" % (size, HTML_MIN_BYTES))
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return {"blind": "scan2html %s: %s" % (why, lines[-1][:200] if lines else "no output")}
     os.replace(tmp, dest)
     shutil.copyfile(dest, os.path.join(HTML_DIR, "latest.html.tmp"))
     os.replace(os.path.join(HTML_DIR, "latest.html.tmp"), os.path.join(HTML_DIR, "latest.html"))

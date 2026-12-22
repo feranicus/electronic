@@ -48,7 +48,7 @@ FRAGMENT_NAME = "tasks:kaneo"
 PUBLIC_URL = os.environ.get("TASKS_URL", "https://tasks.herkos.net")
 BACKUP_DIR = os.environ.get("TASKS_BACKUP_DIR", "/var/backups/tasks-db")
 KEEP_LOCAL, KEEP_REMOTE = 14, 60
-RESTORE_IMAGE = "postgres:16-alpine"               # same major as compose.yml - asserted by test
+RESTORE_IMAGE = "postgres:16.16-alpine3.25"               # same major as compose.yml - asserted by test
 MIN_FREE_MB = 700                                  # refuse a FIRST start below this
 HOSTNAME = socket.gethostname()
 
@@ -209,8 +209,14 @@ def health_status(name):
     return out.strip() if rc == 0 else "absent"
 
 
+# critfix (deploy/critfix/agent.py) patches a CRITICAL this pinned image still carries through an
+# override file; including it here is what keeps every install from reverting that patch.
+CRITFIX_OVERRIDE = "/opt/critfix/overrides/%s.yml" % PROJECT
+
+
 def compose(*args, timeout=600):
-    return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE, "--env-file", ENV] + list(args),
+    ovr = ["-f", CRITFIX_OVERRIDE] if os.path.exists(CRITFIX_OVERRIDE) else []
+    return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE] + ovr + ["--env-file", ENV] + list(args),
               timeout=timeout)
 
 
@@ -226,7 +232,8 @@ def pull_images():
     `docker pull` is the core CLI, so an empty config dir cannot hide a compose plugin from it.
     """
     rc, out, err = compose("config", "--images", timeout=60)
-    images = sorted({ln.strip() for ln in out.splitlines() if ln.strip()})
+    # critfix/* images are built ON this box and exist in no registry: never pulled.
+    images = sorted({ln.strip() for ln in out.splitlines() if ln.strip() and not ln.strip().startswith("critfix/")})
     if rc != 0 or not images:
         log("[X] could not read the image list from compose.yml: %s" % (err or out).strip()[-300:])
         return 1
@@ -242,6 +249,14 @@ def pull_images():
                 return 1
             log("   pulled %s (anonymous)" % image)
     return 0
+
+
+def image_changing():
+    """True when the running Kaneo container's image is not the one compose would start now."""
+    rc, out, _ = compose("config", "--images", timeout=60)
+    want = {ln.strip() for ln in out.splitlines() if "kaneo" in ln}
+    rc2, have, _ = sh(["docker", "inspect", "-f", "{{.Config.Image}}", APP])
+    return rc == 0 and rc2 == 0 and bool(want) and have.strip() not in want
 
 
 def cmd_install():
@@ -271,6 +286,15 @@ def cmd_install():
 
     if pull_images() != 0:
         return 1
+    # AN IMAGE CHANGE IS A SCHEMA CHANGE. Kaneo migrates its database forward when a new release
+    # starts and never back, so the way back from a bad upgrade is a dump taken BEFORE it. When the
+    # running image differs from the one compose is about to start, the backup runs first and a
+    # failed backup stops the upgrade (22 Dec 2026, 2.49.0 -> 2.53.0 for CRITICAL nginx/cross-spawn).
+    if not first and image_changing():
+        log("   Kaneo image changes on this install - backing up the database first")
+        if cmd_backup() != 0:
+            log("[X] pre-upgrade backup failed - the upgrade is NOT applied")
+            return 1
     # --pull never: the images were just pulled anonymously; compose must not retry them with
     # the stale credential and fail the same way.
     args = ["up", "-d", "--pull", "never"]

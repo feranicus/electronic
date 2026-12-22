@@ -8,15 +8,19 @@ name: colt-stack
 
 services:
   promtail:
-    image: grafana/promtail:3.0.0
+    # Grafana Alloy, not promtail (22 Dec 2026): promtail is end of life and grafana/promtail:3.0.0
+    # carried CRITICAL Go stdlib, grpc and Debian findings. Service name and container name are
+    # kept so everything that looks for colt-promtail still finds the log shipper.
+    image: grafana/alloy:v1.23.0
     container_name: colt-promtail
-    command: -config.file=/etc/promtail/promtail-reuse.yml -config.expand-env=true
+    user: "0"          # promtail read colt_events as root; the shipper keeps exactly that access
+    command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"]
     environment:
       - LOKI_URL=${LOKI_URL:?set LOKI_URL to the existing Loki push endpoint}
     volumes:
-      - ./obs/promtail-reuse.yml:/etc/promtail/promtail-reuse.yml:ro
+      - ./obs/alloy-reuse.alloy:/etc/alloy/config.alloy:ro
       - colt_events:/logs:ro
-      - promtail-data:/tmp/promtail
+      - promtail-data:/var/lib/alloy/data
     networks: [lokinet]          # joins the EXISTING stack's network only to reach Loki
     restart: unless-stopped
 

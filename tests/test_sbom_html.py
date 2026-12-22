@@ -36,12 +36,23 @@ def _remote(tmp_path, monkeypatch):
     return m
 
 
-def _stub_scan2html(path):
-    """A real executable with scan2html's CLI shape: writes --output, names every --from."""
+def _stub_scan2html(d, template=True):
+    """A real executable that behaves like scan2html v0.3.27 (internal/report/generator.go): it
+    reads report_template.html from ITS OWN directory, ignores the error when that is missing,
+    writes whatever it got, and logs 'created successfully!' either way."""
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, "scan2html")
     with open(path, "wb") as fh:
-        fh.write(b'#!/usr/bin/env python3\nimport sys\na=sys.argv\nout=a[a.index("--output")+1]\n'
-                 b'src=a[a.index("--from")+1]\nopen(out,"w").write("<html>"+"x"*2000+src+"</html>")\n')
+        fh.write(b'#!/usr/bin/env python3\nimport os,sys\na=sys.argv\nout=a[a.index("--output")+1]\n'
+                 b'src=a[a.index("--from")+1]\n'
+                 b't=os.path.join(os.path.dirname(os.path.realpath(__file__)),"report_template.html")\n'
+                 b'body=open(t).read().replace("{TEMP_RESULTS:0}",src) if os.path.exists(t) else ""\n'
+                 b'open(out,"w").write(body)\nprint("INFO %s has been created successfully!"%out)\n')
     os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+    if template:
+        with open(os.path.join(d, "report_template.html"), "w") as fh:
+            fh.write("<html>" + "x" * 200_000 + "{TEMP_RESULTS:0}</html>")
+    return path
 
 
 # ------------------------------------------------------------------ droplet half
@@ -56,8 +67,7 @@ def test_the_report_names_the_image_not_the_sbom_file(tmp_path, monkeypatch):
 @pytest.mark.skipif(not POSIX, reason="the stub binary needs a POSIX exec bit")
 def test_build_html_renders_every_report_and_keeps_latest(tmp_path, monkeypatch):
     m = _remote(tmp_path, monkeypatch)
-    os.makedirs(m.BIN_DIR)
-    _stub_scan2html(os.path.join(m.BIN_DIR, "scan2html-%s" % m.SCAN2HTML_VERSION))
+    _stub_scan2html(m.scan2html_dir())
     paths = [m.save_report("img%d:1" % i, {"Results": []}) for i in range(3)]
     res = m.build_html(paths + ["/nope.json"], "2026-12-21")
     assert "blind" not in res, res
@@ -66,6 +76,33 @@ def test_build_html_renders_every_report_and_keeps_latest(tmp_path, monkeypatch)
     assert all(p in page for p in paths), "every image's report must reach the page"
     assert open(os.path.join(m.HTML_DIR, "latest.html")).read() == page
     assert res["sha256"] == hashlib.sha256(page.encode()).hexdigest()
+
+
+@pytest.mark.skipif(not POSIX, reason="the stub binary needs a POSIX exec bit")
+def test_an_empty_page_is_named_as_such_not_reported_built(tmp_path, monkeypatch):
+    """21 Dec 18:17, production: rc 0, 'created successfully!', and an empty page, because only
+    the binary had been installed. The report said 'Not built: rc 0 ... created successfully'."""
+    m = _remote(tmp_path, monkeypatch)
+    _stub_scan2html(m.scan2html_dir(), template=False)
+    os.remove(os.path.join(m.scan2html_dir(), "scan2html"))       # force a reinstall attempt...
+    _stub_scan2html(m.scan2html_dir(), template=False)            # ...that we pre-empt: binary only
+    monkeypatch.setattr(m, "ensure_scan2html", lambda fetch=None: (os.path.join(m.scan2html_dir(), "scan2html"), ""))
+    res = m.build_html([m.save_report("img:1", {"Results": []})], "2026-12-21")
+    assert "blind" in res and "0 bytes" in res["blind"] and "template missing" in res["blind"]
+    assert not os.path.exists(os.path.join(m.HTML_DIR, "latest.html"))
+
+
+def test_a_binary_without_its_template_is_not_an_install(tmp_path, monkeypatch):
+    m = _remote(tmp_path, monkeypatch)
+    _stub_scan2html(m.scan2html_dir(), template=False)
+    calls = []
+
+    def fetch(cmd, timeout=0):
+        calls.append(cmd)
+        return 22, "", ""
+    exe, blind = m.ensure_scan2html(fetch=fetch)
+    assert calls, "a binary without report_template.html was accepted as installed"
+    assert exe == "" and "download failed" in blind
 
 
 def test_no_reports_is_blind_not_an_empty_page(tmp_path, monkeypatch):
@@ -98,14 +135,27 @@ def test_a_tampered_download_is_refused(tmp_path, monkeypatch):
     assert os.listdir(m.BIN_DIR) == [], "the refused archive must not stay on the box"
 
 
-def test_only_the_binary_leaves_the_archive(tmp_path, monkeypatch):
-    m = _remote(tmp_path, monkeypatch)
-    payload = _tgz([("../../escape", b"x"), ("dir/scan2html", b"BIN")])
+def _pinned(m, monkeypatch, members):
+    payload = _tgz(members)
     monkeypatch.setattr(m, "SCAN2HTML_SHA256", hashlib.sha256(payload).hexdigest())
-    exe, blind = m.ensure_scan2html(fetch=_fake_download(payload))
+    return _fake_download(payload)
+
+
+def test_the_whole_release_is_installed_flat_and_nothing_escapes(tmp_path, monkeypatch):
+    m = _remote(tmp_path, monkeypatch)
+    fetch = _pinned(m, monkeypatch, [("../../escape", b"x"), ("dir/scan2html", b"BIN"),
+                                     ("report_template.html", b"<html/>"), ("LICENSE", b"Apache")])
+    exe, blind = m.ensure_scan2html(fetch=fetch)
     assert blind == "" and open(exe, "rb").read() == b"BIN"
-    assert sorted(os.listdir(m.BIN_DIR)) == [os.path.basename(exe)]
+    assert sorted(os.listdir(m.scan2html_dir())) == ["LICENSE", "escape", "report_template.html", "scan2html"]
+    assert os.listdir(m.BIN_DIR) == [os.path.basename(m.scan2html_dir())], "the archive stayed behind"
     assert not (tmp_path / "escape").exists() and not (tmp_path / "cw" / "escape").exists()
+
+
+def test_an_archive_without_the_template_is_refused(tmp_path, monkeypatch):
+    m = _remote(tmp_path, monkeypatch)
+    exe, blind = m.ensure_scan2html(fetch=_pinned(m, monkeypatch, [("scan2html", b"BIN")]))
+    assert exe == "" and "report_template.html" in blind
 
 
 def test_the_pin_is_a_full_sha256_of_a_versioned_release():

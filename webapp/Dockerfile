@@ -39,11 +39,25 @@ RUN npm run build
 # must survive. Inside the image, so it runs on a toolchain that is correct by construction.
 RUN node tools/shipped_shell.mjs
 
+# ---- stage 1b: the deck builders' Node runtime and modules ----
+# NODE COMES FROM THE OFFICIAL NODE IMAGE, NOT FROM DEBIAN (22 Dec 2026). `apt-get install nodejs
+# npm` pulled Debian's node-undici and node-postcss into the internet-facing image, and those carry
+# CRITICAL CVEs Debian has not fixed (CVE-2026-109383, CVE-2026-45623 ... status "affected"), so no
+# rebuild could ever clear them. The deck builders need exactly one thing: a `node` binary that can
+# require pptxgenjs. That binary and the lockfile's node_modules are copied over; npm itself and
+# every Debian node-* package stay out of the runtime image.
+FROM node:22-slim AS deck
+COPY hermes-skills/shodan-assessment/package.json \
+     hermes-skills/shodan-assessment/package-lock.json \
+     /opt/node/
+RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
+
 # ---- stage 2: FastAPI backend + the deck engine, serving the built SPA ----
 FROM python:3.12-slim
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl nodejs npm \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=deck /usr/local/bin/node /usr/local/bin/node
 # THE DECK BUILDERS' NODE DEPENDENCIES COME FROM A COMMITTED LOCKFILE, NEVER FROM A PACKAGE NAME
 # ON THIS LINE. This used to read `npm install pptxgenjs@^4`, which is a version nobody wrote down:
 # the caret resolves to whatever the registry serves on the day the layer is built, and the layer
@@ -54,10 +68,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # every deck with pptxgenjs 4.0.1 while this internet-facing image rendered them with whatever
 # `^4` meant that day — CI testing one tree and production shipping another.
 # ONE HOME is the engine's own manifest, the same two files the gate copies.
-COPY hermes-skills/shodan-assessment/package.json \
-     hermes-skills/shodan-assessment/package-lock.json \
-     /opt/node/
-RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
+COPY --from=deck /opt/node /opt/node
+RUN node -e "require('/opt/node/node_modules/pptxgenjs'); console.log('node', process.version, 'pptxgenjs ok')"
 ENV NODE_PATH=/opt/node/node_modules
 WORKDIR /app
 COPY webapp/backend/requirements.txt ./requirements.txt
@@ -65,7 +77,15 @@ COPY webapp/backend/requirements.txt ./requirements.txt
 # (and in three other Dockerfiles) is what let a build cache freeze certifi at 2026.7.22 in
 # colttechbot while this image happened to resolve 2026.10.19.
 COPY hermes-skills/shodan-assessment/requirements.txt ./engine-requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt -r engine-requirements.txt
+# THE INSTALLER LEAVES WITH THE BUILD (22 Dec 2026, pipeline run #81). pip vendors its own copies
+# of certifi, urllib3, msgpack and setuptools (pip 26.2 _vendor/vendor.txt: certifi==2026.6.17,
+# urllib3==2.7.0, msgpack==1.1.2, setuptools==70.3.0). Upgrading pip could only ever trade one
+# vendored set for another, and certifi 2026.6.17 is CRITICAL (CVE-2026-144304, fixed 2026.10.18).
+# Nothing in this container installs packages at runtime, so pip is removed once it has done its
+# job, together with the bundled wheels ensurepip would reinstall it from.
+RUN pip install --no-cache-dir -r requirements.txt -r engine-requirements.txt \
+ && python -m pip uninstall -y pip \
+ && rm -rf /usr/local/lib/python3.12/ensurepip /usr/local/bin/pip /usr/local/bin/pip3*
 COPY hermes-skills/shodan-assessment /opt/shodan-skill
 # THE BRAIN HAS TO BE IN THE CONTAINER THAT RUNS IT.
 # perseus.py installs the package to /opt/perseus ON THE HOST, and then writes a systemd unit whose

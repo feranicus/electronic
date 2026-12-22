@@ -11,9 +11,9 @@
 <path d='M1404.0,326.9 L2063.0,326.9 L2063.0,423.5 L2722.0,423.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M1404.0,555.2 L2063.0,555.2 L2063.0,583.0 L2722.0,583.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M388.0,400.0 L656.0,400.0 L656.0,422.5 L924.0,422.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
-<path d='M2388.0,768.1 L2555.0,768.1 L2555.0,674.0 L2722.0,674.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M2388.0,780.9 L2555.0,780.9 L2555.0,674.0 L2722.0,674.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
-<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-22 07:00 UTC from git d04232f (2026-12-21) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-22 08:34 UTC from git cecebdd (2026-12-22) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
 <rect x='20.0' y='96.0' width='380.0' height='876.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='96.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
@@ -192,18 +192,19 @@
 <text x='1917.0' y='556.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  herkos.net/observe; Prometheus, cAdvisor, node-exporter</text>
 <text x='1917.0' y='571.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>VideoDead app half removed 20 Dec 2026 except api + redis (its caddy</text>
 <text x='1917.0' y='586.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  declares depends_on api)</text>
-<rect x='1908.0' y='610.0' width='480.0' height='186.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
+<rect x='1908.0' y='610.0' width='480.0' height='201.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
 <text x='1917.0' y='629.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Host systemd timers (installed by ship.py)</text>
 <text x='1917.0' y='647.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>caddyguard: 10min</text>
-<text x='1917.0' y='662.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>crm: *-*-* 03:52:00, 5min</text>
-<text x='1917.0' y='677.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>dbbackup: *-*-* 03:17:00</text>
-<text x='1917.0' y='692.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>logship: *-*-* *:07:00</text>
-<text x='1917.0' y='707.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>mailsweep: *:0/15</text>
-<text x='1917.0' y='722.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>patchwatch: *-*-01/3 04:17:00</text>
-<text x='1917.0' y='737.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>perseus: *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC</text>
-<text x='1917.0' y='752.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>tasks: *-*-* 03:37:00, 5min</text>
-<text x='1917.0' y='767.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>cvewatch: CycloneDX SBOM per image id in /var/lib/cvewatch/sbom,</text>
-<text x='1917.0' y='782.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  re-scanned daily by Trivy</text>
+<text x='1917.0' y='662.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>critfix: hourly</text>
+<text x='1917.0' y='677.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>crm: *-*-* 03:52:00, 5min</text>
+<text x='1917.0' y='692.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>dbbackup: *-*-* 03:17:00</text>
+<text x='1917.0' y='707.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>logship: *-*-* *:07:00</text>
+<text x='1917.0' y='722.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>mailsweep: *:0/15</text>
+<text x='1917.0' y='737.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>patchwatch: *-*-01/3 04:17:00</text>
+<text x='1917.0' y='752.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>perseus: *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC</text>
+<text x='1917.0' y='767.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>tasks: *-*-* 03:37:00, 5min</text>
+<text x='1917.0' y='782.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>cvewatch: CycloneDX SBOM per image id in /var/lib/cvewatch/sbom,</text>
+<text x='1917.0' y='797.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  re-scanned daily by Trivy</text>
 <rect x='2420.0' y='96.0' width='270.0' height='364.0' rx='6' fill='#ffffff' stroke='#8e6c00' stroke-width='2.0'/>
 <rect x='2420.0' y='96.0' width='270.0' height='48.0' rx='6' fill='#8e6c00'/>
 <text x='2430.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>STAGING TWIN</text>
@@ -214,7 +215,7 @@
 <text x='2441.0' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  synthetic data only</text>
 <text x='2441.0' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>47/47 deterministic checks in the</text>
 <text x='2441.0' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  last OK ship</text>
-<text x='2441.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (2026-12-21_180343_d04232f_OK.log)</text>
+<text x='2441.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (2026-12-22_065711_cecebdd_OK.log)</text>
 <text x='2441.0' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>then a REAL reboot and every check</text>
 <text x='2441.0' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  again</text>
 <text x='2441.0' y='298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>4-model review panel: advisory,</text>
@@ -305,8 +306,8 @@
 <text x='388.0' y='404.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>10</text>
 <circle cx='924.0' cy='422.5' r='9' fill='#c0392b'/>
 <text x='924.0' y='426.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>10</text>
-<circle cx='2388.0' cy='768.1' r='9' fill='#c0392b'/>
-<text x='2388.0' y='772.1' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>11</text>
+<circle cx='2388.0' cy='780.9' r='9' fill='#c0392b'/>
+<text x='2388.0' y='784.9' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>11</text>
 <circle cx='2722.0' cy='674.0' r='9' fill='#c0392b'/>
 <text x='2722.0' y='678.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>11</text>
 <rect x='20.0' y='1002.0' width='1470.0' height='126.0' rx='6' fill='#fffaf9' stroke='#c0392b' stroke-width='1.5'/>

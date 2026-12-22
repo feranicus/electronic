@@ -5,7 +5,7 @@ ship.py calls it after the web deploy; the operator never runs it (CLAUDE.md pri
 idempotent: an installed, healthy board costs one ssh session and changes nothing.
 
 ONE SSH SESSION does all of it (class 43):
-    install   compose project `-p tasks` (Kaneo 2.49.0 + Postgres 16), /opt/tasks/.env converged
+    install   compose project `-p tasks` (Kaneo 2.53.0 + Postgres 16), /opt/tasks/.env converged
               on the droplet (secrets generated THERE, never in git, never replaced), health
     route     the Caddy fragment `tasks:kaneo` through `caddyguard write` - validated, rolled back
               on failure - and only when colt-web's gate REFUSES an anonymous request (fail closed)
