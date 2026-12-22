@@ -41,6 +41,37 @@ BOTS_INCLUDE = ["docker-compose.reuse.yml", "assess-bot", "cassandra-bot", "herm
                 "colt_auth.py", "user_store.py", "roles.py", "obs"]
 # Gitignored by design; see deploy_web_direct.pack(). Code from the commit, secrets from the machine.
 BOTS_SECRETS = ["assess-bot/.env", "cassandra-bot/.env"]
+
+
+def bots_inputs_hash(root=None):
+    """One hash over everything the bot images and the log shipper are made of, except the engine
+    (ship.py compares that file by file). It becomes the container label `colt.inputs`, so "is this
+    what the repo builds?" is answered by the running container and not by a guess.
+    22 Dec 2026: cassandra's Dockerfile moved off a base with a CRITICAL libxml2, the ship printed
+    "already runs the current engine - skipping the rebuild", and the old image stayed in production."""
+    import hashlib
+    root = root or LOCAL
+    files = []
+    for item in BOTS_INCLUDE:
+        p = os.path.join(root, item)
+        if item == "hermes-skills":
+            continue
+        if item == "obs":
+            p = os.path.join(root, "obs", "alloy-reuse.alloy")
+        if os.path.isdir(p):
+            files += [os.path.join(p, f) for f in os.listdir(p)
+                      if f == "Dockerfile" or f.endswith((".py", ".txt"))]
+        else:
+            files.append(p)
+    rel = {f: os.path.relpath(f, root).replace(os.sep, "/") for f in files}
+    h = hashlib.sha256()
+    for f in sorted(files, key=rel.get):
+        with open(f, "rb") as fh:
+            # LF, whatever git's autocrlf did to this checkout: the droplet gets the commit's bytes.
+            h.update(rel[f].encode() + b"\0" + fh.read().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()[:16]
+
+
 # FAIL FAST, NEVER HANG. Without ConnectTimeout a stalled connect blocks forever with NO output:
 # deploy.py opens ~12 separate ssh sessions and one silently hung for 40 minutes on the
 # read-only `command -v docker` check (sshout uses echo=False, so not even the command printed).
@@ -295,10 +326,14 @@ def deploy_reuse(loki_url, loki_net, assume_yes):
     print("\n=== configure + launch (reuse mode, project '%s') ===" % PROJECT)
     # ONE ssh session for write-env + build + status. Three separate connections here is what
     # tripped sshd's rate limit; the compose build is also the long pole, so batching costs nothing.
-    ssh("set -e; cd {r}; printf 'LOKI_URL={u}\\nLOKI_NETWORK={n}\\n' > .env; cat .env; "
+    # --pull: a newer ubuntu:24.04 is what carries the OS fixes; an unreachable registry falls back to
+    # the cached base instead of failing the deploy.
+    ssh("set -e; cd {r}; printf 'LOKI_URL={u}\\nLOKI_NETWORK={n}\\nBOTS_INPUTS={h}\\n' > .env; cat .env; "
+        "docker compose -f docker-compose.reuse.yml -p {p} build --pull "
+        "|| echo '  [!] base image refresh failed, building from cache'; "
         "docker compose -f docker-compose.reuse.yml -p {p} up -d --build; "
         "docker compose -f docker-compose.reuse.yml -p {p} ps"
-        .format(r=REMOTE, u=loki_url, n=loki_net, p=PROJECT), timeout=900)
+        .format(r=REMOTE, u=loki_url, n=loki_net, p=PROJECT, h=bots_inputs_hash()), timeout=1500)
     print("\nDONE. The bots now ship into your EXISTING Loki. Next:")
     print("  1) In your Grafana (cybergod.ai/observe): Dashboards -> New -> Import ->")
     print("     upload  obs/grafana/dashboards/assess.json  -> pick your existing Loki datasource -> Import.")

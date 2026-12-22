@@ -550,7 +550,7 @@ for f in sorted(logfiles):
                 a["day_calls"][d] = a["day_calls"].get(d, 0) + 1
                 # THREE KINDS OF CALL, NEVER BLENDED (19 Dec 2026). A cost the CALLER priced is
                 # measured. A call whose caller had no rate for the model (priced=false) - every
-                # jobhw.org call on deepseek-v4.1-flash-1017, its chain head - still carries the
+                # jobhw.org call on deepseek-v4.1-flash-1214, its chain head - still carries the
                 # API's own token counts, which are measured; only the PRICE is ours. A call with
                 # no usage block at all (a stream) is the only true blind spot. Counting the second
                 # kind as the third turned ~$20 of jobhw.org tokens into "unpriced calls" and the

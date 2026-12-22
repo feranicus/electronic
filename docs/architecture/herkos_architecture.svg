@@ -13,7 +13,7 @@
 <path d='M388.0,400.0 L656.0,400.0 L656.0,422.5 L924.0,422.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M2388.0,780.9 L2555.0,780.9 L2555.0,674.0 L2722.0,674.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
-<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-22 09:31 UTC from git 7366131 (2026-12-22) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-22 13:27 UTC from git e5f7ee5 (2026-12-22) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
 <rect x='20.0' y='96.0' width='380.0' height='876.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='96.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
@@ -148,7 +148,7 @@
 <text x='1425.0' y='495.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  score.py): TLS/SSH post-quantum readiness, CBOM (CycloneDX 1.6)</text>
 <rect x='1416.0' y='519.0' width='480.0' height='156.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
 <text x='1425.0' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>4. Enrich - the ONLY model chokepoint</text>
-<text x='1425.0' y='556.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>chain (enrich._FALLBACKS): deepseek-v4.1-flash-1017 -&gt;</text>
+<text x='1425.0' y='556.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>chain (enrich._FALLBACKS): deepseek-v4.1-flash-1214 -&gt;</text>
 <text x='1425.0' y='571.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  openai-gpt-oss-120b -&gt; mistral-3-14B -&gt; kimi-k2.6</text>
 <text x='1425.0' y='586.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>slim_payload() only, grounded() rejects prose that names nothing of its</text>
 <text x='1425.0' y='601.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  finding, _audit_cves strips invented CVEs</text>
@@ -215,7 +215,7 @@
 <text x='2441.0' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  synthetic data only</text>
 <text x='2441.0' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>47/47 deterministic checks in the</text>
 <text x='2441.0' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  last OK ship</text>
-<text x='2441.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (2026-12-22_083148_7366131_OK.log)</text>
+<text x='2441.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (2026-12-22_092858_e5f7ee5_OK.log)</text>
 <text x='2441.0' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>then a REAL reboot and every check</text>
 <text x='2441.0' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  again</text>
 <text x='2441.0' y='298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>4-model review panel: advisory,</text>
@@ -235,7 +235,7 @@
 <text x='2731.0' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>DO Serverless Inference</text>
 <text x='2731.0' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>https://inference.do-ai.run/v1, one</text>
 <text x='2731.0' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  key (OPENAI_API_KEY)</text>
-<text x='2731.0' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: deepseek-v4.1-flash-1017</text>
+<text x='2731.0' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: deepseek-v4.1-flash-1214</text>
 <text x='2731.0' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: openai-gpt-oss-120b</text>
 <text x='2731.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: mistral-3-14B</text>
 <text x='2731.0' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: kimi-k2.6</text>

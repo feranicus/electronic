@@ -53,9 +53,20 @@ COPY hermes-skills/shodan-assessment/package.json \
 RUN cd /opt/node && npm ci --omit=dev --no-audit --no-fund
 
 # ---- stage 2: FastAPI backend + the deck engine, serving the built SPA ----
-FROM python:3.12-slim
-ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
+# UBUNTU 24.04, NOT DEBIAN 13 (22 Dec 2026). python:3.12-slim sits on Debian 13, where 65 HIGH
+# findings (util-linux, krb5, sqlite3, curl, glibc, perl, ncurses ...) have status "affected": no
+# fixed package exists, so no rebuild could clear them. Ubuntu 24.04 ships the same CPython 3.12,
+# patches these packages, and colttechbot on it had 2 HIGH, both fixed by the upgrade below.
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 LANG=C.UTF-8
+# OS_PATCH_LEVEL is the date the OS packages were last refreshed. It is COMMITTED on purpose: an
+# unchanged RUN line is served from the layer cache for months, and `apt-get upgrade` inside a cached
+# layer upgrades nothing. Changing the date is what makes the fixes arrive.
+ARG OS_PATCH_LEVEL=2026-12-22
+# tzdata and the `python` name come with python:3.12-slim and not with ubuntu:24.04.
+RUN echo "OS patch level $OS_PATCH_LEVEL" && apt-get update && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 tzdata python3 python3-pip \
+ && ln -s /usr/bin/python3 /usr/local/bin/python \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=deck /usr/local/bin/node /usr/local/bin/node
 # THE DECK BUILDERS' NODE DEPENDENCIES COME FROM A COMMITTED LOCKFILE, NEVER FROM A PACKAGE NAME
@@ -82,10 +93,11 @@ COPY hermes-skills/shodan-assessment/requirements.txt ./engine-requirements.txt
 # urllib3==2.7.0, msgpack==1.1.2, setuptools==70.3.0). Upgrading pip could only ever trade one
 # vendored set for another, and certifi 2026.6.17 is CRITICAL (CVE-2026-144304, fixed 2026.10.18).
 # Nothing in this container installs packages at runtime, so pip is removed once it has done its
-# job, together with the bundled wheels ensurepip would reinstall it from.
-RUN pip install --no-cache-dir -r requirements.txt -r engine-requirements.txt \
- && python -m pip uninstall -y pip \
- && rm -rf /usr/local/lib/python3.12/ensurepip /usr/local/bin/pip /usr/local/bin/pip3*
+# job, together with Ubuntu's own python3-pip package and what only it needed.
+RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt -r engine-requirements.txt \
+ && python3 -m pip uninstall -y --break-system-packages pip \
+ && apt-get purge -y python3-pip && apt-get autoremove -y \
+ && python3 -c "import fastapi, uvicorn, ssl, sqlite3"
 COPY hermes-skills/shodan-assessment /opt/shodan-skill
 # THE BRAIN HAS TO BE IN THE CONTAINER THAT RUNS IT.
 # perseus.py installs the package to /opt/perseus ON THE HOST, and then writes a systemd unit whose

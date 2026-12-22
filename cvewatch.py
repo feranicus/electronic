@@ -366,6 +366,19 @@ def image_findings(droplet):
                         "version": inst, "fixed": fixed, "type": typ,
                         "status": rest[0] if rest else "",
                         "containers": meta.get("containers", [])})
+    # THE HOST ITSELF: Ubuntu's packages AND everything on disk outside Docker (pip/npm packages,
+    # Go/Rust binaries in /usr/local/bin, /opt). Owner "host" - it is ours to patch.
+    hs = (droplet or {}).get("host_scan")
+    if droplet is not None and droplet.get("trivy") and hs is None:
+        blind.append("host packages: this droplet agent predates the host scan")
+    elif hs and hs.get("blind"):
+        blind.append("host packages: " + hs["blind"])
+    elif hs:
+        name = "host %s (%s)" % (os.environ.get("DROPLET_HOST", "64.225.108.200"), hs.get("os") or "?")
+        for sev, vid, pkg, inst, fixed, typ, *rest in hs.get("rows", []):
+            out.append({"image": name, "owner": "host", "sev": sev, "id": vid, "name": pkg,
+                        "version": inst, "fixed": fixed, "type": typ, "status": rest[0] if rest else "",
+                        "containers": ["(the server itself)"]})
     return out, blind
 
 
@@ -438,7 +451,8 @@ EXIT = {"CLEAN": 0, "WATCH": 0, "ACTION": 3, "UNKNOWN": 2}
 
 def counts(code_f, img_f):
     c = {}
-    for area, rows in (("code", code_f), ("images", [f for f in img_f if f["owner"] != "other"]),
+    for area, rows in (("code", code_f), ("images", [f for f in img_f if f["owner"] not in ("other", "host")]),
+                       ("host", [f for f in img_f if f["owner"] == "host"]),
                        ("other stacks", [f for f in img_f if f["owner"] == "other"])):
         for f in rows:
             if f["sev"] in SEVS:
@@ -452,7 +466,7 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
     c = counts(code_f, img_f)
     L.append("| area | CRITICAL | HIGH | MEDIUM |  (fixable / no fix yet)")
     L.append("|---|---|---|---|")
-    for area in ("code", "images", "other stacks"):
+    for area in ("code", "images", "host", "other stacks"):
         cells = ["%d / %d" % (c.get((area, s, True), 0), c.get((area, s, False), 0)) for s in SEVS]
         L.append("| %s | %s |" % (area, " | ".join(cells)))
     host = (droplet or {}).get("host", {})
@@ -481,6 +495,8 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
     for title, own in (("UPDATE PLAN - images we build (rebuild picks up OS fixes: build with --pull)",
                         "ours-build"),
                        ("UPDATE PLAN - upstream images our stacks run (bump the tag)", "ours-upstream"),
+                       ("UPDATE PLAN - the server itself (Ubuntu packages + software on disk outside Docker)",
+                        "host"),
                        ("OTHER STACKS - report only, never touched by us", "other")):
         L += ["## " + title, ""]
         sel = {k: g for k, g in imgs.items() if g["owner"] == own}
@@ -856,7 +872,7 @@ def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False
     c = counts(code_f, img_f)
     print("  CVE WATCH: %s   (%d committed packages checked across %d project(s))"
           % (v, len(rows), len(roots)))
-    for area in ("code", "images", "other stacks"):
+    for area in ("code", "images", "host", "other stacks"):
         print("    %-13s CRITICAL %s  HIGH %s  MEDIUM %s   (fixable/no-fix)" % (area, *[
             "%d/%d" % (c.get((area, s, True), 0), c.get((area, s, False), 0)) for s in SEVS]))
     if blind:

@@ -13,6 +13,7 @@ services:
     # kept so everything that looks for colt-promtail still finds the log shipper.
     image: grafana/alloy:v1.23.0
     container_name: colt-promtail
+    labels: ["colt.inputs=${BOTS_INPUTS:-}"]   # what this was built from: deploy.bots_inputs_hash
     user: "0"          # promtail read colt_events as root; the shipper keeps exactly that access
     command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"]
     environment:
@@ -28,6 +29,7 @@ services:
     build: {context: ., dockerfile: assess-bot/Dockerfile}
     image: colt-assessbot
     container_name: colt-assessbot
+    labels: ["colt.inputs=${BOTS_INPUTS:-}"]   # what this was built from: deploy.bots_inputs_hash
     restart: unless-stopped
     env_file: assess-bot/.env
     environment:                      # overrides env_file — same measured chain as colt-web
@@ -49,6 +51,7 @@ services:
     build: {context: ., dockerfile: cassandra-bot/Dockerfile}
     image: colt-cassandra
     container_name: colt-cassandra
+    labels: ["colt.inputs=${BOTS_INPUTS:-}"]   # what this was built from: deploy.bots_inputs_hash
     restart: unless-stopped
     env_file: cassandra-bot/.env
     environment: [EVENTS_LOG=/var/log/colt/events.log]

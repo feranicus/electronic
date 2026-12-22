@@ -1,4 +1,4 @@
-"""deploy/critfix/agent.py - every CRITICAL in a running container, fixed on the droplet.
+"""deploy/critfix/agent.py - every CRITICAL and HIGH in a running container, fixed on the droplet.
 
 Installed at /opt/critfix/agent.py by critfix.py (which ship.py runs after every release).
 
@@ -14,19 +14,26 @@ joplin). docs/decisions/2026-12-critfix.md records it.
 
 MEASURE, THEN ACT, THEN MEASURE AGAIN. Nothing here trusts a tag name: every candidate image is
 pulled and scanned with trivy BEFORE any container is touched, a swap happens only when the new
-image has fewer CRITICAL findings, and the container is health-checked after the swap and rolled
+image has fewer CRITICAL/HIGH findings, and the container is health-checked after the swap and rolled
 back to the exact previous image (re-tagged before any pull) when it does not come up.
 
 THE REMEDIES, in the order they are tried for one container:
   1. a newer image of the same thing (CANDIDATES; same major version only)
   2. a DERIVED image on top of the best candidate: OS packages upgraded (apk / apt) and Node
      packages replaced in place with the fixed release from npm (same major), exactly the
-     packages trivy named and nothing else
-  3. a REPLACEMENT the operator's rules allow: promtail (end of life, Go stdlib) -> Grafana Alloy
+     packages trivy named and nothing else. Two things are REMOVED instead of patched: the npm the
+     node base image bundles (its tar needs a major jump and promzard has no fix, and these
+     services start with `node`, never with npm) and gosu on Alpine (a Go binary built with an old
+     Go; su-exec takes the same arguments and is 10 KB of C)
+  3. the same RELEASE, REBUILT with a fixed Go (REBUILDS): a Go binary cannot be patched in place,
+     and upstreams ship days or weeks after a Go security release. The binary is built on a GitHub
+     runner from the pinned tag by .github/workflows/go-rebuild.yml (never on this box), downloaded
+     with its checksum, and laid over the upstream image
+  4. a REPLACEMENT the operator's rules allow: promtail (end of life, Go stdlib) -> Grafana Alloy
      with the config converted by Alloy's own converter; Debian postgres (libxml2 CVE-2026-6653,
      <no-dsa> in Debian) -> the same PostgreSQL major on Alpine, by dump and restore into a NEW
      volume (the old one is never written to)
-  4. RETIREMENT for a service the operator already retired (videodead-api: its domain is gone)
+  5. RETIREMENT for a service the operator already retired (videodead-api: its domain is gone)
 
 HOW A SWAP IS MADE WITHOUT EDITING ANYBODY'S FILES. Every container here belongs to a compose
 project. The swap is a compose OVERRIDE file (/opt/critfix/overrides/<project>.yml) applied with
@@ -40,9 +47,11 @@ pipeline (CRITICAL stops promotion), so their fix lives in their Dockerfiles, no
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -66,12 +75,66 @@ PIPELINE_PROJECTS = {"colt-stack"}
 # the two that need one (Debian postgres, promtail) are named in SPECIAL instead.
 CANDIDATES = {
     "postgres:16-alpine": ["postgres:16.16-alpine3.25"],
-    "grafana/loki": ["grafana/loki:3.6.24"],
+    # 3.7.11 dropped docker/docker (3 HIGH with no fixed release), 3.6.24 has the newer x/net: both
+    # are scanned and the one with fewer findings is used.
+    "grafana/loki": ["grafana/loki:3.7.11", "grafana/loki:3.6.24"],
     "gcr.io/cadvisor/cadvisor": ["ghcr.io/google/cadvisor:latest", "gcr.io/cadvisor/cadvisor:latest"],
 }
 ALLOY_IMAGE = "grafana/alloy:v1.23.0"
 PG_ALPINE = {"16": "postgres:16.16-alpine3.25"}
 NPM_FETCH_IMAGE = "node:22-alpine"
+BUNDLED_NPM = "usr/local/lib/node_modules/npm/"
+NO_NPM = "the bundled npm"
+
+# RELEASES REBUILT WITH A FIXED GO. ONE HOME: rebuild.py (on the runner) builds exactly this table
+# and this agent downloads exactly it; the release name carries a hash of the entry, so changing a
+# version here is what makes a new build. 22 Dec 2026: no upstream image had Go 1.27.5 / 1.26.12
+# (CVE-2026-97044, -97048, -97049, -97050, -97053) or golang.org/x/net 0.64.0 yet.
+#   image    the upstream image the binaries are laid over (same release)
+#   files    path in the image -> Go package that produces it
+#   get      modules raised before building; "try" is raised too when the build still passes with it
+GO_VERSION = "1.27.5"
+RELEASES = "https://github.com/feranicus/electronic/releases/download"
+REBUILDS = {
+    "caddy": {
+        "match": ["caddy"], "image": "caddy:2.11.9-alpine",
+        "repo": "caddyserver/caddy", "tag": "v2.11.9", "commit": "0d98caea58f794f88e709b1bef2880996a471bca",
+        "dir": ".", "files": {"usr/bin/caddy": "./cmd/caddy"}, "tags": "",
+        "ldflags": "-X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9", "check": ["version"],
+        "get": ["golang.org/x/net@v0.64.0", "github.com/klauspost/compress@v1.20.5"],
+        # drops go-jose/v3 (CVE-2026-116587, which has no fixed v3 release) for go-jose/v4
+        "try": ["github.com/smallstep/certificates@v0.31.0", "github.com/smallstep/cli-utils@v0.13.0"]},
+    "prometheus": {
+        "match": ["prom/prometheus"], "image": "prom/prometheus:v3.17.0",
+        "repo": "prometheus/prometheus", "tag": "v3.17.0", "commit": "09044a3c117f4690a75518ae0ef591a9c7181939",
+        "dir": ".", "files": {"bin/prometheus": "./cmd/prometheus", "bin/promtool": "./cmd/promtool"},
+        "tags": "netgo,builtinassets", "ldflags": "-X github.com/prometheus/common/version.Version=3.17.0",
+        "check": ["--version"], "get": ["golang.org/x/net@v0.64.0"], "try": [],
+        # the release's own compiled web UI, embedded the way its Makefile does it
+        "ui": "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-web-ui-3.17.0.tar.gz"},
+    "node-exporter": {
+        "match": ["prom/node-exporter"], "image": "prom/node-exporter:v1.13.1",
+        "repo": "prometheus/node_exporter", "tag": "v1.13.1", "commit": "0192dd896337e6eeb5935024cd5d8aec431caf3a",
+        "dir": ".", "files": {"bin/node_exporter": "."}, "tags": "netgo,osusergo",
+        "ldflags": "-X github.com/prometheus/common/version.Version=1.13.1", "check": ["--version"],
+        "get": ["golang.org/x/net@v0.64.0"], "try": []},
+    "cadvisor": {
+        "match": ["gcr.io/cadvisor/cadvisor", "ghcr.io/google/cadvisor"], "image": "ghcr.io/google/cadvisor:0.61.1",
+        "repo": "google/cadvisor", "tag": "v0.61.1", "commit": "ddc2d54b368b1b68df8c40a675281480403bd5f1",
+        "dir": "cmd", "files": {"usr/bin/cadvisor": "."}, "tags": "netgo",
+        "ldflags": "-X github.com/google/cadvisor/lib/version.Version=v0.61.1", "check": ["--version"],
+        "get": ["golang.org/x/net@v0.64.0", "github.com/klauspost/compress@v1.20.5",
+                "google.golang.org/grpc@v1.83.2"], "try": []},
+    "loki": {
+        "match": ["grafana/loki"], "image": "grafana/loki:3.6.24",
+        "repo": "grafana/loki", "tag": "v3.6.24", "commit": "e153165148f9dc49a288731d3b64d6cb5a9dd554",
+        "dir": ".", "files": {"usr/bin/loki": "./cmd/loki"}, "tags": "netgo",
+        "ldflags": "-X github.com/grafana/loki/v3/pkg/util/build.Version=3.6.24", "check": ["--version"],
+        # its vendor/ directory already carries x/net 0.64.0: only the Go version changes
+        "get": [], "try": []},
+}
+# How long one --fix waits, in total, for a build that this same ship started on GitHub.
+REBUILD_WAIT_S = int(os.environ.get("CRITFIX_REBUILD_WAIT_S", "900"))
 
 # Replacements and retirements, matched on the repository (or the service, for retirement).
 SPECIAL_REPO = {"grafana/promtail": "alloy", "postgres": "pgmigrate"}
@@ -147,6 +210,42 @@ def save_json(path, data):
 
 # ------------------------------------------------------------------------------- docker facts
 
+def origins(st=None):
+    """{container: the image it ran before critfix ever touched it}, kept across runs."""
+    st = load_json(STATE, {}) if st is None else st
+    out = dict(st.get("origins") or {})
+    for r in (st.get("last_fix") or {}).get("results") or []:
+        if r.get("name") and r.get("ref") and not r["ref"].startswith("critfix/"):
+            out[r["name"]] = r["ref"]
+    return out
+
+
+_COMPOSE = {}
+
+
+def project_image(c):
+    """The image the stack's OWN compose files name for this service (our override left out), or ""."""
+    key = (c["project"], tuple(c["files"]))
+    if key not in _COMPOSE:
+        args = ["docker", "compose", "-p", c["project"]]
+        if c["workdir"]:
+            args += ["--project-directory", c["workdir"]]
+        for f in c["files"]:
+            args += ["-f", f]
+        rc, out, _ = sh(args + ["config", "--format", "json"], timeout=60)
+        try:
+            _COMPOSE[key] = {k: v.get("image", "") for k, v in json.loads(out)["services"].items()} if rc == 0 else {}
+        except (ValueError, KeyError, AttributeError):
+            _COMPOSE[key] = {}
+    img = _COMPOSE[key].get(c["service"], "")
+    return "" if img.endswith((":", ":unpinned")) else img      # a tag that came from an unset variable
+
+
+def _first_origin(name, ref):
+    """The upstream image behind a critfix/ image made before swaps were labelled (22 Dec 2026)."""
+    return origins().get(name, ref) if ref.startswith("critfix/") else ref
+
+
 def containers():
     rc, out, _ = sh(["docker", "ps", "-q"])
     ids = out.split()
@@ -160,20 +259,30 @@ def containers():
     res = []
     for c in data:
         lab = (c.get("Config") or {}).get("Labels") or {}
+        ref = (c.get("Config") or {}).get("Image", "")
         res.append({
             "name": c.get("Name", "").lstrip("/"),
-            "ref": (c.get("Config") or {}).get("Image", ""),
+            "ref": ref,
+            # What the service ran before critfix patched it. A derived image has no registry behind
+            # it, so without this the next run would never see a newer upstream release.
+            "origin": lab.get("critfix.base") or _first_origin(c.get("Name", "").lstrip("/"), ref),
             "image_id": c.get("Image", ""),
             "project": lab.get("com.docker.compose.project", ""),
             "service": lab.get("com.docker.compose.service", ""),
             "workdir": lab.get("com.docker.compose.project.working_dir", ""),
-            "files": [f for f in lab.get("com.docker.compose.project.config_files", "").split(",") if f],
+            # Our own override is listed here once a swap was made; compose_up adds it when it exists,
+            # and a rollback deletes it, so it must never be repeated from the label.
+            "files": [f for f in lab.get("com.docker.compose.project.config_files", "").split(",")
+                      if f and not f.startswith(OVR_DIR + "/")],
             "has_health": bool(((c.get("Config") or {}).get("Healthcheck") or {}).get("Test")),
             "env": (c.get("Config") or {}).get("Env") or [],
             "cmd": (c.get("Config") or {}).get("Cmd") or [],
+            "entrypoint": (c.get("Config") or {}).get("Entrypoint") or [],
             "mounts": c.get("Mounts") or [],
             "user": (c.get("Config") or {}).get("User", ""),
         })
+        if res[-1]["origin"].startswith("critfix/") and res[-1]["project"]:
+            res[-1]["origin"] = project_image(res[-1]) or res[-1]["origin"]
     return res
 
 
@@ -188,6 +297,8 @@ def pull(ref):
     try:
         with open(os.path.join(cfg, "config.json"), "w") as fh:
             fh.write("{}")
+        if not image_id(ref):
+            _PULLED.add(ref)
         rc, out, err = sh(["docker", "pull", "--quiet", ref], timeout=1200, env=dict(os.environ, DOCKER_CONFIG=cfg))
         return rc == 0, (err or out).strip()[-200:]
     finally:
@@ -197,7 +308,7 @@ def pull(ref):
 # ------------------------------------------------------------------------------- measurement
 
 def criticals(report):
-    """Trivy JSON -> list of CRITICAL findings, every status (an unfixed CRITICAL still counts)."""
+    """Trivy JSON -> list of CRITICAL/HIGH findings, every status (an unfixed one still counts)."""
     out = []
     for res in (report or {}).get("Results") or []:
         for v in res.get("Vulnerabilities") or []:
@@ -206,12 +317,28 @@ def criticals(report):
             out.append({"id": v.get("VulnerabilityID"), "pkg": v.get("PkgName"), "severity": v.get("Severity"),
                         "installed": v.get("InstalledVersion", ""), "fixed": v.get("FixedVersion", ""),
                         "status": v.get("Status", ""), "class": res.get("Class", ""),
-                        "type": res.get("Type", ""), "path": v.get("PkgPath", "") or ""})
+                        "type": res.get("Type", ""),
+                        # trivy leaves PkgPath empty for a Go binary and names the file in Target
+                        # (measured on every image here), so without this gosu is never recognised.
+                        "path": v.get("PkgPath") or (res.get("Target") if res.get("Type") == "gobinary" else "") or ""})
     return out
 
 
+_SCANNED = {}                      # image id -> findings, for this run (three CRM services share one)
+
+
 def scan(ref):
-    """-> (criticals, blind). The image must exist locally."""
+    """-> (findings, blind). The image must exist locally."""
+    iid = image_id(ref)
+    if iid and iid in _SCANNED:
+        return _SCANNED[iid], ""
+    found, blind = _scan(ref)
+    if iid and found is not None:
+        _SCANNED[iid] = found
+    return found, blind
+
+
+def _scan(ref):
     mem = mem_available_mb()
     if 0 <= mem < MEM_FLOOR_MB:
         return None, "skipped: %d MB available, under %d" % (mem, MEM_FLOOR_MB)
@@ -220,7 +347,8 @@ def scan(ref):
                              ref]), timeout=SCAN_TIMEOUT_S)
     if rc != 0:
         lines = (err or out).strip().splitlines()
-        return None, "trivy rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")
+        # The cause is at the END of trivy's one long line; its first 200 characters name only wrappers.
+        return None, "trivy rc %d: %s" % (rc, lines[-1][-400:] if lines else "no output")
     try:
         return criticals(json.loads(out)), ""
     except ValueError as e:
@@ -252,14 +380,22 @@ def pick_fixed(installed, fixed):
     return same[0] if same else ""
 
 
-def derive_plan(crits):
-    """-> (os_family, [os packages], [(name, version, dir)], [unpatchable findings])."""
-    fam, os_pkgs, npm, rest = "", [], [], []
+def _ver(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0].split("+")[0]))
+
+
+def derive_plan(crits, npm_unused=False):
+    """-> (os_family, [os packages], [(name, version, dir)], [unpatchable findings]).
+    "gosu" and NO_NPM among the OS packages are not packages: they say what the image loses."""
+    fam, os_pkgs, npm, rest = "", [], {}, []
     for f in crits:
         if f["class"] == "os-pkgs" and f["fixed"] and f["type"] in ("alpine", "debian", "ubuntu"):
             fam = f["type"]
             if f["pkg"] not in os_pkgs:
                 os_pkgs.append(f["pkg"])
+        elif f["type"] == "node-pkg" and npm_unused and f["path"].lstrip("/").startswith(BUNDLED_NPM):
+            if NO_NPM not in os_pkgs:
+                os_pkgs.append(NO_NPM)
         elif f["type"] == "gobinary" and f["path"].rstrip("/").endswith("bin/gosu"):
             # gosu is a Go binary, so its stdlib CVEs only leave with the binary. The official
             # Postgres image itself ships su-exec as gosu's stand-in ("backwards compatibility");
@@ -268,24 +404,26 @@ def derive_plan(crits):
                 os_pkgs.append("gosu")
         elif f["type"] == "node-pkg" and f["path"].endswith("package.json"):
             ver = pick_fixed(f["installed"], f["fixed"])
-            d = "/" + os.path.dirname(f["path"]).lstrip("/")
-            if ver and (f["pkg"], ver, d) not in npm:
-                npm.append((f["pkg"], ver, d))
+            key = (f["pkg"], "/" + os.path.dirname(f["path"]).lstrip("/"))
+            # ONE copy is installed per directory, so it must be the release that fixes EVERY finding.
+            if ver and _ver(ver) > _ver(npm.get(key, "0")):
+                npm[key] = ver
             elif not ver:
                 rest.append(f)
         else:
             rest.append(f)
-    return fam, os_pkgs, npm, rest
+    return fam, os_pkgs, [(n, v, d) for (n, d), v in npm.items()], rest
 
 
 def dockerfile_for(base, fam, os_pkgs, npm, user):
     lines = []
     if npm:
         lines += ["FROM %s AS npmfetch" % NPM_FETCH_IMAGE, "WORKDIR /p",
-                  "RUN npm pack --silent " + " ".join("%s@%s" % (n, v) for n, v, _ in sorted(set((n, v, "") for n, v, _ in npm)))]
+                  "RUN npm pack --silent " + " ".join(sorted({"%s@%s" % (n, v) for n, v, _ in npm}))]
     lines += ["FROM %s" % base, "USER root"]
     swap_gosu = "gosu" in os_pkgs
-    os_pkgs = [p for p in os_pkgs if p != "gosu"]
+    drop_npm = NO_NPM in os_pkgs
+    os_pkgs = [p for p in os_pkgs if p not in ("gosu", NO_NPM)]
     if swap_gosu:
         lines.append("RUN apk add --no-cache su-exec && rm -f /usr/local/bin/gosu "
                      "&& ln -s /sbin/su-exec /usr/local/bin/gosu && gosu nobody true")
@@ -294,6 +432,8 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
     elif os_pkgs:
         lines.append("RUN apt-get update && apt-get install -y --only-upgrade --no-install-recommends "
                      + " ".join(sorted(os_pkgs)) + " && rm -rf /var/lib/apt/lists/*")
+    if drop_npm:
+        lines.append("RUN rm -rf /%s /usr/local/bin/npm /usr/local/bin/npx" % BUNDLED_NPM.rstrip("/"))
     if npm:
         lines.append("COPY --from=npmfetch /p /tmp/critfix-npm")
         steps = []
@@ -306,9 +446,28 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
     return "\n".join(lines) + "\n"
 
 
-def derive(base, crits, user):
+_NPM_CALL = re.compile(r"(?:^|[^\w./@-])(?:npm|npx|pnpm|yarn|corepack)(?:$|[\s\"'])")
+
+
+def npm_unused(ref, argv):
+    """True when neither the start command nor a shell script it runs calls a package manager.
+    Anything unreadable answers False: the bundled npm then stays and its findings are reported."""
+    if any(_NPM_CALL.search(a) for a in argv):
+        return False
+    rc, out, _ = sh(["docker", "run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "sh", ref, "-c",
+                     'for a in "$@"; do p=$(command -v "$a" 2>/dev/null || echo "$a"); '
+                     'if [ -f "$p" ] && head -n1 "$p" | grep -q "^#!.*sh"; then cat "$p"; fi; done; echo CRITFIX_READ',
+                     "sh"] + list(argv), timeout=60)
+    if rc != 0 or "CRITFIX_READ" not in out:
+        return False
+    code = "\n".join(ln for ln in out.splitlines() if not ln.lstrip().startswith("#"))
+    return not _NPM_CALL.search(code)
+
+
+def derive(base, crits, user, argv=()):
     """Build critfix/<repo>:<hash> on top of base. -> (ref, note) or ("", why)."""
-    fam, os_pkgs, npm, _ = derive_plan(crits)
+    unused = (any(f["path"].lstrip("/").startswith(BUNDLED_NPM) for f in crits) and npm_unused(base, argv))
+    fam, os_pkgs, npm, _ = derive_plan(crits, unused)
     if not os_pkgs and not npm:
         return "", "nothing patchable in place (Go binaries or unfixed packages)"
     df = dockerfile_for(base, fam, os_pkgs, npm, user)
@@ -326,7 +485,9 @@ def derive(base, crits, user):
             return "", "derived build failed: %s" % (lines[-1][:200] if lines else "rc %d" % rc)
     finally:
         shutil.rmtree(d, ignore_errors=True)
-    return tag, "derived: %d OS package(s), %d npm package(s)" % (len(os_pkgs), len(npm))
+    gone = [p for p in os_pkgs if p in ("gosu", NO_NPM)]
+    return tag, "derived: %d OS package(s), %d npm package(s)%s" % (
+        len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % p for p in gone))
 
 
 # ------------------------------------------------------------------------- overrides and swaps
@@ -366,20 +527,31 @@ def compose_up(c, service=None):
     return sh(args, timeout=600)
 
 
+MAX_START_RESTARTS = 2
+
+
 def healthy(name, has_health, wait=150):
+    """Up, healthy where it declares a healthcheck, and STABLE: three looks in a row with the same
+    restart count. One or two restarts while starting are allowed (22 Dec 2026: crm-worker came up
+    right after its database was swapped, restarted once, was running, and was rolled back for it).
+    A crash loop keeps counting, so it still fails."""
     end = time.time() + wait
-    seen_running = 0
+    seen, last = 0, None
     while time.time() < end:
         rc, out, _ = sh(["docker", "inspect", "-f", "{{.State.Status}}|{{.RestartCount}}|"
                          "{{if .State.Health}}{{.State.Health.Status}}{{end}}", name])
         if rc == 0:
             status, restarts, health = (out.strip().split("|") + ["", "", ""])[:3]
-            if status == "running" and restarts in ("0", "") and (not has_health or health == "healthy"):
-                seen_running += 1
-                if seen_running >= 3:
-                    return True, "running" + (", healthy" if has_health else "")
-            elif status in ("exited", "dead") or (restarts not in ("0", "")):
+            n = int(restarts) if restarts.isdigit() else 0
+            if status in ("exited", "dead") or n > MAX_START_RESTARTS:
                 return False, "status=%s restarts=%s" % (status, restarts)
+            if status == "running" and (not has_health or health == "healthy"):
+                seen = seen + 1 if n == last else 1
+                if seen >= 3:
+                    return True, "running" + (", healthy" if has_health else "")
+            else:
+                seen = 0
+            last = n
         time.sleep(5)
     return False, "did not become %s within %ds" % ("healthy" if has_health else "stable", wait)
 
@@ -395,13 +567,26 @@ def edge_ok():
     return not bad, ", ".join(bad)
 
 
+def made_for(svc_override, c):
+    """The image the stack's OWN files named when this service was first overridden, or ""."""
+    lab = svc_override.get("labels") or {}
+    if lab.get("critfix.for"):
+        return lab["critfix.for"]
+    return (project_image(c) or origins().get(c["name"], "")) if svc_override else ""
+
+
 def swap(c, svc_patch, volumes=None, reason=""):
     """Apply an override for one service, verify, roll back on failure. -> (ok, detail)."""
     if not c["project"] or not c["service"]:
         return False, "not a compose container - nothing safe to swap"
     ov = read_ovr(c["project"])
     before = json.loads(json.dumps(ov))
-    ov.setdefault("services", {})[c["service"]] = dict(svc_patch, **{"labels": {"critfix.reason": reason[:200]}})
+    # MERGED INTO what an earlier remedy set, never in place of it: joplin's database runs on the
+    # volume its migration restored into, and an image-only override would put it back on the old one.
+    prior = ov.get("services", {}).get(c["service"], {})
+    labels = {"critfix.reason": reason[:200], "critfix.base": c.get("origin") or c["ref"],
+              "critfix.for": made_for(prior, c) or c["ref"]}
+    ov.setdefault("services", {})[c["service"]] = dict(prior, **svc_patch, labels=labels)
     if volumes:
         ov.setdefault("volumes", {}).update(volumes)
     write_ovr(c["project"], ov)
@@ -416,11 +601,113 @@ def swap(c, svc_patch, volumes=None, reason=""):
         # A pull over the same tag moved it: the way back is the image that WAS running, kept
         # under critfix/rollback before anything was pulled, never the tag name.
         if image_id(c["ref"]) != c["image_id"] and image_id(rollback_tag(c)):
-            before.setdefault("services", {})[c["service"]] = {"image": rollback_tag(c)}
+            before.setdefault("services", {})[c["service"]] = dict(
+                before.get("services", {}).get(c["service"], {}), image=rollback_tag(c), labels=labels)
         write_ovr(c["project"], before)
         rc2, _, err2 = compose_up(c)
         return False, "rolled back (%s)%s" % (detail, "" if rc2 == 0 else "; ROLLBACK FAILED: " + err2.strip()[-160:])
     return True, detail
+
+
+# ------------------------------------------------------------- releases rebuilt with a fixed Go
+
+def rebuild_key(name):
+    return hashlib.sha256(json.dumps([GO_VERSION, REBUILDS[name]], sort_keys=True).encode()).hexdigest()[:12]
+
+
+def rebuild_urls(name):
+    base = "%s/go-rebuild-%s-%s/%s.tar.gz" % (RELEASES, name, rebuild_key(name), name)
+    return base, base + ".sha256"
+
+
+_WAIT = {"until": None}
+
+
+def _download(url, dest, wait):
+    """curl to a file. A 404 while the runner is still building is polled until the run's deadline."""
+    while True:
+        rc, _, err = sh(["curl", "-fsSL", "--max-time", "600", "-o", dest, url], timeout=630)
+        if rc == 0:
+            return ""
+        if _WAIT["until"] is None:
+            _WAIT["until"] = time.time() + REBUILD_WAIT_S
+        if not wait or time.time() >= _WAIT["until"]:
+            return err.strip()[-160:] or "curl rc %d" % rc
+        time.sleep(30)
+
+
+def rebuilt_image(name):
+    """-> (ref, "") of the upstream image carrying our rebuilt binaries, or ("", why)."""
+    spec = REBUILDS[name]
+    ref = "critfix/go-%s:%s" % (name, rebuild_key(name))
+    if image_id(ref):
+        return ref, ""
+    base = ""
+    for img in [spec["image"]] + CANDIDATES.get(spec["match"][0], []):
+        ok, why = pull(img)
+        if ok or image_id(img):
+            base = img
+            break
+    if not base:
+        return "", "pull %s failed (%s)" % (spec["image"], why)
+    d = tempfile.mkdtemp(prefix="critfix-go-", dir=WORK if os.path.isdir(WORK) else None)
+    try:
+        url, sha_url = rebuild_urls(name)
+        tgz = os.path.join(d, "b.tar.gz")
+        # The checksum is uploaded last, so its presence means the build is complete.
+        why = _download(sha_url, os.path.join(d, "sha"), wait=True) or _download(url, tgz, wait=False)
+        if why:
+            return "", "the rebuilt %s is not published (%s)" % (name, why)
+        with open(os.path.join(d, "sha")) as fh:
+            want = fh.read().strip()
+        with open(tgz, "rb") as fh:
+            got = hashlib.sha256(fh.read()).hexdigest()
+        if got != want:
+            return "", "checksum mismatch on the rebuilt %s - not used" % name
+        root = os.path.join(d, "root")
+        with tarfile.open(tgz) as tf:
+            members = {m.name: m for m in tf.getmembers()}
+            if set(members) != set(spec["files"]) or not all(m.isfile() for m in members.values()):
+                return "", "the rebuilt %s holds unexpected files - not used" % name
+            for path, m in members.items():
+                out = os.path.join(root, path)
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                with open(out, "wb") as fh:
+                    shutil.copyfileobj(tf.extractfile(m), fh)
+                os.chmod(out, 0o755)
+        with open(os.path.join(d, "Dockerfile"), "w") as fh:
+            fh.write("FROM %s\n" % base
+                     + "".join("COPY root/%s /%s\n" % (p, p) for p in sorted(spec["files"])))
+        rc, out, err = sh(_nice(["docker", "build", "--pull=false", "-t", ref, d]), timeout=600)
+        if rc != 0:
+            return "", "overlay build failed: %s" % (err or out).strip()[-160:]
+        return ref, ""
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+# ----------------------------------------------------------------------------------- disk space
+
+_PULLED = set()                    # images this run brought in; the ones nothing uses leave again
+
+
+def tidy():
+    """Free what this agent produced and nothing runs. 22 Dec 2026: the Grafana pull died on `no
+    space left on device` after a run of pulls and builds. Never forced, so docker itself refuses to
+    remove an image a container uses; rollback images and every other project's tags are kept."""
+    used = {c["ref"] for c in containers()} | {c["image_id"] for c in containers()}
+    keep = set()
+    if os.path.isdir(OVR_DIR):
+        for f in os.listdir(OVR_DIR):
+            keep |= {s.get("image", "") for s in (load_json(os.path.join(OVR_DIR, f), {}).get("services") or {}).values()}
+    rc, out, _ = sh(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}", "--filter", "reference=critfix/*"])
+    mine = {r for r in out.split() if rc == 0 and not r.startswith("critfix/rollback:")}
+    for ref in sorted(mine | _PULLED):
+        if ref not in used and ref not in keep and image_id(ref) not in used:
+            sh(["docker", "rmi", ref], timeout=120)
+    _PULLED.clear()
+    sh(["docker", "image", "prune", "-f"], timeout=300)            # untagged layers only
+    sh(["docker", "builder", "prune", "-f"], timeout=300)          # build cache only
 
 
 # ------------------------------------------------------------------------------ the remedies
@@ -436,41 +723,68 @@ def keep_rollback(c):
     return tag
 
 
+def argv_of(c):
+    return [str(a) for a in list(c.get("entrypoint") or []) + list(c.get("cmd") or [])]
+
+
+def best_of(c, base, found, tried):
+    """An image and its derived patch, whichever has fewer findings. -> (ref, findings)."""
+    if not found:
+        return base, found
+    dref, note = derive(base, found, c["user"], argv_of(c))
+    tried.append("%s: %s" % (base, note))
+    if dref:
+        after, blind = scan(dref)
+        tried.append("%s: %s" % (dref, blind if after is None else "%d CRITICAL/HIGH" % len(after)))
+        if after is not None and len(after) < len(found):
+            return dref, after
+    return base, found
+
+
 def remedy_image(c, cur):
-    """Newer image, then derived patch. -> result dict."""
+    """Every candidate is measured WITH its patch, so a new release that fixes a Go module is not
+    passed over because its OS packages are a week behind. The fewest findings win; when a swap does
+    not come up, the next best is tried. -> result dict."""
     keep_rollback(c)
-    cands = CANDIDATES.get(c["ref"]) or CANDIDATES.get(repo_of(c["ref"])) or [c["ref"]]
-    best = (c["ref"], cur, "running image")
+    origin = c.get("origin") or c["ref"]
+    cands = CANDIDATES.get(origin) or CANDIDATES.get(repo_of(origin)) or [origin]
     tried = []
+    options = [best_of(c, c["ref"] if image_id(c["ref"]) == c["image_id"] else rollback_tag(c), cur, tried)]
     for cand in cands:
         ok, why = pull(cand)
         if not ok:
             tried.append("%s: pull failed (%s)" % (cand, why))
-            continue
-        if cand == c["ref"] and image_id(cand) == c["image_id"]:
+            if not image_id(cand):          # images built on this box exist only here
+                continue
+        if image_id(cand) == c["image_id"]:
             tried.append("%s: no newer build published" % cand)
             continue
         found, blind = scan(cand)
         if found is None:
             tried.append("%s: %s" % (cand, blind))
             continue
-        tried.append("%s: %d CRITICAL" % (cand, len(found)))
-        if len(found) < len(best[1]):
-            best = (cand, found, "newer image")
-    if best[1]:
-        dref, note = derive(best[0], best[1], c["user"])
-        tried.append(note)
-        if dref:
-            found, blind = scan(dref)
-            if found is not None and len(found) < len(best[1]):
-                best = (dref, found, note)
-            elif found is not None:
-                tried.append("derived image still has %d CRITICAL" % len(found))
-    if best[0] == c["ref"] and image_id(best[0]) == c["image_id"]:
-        return {"ok": False, "left": best[1], "tried": tried}
-    ok, detail = swap(c, {"image": best[0]}, reason="%s -> %s" % (c["ref"], best[0]))
-    return {"ok": ok and not best[1], "swapped": ok, "to": best[0], "detail": detail,
-            "left": best[1] if ok else cur, "tried": tried}
+        tried.append("%s: %d CRITICAL/HIGH" % (cand, len(found)))
+        options.append(best_of(c, cand, found, tried))
+    # Only when a Go binary still has findings: nothing else is worth a download.
+    for name in [n for n, spec in REBUILDS.items() if repo_of(origin) in spec["match"]]:
+        if any(not left for _, left in options):
+            break
+        ref, why = rebuilt_image(name)
+        found, blind = scan(ref) if ref else (None, why)
+        if found is None:
+            tried.append("%s rebuilt with Go %s: %s" % (name, GO_VERSION, blind))
+            continue
+        tried.append("%s rebuilt with Go %s: %d CRITICAL/HIGH" % (name, GO_VERSION, len(found)))
+        options.append(best_of(c, ref, found, tried))
+    better = sorted((o for o in options if len(o[1]) < len(cur) and image_id(o[0]) != c["image_id"]),
+                    key=lambda o: len(o[1]))
+    detail = "no image with fewer findings exists"
+    for ref, left in better:
+        ok, detail = swap(c, {"image": ref}, reason="%s -> %s" % (origin, ref))
+        if ok:
+            return {"ok": not left, "swapped": True, "to": ref, "detail": detail, "left": left, "tried": tried}
+        tried.append("%s: %s" % (ref, detail))
+    return {"ok": False, "swapped": False, "detail": detail, "left": cur, "tried": tried}
 
 
 def remedy_retire(c, why):
@@ -493,7 +807,6 @@ def expand_env(text, env_list):
     def sub(m):
         name, default = m.group(1), m.group(3)
         return env.get(name, default if default is not None else "")
-    import re
     return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}", sub, text)
 
 
@@ -515,14 +828,18 @@ def _host_path(c, inside):
     return ""
 
 
-def remedy_alloy(c):
+def remedy_alloy(c, cur):
     """promtail -> Grafana Alloy, config converted by Alloy itself. Same mounts, same env."""
     ok, why = pull(ALLOY_IMAGE)
     if not ok:
         return {"ok": False, "detail": "pull %s failed: %s" % (ALLOY_IMAGE, why), "left": None}
     found, blind = scan(ALLOY_IMAGE)
-    if found:
-        return {"ok": False, "detail": "%s itself has %d CRITICAL - not an improvement" % (ALLOY_IMAGE, len(found)),
+    if found is None:
+        return {"ok": False, "detail": "%s: %s" % (ALLOY_IMAGE, blind), "left": None}
+    tried = []
+    image, found = best_of(dict(c, user="", entrypoint=[], cmd=[]), ALLOY_IMAGE, found, tried)
+    if len(found) >= len(cur):
+        return {"ok": False, "detail": "%s itself has %d CRITICAL/HIGH - not an improvement" % (image, len(found)),
                 "left": None}
     inside = _cfg_from_cmd(c["cmd"])
     src = _host_path(c, inside)
@@ -537,23 +854,23 @@ def remedy_alloy(c):
         with open(src, encoding="utf-8") as fh:
             text = expand_env(fh.read(), c["env"])
         src = os.path.join(outdir, "promtail.expanded.yml")
-        with open(src, "w", encoding="utf-8") as fh:
+        with open(src, "w", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as fh:
             fh.write(text)
-        os.chmod(src, 0o600)
     rc, out, err = sh(["docker", "run", "--rm", "--network", "none",
-                       "-v", "%s:/in/promtail.yml:ro" % src, "-v", "%s:/out" % outdir,
+                       "--user", "0", "-v", "%s:/in/promtail.yml:ro" % src, "-v", "%s:/out" % outdir,
                        ALLOY_IMAGE, "convert", "--source-format=promtail", "--bypass-errors",
                        "--output=/out/config.alloy", "/in/promtail.yml"], timeout=120)
     conf = os.path.join(outdir, "config.alloy")
     if rc != 0 or not os.path.isfile(conf) or os.path.getsize(conf) < 50:
         return {"ok": False, "detail": "alloy convert failed: %s" % (err or out).strip()[-200:], "left": None}
-    patch = {"image": ALLOY_IMAGE, "user": "0",
+    patch = {"image": image, "user": "0",
              "command": ["run", "--storage.path=/var/lib/alloy/data",
                          "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"],
              "volumes": ["%s:/etc/alloy/config.alloy:ro" % conf]}
     keep_rollback(c)
-    ok, detail = swap(c, patch, reason="promtail end of life -> alloy")
-    return {"ok": ok, "swapped": ok, "to": ALLOY_IMAGE, "detail": detail, "left": [] if ok else None}
+    ok, detail = swap(dict(c, origin=ALLOY_IMAGE), patch, reason="promtail end of life -> alloy")
+    return {"ok": ok and not found, "swapped": ok, "to": image, "detail": detail, "left": found if ok else None,
+            "tried": tried}
 
 
 def _env(c, key, default=""):
@@ -576,7 +893,7 @@ def _exact_counts(container, user):
 
 def remedy_pgmigrate(c, cur):
     """Debian postgres -> the same major on Alpine, by dump and restore into a NEW volume."""
-    major = tag_of(c["ref"]).split(".")[0].split("-")[0]
+    major = tag_of(c.get("origin") or c["ref"]).split(".")[0].split("-")[0]
     target = PG_ALPINE.get(major)
     if not target:
         return {"ok": False, "detail": "no Alpine target for postgres major %r" % major, "left": None}
@@ -590,8 +907,11 @@ def remedy_pgmigrate(c, cur):
     if not ok:
         return {"ok": False, "detail": "pull %s failed: %s" % (target, why), "left": None}
     found, blind = scan(target)
-    if found is None or len(found) >= len(cur):
-        return {"ok": False, "detail": "%s is not better (%s)" % (target, blind or "%d CRITICAL" % len(found)),
+    upstream = target
+    if found is not None:
+        target, found = best_of(dict(c, user="", entrypoint=[], cmd=[]), target, found, [])
+    if found is None or (len(found) >= len(cur) and not lost_volume(c)):
+        return {"ok": False, "detail": "%s is not better (%s)" % (target, blind or "%d CRITICAL/HIGH" % len(found)),
                 "left": None}
     user = _env(c, "POSTGRES_USER", "postgres")
     ts = time.strftime("%Y%m%d%H%M%S")
@@ -611,6 +931,8 @@ def remedy_pgmigrate(c, cur):
                     "left": None}
         # 2. restore into a brand-new volume through a throwaway container with no network
         vol = "critfix_%s_pg%s_alpine" % (slug(c["project"]), major)
+        if sh(["docker", "volume", "inspect", vol])[0] == 0:
+            vol += "_" + ts          # an existing volume holds somebody's data: never restored over
         tmp = "critfix-pgrestore-%s" % ts
         sh(["docker", "volume", "create", vol])
         env = ["-e", "POSTGRES_USER=%s" % user, "-e", "POSTGRES_PASSWORD=%s" % _env(c, "POSTGRES_PASSWORD", "x"),
@@ -639,7 +961,7 @@ def remedy_pgmigrate(c, cur):
         # 3. switch the service to the Alpine image on the NEW volume; the old volume is untouched
         keep_rollback(c)
         patch = {"image": target, "volumes": ["critfix_pgdata:%s" % mount_at]}
-        ok, detail = swap(c, patch, volumes={"critfix_pgdata": {"external": True, "name": vol}},
+        ok, detail = swap(dict(c, origin=upstream), patch, volumes={"critfix_pgdata": {"external": True, "name": vol}},
                           reason="Debian libxml2 CVE-2026-6653 (no-dsa) -> Alpine, dump+restore %s" % ts)
         if ok:
             ok2, _ = _exact_counts(c["name"], user)
@@ -651,7 +973,7 @@ def remedy_pgmigrate(c, cur):
                 write_ovr(c["project"], ov)
                 compose_up(c)
                 detail = "counts changed after the switch - rolled back to the original volume"
-        return {"ok": ok, "swapped": ok, "to": target, "detail": "%s (dump kept: %s)" % (detail, dump),
+        return {"ok": ok and not found, "swapped": ok, "to": target, "detail": "%s (dump kept: %s)" % (detail, dump),
                 "left": found if ok else None}
     finally:
         for p in peers:
@@ -660,11 +982,23 @@ def remedy_pgmigrate(c, cur):
 
 # ------------------------------------------------------------------------------- orchestration
 
+def lost_volume(c):
+    """True when a migration's volume is still declared for this Postgres but no longer mounted.
+    22 Dec 2026, 09:44 UTC: an image-only patch replaced joplin-db's override instead of joining it, so
+    the database went back to the volume from before the migration."""
+    ov = read_ovr(c["project"]) if c["project"] else {}
+    return ("critfix_pgdata" in (ov.get("volumes") or {})
+            and c["service"] in (ov.get("services") or {}) and repo_of(c.get("origin") or c["ref"]) == "postgres"
+            and not any("critfix_pgdata:" in str(v) for sv in ov["services"].values() for v in sv.get("volumes") or []))
+
+
 def classify(c):
     if c["project"] in PIPELINE_PROJECTS:
         return "pipeline"
     if (c["project"], c["service"]) in RETIRE_SERVICES:
         return "retire"
+    if lost_volume(c):
+        return "pgmigrate"       # what it serves NOW is dumped and restored into a new volume
     special = SPECIAL_REPO.get(repo_of(c["ref"]))
     if special == "pgmigrate" and "alpine" in tag_of(c["ref"]):
         return "image"
@@ -724,13 +1058,13 @@ def fix(only=None):
                 results.append({"name": c["name"], "ref": c["ref"], "ok": False, "detail": "BLIND: " + blind})
                 continue
             seen_images[c["image_id"]] = cur
-        if not cur and kind != "retire":
+        if not cur and kind != "retire" and not lost_volume(c):
             continue
         log("== %s (%s): %d CRITICAL/HIGH, remedy: %s" % (c["name"], c["ref"], len(cur), kind))
         if kind == "retire":
             r = remedy_retire(c, RETIRE_SERVICES[(c["project"], c["service"])])
         elif kind == "alloy":
-            r = remedy_alloy(c)
+            r = remedy_alloy(c, cur)
         elif kind == "pgmigrate":
             r = remedy_pgmigrate(c, cur)
         else:
@@ -739,11 +1073,13 @@ def fix(only=None):
             r["left"] = cur
         r.update(name=c["name"], ref=c["ref"], before=len(cur))
         results.append(r)
+        tidy()
         log("   %s %s" % ("OK" if r["ok"] else "[!!]", r.get("detail", "")))
         for t in r.get("tried", []):
             log("      tried: %s" % t)
     progress(len(todo), len(todo), start, "done")
     st = load_json(STATE, {})
+    st["origins"] = origins(st)
     st["last_fix"] = {"ts": int(time.time()), "results": [
         dict({k: v for k, v in r.items() if k in ("name", "ref", "ok", "to", "detail", "before")},
              left=["%s %s" % (f["id"], f["pkg"]) for f in (r.get("left") or [])]) for r in results]}
@@ -765,7 +1101,18 @@ def reassert():
     for c in running:
         if not c["project"] or not os.path.exists(ovr_path(c["project"])):
             continue
-        want = (read_ovr(c["project"]).get("services") or {}).get(c["service"], {}).get("image")
+        ov = read_ovr(c["project"])
+        svc = (ov.get("services") or {}).get(c["service"], {})
+        want, was = svc.get("image"), made_for(svc, c)
+        if want and was and c["ref"] not in (want, was) and not c["ref"].startswith("critfix/"):
+            # The stack now names ANOTHER image: this patch belongs to the previous release and putting
+            # it back would undo the upgrade. An override that also moved the data stays (its volume is
+            # where the data is) and is left for --fix to measure.
+            if not svc.get("volumes"):
+                ov["services"].pop(c["service"])
+                write_ovr(c["project"], ov)
+            log("%s now runs %s, not %s - the old patch is not put back" % (c["name"], c["ref"], was))
+            continue
         if want and image_id(want) and image_id(want) != c["image_id"]:
             rc, _, err = compose_up(c)
             log("re-applied %s -> %s: %s" % (c["name"], want, "ok" if rc == 0 else err.strip()[-160:]))

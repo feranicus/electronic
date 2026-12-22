@@ -131,21 +131,21 @@ def test_a_403_on_a_model_the_key_cannot_SEE_is_called_a_wrong_id():
     DigitalOcean answers an unserved id with 403 as readily as an ungranted one, so the catalogue
     is the only thing that separates them - and the repairs are opposite: the console, or
     enrich.py::_FALLBACKS."""
-    catalog = [m for m in ALL_VISIBLE if m != "deepseek-v4.1-flash"] + ["deepseek-v4.1-flash-1017"]
+    catalog = [m for m in ALL_VISIBLE if m != "deepseek-v4.1-flash"] + ["deepseek-v4.1-flash-1214"]
     rc, out = _run(CHAIN, {"deepseek-v4.1-flash": 403}, catalog)
     assert rc == 1, out
     assert "does not serve this id at all" in out, (
         "a 403 on an id the gateway does not serve was still reported as an entitlement problem:\n"
         + out)
     assert "WRONG ID" in out, out
-    assert "deepseek-v4.1-flash-1017" in out, (
+    assert "deepseek-v4.1-flash-1214" in out, (
         "it did not print the deepseek ids the gateway DOES serve, which is the one thing that "
         "names the repair:\n" + out)
 
 
 def test_the_siblings_are_CALLED_and_the_usable_one_is_named():
     """THE ANSWER, AND WHY IT TOOK TWO DAYS (22 Nov 2026). The gateway serves BOTH
-    `deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017`. They are not an id and its snapshot -
+    `deepseek-v4.1-flash` and `deepseek-v4.1-flash-1214`. They are not an id and its snapshot -
     they are two separate models, and the DigitalOcean console granted the 1017 one while the
     chain called the other. Every diagnosis in between argued about credentials, because listing
     the id was treated as proof the id was right.
@@ -156,14 +156,14 @@ def test_the_siblings_are_CALLED_and_the_usable_one_is_named():
     IT STILL DOES NOT PICK A MODEL. `deepseek-v4-flash` got into the chain because a name looked
     right; a resolver that silently chose the closest entry would be that mistake with more
     machinery. A person edits the chain."""
-    catalog = ALL_VISIBLE + ["deepseek-v4.1-flash-1017"]
+    catalog = ALL_VISIBLE + ["deepseek-v4.1-flash-1214"]
     codes = {"deepseek-v4.1-flash": 403, "deepseek-3.2": 403}
     rc, out = _run(CHAIN, codes, catalog)
     assert rc == 1, out
-    assert "USABLE   deepseek-v4.1-flash-1017" in out, (
+    assert "USABLE   deepseek-v4.1-flash-1214" in out, (
         "the sibling was never called, so 'which deepseek may this key use' stays unanswered:\n"
         + out)
-    assert "THIS KEY CAN CALL: deepseek-v4.1-flash-1017" in out, out
+    assert "THIS KEY CAN CALL: deepseek-v4.1-flash-1214" in out, out
     assert "deepseek-3.2" not in out.split("THIS KEY CAN CALL:")[1], (
         "a sibling that also 403s was listed as callable - that is the same guess again")
 

@@ -104,7 +104,7 @@ def estate(tmp_path, cr):
         {"evt": "llm_call", "service": "jhw-web", "model": "deepseek-3.2", "ts": now - 3600,
          "cost_usd": 0.0123, "priced": True, "tokens_in": 900, "tokens_out": 300, "status": "stop"},
         {"evt": "chat", "service": "colt-cassandra", "bot": "cassandra", "result": "ok",
-         "model": "deepseek-v4.1-flash-1017", "tokens": 1500, "ts": now - 7200},
+         "model": "deepseek-v4.1-flash-1214", "tokens": 1500, "ts": now - 7200},
         {"evt": "chat", "service": "retired-web", "ok": True, "model": "kimi-k2.6", "ts": now - 60},
         {"evt": "chat", "service": "retired-web", "ok": True, "model": "kimi-k2.6",
          "ts": now - 40 * 86400},                                   # OUTSIDE the window
@@ -115,7 +115,7 @@ def estate(tmp_path, cr):
         {"evt": "http", "service": "retired-web", "route": "chat", "ts": now},
         # 19 Dec 2026: jobhw.org's chain head, which its own rate table did not know. The tokens
         # are the API's; only the price is missing. And a stream: no usage block at all.
-        {"evt": "llm_call", "service": "jhw-web", "model": "deepseek-v4.1-flash-1017",
+        {"evt": "llm_call", "service": "jhw-web", "model": "deepseek-v4.1-flash-1214",
          "ts": now - 600, "cost_usd": 3.1, "priced": False, "tokens_known": True,
          "tokens_in": 1000000, "tokens_out": 500000, "status": "200"},
         {"evt": "llm_call", "service": "jhw-web", "model": "mistral-3-14B", "ts": now - 500,
@@ -185,7 +185,7 @@ def test_spend_is_split_by_service_and_the_window_is_honoured(estate):
     assert "retired-web|chat|kimi-k2.6" in sp and sp["retired-web|chat|kimi-k2.6"]["calls"] == 1, (
         "the 40-day-old call was counted - the window is not applied")
     assert sp["jhw-web|llm_call|deepseek-3.2"]["usd"] == pytest.approx(0.0123)
-    assert "colt-cassandra/cassandra|chat|deepseek-v4.1-flash-1017" in sp
+    assert "colt-cassandra/cassandra|chat|deepseek-v4.1-flash-1214" in sp
     assert not any("|http|" in k for k in sp), "an http line was counted as a model call"
 
 
@@ -197,7 +197,7 @@ def test_tokens_without_a_price_are_priced_from_the_tokens_not_left_blind(estate
     import time
     _r, inv = estate
     sp = inv["spend"]
-    head = sp["jhw-web|llm_call|deepseek-v4.1-flash-1017"]
+    head = sp["jhw-web|llm_call|deepseek-v4.1-flash-1214"]
     assert not head["usd_rows"], "a priced=false cost (the caller's guess) was counted as measured"
     assert sum(head["day_tin"].values()) == 1000000 and sum(head["day_tout"].values()) == 500000
     stream = sp["jhw-web|llm_call|mistral-3-14B"]
@@ -205,7 +205,7 @@ def test_tokens_without_a_price_are_priced_from_the_tokens_not_left_blind(estate
         "a call with no usage block was counted as a measured $0 call"
     today = time.strftime("%Y-%m-01", time.gmtime())
     m = cr.measured_in_period({}, inv, today,
-                              prices={"deepseek-v4.1-flash-1017": (0.30, 1.20),
+                              prices={"deepseek-v4.1-flash-1214": (0.30, 1.20),
                                       "mistral-3-14B": (0.20, 0.20), "kimi-k2.6": (0.95, 4.0),
                                       "deepseek-3.2": (0.50, 1.60)})
     assert m["estimated"] == pytest.approx(0.30 + 0.60), m

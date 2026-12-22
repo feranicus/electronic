@@ -2002,15 +2002,39 @@ def do_web(use_ci):
     print("  OK  colt-web engine matches the repo (after direct deploy)")
 
 
+BOT_CONTAINERS = ("colt-assessbot", "colt-cassandra", "colt-promtail")
+
+
+def bots_not_built_from_this_repo():
+    """-> the colt-stack containers whose `colt.inputs` label is not deploy.bots_inputs_hash().
+    No answer from the droplet names all three: an unknown is not a pass, and rebuilding is the safe
+    side of it."""
+    if DRY:
+        return []
+    import deploy
+    want = deploy.bots_inputs_hash()
+    out = ssh("docker inspect -f '{{.Name}} {{index .Config.Labels \"colt.inputs\"}}' %s 2>/dev/null || true"
+              % " ".join(BOT_CONTAINERS), timeout=60, echo=False)
+    have = dict((ln.split() + [""])[:2] for ln in (out or "").splitlines() if ln.strip())
+    return [c for c in BOT_CONTAINERS if have.get("/" + c) != want]
+
+
 def do_bots():
     say("4/5  DEPLOY BOTS — colt-stack (assess bot + Cassandra + promtail)")
     # SKIP the 2-4 min droplet rebuild if the bot already runs THIS repo's engine. deploy.py rebuilds
     # both Ubuntu/Python images and opens ~12 ssh sessions every time; when the engine already
     # matches (e.g. you only changed the web app, or re-ran ship.py), that work is pure waiting.
+    # The engine is only part of what these images are, so their Dockerfiles, manifests, bot code and
+    # the log shipper are compared too (22 Dec 2026: a CRITICAL fixed in cassandra-bot/Dockerfile was
+    # skipped here because the engine files matched, and the old image stayed in production).
     ok, _ = engine_is_current("colt-assessbot")
-    if ok and not os.environ.get("FORCE_BOTS"):
-        print("  colt-assessbot already runs the current engine — skipping the rebuild.")
-        print("  (set FORCE_BOTS=1 to rebuild anyway, e.g. after a bot.py/Dockerfile change.)")
+    stale = bots_not_built_from_this_repo() if ok else []
+    if ok and stale:
+        print("  the engine is current, but not built from this repo's Dockerfiles/code: %s — rebuilding."
+              % ", ".join(stale))
+    if ok and not stale and not os.environ.get("FORCE_BOTS"):
+        print("  the bots and the log shipper already run what this repo builds — skipping the rebuild.")
+        print("  (set FORCE_BOTS=1 to rebuild anyway.)")
         _import_grafana()
         return
     # NEVER --remove-orphans here: docker-compose.web.yml defines only `web`, and a subset compose

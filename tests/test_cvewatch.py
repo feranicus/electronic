@@ -208,8 +208,12 @@ def test_the_droplet_half_is_gentle_with_the_shared_box():
     # every trivy call goes through _nice(), and _nice really is nice + ionice
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
     wrapped = [c for c in calls if getattr(c.func, "id", "") == "_nice"]
-    niced_trivy = [c for c in wrapped if isinstance(c.args[0], ast.List) and c.args[0].elts
-                   and getattr(c.args[0].elts[0], "value", None) == "trivy"]
+    def first(arg):                    # `_nice([...] + skips + ["/"])`: the list is the BinOp's left
+        while isinstance(arg, ast.BinOp):
+            arg = arg.left
+        return arg
+    niced_trivy = [c for c in wrapped if isinstance(first(c.args[0]), ast.List) and first(c.args[0]).elts
+                   and getattr(first(c.args[0]).elts[0], "value", None) == "trivy"]
     assert len(niced_trivy) == len(trivy), "a trivy call bypasses _nice()"
     assert remote._nice(["x"])[:5] == ["nice", "-n", "19", "ionice", "-c3"]
     gen = [l for l in trivy if "cyclonedx" in l][0]
@@ -435,3 +439,28 @@ def test_the_edge_check_asks_as_a_browser():
              and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "curl"]
     edge = [c for c in curls if "%{http_code}" in c]     # the probes of OUR proxy, not downloads
     assert edge and all("-A" in c for c in edge)
+
+
+def test_the_server_itself_is_scanned_not_only_its_containers():
+    """22 Dec 2026: 'does it take care only on containers? or also Ubuntu itself'. It did only
+    count pending apt upgrades; now trivy reads the whole host filesystem outside Docker."""
+    d = {"trivy": "x", "images": {}, "host": {},
+         "host_scan": {"os": "ubuntu 24.04", "rows": [
+             ["HIGH", "CVE-H1", "openssl", "3.0.13-0ubuntu3.4", "3.0.13-0ubuntu3.6", "ubuntu", "fixed"],
+             ["CRITICAL", "CVE-H2", "urllib3", "1.26.5", "2.5.0", "python-pkg", "fixed"]]}}
+    img_f, blind = cw.image_findings(d)
+    host = [f for f in img_f if f["owner"] == "host"]
+    assert [f["id"] for f in host] == ["CVE-H1", "CVE-H2"] and not [b for b in blind if "host packages" in b]
+    c = cw.counts([], img_f)
+    assert c[("host", "CRITICAL", True)] == 1 and c[("host", "HIGH", True)] == 1
+    assert ("images", "HIGH", True) not in c, "the host is its own row, not an image"
+    assert cw.verdict([], img_f, []) == "ACTION", "a fixable CRITICAL on the server is ours to fix"
+    md = cw.render("s", "ACTION", [], img_f, d, [], [("p", ROOT)])
+    assert "the server itself" in md and "urllib3" in md
+    src = open(os.path.join(ROOT, "deploy", "cvewatch", "remote.py"), encoding="utf-8").read()
+    assert '"trivy", "rootfs"' in src and '"/var/lib/docker"' in src
+
+
+def test_an_old_agent_without_a_host_scan_is_blind_about_the_host():
+    _, blind = cw.image_findings({"trivy": "Version: 0.69.3", "images": {"a:1": {"rows": []}}, "host": {}})
+    assert any("host packages" in b for b in blind)

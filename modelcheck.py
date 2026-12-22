@@ -148,7 +148,7 @@ for i, m in enumerate(want):
 
 # THE SIBLINGS ARE NOT SNAPSHOTS, THEY ARE SEPARATE MODELS, and only a call can tell you which
 # one this key may use. MEASURED: the gateway serves BOTH `deepseek-v4.1-flash` and
-# `deepseek-v4.1-flash-1017`; the console granted the 1017 one; the chain called the other and got
+# `deepseek-v4.1-flash-1214`; the console granted the 1017 one; the chain called the other and got
 # 403 for two days while every diagnosis argued about credentials.
 #
 # THIS DOES NOT PICK A MODEL. `deepseek-v4-flash` got into the chain because a name looked right,

@@ -127,6 +127,9 @@ copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
 Every CRITICAL in a running container is fixed by `critfix.py` (ship.py runs it after the CVE watch):
 measured by trivy, newer image or derived patch or replacement, health-checked, rolled back on failure,
 re-asserted hourly. `docs/decisions/2026-12-critfix.md`.
+Go services whose upstream image is still built with a vulnerable Go can be rebuilt from their release source
+on GitHub (needs `.github/workflows/go-rebuild.yml`, versions in `deploy/critfix/agent.py` `REBUILDS`). To pull in
+new OS fixes for the images we build, move the `OS_PATCH_LEVEL` date in their Dockerfiles.
 
 MOM decks to tasks: every action item in every S4biz MOM deck (`~/Downloads/Tactiq`, the same files
 as Drive "S4biz Team > MOM") becomes a task in the MOM project on tasks.herkos.net, assigned to the

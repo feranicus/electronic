@@ -1,6 +1,10 @@
 # Dedicated Colt assessment Telegram bot — NO LLM. Runs the deterministic engine.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
+# OS_PATCH_LEVEL is the date the OS packages were last refreshed. It is COMMITTED on purpose: an
+# unchanged RUN line is served from the layer cache for months, and `apt-get upgrade` inside a cached
+# layer upgrades nothing. Changing the date is what makes the fixes arrive.
+ARG OS_PATCH_LEVEL=2026-12-22
 # APT MUST RETRY, AND IT MUST SAY WHAT WENT WRONG.
 #
 # Run #<pipeline 19 Nov 2026> died here: `exit code 100`, after 17m04s, on a layer that takes
@@ -19,6 +23,8 @@ RUN set -eu; \
     printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
       > /etc/apt/apt.conf.d/99-retries; \
     apt-get update 2>/tmp/apt.err || { echo "=== apt-get update failed ==="; cat /tmp/apt.err; exit 100; }; \
+    echo "OS patch level $OS_PATCH_LEVEL"; \
+    apt-get upgrade -y 2>/tmp/apt.err || { echo "=== apt-get upgrade failed ==="; cat /tmp/apt.err; exit 100; }; \
     apt-get install -y --no-install-recommends \
       ca-certificates curl nodejs npm python3-pip 2>/tmp/apt.err \
       || { echo "=== apt-get install failed ==="; cat /tmp/apt.err; exit 100; }; \

@@ -36,6 +36,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -292,8 +293,34 @@ def health_status(name):
 CRITFIX_OVERRIDE = "/opt/critfix/overrides/%s.yml" % PROJECT
 
 
+def critfix_override():
+    """-> ["-f", file] while the override still patches the images THIS compose file names, else [].
+    An override pins an image, so after a version bump here it would quietly keep the old release
+    running. critfix records what it patched (label critfix.base); when that is no longer what is
+    pinned, the new pin starts and critfix measures it afresh."""
+    if not os.path.exists(CRITFIX_OVERRIDE):
+        return []
+    try:
+        with open(CRITFIX_OVERRIDE, encoding="utf-8") as fh:
+            services = json.load(fh).get("services") or {}
+        with open(COMPOSE, encoding="utf-8") as fh:
+            pinned = fh.read()
+        with open(ENV, encoding="utf-8") as fh:
+            tag = re.search(r"^CRM_TAG=(\S+)", fh.read(), re.M)
+        pinned = pinned.replace("${CRM_TAG}", tag.group(1) if tag else "")
+    except (OSError, ValueError) as e:
+        log("   [!] critfix override not readable (%s) - starting the pinned images" % e)
+        return []
+    for name, svc in services.items():
+        base = (svc.get("labels") or {}).get("critfix.base", "")
+        if base and not re.search(r"image:\s*%s(\s|$)" % re.escape(base), pinned):
+            log("   critfix override for %s was made for %s, no longer pinned here - not applied" % (name, base))
+            return []
+    return ["-f", CRITFIX_OVERRIDE]
+
+
 def compose(*args, timeout=600):
-    ovr = ["-f", CRITFIX_OVERRIDE] if os.path.exists(CRITFIX_OVERRIDE) else []
+    ovr = critfix_override()
     return sh(["docker", "compose", "-p", PROJECT, "-f", COMPOSE] + ovr + ["--env-file", ENV] + list(args),
               timeout=timeout)
 

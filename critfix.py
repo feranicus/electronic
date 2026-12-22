@@ -46,10 +46,19 @@ systemctl daemon-reload && systemctl enable --now critfix.timer >/dev/null 2>&1 
 """
 
 
+# The builds agent.REBUILDS downloads come from this workflow; without it there is nothing to wait for.
+GO_WORKFLOW = os.path.join(HERE, ".github", "workflows", "go-rebuild.yml")
+
+
+def rebuild_wait_s():
+    return 900 if os.path.exists(GO_WORKFLOW) else 0
+
+
 def remote_script(mode="--fix"):
     return ("set -e; mkdir -p /opt/critfix && umask 077 && cat > %s.tmp && mv %s.tmp %s && chmod 700 %s\n"
             % (REMOTE_AGENT, REMOTE_AGENT, REMOTE_AGENT, REMOTE_AGENT)
-            + UNITS + "set +e; python3 %s %s; exit $?\n" % (REMOTE_AGENT, mode))
+            + UNITS + "set +e; CRITFIX_REBUILD_WAIT_S=%d python3 %s %s; exit $?\n"
+            % (rebuild_wait_s(), REMOTE_AGENT, mode))
 
 
 def parse(out):

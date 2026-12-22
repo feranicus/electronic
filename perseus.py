@@ -621,6 +621,8 @@ def main():
     ap.add_argument("--rollout", action="store_true",
                     help="deploy the sidecar to every OTHER project, via each project's own "
                          "orchestrator, one after another")
+    ap.add_argument("--new-inference-key", action="store_true",
+                    help="ask once (hidden) for a new DigitalOcean inference key, prove it, write every home")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--clients", action="store_true")
@@ -636,6 +638,12 @@ def main():
     say("  PERSEUS - one brain for six properties   target %s@%s" % (USER, HOST))
     say("=" * 74)
 
+    if a.rollout and a.new_inference_key:
+        # KEY FIRST: every project below deploys with it (inference_key.py says what it wrote).
+        import inference_key
+        if inference_key.rotate() != 0:
+            say("[X] the new inference key was refused - nothing rolled out")
+            return 2
     if a.rollout:
         # Refresh the file and the wiring FIRST, so the deploys below carry the current sidecar.
         # copy_clients() ALSO wires the middleware -- the copy and the wiring are one step on

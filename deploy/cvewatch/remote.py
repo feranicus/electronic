@@ -407,6 +407,54 @@ def apt_security():
     return {"packages": pk}
 
 
+# THE HOST ITSELF (operator, 22 Dec 2026: "does it take care only on containers? or also Ubuntu
+# itself and all other packages that are not containers"). apt_security() only counts upgrades
+# Ubuntu has ALREADY published; it cannot see an unfixed CVE, and it cannot see anything apt did
+# not install (pip packages on the host, binaries in /usr/local/bin, node_modules under /opt).
+# `trivy rootfs /` reads the dpkg database AND every language manifest and Go/Rust binary on disk.
+# Docker's own storage and container mounts are skipped: those are the images, scanned above.
+HOST_SKIP = ("/proc", "/sys", "/dev", "/run", "/var/lib/docker", "/var/lib/containerd",
+             "/var/lib/cvewatch", "/var/lib/critfix", "/snap", "/tmp", "/var/tmp", "/root/.cache")
+HOST_TIMEOUT_S = 1500
+
+
+def host_scan():
+    """-> {"rows", "os", "sbom", "report", "components"} or {"blind"}. SBOM first, then the scan of it."""
+    if _low_memory():
+        return {"blind": "skipped: %d MB available, under %d" % (mem_available_mb(), MEM_FLOOR_MB)}
+    os.makedirs(SBOM_DIR, exist_ok=True)
+    path = os.path.join(SBOM_DIR, "host-%s.cdx.json" % time.strftime("%Y-%m-%d"))
+    skips = []
+    for d in HOST_SKIP:
+        skips += ["--skip-dirs", d]
+    rc, _, err = sh(_nice(["trivy", "rootfs", "--quiet", "--parallel", "1", "--format", "cyclonedx",
+                           "--output", path + ".tmp", "--timeout", "%ds" % (HOST_TIMEOUT_S - 60)] + skips + ["/"]),
+                    timeout=HOST_TIMEOUT_S)
+    if rc != 0 or not os.path.exists(path + ".tmp"):
+        lines = err.strip().splitlines()
+        return {"blind": "host SBOM rc %d: %s" % (rc, lines[-1][:200] if lines else "no output")}
+    os.replace(path + ".tmp", path)
+    for f in os.listdir(SBOM_DIR):                       # one host SBOM a day, 90 days kept
+        fp = os.path.join(SBOM_DIR, f)
+        if f.startswith("host-") and time.time() - os.path.getmtime(fp) > SBOM_KEEP_DAYS * 86400:
+            os.remove(fp)
+    rc, out, err = sh(_nice(["trivy", "sbom", "--quiet", "--scanners", "vuln", "--severity", SEVERITIES,
+                             "--format", "json", "--timeout", "%ds" % (SCAN_TIMEOUT_S - 30), path]),
+                      timeout=SCAN_TIMEOUT_S)
+    if rc != 0:
+        lines = (err or out).strip().splitlines()
+        return {"blind": "host scan rc %d: %s" % (rc, lines[-1][:200] if lines else "no output"), "sbom": path}
+    try:
+        report = json.loads(out)
+        rows, os_name = summarize(report)
+    except ValueError as e:
+        return {"blind": "unreadable host trivy output: %s" % e, "sbom": path}
+    comps, _ = components(path)
+    hostname = os.uname().nodename if hasattr(os, "uname") else "host"
+    return {"rows": rows, "os": os_name, "sbom": path, "components": comps,
+            "report": save_report("HOST %s (%s)" % (hostname, os_name), report)}
+
+
 def main():
     out = {"trivy": "", "images": {}, "host": {}}
     rc, ver, _ = sh(["trivy", "--version"], timeout=30)
@@ -430,7 +478,7 @@ def main():
     keep = {_slug(r) + ".json" for r in out["images"]}
     try:
         for f in os.listdir(REPORTS_DIR):
-            if f.endswith(".json") and f not in keep:
+            if f.endswith(".json") and f not in keep and not f.startswith("HOST"):
                 os.remove(os.path.join(REPORTS_DIR, f))
     except OSError:
         pass
@@ -441,7 +489,9 @@ def main():
             ua = args[1]
         args = args[2:]
     stamp = time.strftime("%Y-%m-%d")
-    out["html"] = build_html([m.get("report") for m in out["images"].values()], stamp)
+    out["host_scan"] = host_scan() if out["trivy"] else {"blind": "trivy is not installed on this host"}
+    out["html"] = build_html([m.get("report") for m in out["images"].values()]
+                             + [out["host_scan"].get("report")], stamp)
     out["edge"] = edge_check([h for h in args if h.replace(".", "").replace("-", "").isalnum()], ua)
     out["host"] = apt_security()
     out["mem_available_mb"] = mem_available_mb()

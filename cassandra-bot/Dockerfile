@@ -8,11 +8,17 @@
 # ubuntu:24.04 and scans clean, so this is the base the estate already trusts.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+# OS_PATCH_LEVEL is the date the OS packages were last refreshed. It is COMMITTED on purpose: an
+# unchanged RUN line is served from the layer cache for months, and `apt-get upgrade` inside a cached
+# layer upgrades nothing. Changing the date is what makes the fixes arrive.
+ARG OS_PATCH_LEVEL=2026-12-22
 RUN set -eu; \
     printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
       > /etc/apt/apt.conf.d/99-retries; \
     apt-get update 2>/tmp/apt.err || { echo "=== apt-get update failed ==="; cat /tmp/apt.err; exit 100; }; \
-    apt-get install -y --no-install-recommends ca-certificates python3 python3-pip 2>/tmp/apt.err \
+    echo "OS patch level $OS_PATCH_LEVEL"; \
+    apt-get upgrade -y 2>/tmp/apt.err || { echo "=== apt-get upgrade failed ==="; cat /tmp/apt.err; exit 100; }; \
+    apt-get install -y --no-install-recommends ca-certificates tzdata python3 python3-pip 2>/tmp/apt.err \
       || { echo "=== apt-get install failed ==="; cat /tmp/apt.err; exit 100; }; \
     rm -f /tmp/apt.err
 # Pinned manifest, not package names — see cassandra-bot/requirements.txt for why.
