@@ -203,7 +203,7 @@ def criticals(report):
         for v in res.get("Vulnerabilities") or []:
             if v.get("Severity") not in SEVERITIES:
                 continue
-            out.append({"id": v.get("VulnerabilityID"), "pkg": v.get("PkgName"),
+            out.append({"id": v.get("VulnerabilityID"), "pkg": v.get("PkgName"), "severity": v.get("Severity"),
                         "installed": v.get("InstalledVersion", ""), "fixed": v.get("FixedVersion", ""),
                         "status": v.get("Status", ""), "class": res.get("Class", ""),
                         "type": res.get("Type", ""), "path": v.get("PkgPath", "") or ""})
@@ -260,6 +260,12 @@ def derive_plan(crits):
             fam = f["type"]
             if f["pkg"] not in os_pkgs:
                 os_pkgs.append(f["pkg"])
+        elif f["type"] == "gobinary" and f["path"].rstrip("/").endswith("bin/gosu"):
+            # gosu is a Go binary, so its stdlib CVEs only leave with the binary. The official
+            # Postgres image itself ships su-exec as gosu's stand-in ("backwards compatibility");
+            # same CLI (`gosu user cmd`), C, no Go runtime. Used only on Alpine images.
+            if "gosu" not in os_pkgs:
+                os_pkgs.append("gosu")
         elif f["type"] == "node-pkg" and f["path"].endswith("package.json"):
             ver = pick_fixed(f["installed"], f["fixed"])
             d = "/" + os.path.dirname(f["path"]).lstrip("/")
@@ -278,6 +284,11 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
         lines += ["FROM %s AS npmfetch" % NPM_FETCH_IMAGE, "WORKDIR /p",
                   "RUN npm pack --silent " + " ".join("%s@%s" % (n, v) for n, v, _ in sorted(set((n, v, "") for n, v, _ in npm)))]
     lines += ["FROM %s" % base, "USER root"]
+    swap_gosu = "gosu" in os_pkgs
+    os_pkgs = [p for p in os_pkgs if p != "gosu"]
+    if swap_gosu:
+        lines.append("RUN apk add --no-cache su-exec && rm -f /usr/local/bin/gosu "
+                     "&& ln -s /sbin/su-exec /usr/local/bin/gosu && gosu nobody true")
     if os_pkgs and fam == "alpine":
         lines.append("RUN apk upgrade --no-cache " + " ".join(sorted(os_pkgs)))
     elif os_pkgs:
@@ -475,6 +486,17 @@ def remedy_retire(c, why):
             "left": [] if ok else None}
 
 
+def expand_env(text, env_list):
+    """promtail's -config.expand-env: ${VAR} and ${VAR:-default}, from the container's env."""
+    env = dict(e.split("=", 1) for e in env_list if "=" in e)
+
+    def sub(m):
+        name, default = m.group(1), m.group(3)
+        return env.get(name, default if default is not None else "")
+    import re
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}", sub, text)
+
+
 def _cfg_from_cmd(cmd):
     for i, a in enumerate(cmd):
         if a.startswith("-config.file="):
@@ -508,11 +530,20 @@ def remedy_alloy(c):
         return {"ok": False, "detail": "promtail config %s is not a host file I can read" % inside, "left": None}
     outdir = os.path.join(BASE, "alloy", slug(c["name"]))
     os.makedirs(outdir, exist_ok=True)
-    extra = ["--extra-args=-config.expand-env=true"] if any("expand-env" in a for a in c["cmd"]) else []
+    # 22 Dec 2026, measured: Alloy's promtail converter refuses `--extra-args` ("extra arguments
+    # are not supported for the promtail converter"), so -config.expand-env is done HERE, with the
+    # container's own environment, before converting.
+    if any("expand-env" in a for a in c["cmd"]):
+        with open(src, encoding="utf-8") as fh:
+            text = expand_env(fh.read(), c["env"])
+        src = os.path.join(outdir, "promtail.expanded.yml")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(src, 0o600)
     rc, out, err = sh(["docker", "run", "--rm", "--network", "none",
                        "-v", "%s:/in/promtail.yml:ro" % src, "-v", "%s:/out" % outdir,
                        ALLOY_IMAGE, "convert", "--source-format=promtail", "--bypass-errors",
-                       "--output=/out/config.alloy"] + extra + ["/in/promtail.yml"], timeout=120)
+                       "--output=/out/config.alloy", "/in/promtail.yml"], timeout=120)
     conf = os.path.join(outdir, "config.alloy")
     if rc != 0 or not os.path.isfile(conf) or os.path.getsize(conf) < 50:
         return {"ok": False, "detail": "alloy convert failed: %s" % (err or out).strip()[-200:], "left": None}
@@ -640,17 +671,51 @@ def classify(c):
     return special or "image"
 
 
+DISK_FLOOR_GB = 8
+
+
+def disk_free_gb(path="/var/lib/docker"):
+    try:
+        st = os.statvfs(path)
+        return st.f_bavail * st.f_frsize / 1e9
+    except OSError:
+        return -1
+
+
+def make_room():
+    """22 Dec 2026, measured: the grafana pull died 'no space left on device'. Before any pull,
+    reclaim what nothing uses: dangling images and build cache older than a day. Tagged images
+    (including critfix/rollback:*) are never touched."""
+    free = disk_free_gb()
+    if free < 0 or free >= DISK_FLOOR_GB:
+        log("   disk: %.1f GB free" % free)
+        return
+    sh(["docker", "image", "prune", "-f"], timeout=600)
+    sh(["docker", "builder", "prune", "-af", "--filter", "until=24h"], timeout=900)
+    log("   disk: %.1f GB free -> %.1f GB after removing dangling images and old build cache"
+        % (free, disk_free_gb()))
+
+
+def progress(i, n, start, what):
+    pct = int(100 * i / n) if n else 100
+    el = int(time.time() - start)
+    bar = "#" * (pct // 5) + "." * (20 - pct // 5)
+    log("[%s] %3d%%  %d/%d  %02d:%02d  %s" % (bar, pct, i, n, el // 60, el % 60, what))
+
+
 def fix(only=None):
     os.makedirs(OVR_DIR, exist_ok=True)
     os.makedirs(WORK, exist_ok=True)
+    make_room()
     results = []
     seen_images = {}
-    for c in sorted(containers(), key=lambda x: (x["project"] == "videodead" and x["service"] == "caddy", x["name"])):
-        if only and only not in (c["name"], c["project"]):
-            continue
+    todo = [c for c in sorted(containers(), key=lambda x: (x["project"] == "videodead" and x["service"] == "caddy",
+                                                           x["name"]))
+            if (not only or only in (c["name"], c["project"])) and classify(c) != "pipeline"]
+    start = time.time()
+    for i, c in enumerate(todo):
         kind = classify(c)
-        if kind == "pipeline":
-            continue
+        progress(i, len(todo), start, "measuring %s (%s)" % (c["name"], c["ref"]))
         if c["image_id"] in seen_images and kind == "image":
             cur = seen_images[c["image_id"]]
         else:
@@ -661,7 +726,7 @@ def fix(only=None):
             seen_images[c["image_id"]] = cur
         if not cur and kind != "retire":
             continue
-        log("== %s (%s): %d CRITICAL, remedy: %s" % (c["name"], c["ref"], len(cur), kind))
+        log("== %s (%s): %d CRITICAL/HIGH, remedy: %s" % (c["name"], c["ref"], len(cur), kind))
         if kind == "retire":
             r = remedy_retire(c, RETIRE_SERVICES[(c["project"], c["service"])])
         elif kind == "alloy":
@@ -677,6 +742,7 @@ def fix(only=None):
         log("   %s %s" % ("OK" if r["ok"] else "[!!]", r.get("detail", "")))
         for t in r.get("tried", []):
             log("      tried: %s" % t)
+    progress(len(todo), len(todo), start, "done")
     st = load_json(STATE, {})
     st["last_fix"] = {"ts": int(time.time()), "results": [
         dict({k: v for k, v in r.items() if k in ("name", "ref", "ok", "to", "detail", "before")},
@@ -724,7 +790,7 @@ def main(argv):
     print("CRITFIX_JSON " + json.dumps({"results": [
         {"name": r["name"], "ref": r["ref"], "ok": r.get("ok", False), "to": r.get("to", ""),
          "detail": r.get("detail", ""), "before": r.get("before", 0),
-         "left": [(f["id"], f["pkg"], f["status"]) for f in (r.get("left") or [])],
+         "left": [(f["id"], f["pkg"], f["status"], f.get("severity", "")) for f in (r.get("left") or [])],
          "tried": r.get("tried", [])} for r in results], "unresolved": left}, separators=(",", ":")))
     return 0 if left == 0 else 3
 

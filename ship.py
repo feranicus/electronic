@@ -3107,10 +3107,9 @@ def main():
         # SHIP_CRITFIX=0 skips it.
         if os.environ.get("SHIP_CRITFIX", "1").strip() != "0" and not DRY:
             try:
-                _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")],
-                                     capture_output=True, text=True, encoding="utf-8",
-                                     errors="replace", timeout=5700)
-                print((_cf.stdout or "").rstrip() or "  critfix: no output")
+                # NOT captured: its progress streams to this console as it happens.
+                sys.stdout.flush()
+                _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700)
                 if _cf.returncode != 0:
                     print("  [!!] CRITICAL vulnerabilities are still running - the list is above.")
             except Exception as _e:

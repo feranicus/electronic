@@ -395,7 +395,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-22 08:34 UTC from git `cecebdd` (2026-12-22) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-22 09:31 UTC from git `7366131` (2026-12-22) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -403,7 +403,7 @@ patches. No firewall changes, ever.
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
 | HTTP routes | 77 (main.py 43, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
-| Backend modules | 42 | `webapp/backend/app/*.py` |
+| Backend modules | 41 | `webapp/backend/app/*.py` |
 | UI pages | 22: Admin, Assistant, Cabinet, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
@@ -419,8 +419,8 @@ patches. No firewall changes, ever.
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
 | ship.py flags | --bots --break-lock --ci --decommission --direct --dry-run --fast-stage --fix-ci-key --model-bakeoff --no-preview --no-stage --no-test --pr --retire-stack --rollback --test --web | `ship.py` argparse |
 | Running on production | 0 images, 0 SBOM components, measured 2026-12-22:  | last CVE-watch scan |
-| Staging gate | 47/47 deterministic checks (2026-12-22_065711_cecebdd_OK.log) | last OK release log |
-| CVE watch | CVE watch 2026-12-22_070952 - ACTION | `security-reports/latest.md` |
+| Staging gate | 47/47 deterministic checks (2026-12-22_083148_7366131_OK.log) | last OK release log |
+| CVE watch | CVE watch 2026-12-22_084659 - ACTION | `security-reports/latest.md` |
 | Retired hosts | cybergod.ai (2026-12-17); godeyes.ai (2026-11-21); jev.best (2026-11-19); jobhuntwow.com (2026-12-06); klimaanlage-montieren.de (2026-11-19); klimaanlage-preise.de (2026-11-19); www.cybergod.ai (2026-12-17); www.jev.best (2026-11-19); www.jobhuntwow.com (2026-12-06); www.klimaanlage-montieren.de (2026-11-19); www.klimaanlage-preise.de (2026-11-19) | `estate.RETIRED` |
 | Retirable stacks | amnezia, jev, videodead-app | `stackretire.RETIRABLE` |
 

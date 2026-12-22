@@ -319,7 +319,7 @@ def scan_droplet(ssh_cmd, target, timeout=2700, runner=subprocess.run):
             ua = check_bot_gate.BROWSER[1]
         except Exception:
             ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"
-        remote_cmd = " ".join(["python3", "-", "--ua", shlex.quote(ua), "--drive", DRIVE_FOLDER]
+        remote_cmd = " ".join(["python3", "-", "--ua", shlex.quote(ua)]
                               + public_hosts())
         r = runner(list(ssh_cmd) + [target, remote_cmd], input=script,
                    capture_output=True,
@@ -503,13 +503,14 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
             L.append("")
 
     h = (droplet or {}).get("html") or {}
-    dr = (droplet or {}).get("drive") or {}
     L += ["## HTML report (scan2html)", ""]
     if h.get("name"):
         L.append("%s: %d images, %d KB, scan2html %s, sha256 %s" % (h["name"], h.get("reports", 0),
                  h.get("bytes", 0) // 1024, h.get("scan2html"), (h.get("sha256") or "")[:16]))
-        L.append("Google Drive (SBOM Herkos): %s" % ("uploaded - " + dr.get("said", "") if dr.get("ok")
-                                                     else "NOT uploaded - " + dr.get("said", "")))
+        sl = h.get("slim") or {}
+        L.append("CRITICAL + HIGH page (the Google Drive copy, uploaded by the daily Claude task): %s"
+                 % ("%s, %d KB" % (sl["name"], sl.get("bytes", 0) // 1024) if sl.get("name")
+                    else sl.get("blind", "not built")))
     else:
         L.append("Not built: %s" % (h.get("blind") or "droplet not scanned"))
     L.append("")
@@ -740,38 +741,50 @@ def send(path, v, ssh_cmd, target, timeout=180):
 # google drive ... as well as on my personal pc". The page is BUILT on the droplet (where the Trivy
 # reports are), uploaded to Drive by colt-web (where the Google credentials are), and PULLED to the
 # PC by a Windows scheduled task that runs `python cvewatch.py --pull-html` (installed by ship.py).
-DRIVE_FOLDER = "1LZ_T2EjJoX7250n5zmO_eEh7m_C5GKEf"        # My Drive > SBOM Herkos (owner: the admin)
+DRIVE_FOLDER = "1LZ_T2EjJoX7250n5zmO_eEh7m_C5GKEf"        # My Drive > SBOM Herkos; the daily Claude task uploads
 PC_DIR = os.environ.get("SBOM_PC_DIR") or os.path.join(os.path.expanduser("~"), "Downloads", "SBOM Herkos")
 PC_TASK = "Herkos SBOM report"
 PC_TASK_TIME = "08:15"          # local; the off-box daily scan runs 05:40 UTC and uploads ~06:00 UTC
 REMOTE_HTML = "/var/lib/cvewatch/html/latest.html"
+REMOTE_HTML_SLIM = "/var/lib/cvewatch/html/latest-critical-high.html"
 
 
-def pull_html(ssh_cmd=None, target=None, dest=None, runner=subprocess.run, today=None):
-    """Copy the droplet's latest report to the PC: <dest>/herkos_sbom_<date>.html + latest.html.
-    -> (ok, message). One ssh session; the bytes come back on stdout (no scp, no temp files)."""
-    dest = dest or PC_DIR
-    if ssh_cmd is None:
-        ssh_cmd, target = default_ssh()
-    try:
-        r = runner(list(ssh_cmd) + [target, "stat -c %%Y %s && cat %s" % (REMOTE_HTML, REMOTE_HTML)],
-                   capture_output=True, timeout=180)
-    except Exception as e:
-        return False, "pull failed: %s: %s" % (type(e).__name__, e)
+def _pull_one(ssh_cmd, target, remote, dest, stem, runner, today):
+    r = runner(list(ssh_cmd) + [target, "stat -c %%Y %s && cat %s" % (remote, remote)],
+               capture_output=True, timeout=180)
     out = r.stdout or b""
     head, _, body = out.partition(b"\n")
     if r.returncode != 0 or not head.strip().isdigit() or len(body) < 1000:
         err = (r.stderr or b"").decode("utf-8", "replace").strip()[-200:]
         return False, "no report on the droplet yet (rc %s%s)" % (r.returncode, ": " + err if err else "")
-    day = today or datetime.datetime.utcfromtimestamp(int(head)).strftime("%Y-%m-%d")
+    day = today or datetime.datetime.fromtimestamp(int(head), datetime.timezone.utc).strftime("%Y-%m-%d")
     os.makedirs(dest, exist_ok=True)
-    name = "herkos_sbom_%s.html" % day
-    for fn in (name, "latest.html"):
+    name = stem % day
+    latest = "latest.html" if "critical" not in stem else "latest-critical-high.html"
+    for fn in (name, latest):
         p = os.path.join(dest, fn)
         with open(p + ".tmp", "wb") as fh:
             fh.write(body)
         os.replace(p + ".tmp", p)
     return True, "%s (%d KB)" % (os.path.join(dest, name), len(body) // 1024)
+
+
+def pull_html(ssh_cmd=None, target=None, dest=None, runner=subprocess.run, today=None):
+    """Copy the droplet's two pages to the PC: the full report and the CRITICAL+HIGH page that the
+    daily Claude task uploads to Google Drive (Google's connector limit is ~7 MB; the full page is
+    ~25 MB). -> (ok, message). The full page decides ok; the slim one is reported beside it."""
+    dest = dest or PC_DIR
+    if ssh_cmd is None:
+        ssh_cmd, target = default_ssh()
+    try:
+        ok, msg = _pull_one(ssh_cmd, target, REMOTE_HTML, dest, "herkos_sbom_%s.html", runner, today)
+        if ok:
+            ok2, msg2 = _pull_one(ssh_cmd, target, REMOTE_HTML_SLIM, dest,
+                                  "herkos_sbom_%s_critical-high.html", runner, today)
+            msg += " + " + (msg2 if ok2 else "critical-high page: " + msg2)
+        return ok, msg
+    except Exception as e:
+        return False, "pull failed: %s: %s" % (type(e).__name__, e)
 
 
 def pc_task_xml(python, script, at=PC_TASK_TIME):
@@ -855,11 +868,12 @@ def run(no_droplet=False, ssh_cmd=None, target=None, public=False, do_send=False
                 print("    " + ln[2:][:200])
         print("    report: %s" % path)
     h = (droplet or {}).get("html") or {}
-    dr = (droplet or {}).get("drive") or {}
     if h.get("name"):
-        print("    html report: %s (%d KB, %d images, scan2html %s) | Google Drive: %s"
+        sl = h.get("slim") or {}
+        print("    html report: %s (%d KB, %d images, scan2html %s) | CRITICAL+HIGH page for Drive: %s"
               % (h["name"], h.get("bytes", 0) // 1024, h.get("reports", 0), h.get("scan2html"),
-                 "uploaded" if dr.get("ok") else "NOT uploaded" + ("" if public else " - " + dr.get("said", "")[-220:])))
+                 ("%s, %d KB" % (sl["name"], sl.get("bytes", 0) // 1024)) if sl.get("name")
+                 else sl.get("blind", "not built")))
     elif droplet is not None:
         print("    [?] html report not built: %s" % h.get("blind", "no answer"))
     # The operator's PC gets its copy now (a ship) and every morning (the Windows task).

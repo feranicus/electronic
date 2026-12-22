@@ -222,6 +222,7 @@ def test_the_pipeline_images_are_left_to_the_pipeline(monkeypatch):
     monkeypatch.setattr(agent, "containers", lambda: [_ctr(project="colt-stack", service="web", name="colt-web")])
     monkeypatch.setattr(agent, "current_criticals", lambda c: seen.append(c) or ([], ""))
     monkeypatch.setattr(agent, "save_json", lambda p, d: None)
+    monkeypatch.setattr(agent, "make_room", lambda: None)
     monkeypatch.setattr(agent, "os", type("O", (), {"makedirs": staticmethod(lambda *a, **k: None), "path": os.path}))
     assert agent.fix() == [] and seen == []
 
@@ -251,7 +252,7 @@ def test_the_database_move_never_writes_the_old_volume_and_compares_every_table(
 
 def test_one_ssh_session_agent_on_stdin_and_the_verdict_is_parsed():
     out = ('== x\nCRITFIX_JSON {"results":[{"name":"tasks-kaneo","ref":"k:2.53.0","ok":false,"to":"critfix/k:1",'
-           '"detail":"d","before":2,"left":[["CVE-3","stdlib","fixed"]],"tried":[]}],"unresolved":1}\n')
+           '"detail":"d","before":2,"left":[["CVE-3","stdlib","fixed","CRITICAL"],["CVE-4","zlib","affected","HIGH"]],"tried":[]}],"unresolved":2}\n')
     seen = {}
 
     class R:
@@ -264,7 +265,10 @@ def test_one_ssh_session_agent_on_stdin_and_the_verdict_is_parsed():
     assert seen["input"].startswith(b'"""deploy/critfix/agent.py')
     assert "python3 /opt/critfix/agent.py --fix" in seen["cmd"][-1] and "critfix.timer" in seen["cmd"][-1]
     lines = critfix.render(critfix.parse(out))
-    assert "[!!] tasks-kaneo" in lines[0] and "left: CVE-3 stdlib" in lines[1]
+    assert "[!!] tasks-kaneo" in lines[0] and "CRITICAL   1  HIGH    1" in lines[0]
+    assert "CRITICAL left: CVE-3 stdlib" in lines[1]
+    assert lines[-1].strip() == ("LEFT  CRITICAL 1 (fixable 1, no fix published 0)   "
+                                 "HIGH 1 (fixable 0, no fix published 1)")
 
 
 def test_no_answer_is_never_read_as_clean():
@@ -276,3 +280,43 @@ def test_no_answer_is_never_read_as_clean():
 def test_ship_runs_critfix_after_the_cve_watch():
     s = _read("ship.py")
     assert s.index('"cvewatch.py"), "--send"]') < s.index('"critfix.py")]')
+
+
+def test_promtail_env_is_expanded_the_way_promtail_did_it():
+    """22 Dec run: Alloy's converter refused --extra-args, so two promtails stayed on 3.0.0."""
+    text = "url: ${LOKI_URL}\nother: ${MISSING:-fallback}\nempty: ${NOPE}\nkeep: $PLAIN\n"
+    out = agent.expand_env(text, ["LOKI_URL=http://loki:3100/loki/api/v1/push", "X=1"])
+    assert out == "url: http://loki:3100/loki/api/v1/push\nother: fallback\nempty: \nkeep: $PLAIN\n"
+    src = _read("deploy", "critfix", "agent.py")
+    assert "--extra-args" not in _code(src), "the converter rejects it"
+
+
+def test_room_is_made_before_any_pull_and_tagged_images_are_kept(monkeypatch):
+    calls = []
+    monkeypatch.setattr(agent, "disk_free_gb", lambda path="/": 2.0)
+    monkeypatch.setattr(agent, "sh", lambda a, **k: calls.append(a) or (0, "", ""))
+    agent.make_room()
+    assert ["docker", "image", "prune", "-f"] in calls, "dangling images only"
+    assert not any("-a" in c for c in calls if c[:3] == ["docker", "image", "prune"]), "never prune tagged images"
+    fn = [n for n in ast.walk(ast.parse(_read("deploy", "critfix", "agent.py")))
+          if isinstance(n, ast.FunctionDef) and n.name == "fix"][0]
+    body = ast.unparse(fn)
+    assert body.index("make_room()") < body.index("enumerate(todo)")
+
+
+def test_progress_line_has_bar_percent_count_and_time(capsys):
+    agent.progress(3, 12, agent.time.time() - 125, "measuring x")
+    out = capsys.readouterr().out
+    assert out.startswith("[#####...............]  25%  3/12  02:05  measuring x")
+
+
+def test_gosu_leaves_with_its_go_stdlib():
+    crits = [{"id": "CVE-G", "pkg": "stdlib", "installed": "v1.24.6", "fixed": "1.26.12", "status": "fixed",
+              "class": "lang-pkgs", "type": "gobinary", "path": "usr/local/bin/gosu", "severity": "CRITICAL"},
+             {"id": "CVE-O", "pkg": "busybox", "installed": "1", "fixed": "2", "status": "fixed",
+              "class": "os-pkgs", "type": "alpine", "path": "", "severity": "HIGH"}]
+    fam, os_pkgs, npm, rest = agent.derive_plan(crits)
+    assert rest == [] and "gosu" in os_pkgs
+    df = agent.dockerfile_for("postgres:16.16-alpine3.25", fam, os_pkgs, npm, "")
+    assert "apk add --no-cache su-exec" in df and "ln -s /sbin/su-exec /usr/local/bin/gosu" in df
+    assert "apk upgrade --no-cache busybox" in df and "upgrade --no-cache busybox gosu" not in df

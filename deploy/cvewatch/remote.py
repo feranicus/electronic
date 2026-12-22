@@ -271,6 +271,64 @@ def ensure_scan2html(fetch=None):
     return exe, ""
 
 
+# THE DRIVE COPY IS THE CRITICAL + HIGH PAGE (22 Dec 2026). The full page (CRITICAL/HIGH/MEDIUM,
+# every reference and CVSS vector, 20 images) measured 25.6 MB; Google's upload limit through the
+# Drive connector the daily Claude task uses is about 7 MB. The same reports with only CRITICAL and
+# HIGH and the bulky reference fields dropped measured 1.8 MB of JSON (~2.8 MB page). Both pages are
+# built; the full one stays on the droplet and the PC.
+SLIM_SEVERITIES = ("CRITICAL", "HIGH")
+SLIM_DROP = ("References", "CVSS", "VendorSeverity", "Layer", "DataSource", "CweIDs",
+             "PublishedDate", "LastModifiedDate", "PkgIdentifier")
+
+
+def slim_report(report):
+    """A copy with CRITICAL/HIGH only, descriptions cut, the bulk fields and package lists gone."""
+    out = json.loads(json.dumps(report))
+    for r in out.get("Results") or []:
+        r.pop("Packages", None)
+        vulns = [v for v in (r.get("Vulnerabilities") or []) if v.get("Severity") in SLIM_SEVERITIES]
+        for v in vulns:
+            for k in SLIM_DROP:
+                v.pop(k, None)
+            if v.get("Description"):
+                v["Description"] = v["Description"][:300]
+        r["Vulnerabilities"] = vulns
+    return out
+
+
+def build_slim(exe, paths, stamp):
+    d = os.path.join(HTML_DIR, ".slim")
+    os.makedirs(d, exist_ok=True)
+    slim_paths = []
+    for p in paths:
+        try:
+            with open(p) as fh:
+                rep = slim_report(json.load(fh))
+        except (OSError, ValueError):
+            continue
+        sp = os.path.join(d, os.path.basename(p))
+        with open(sp, "w") as fh:
+            json.dump(rep, fh, separators=(",", ":"))
+        slim_paths.append(sp)
+    name = "herkos_sbom_%s_critical-high.html" % stamp
+    dest = os.path.join(HTML_DIR, name)
+    tmp = dest + ".tmp.html"
+    rc, out, err = sh(_nice([exe, "generate", "--scan2html-flags", "--report-title",
+                             "Herkos estate - CRITICAL + HIGH %s (%d images)" % (stamp, len(slim_paths)),
+                             "--output", tmp, "--from", ",".join(slim_paths)]), 300)
+    shutil.rmtree(d, ignore_errors=True)
+    size = os.path.getsize(tmp) if os.path.exists(tmp) else -1
+    if rc != 0 or size < HTML_MIN_BYTES:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return {"blind": "critical-high page not built (rc %d, %d bytes)" % (rc, size)}
+    os.replace(tmp, dest)
+    shutil.copyfile(dest, os.path.join(HTML_DIR, "latest-critical-high.html.tmp"))
+    os.replace(os.path.join(HTML_DIR, "latest-critical-high.html.tmp"),
+               os.path.join(HTML_DIR, "latest-critical-high.html"))
+    return {"name": name, "bytes": size, "sha256": _sha256(dest)}
+
+
 def build_html(report_paths, stamp):
     """ONE interactive page from every image's report. -> dict for the JSON answer."""
     paths = [p for p in report_paths if p and os.path.exists(p)]
@@ -305,23 +363,7 @@ def build_html(report_paths, stamp):
         if f.startswith("herkos_sbom_") and os.path.getmtime(p) < cutoff:
             os.remove(p)
     return {"path": dest, "name": name, "bytes": os.path.getsize(dest), "reports": len(paths),
-            "sha256": _sha256(dest), "scan2html": SCAN2HTML_VERSION}
-
-
-def drive_upload(html, folder):
-    """Hand the page to colt-web, which holds the Google credentials, over stdin. -> dict."""
-    if not folder or not html.get("path"):
-        return {"ok": False, "said": "skipped (no folder or no report)"}
-    try:
-        with open(html["path"], "rb") as fh:
-            data = fh.read()
-        r = subprocess.run(["docker", "exec", "-i", "colt-web", "python3", "-m", "app.drive_put",
-                            "--name", html["name"], "--folder", folder], input=data,
-                           capture_output=True, timeout=180)
-        said = (r.stdout + r.stderr).decode("utf-8", "replace").strip()
-        return {"ok": r.returncode == 0 and "drive_put: ok" in said, "said": said[-400:]}
-    except Exception as e:
-        return {"ok": False, "said": "%s: %s" % (type(e).__name__, e)}
+            "sha256": _sha256(dest), "scan2html": SCAN2HTML_VERSION, "slim": build_slim(exe, paths, stamp)}
 
 
 def prune_sboms(keep_paths):
@@ -393,16 +435,13 @@ def main():
     except OSError:
         pass
     args = sys.argv[1:]
-    ua, folder = "Mozilla/5.0", ""
-    while args[:1] and args[0] in ("--ua", "--drive") and len(args) > 1:
+    ua = "Mozilla/5.0"
+    while args[:1] and args[0] in ("--ua", "--drive") and len(args) > 1:   # --drive: older callers
         if args[0] == "--ua":
             ua = args[1]
-        else:
-            folder = args[1]
         args = args[2:]
     stamp = time.strftime("%Y-%m-%d")
     out["html"] = build_html([m.get("report") for m in out["images"].values()], stamp)
-    out["drive"] = drive_upload(out["html"], folder)
     out["edge"] = edge_check([h for h in args if h.replace(".", "").replace("-", "").isalnum()], ua)
     out["host"] = apt_security()
     out["mem_available_mb"] = mem_available_mb()

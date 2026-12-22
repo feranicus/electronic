@@ -62,16 +62,61 @@ def parse(out):
     return None
 
 
+def tally(left):
+    """[(id, pkg, status, severity)] -> {'CRITICAL': (fixable, nofix), 'HIGH': (...)}."""
+    t = {"CRITICAL": [0, 0], "HIGH": [0, 0]}
+    for item in left:
+        sev = item[3] if len(item) > 3 else ""
+        if sev in t:
+            t[sev][0 if item[2] == "fixed" else 1] += 1
+    return t
+
+
 def render(res):
     lines = []
+    total = {"CRITICAL": [0, 0], "HIGH": [0, 0]}
     for r in res.get("results", []):
         mark = "OK  " if r["ok"] else "[!!]"
         to = (" -> %s" % r["to"]) if r.get("to") else ""
-        lines.append("  %s %s (%s%s): %d CRITICAL/HIGH before, %d left. %s"
-                     % (mark, r["name"], r["ref"], to, r.get("before", 0), len(r["left"]), r.get("detail", "")))
-        for cve, pkg, status in r["left"]:
-            lines.append("         left: %s %s (%s)" % (cve, pkg, status or "?"))
+        t = tally(r["left"])
+        for k in total:
+            total[k][0] += t[k][0]
+            total[k][1] += t[k][1]
+        lines.append("  %s %-26s CRITICAL %3d  HIGH %4d   (before %d)  %s%s  %s"
+                     % (mark, r["name"], sum(t["CRITICAL"]), sum(t["HIGH"]), r.get("before", 0),
+                        r["ref"], to, r.get("detail", "")))
+        for item in r["left"]:
+            if (item[3] if len(item) > 3 else "") == "CRITICAL":
+                lines.append("         CRITICAL left: %s %s (%s)" % (item[0], item[1], item[2] or "?"))
+    lines.append("  " + "-" * 70)
+    lines.append("  LEFT  CRITICAL %d (fixable %d, no fix published %d)   HIGH %d (fixable %d, no fix published %d)"
+                 % (sum(total["CRITICAL"]), total["CRITICAL"][0], total["CRITICAL"][1],
+                    sum(total["HIGH"]), total["HIGH"][0], total["HIGH"][1]))
     return lines
+
+
+def stream(cmd, payload, timeout=5400):
+    """Run ssh, feed the agent on stdin, print every progress line the moment it arrives."""
+    import threading
+    import time
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p.stdin.write(payload)
+    p.stdin.close()
+    errbuf = []
+    t = threading.Thread(target=lambda: errbuf.append(p.stderr.read()), daemon=True)
+    t.start()
+    lines, start = [], time.time()
+    for raw in iter(p.stdout.readline, b""):
+        ln = raw.decode("utf-8", "replace").rstrip("\r\n")
+        lines.append(ln)
+        if not ln.startswith("CRITFIX_JSON "):
+            print("  [%4dm] %s" % ((time.time() - start) // 60, ln), flush=True)
+        if time.time() - start > timeout:
+            p.kill()
+            break
+    p.wait()
+    t.join(5)
+    return "\n".join(lines), (errbuf[0] if errbuf else b"").decode("utf-8", "replace"), p.returncode
 
 
 def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
@@ -80,18 +125,27 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
         ssh_cmd, target = cvewatch.default_ssh()
     with open(AGENT, "rb") as fh:
         agent = fh.read()
+    print("  CRITICAL + HIGH FIX (every running container, measured by trivy) - live progress below",
+          flush=True)
+    cmd = list(ssh_cmd) + [target, remote_script(mode)]
     try:
-        r = runner(list(ssh_cmd) + [target, remote_script(mode)], input=agent, capture_output=True, timeout=5400)
+        if runner is subprocess.run:
+            # STREAMED, NOT CAPTURED (22 Dec 2026: "is it stuck or what?"). Scanning, pulling and
+            # swapping twenty images takes tens of minutes; a captured subprocess prints nothing
+            # until the end and is indistinguishable from a hung one.
+            out, err, rc = stream(cmd, agent)
+            r = type("R", (), {"returncode": rc})
+        else:
+            r = runner(cmd, input=agent, capture_output=True, timeout=5400)
+            out = (r.stdout or b"").decode("utf-8", "replace")
+            err = (r.stderr or b"").decode("utf-8", "replace")
+            for ln in out.splitlines():
+                if ln.startswith("  critfix.timer") or ln.startswith("== ") or ln.startswith("   "):
+                    print("  " + ln)
     except Exception as e:
         print("  [!!] CRITFIX could not run: %s: %s" % (type(e).__name__, e))
         return 2
-    out = (r.stdout or b"").decode("utf-8", "replace")
-    err = (r.stderr or b"").decode("utf-8", "replace")
     res = parse(out)
-    print("  CRITICAL + HIGH FIX (every running container, measured by trivy)")
-    for ln in out.splitlines():
-        if ln.startswith("  critfix.timer") or ln.startswith("== ") or ln.startswith("   "):
-            print("  " + ln)
     if res is None:
         print("  [!!] CRITFIX gave no answer (rc %s): %s" % (r.returncode, (err or out).strip()[-400:]))
         return 2

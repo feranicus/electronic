@@ -21,7 +21,6 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
 
 import cvewatch as cw  # noqa: E402
-from app import drive_put  # noqa: E402
 
 REMOTE = os.path.join(ROOT, "deploy", "cvewatch", "remote.py")
 POSIX = os.name == "posix"
@@ -167,124 +166,63 @@ def test_the_pin_is_a_full_sha256_of_a_versioned_release():
     assert consts["SCAN2HTML_VERSION"].count(".") == 2 and "rc" not in consts["SCAN2HTML_VERSION"]
 
 
-def test_drive_upload_reaches_only_colt_web_and_only_drive_put():
-    tree = ast.parse(open(REMOTE, encoding="utf-8").read())
-    execs = [[c.value for c in n.elts if isinstance(c, ast.Constant)] for n in ast.walk(tree)
-             if isinstance(n, ast.List) and n.elts and getattr(n.elts[0], "value", None) == "docker"
-             and len(n.elts) > 1 and getattr(n.elts[1], "value", None) == "exec"]
-    assert execs and all(e[:7] == ["docker", "exec", "-i", "colt-web", "python3", "-m", "app.drive_put"]
-                         for e in execs)
+def test_the_drive_page_is_critical_and_high_only_and_small():
+    """Google's connector limit is ~7 MB; the full 22 Dec page was 25.6 MB."""
+    rep = {"ArtifactName": "img:1", "Results": [{"Target": "t", "Packages": [{"Name": "x"}] * 50,
+           "Vulnerabilities": [
+               {"VulnerabilityID": "C", "Severity": "CRITICAL", "Description": "d" * 5000,
+                "References": ["u"] * 40, "CVSS": {"nvd": {}}, "Title": "keep me"},
+               {"VulnerabilityID": "H", "Severity": "HIGH"},
+               {"VulnerabilityID": "M", "Severity": "MEDIUM"}]}]}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("r_slim", REMOTE)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    out = m.slim_report(rep)
+    v = out["Results"][0]["Vulnerabilities"]
+    assert [x["VulnerabilityID"] for x in v] == ["C", "H"]
+    assert "References" not in v[0] and "CVSS" not in v[0] and v[0]["Title"] == "keep me"
+    assert len(v[0]["Description"]) == 300 and "Packages" not in out["Results"][0]
+    assert len(rep["Results"][0]["Vulnerabilities"]) == 3, "the full report is not modified"
 
 
-def test_drive_upload_is_ok_only_when_google_confirmed(tmp_path, monkeypatch):
+@pytest.mark.skipif(not POSIX, reason="the stub binary needs a POSIX exec bit")
+def test_both_pages_are_built(tmp_path, monkeypatch):
     m = _remote(tmp_path, monkeypatch)
-    f = tmp_path / "r.html"
-    f.write_bytes(b"<html/>")
-
-    class R:
-        def __init__(self, rc, out):
-            self.returncode, self.stdout, self.stderr = rc, out, b""
-    for rc, out, want in ((0, b"drive_put: ok created r.html", True),
-                          (0, b"something else", False),
-                          (1, b"drive_put: FAILED unauthorized_client", False)):
-        monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: R(rc, out))
-        assert m.drive_upload({"path": str(f), "name": "r.html"}, "FOLDER")["ok"] is want
-    assert m.drive_upload({"path": str(f), "name": "r.html"}, "")["ok"] is False
+    _stub_scan2html(m.scan2html_dir())
+    res = m.build_html([m.save_report("img:1", {"Results": []})], "2026-12-22")
+    assert res["slim"]["name"] == "herkos_sbom_2026-12-22_critical-high.html", res
+    assert os.path.exists(os.path.join(m.HTML_DIR, "latest-critical-high.html"))
+    assert not os.path.exists(os.path.join(m.HTML_DIR, ".slim"))
 
 
-# ------------------------------------------------------------------ drive_put (colt-web)
-
-class _Resp:
-    def __init__(self, code, body):
-        self.status_code, self._b, self.text = code, body, json.dumps(body)
-
-    def json(self):
-        return self._b
-
-
-class _Session:
-    def __init__(self, existing):
-        self.existing, self.calls = existing, []
-
-    def get(self, url, **k):
-        self.calls.append(("get", url, k))
-        return _Resp(200, {"files": self.existing})
-
-    def post(self, url, **k):
-        self.calls.append(("post", url, k))
-        return _Resp(200, {"id": "new", "webViewLink": "https://drive/new"})
-
-    def patch(self, url, **k):
-        self.calls.append(("patch", url, k))
-        return _Resp(200, {"id": "f1", "webViewLink": "https://drive/f1"})
-
-
-class _Creds:
-    token = "TOKEN"
-
-
-def test_a_new_report_is_created_in_the_folder():
-    s = _Session([])
-    ok, msg = drive_put.put("r.html", "FOLDER", b"<html/>", session=s, creds=_Creds())
-    assert ok and msg.startswith("created")
-    verb, url, k = s.calls[-1]
-    assert verb == "post" and b'"parents": ["FOLDER"]' in k["data"]
-    assert "'FOLDER' in parents" in s.calls[0][2]["params"]["q"]
-
-
-def test_the_same_name_is_updated_never_duplicated():
-    s = _Session([{"id": "f1", "name": "r.html"}])
-    ok, msg = drive_put.put("r.html", "FOLDER", b"<html/>", session=s, creds=_Creds())
-    assert ok and msg.startswith("updated")
-    assert [c[0] for c in s.calls] == ["get", "patch"] and s.calls[1][1].endswith("/f1")
-
-
-def test_the_missing_scope_names_the_one_console_step(monkeypatch, capsys):
-    monkeypatch.setenv("DRIVE_OWNER", "owner@example.org")
-    monkeypatch.setenv("GMAIL_SA_B64", __import__("base64").b64encode(b'{"client_id": "1234"}').decode())
-
-    def boom(subject):
-        raise RuntimeError("('unauthorized_client: Client is unauthorized ...', {})")
-    monkeypatch.setattr(drive_put, "credentials", boom)
-    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"<html/>")))
-    assert drive_put.main(["--name", "r.html", "--folder", "F"]) == 1
-    out = capsys.readouterr().out
-    assert "client id 1234" in out and drive_put.SCOPE in out and "TOKEN" not in out
-
-
-def test_the_owner_is_derived_never_written_in_the_repo(monkeypatch):
-    monkeypatch.delenv("DRIVE_OWNER", raising=False)
-    import colt_auth
-    assert drive_put.owner() == sorted(colt_auth.ADMIN_EMAILS)[0]
-    src = open(drive_put.__file__, encoding="utf-8").read()
-    assert "s4biz.io" not in src and "gmail.com" not in src
+def test_the_droplet_no_longer_needs_a_google_credential():
+    src = open(REMOTE, encoding="utf-8").read()
+    assert "drive_put" not in src and "docker\", \"exec" not in src.replace("'", '"')
+    assert not os.path.exists(os.path.join(ROOT, "webapp", "backend", "app", "drive_put.py"))
 
 
 # ------------------------------------------------------------------ the PC half
 
-def test_the_droplet_is_told_which_folder(monkeypatch):
-    seen = {}
+def test_pull_html_writes_both_pages_dated_and_latest(tmp_path):
+    full = b"<html>" + b"y" * 3000 + b"</html>"
+    slim = b"<html>" + b"s" * 2000 + b"</html>"
+    asked = []
 
     class R:
-        returncode, stdout, stderr = 0, b'CVEWATCH_JSON {"images": {}}', b""
+        def __init__(self, body):
+            self.returncode, self.stdout, self.stderr = 0, b"1766300000\n" + body, b""
 
     def runner(cmd, **kw):
-        seen["cmd"] = cmd[-1]
-        return R()
-    cw.scan_droplet(["ssh"], "root@x", runner=runner)
-    assert "--drive %s" % cw.DRIVE_FOLDER in seen["cmd"]
-
-
-def test_pull_html_writes_dated_and_latest(tmp_path):
-    page = b"<html>" + b"y" * 3000 + b"</html>"
-
-    class R:
-        returncode, stdout, stderr = 0, b"1766300000\n" + page, b""
-    ok, msg = cw.pull_html(["ssh"], "root@x", dest=str(tmp_path), runner=lambda *a, **k: R())
+        asked.append(cmd[-1])
+        return R(slim if "critical-high" in cmd[-1] else full)
+    ok, msg = cw.pull_html(["ssh"], "root@x", dest=str(tmp_path), runner=runner)
     assert ok, msg
     names = sorted(os.listdir(tmp_path))
-    assert names[0].startswith("herkos_sbom_20") and names[1] == "latest.html"
-    assert all((tmp_path / n).read_bytes() == page for n in names)
+    assert names == ["herkos_sbom_2025-12-21.html", "herkos_sbom_2025-12-21_critical-high.html",
+                     "latest-critical-high.html", "latest.html"], names
+    assert (tmp_path / "latest.html").read_bytes() == full
+    assert (tmp_path / "latest-critical-high.html").read_bytes() == slim
 
 
 def test_no_report_yet_is_said_not_written(tmp_path):
