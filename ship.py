@@ -3099,6 +3099,20 @@ def main():
                 print("  [!] CVE watch skipped (%s) - the release itself is unaffected."
                       % type(_e).__name__)
 
+        # MOM -> TASKS (operator, 21 Dec 2026): every action item in every MOM deck becomes a
+        # task on tasks.herkos.net, once. After the deploy, because app.mom_tasks ships in this
+        # colt-web image. On Windows it also (re)installs the hourly task that keeps doing it for
+        # every new deck. Never fails the ship. SHIP_MOM=0 skips it.
+        if os.environ.get("SHIP_MOM", "1").strip() != "0" and not DRY:
+            try:
+                _mt = subprocess.run([sys.executable, os.path.join(HERE, "momtasks.py")],
+                                     capture_output=True, text=True, encoding="utf-8",
+                                     errors="replace", timeout=600)
+                print((_mt.stdout or "").rstrip() or "  MOM -> tasks: no output")
+            except Exception as _e:
+                print("  [!] MOM -> tasks skipped (%s) - the release itself is unaffected."
+                      % type(_e).__name__)
+
         # Remember the UI that just went live, so the next ship only asks for a preview when the
         # frontend has actually changed since this one.
         try:

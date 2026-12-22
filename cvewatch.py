@@ -36,7 +36,6 @@ VERDICT / exit code:  CLEAN 0 · WATCH 0 (medium only, or no fix exists yet, or 
 import argparse
 import concurrent.futures as cf
 import datetime
-import html
 import json
 import os
 import re
@@ -777,43 +776,20 @@ def pull_html(ssh_cmd=None, target=None, dest=None, runner=subprocess.run, today
 
 def pc_task_xml(python, script, at=PC_TASK_TIME):
     """Task Scheduler XML: daily, and StartWhenAvailable so a PC that was off catches up."""
-    return """<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Herkos: copy the daily CVE + SBOM HTML report (cvewatch.py --pull-html)</Description></RegistrationInfo>
-  <Triggers><CalendarTrigger><StartBoundary>2026-12-22T%s:00</StartBoundary><Enabled>true</Enabled>
-    <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers>
-  <Settings><StartWhenAvailable>true</StartWhenAvailable><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
-    <ExecutionTimeLimit>PT15M</ExecutionTimeLimit><Enabled>true</Enabled></Settings>
-  <Actions Context="Author"><Exec><Command>%s</Command><Arguments>"%s" --pull-html</Arguments>
-    <WorkingDirectory>%s</WorkingDirectory></Exec></Actions>
-</Task>
-""" % (at, html.escape(python), html.escape(script), html.escape(os.path.dirname(script)))
+    import pctask
+    return pctask.task_xml("Herkos: copy the daily CVE + SBOM HTML report (cvewatch.py --pull-html)",
+                           python, script, "--pull-html", at)
 
 
 def install_pc_task(runner=subprocess.run, is_windows=None):
     """Register (or refresh) the daily Windows task. Idempotent: /F replaces our own task by name."""
-    if not (os.name == "nt" if is_windows is None else is_windows):
-        return "pc task: not Windows - skipped"
-    import tempfile
+    import pctask
     # pythonw.exe when it exists: the same interpreter without a console window popping up at 08:15.
     exe = sys.executable
     w = os.path.join(os.path.dirname(exe), "pythonw.exe")
     xml = pc_task_xml(w if os.path.exists(w) else exe, os.path.abspath(__file__))
-    fd, path = tempfile.mkstemp(suffix=".xml")
-    with os.fdopen(fd, "wb") as fh:
-        fh.write(b"\xff\xfe" + xml.encode("utf-16-le"))
-    try:
-        r = runner(["schtasks", "/Create", "/TN", PC_TASK, "/XML", path, "/F"], capture_output=True,
-                   timeout=60)
-        ok = r.returncode == 0
-        msg = ((r.stdout or b"") + (r.stderr or b"")).decode("utf-8", "replace").strip()
-    except Exception as e:
-        ok, msg = False, "%s: %s" % (type(e).__name__, e)
-    finally:
-        os.remove(path)
-    return ("pc task: '%s' daily at %s -> %s" % (PC_TASK, PC_TASK_TIME, PC_DIR)) if ok \
-        else "pc task NOT installed: %s" % msg[-200:]
+    return pctask.install(PC_TASK, xml, runner=runner, is_windows=is_windows,
+                          ok_line="'%s' daily at %s -> %s" % (PC_TASK, PC_TASK_TIME, PC_DIR))
 
 
 def default_ssh():

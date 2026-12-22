@@ -124,6 +124,11 @@ A Windows task installed by the ship, "Herkos SBOM report" (daily 08:15, catches
 copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
 `docs/decisions/2026-12-scan2html.md`.
 
+MOM decks to tasks: every action item in every S4biz MOM deck (`~/Downloads/Tactiq`, the same files
+as Drive "S4biz Team > MOM") becomes a task in the MOM project on tasks.herkos.net, assigned to the
+administrator, once each (`momtasks.py` -> `app.mom_tasks`; no LLM). Runs after every ship and hourly
+on the PC. Needs `KANEO_API_KEY` once: `docs/decisions/2026-12-mom-to-tasks.md`.
+
 The architecture is three documents in `docs/architecture/`: the diagram (`herkos_architecture.svg`),
 the white paper (`HERKOS_ARCHITECTURE.md`) and its Word copy (`HERKOS_ARCHITECTURE.docx`).
 `docs/architecture/archgen.py` measures them from the code and every `python ship.py` refreshes them

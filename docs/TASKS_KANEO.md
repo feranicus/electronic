@@ -73,6 +73,12 @@ record exists. Until then the ship shows "INSTALLED AND GATED, WAITING FOR DNS".
   registration are its protection.
 - The staging twin does not run Kaneo; the staging gate validates colt-web only.
 
+## MOM decks feed the board
+
+Every action item in every MOM deck becomes a task in project MOM, once (`momtasks.py` on the PC,
+`app.mom_tasks` in colt-web, ledger `DATA_DIR/tasks/mom_ledger.json`). Kaneo is called inside the
+docker network with `KANEO_API_KEY`. See `docs/decisions/2026-12-mom-to-tasks.md`.
+
 ## Files
 
 `tasks.py` (PC side, one ssh session) · `deploy/tasks/agent.py` (droplet side) ·

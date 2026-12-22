@@ -395,7 +395,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-21 18:06 UTC from git `94bbeb4` (2026-12-21) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-22 07:00 UTC from git `d04232f` (2026-12-21) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -403,7 +403,7 @@ patches. No firewall changes, ever.
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
 | HTTP routes | 77 (main.py 43, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
-| Backend modules | 41 | `webapp/backend/app/*.py` |
+| Backend modules | 42 | `webapp/backend/app/*.py` |
 | UI pages | 22: Admin, Assistant, Cabinet, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
@@ -411,16 +411,16 @@ patches. No firewall changes, ever.
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 106 | `tests/test_*.py` |
-| Root verbs (scripts) | 63 | `*.py` at the repo root |
+| Test files | 107 | `tests/test_*.py` |
+| Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, crm, cvewatch, dbbackup, logship, stackretire, stagegate, tasks | `deploy/` |
 | GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); deploy.yml (manual); finops-daily.yml (cron 20 6 * * *); import-dashboards.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *); web-deploy.yml (manual) | `.github/workflows` |
 | Host timers | caddyguard 10min; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
 | ship.py flags | --bots --break-lock --ci --decommission --direct --dry-run --fast-stage --fix-ci-key --model-bakeoff --no-preview --no-stage --no-test --pr --retire-stack --rollback --test --web | `ship.py` argparse |
-| Running on production | 0 images, 0 SBOM components, measured 2026-12-21:  | last CVE-watch scan |
-| Staging gate | 47/47 deterministic checks (2026-12-21_090120_94bbeb4_OK.log) | last OK release log |
-| CVE watch | CVE watch 2026-12-21_091321 - ACTION | `security-reports/latest.md` |
+| Running on production | 0 images, 0 SBOM components, measured 2026-12-22:  | last CVE-watch scan |
+| Staging gate | 47/47 deterministic checks (2026-12-21_180343_d04232f_OK.log) | last OK release log |
+| CVE watch | CVE watch 2026-12-21_181521 - ACTION | `security-reports/latest.md` |
 | Retired hosts | cybergod.ai (2026-12-17); godeyes.ai (2026-11-21); jev.best (2026-11-19); jobhuntwow.com (2026-12-06); klimaanlage-montieren.de (2026-11-19); klimaanlage-preise.de (2026-11-19); www.cybergod.ai (2026-12-17); www.jev.best (2026-11-19); www.jobhuntwow.com (2026-12-06); www.klimaanlage-montieren.de (2026-11-19); www.klimaanlage-preise.de (2026-11-19) | `estate.RETIRED` |
 | Retirable stacks | amnezia, jev, videodead-app | `stackretire.RETIRABLE` |
 
