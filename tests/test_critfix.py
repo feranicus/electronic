@@ -46,6 +46,24 @@ def test_colt_web_has_no_debian_node_and_no_pip():
     assert "npm ci --omit=dev" in df and "package-lock.json" in df, "the lockfile is still the one home"
 
 
+def test_ubuntu_images_install_the_pinned_pip_beside_debians():
+    """Rollout 22 Dec 2026 HALTED on all three projects: the manifests pin pip==26.2.0, and on
+    ubuntu:24.04 pip tried to REPLACE python3-pip's 24.0 ("Cannot uninstall pip 24.0, RECORD file
+    not found ... installed by debian"). The MANIFEST install itself carries --ignore-installed, so
+    nothing Ubuntu installed is ever uninstalled by pip, and no package is named on the line."""
+    for parts in (("webapp", "Dockerfile"), ("cassandra-bot", "Dockerfile"),
+                  ("jobhuntwow-app", "Dockerfile.web")):
+        if not os.path.exists(os.path.join(ROOT, *parts)):
+            continue   # jobhuntwow-app is gitignored here: absent from a fresh checkout
+        final = _code(_read(*parts))
+        final = final[final.rindex("FROM "):]
+        if not final.startswith("FROM ubuntu"):
+            continue
+        inst = [ln for ln in final.splitlines() if "pip3 install" in ln and "-r " in ln]
+        assert inst and all("--ignore-installed" in ln for ln in inst), (parts, inst)
+        assert final.index("--ignore-installed") < final.index("pip uninstall -y"), parts
+
+
 def test_cassandra_is_on_the_base_where_libxml2_is_fixed_and_drops_pip():
     df = _code(_read("cassandra-bot", "Dockerfile"))
     assert "FROM ubuntu:24.04" in df and "python:3.12-slim" not in df

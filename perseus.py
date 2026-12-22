@@ -523,6 +523,36 @@ ROLLOUT = [
 ]
 
 
+LOOK_MARKERS = ("the frontend has not been looked at",)
+NOGO_MARKERS = ("NO-GO", "REFUSING", "did not validate", "PRODUCTION WAS NOT TOUCHED")
+
+
+def rc2_reason(root, started):
+    """'look' only when THIS run's log says the UI gate stopped it; otherwise a sentence naming what
+    the log says (or that no log of this run exists). Unknown is never read as 'look'."""
+    d = os.path.join(root, "release-logs")
+    try:
+        logs = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".log")]
+    except OSError:
+        logs = []
+    logs = [p for p in logs if os.path.getmtime(p) >= started - 5]
+    if not logs:
+        return "exit 2 and no release log from this run - read its console output above"
+    newest = max(logs, key=os.path.getmtime)
+    try:
+        with open(newest, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError as e:
+        return "exit 2; its log could not be read (%s)" % type(e).__name__
+    # LOOK FIRST: that gate stops the run before staging, so its marker is the run's last word,
+    # while the test phase before it can print "NO-GO" from its own fixtures.
+    if any(m in text for m in LOOK_MARKERS):
+        return "look"
+    if any(m in text for m in NOGO_MARKERS):
+        return "the staging gate said NO-GO, production untouched (log: %s)" % os.path.basename(newest)
+    return "exit 2, cause not named in %s - read it" % os.path.basename(newest)
+
+
 def cmd_rollout():
     """Deploy the sidecar to every OTHER project, in one command.
 
@@ -558,6 +588,7 @@ def cmd_rollout():
             continue
         # STREAMED, NOT CAPTURED. Each of these runs for minutes; a silent subprocess is
         # indistinguishable from a hung one, which is the spinner defect one level up.
+        started = time.time()
         rc = subprocess.run([sys.executable, script] + argv[1:], cwd=root).returncode
         # EXIT 2 IS NOT A FAILURE, IT IS A QUESTION. ship.py returns 2 when the frontend changed
         # and nobody has looked at it - the operator's own standing rule, deliberately not waived
@@ -565,9 +596,16 @@ def cmd_rollout():
         # lie about what happened and buries the ONE line that clears it. Measured 2026-09-10:
         # the rollout deployed five projects and then reported a self-imposed gate as a failure,
         # so the Fleet page kept rendering the OLD UI while the summary said 5 deployed 1 failed.
-        if rc == 2:
+        # BUT 2 IS ALSO "STAGING SAID NO-GO" (22 Dec 2026: all three builds died on one Dockerfile
+        # line and this summary said "3 awaiting a look", pointing at preview.py). The exit code
+        # cannot tell them apart, so the project's OWN log of this run decides.
+        why = rc2_reason(root, started) if rc == 2 else ""
+        if rc == 2 and why == "look":
             needlook.append(name)
             say("  -> %s: NEEDS A LOOK (the frontend changed and has not been previewed)" % name)
+        elif rc == 2:
+            failed.append(name)
+            say("  -> %s: FAILED rc=2 - %s" % (name, why))
         else:
             (ok if rc == 0 else failed).append(name)
             say("  -> %s: %s" % (name, "OK" if rc == 0 else "FAILED rc=%d" % rc))

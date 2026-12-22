@@ -25,7 +25,12 @@ RUN set -eu; \
 COPY cassandra-bot/requirements.txt /tmp/requirements.txt
 # The installer leaves with the build: pip vendors certifi 2026.6.17 (CRITICAL CVE-2026-144304)
 # and nothing in this container installs packages at runtime. See webapp/Dockerfile.
-RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/requirements.txt \
+# UBUNTU'S pip CANNOT BE UPGRADED IN PLACE (22 Dec 2026, rollout HALTED on all three projects):
+# the manifest pins pip==26.2.0, so pip tried to replace python3-pip's 24.0 and died with
+# "Cannot uninstall pip 24.0, RECORD file not found. Hint: The package was installed by debian."
+# --ignore-installed puts the whole manifest (pip 26.2 included) BESIDE Ubuntu's packages instead
+# of replacing them; then pip removes its own copy and apt purges Ubuntu's.
+RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed -r /tmp/requirements.txt \
  && playwright install --with-deps chromium \
  && python3 -m pip uninstall -y --break-system-packages pip \
  && apt-get purge -y python3-pip && apt-get autoremove -y \
