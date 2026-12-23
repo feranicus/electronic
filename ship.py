@@ -2035,7 +2035,6 @@ def do_bots():
     if ok and not stale and not os.environ.get("FORCE_BOTS"):
         print("  the bots and the log shipper already run what this repo builds — skipping the rebuild.")
         print("  (set FORCE_BOTS=1 to rebuild anyway.)")
-        _import_grafana()
         return
     # NEVER --remove-orphans here: docker-compose.web.yml defines only `web`, and a subset compose
     # in the shared colt-stack project deletes the bots + promtail as "orphans".
@@ -2049,22 +2048,19 @@ def do_bots():
         for s in stale:
             print("        " + s)
         sys.exit("[X] colt-assessbot runs stale code — /assess would use the OLD engine.")
-    _import_grafana()
 
 
-def _import_grafana():
-    """Re-import the Grafana dashboards so panel edits (e.g. the FP-audit row) actually appear.
-    Best-effort: a new panel in assess.json is invisible until the dashboard is re-imported, which is
-    why the FP-audit panels never showed. Needs GRAFANA_URL + GRAFANA_TOKEN; skips (with a one-line
-    note) if absent, so the deploy never blocks on Grafana."""
-    url = os.environ.get("GRAFANA_URL")
-    tok = os.environ.get("GRAFANA_TOKEN")
-    if not (url and tok):
-        print("  [i] Grafana dashboards NOT re-imported (set GRAFANA_URL + GRAFANA_TOKEN to automate).")
-        print("      One-time: python import_dashboard.py --url <grafana> --token <glsa_…>")
-        return
-    print("  re-importing Grafana dashboards (so the FP-audit panels appear)...")
-    run([sys.executable, "import_dashboard.py", "--url", url, "--token", tok, "--all"], check=False)
+def do_grafana():
+    """Dashboards and the collector behind them. A blind or broken panel is a failure of this ship."""
+    sys.stdout.flush()
+    try:
+        rc = subprocess.run([sys.executable, os.path.join(HERE, "import_dashboard.py")], timeout=1900).returncode
+    except Exception as e:
+        print("  [!] Grafana not updated (%s)" % type(e).__name__)
+        rc = 1
+    if rc != 0:
+        VERIFY_FAILURES.append("Grafana: a dashboard is missing or a panel has no data - the [X] lines above name it")
+    return rc
 
 
 # ------------------------------------------------------------------ 4. verify
@@ -2275,6 +2271,58 @@ def do_verify(web, bots):
 
 
 # ------------------------------------------------------------------ main
+def do_storage():
+    """Room first: old image versions leave both droplets, and a report says what is left and why. Under the
+    deploy lock, because another run's fresh image must not be judged while it is being started."""
+    print("\n" + "-" * 74 + "\n  STORAGE — what fills both droplets, and the old versions out\n" + "-" * 74)
+    try:
+        import teamlock
+        with teamlock.held("storage cleaning") as got:
+            if not got:
+                return 2
+            sys.stdout.flush()
+            return subprocess.run([sys.executable, os.path.join(HERE, "deploy", "estate", "report.py")], timeout=5000).returncode
+    except Exception as e:
+        print("  [!] storage NOT measured (%s)" % type(e).__name__)
+        return 2
+
+
+def do_databases():
+    """Every Postgres on the droplet, running or not: the log of any that is down, the one known
+    repair, its project restarted. 0 = all up. Never stops a normal ship; prints and carries on."""
+    print("\n" + "-" * 74 + "\n  DATABASES FIRST — is anything down before we touch anything?\n" + "-" * 74)
+    try:
+        import teamlock
+        with teamlock.held("database check") as got:      # a restart writes to the shared droplet
+            if not got:
+                return 2
+            sys.stdout.flush()
+            rc = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py"), "--databases"],
+                                timeout=2400).returncode
+    except Exception as e:
+        print("  [!] databases NOT checked (%s) - unknown, not a pass" % type(e).__name__)
+        return 2
+    if rc != 0:
+        print("  [!!] a database is down or could not be checked - its own log is above.")
+    return rc
+
+
+FLEET_ENV = "SHIP_FLEET_CHILD"
+
+
+def do_fleet():
+    """Every project's own ship.py, herkos.net last. THE RECURSION GUARD: the fleet runs this file
+    again for herkos.net, so its children carry FLEET_ENV and a fleet inside a fleet is refused."""
+    if os.environ.get(FLEET_ENV) == "1":
+        print("  [X] --fleet inside a fleet run: refused")
+        return 2
+    if DRY or GATES_OFFLINE:
+        print("  fleet: would ship every project in perseus.ROLLOUT, one after another")
+        return 0
+    return subprocess.run([sys.executable, os.path.join(HERE, "perseus.py"), "--rollout"], cwd=HERE,
+                          env=dict(os.environ, **{FLEET_ENV: "1"})).returncode
+
+
 def main():
     global DRY
     ap = argparse.ArgumentParser(description="The one command: test, ship, verify.")
@@ -2318,6 +2366,16 @@ def main():
     ap.add_argument("--rollback", nargs="?", const="AUTO", default=None,
                     help="restore a known-good state and redeploy it (default: last-known-good; "
                          "or pass a tag like good-20260722-143000)")
+    ap.add_argument("--fleet", action="store_true",
+                    help="ship every project: jobhw.org, s4biz.io, then herkos.net (each one's own ship.py)")
+    ap.add_argument("--new-inference-key", action="store_true",
+                    help="ask once (hidden) for a new DigitalOcean inference key, prove it against every "
+                         "model the estate calls, write every home, then ship")
+    ap.add_argument("--storage", action="store_true",
+                    help="only clean both droplets of old versions and write the storage report, then stop")
+    ap.add_argument("--databases", action="store_true",
+                    help="only check and repair the droplet's databases, then stop (an outage; every "
+                         "normal ship does this first anyway)")
     a = ap.parse_args()
     DRY = a.dry_run
 
@@ -2436,6 +2494,28 @@ def main():
     if a.rollback is not None:
         do_rollback(a.rollback)          # exits inside
         return
+
+    # ---- ONE ORCHESTRATOR (operator, 23 Dec 2026): databases, key, fleet are phases of THIS file --
+    # DATABASES FIRST, before the preview question, the tests and the gate: a site that is down now
+    # must not wait behind any of them, nor stay down because one of them said no.
+    if not (a.test or DRY or GATES_OFFLINE):
+        _st_rc = do_storage()          # before the databases: a dead one needs room to come back
+        if a.storage:
+            sys.exit(_st_rc)
+        _db_rc = do_databases()
+        if _db_rc == 4:
+            print("\n  [X] STOPPED: production has no room for a build, and a full disk stops the databases.")
+            print("      Nothing was deployed. The numbers are above.")
+            sys.exit(2)
+        if a.databases:
+            sys.exit(_db_rc)
+    if a.new_inference_key and not (a.test or DRY or GATES_OFFLINE):
+        import set_secret as _sk
+        if _sk.rotate_inference_key() != 0:
+            print("\n  [X] the new inference key was not installed - nothing shipped.")
+            sys.exit(2)
+    if a.fleet:
+        sys.exit(do_fleet())
 
     web = a.web or not (a.web or a.bots)
     bots = a.bots or not (a.web or a.bots)
@@ -3140,6 +3220,10 @@ def main():
                 print("  [!!] critfix did not run (%s) - CRITICALs were NOT fixed this ship."
                       % type(_e).__name__)
 
+        # GRAFANA (operator, 23 Dec 2026). After critfix, so the vulnerability panels show THIS ship.
+        if not DRY:
+            do_grafana()
+
         # MOM -> TASKS (operator, 21 Dec 2026): every action item in every MOM deck becomes a
         # task on tasks.herkos.net, once. After the deploy, because app.mom_tasks ships in this
         # colt-web image. On Windows it also (re)installs the hourly task that keeps doing it for
@@ -3215,7 +3299,12 @@ def main():
                     VERIFY_FAILURES.append("retire-stack %s returned %d" % (_stk, _rs.returncode))
                     break
 
+    # 22 Dec 2026, 23:49 UTC: the CRM and Tasks steps both printed FAILED, both were recorded, and this
+    # banner still said "everything is live" with exit 0 - `ok` was decided before they ran.
+    ok = ok and not VERIFY_FAILURES
     print("\n" + "=" * 74)
+    for _vf in VERIFY_FAILURES:
+        print("  [!!] NOT WORKING: %s" % str(_vf)[:300])
     if ok:
         print("  DONE in %ds — everything is live." % int(time.time() - T0))
         print("  Web:      https://%s/app" % DOMAIN)
@@ -3231,6 +3320,8 @@ if __name__ == "__main__":
     # run. shiplog re-runs this file as a child, keeps every byte in release-logs/ and mails +
     # Telegrams the file; the child sees SHIP_LOG_CHILD=1 and runs main() below. Off in CI.
     import shiplog
-    if shiplog.enabled():
+    # Not for --fleet: each project's ship keeps its own log, and perseus.rc2_reason() reads the NEWEST
+    # one here - a fleet log written alongside would answer for herkos.net with jobhw.org's words.
+    if shiplog.enabled() and "--fleet" not in sys.argv[1:]:
         sys.exit(shiplog.tee(sys.argv[1:], os.path.abspath(__file__), SSH, "%s@%s" % (USER, HOST)))
     main()

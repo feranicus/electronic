@@ -335,8 +335,7 @@ def deploy_reuse(loki_url, loki_net, assume_yes):
         "docker compose -f docker-compose.reuse.yml -p {p} ps"
         .format(r=REMOTE, u=loki_url, n=loki_net, p=PROJECT, h=bots_inputs_hash()), timeout=1500)
     print("\nDONE. The bots now ship into your EXISTING Loki. Next:")
-    print("  1) In your Grafana (cybergod.ai/observe): Dashboards -> New -> Import ->")
-    print("     upload  obs/grafana/dashboards/assess.json  -> pick your existing Loki datasource -> Import.")
+    print("  1) Dashboards: ship.py installs them itself (deploy/estate/), nothing to import.")
     print("  2) Send /auth on Telegram, then check the 'Colt Bots Observability' dashboard.")
     print("\nUntouched: firewall, Amnezia VPN, VideoDead, and your existing Grafana/Loki.")
 

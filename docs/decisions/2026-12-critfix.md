@@ -139,3 +139,145 @@ cadvisor 16).
 Grafana 13.4 is built with Go 1.27.4 and x/net 0.63.0, so CVE-2026-97044 and the stdlib CVEs above stay
 until its next release (not rebuilt here: bundled plugin binaries and generated code).
 joplin/server:latest cannot be scanned (trivy fails on one layer); the end of the error is now printed.
+
+# 2026-12-23 (daily run) - the images were fixed and could not start; the scanner read a removed file
+
+## Measured
+
+Report of 22 Dec 23:53 UTC (21 scans), then the critfix run of that same ship (23:58 to 00:21 UTC, commit b31a7b8):
+**326 CRITICAL/HIGH left in running containers** (3 CRITICAL, 323 HIGH), plus 7,867 rows for the server itself.
+
+| Left after critfix | Where | Cause |
+|---|---|---|
+| 30 x 3 (CVE-2025-68121 CRITICAL + 29 HIGH) | crm-postgres, tasks-postgres, joplin-db | gosu WAS replaced on joplin-db; trivy still read it (below) |
+| 22, 22, 27, 22 | crm-app, crm-ws, crm-worker, tasks-kaneo | patched images with 0 findings were built and rolled back: they did not come up |
+| 85 | grafana | every one in 14 bundled data source plugins, none in the server (13.4.1 is built with Go 1.27.5) |
+| 16, 12, 9, 6, 4 | cadvisor, prometheus, caddy, node-exporter, loki | Go 1.27.5 / x/net 0.64.0 rebuilds are not published: go-rebuild.yml is not in the repo |
+| 8 | ever-jobs | the new image was never built: disk full (jobhw repo, same date) |
+| 1 x 3 | alloy | x/net CVE-2026-97044 in v1.23.0, the newest release |
+
+Server: ~640 kernel CVEs repeated over the headers, modules and tools of 6.8.0-151 and -155 and linux-libc-dev;
+trivy 0.69.3 (CVE-2026-33186 and CVE-2026-37236 CRITICAL, CVE-2026-54448, -55092; 80+ rows);
+/opt/videodead/frontend/node_modules (vite CVE-2026-140097 CRITICAL, esbuild's Go CVE-2025-68121 CRITICAL, postcss,
+nanoid, browserslist, source-map-js); /opt/colt-stack/venv (soupsieve CVE-2026-126190, -126191, -49476, -49477);
+tailscale 1.106.6 (Go 1.27.4, x/net 0.62.0).
+
+## crm-postgres was down
+
+The ship log at 23:49 UTC: `dependency failed to start: container crm-postgres exited (1)`. At about 08:50 UTC on 23 Dec
+https://crm.herkos.net/api/health answered 500 from outside. The CRM was healthy at 09:36 UTC the day before, on the
+same image. In between, the disk was full (ENOSPC in jobhw's build at 23:26). A full disk leaving an empty
+postmaster.pid would fit an endless "exited (1)", but the container's log was not read: this is the likely cause,
+not a proven one. The CRM rollbacks fit a missing database better than a bad image. Kaneo's cause is unknown.
+
+## Built
+
+1. **Databases first.** Before any swap critfix looks at every Postgres that is not running (or unhealthy) and prints
+   its last log lines. One state is repaired: `lock file "postmaster.pid" is empty` (or bogus), and only a file
+   without a process id, while the container is stopped. Anything else is printed and left. Applications of a
+   project whose database is down are not swapped. Every failed swap now carries the container's last log lines.
+2. **gosu leaves in a layer of its own.** Reproduced with trivy 0.69.3 and 0.77.0 on a hand-made image: a file
+   replaced by a symlink inside one layer leaves no whiteout, so the binary below is still reported.
+3. **Grafana loses the bundled plugins no data source uses.** The types come from grafana.db, read-only; an
+   unreadable or empty answer removes nothing.
+4. **The server itself** (`host_remedies`, first in every --fix): packages of kernels older than the running one,
+   kernel headers, tools and linux-libc-dev, only when apt's own simulation removes nothing beyond compilers and
+   -dev packages; linux-image-virtual is marked manual, so kernel updates keep coming; the running kernel and a newer
+   one waiting for a reboot are never touched. COST: 6.8.0-151 was the fallback kernel in the boot menu; it goes.
+   The two leftover directories go, unless a container mounts them.
+5. **Trivy 0.69.3 -> 0.77.0** on the droplet, pinned by sha256, and it must complete a scan before it replaces the old
+   one. The old pin was deliberate (0.69.4 was malicious, March 2026). Aqua's advisory names 0.69.2 and 0.69.3 as
+   clean and says nothing about later releases; 0.77.0 is an immutable release and its download matched GitHub's
+   digest. The workflows still pin 0.69.3.
+6. **The tasks install** failed at 09:36 and 23:49 with "could not read the image list": critfix had patched both
+   images, so nothing was left to pull and the empty list read as an error. It also skipped the backup.
+
+## Cannot be fixed today
+
+- The running kernel, 6.8.0-155: Ubuntu lists about 640 CRITICAL/HIGH as "affected", no fixed package.
+- tailscale, grafana/alloy v1.23.0, the Grafana plugins in use, and what is left in trivy 0.77.0 (Go 1.27.4, x/net
+  0.62.0, docker/docker): no upstream release with Go 1.27.5 and x/net 0.64.0 (tags and changelog read 23 Dec 2026).
+- caddy, prometheus, node-exporter, cadvisor, loki: need go-rebuild.yml. The daily run's file tool refuses
+  `.github/workflows` as protected, so the operator has to save that file himself.
+
+## 23 Dec 2026 (operator) - the databases-first step could not see a stopped database
+
+`containers()` lists `docker ps -q`, which is RUNNING containers only, so an exited crm-postgres never
+reached `databases()`, the one function written to look at it (class 1). It now asks
+`docker ps -aq` (`include_stopped=True`); every other caller still sees running containers only.
+`python critfix.py --databases` is the outage path: every Postgres running or not, the last 40 lines of
+any that is down, the one known repair (empty postmaster.pid), then the running containers of that
+project restarted so they reconnect. Nothing is swapped. tests/test_critfix.py (mutation-checked).
+
+## 23 Dec 2026 (operator) - "we use ship.py as main orchestrator!!! why did you create other py files"
+
+He was right. Principle 7 was in CLAUDE.md throughout, and within two days he was handed
+`perseus.py --rollout --new-inference-key` and `critfix.py --databases`, plus a new root script,
+inference_key.py. Now: every ship checks the databases first; `--databases` stops there; `--fleet` ships
+every project; `--new-inference-key` rotates the key. inference_key.py is gone, its code is in
+set_secret.py. The old test that forbade ship.py to name --rollout was guarding against recursion; the
+guard is now an environment mark a fleet child refuses on. tests/test_one_orchestrator.py freezes the
+list of root scripts.
+
+## 23 Dec 2026 - the CRM outage, and what it changed
+
+The full report is `rca-reports/2026-12-22_crm-down.html` on the operator's PC (not public). Measured: the 500
+comes from the CRM app; the sign-in gate answers correctly. crm-postgres was healthy at 09:36 UTC on 22 Dec and
+"exited (1)" at 23:49. In between production ran out of disk at 18:06 (s4biz scan) and 23:26 (jobhw build), after
+0.5 GB free that morning. Why Postgres would not start again is not proven until its log is read.
+
+Correction: two entries above say a stopped database was invisible to `docker ps -q`. True for an exited one, but
+crm-postgres was in that list at 23:58, so it was looping (restart: unless-stopped), not stopped. Crash loops are
+now recognised by their restart count.
+
+Changed: `backup_first()` (dump, restore in a throwaway without network, count) before any database swap; the
+CRM's backup runs before its install; `disk_stop()` at 4 GB, and 3 GB in both sibling deploys; `autopsy()` before
+any repair; hourly `watch()` with a Telegram alert on the change; crm.herkos.net/api/health in uptime.yml; a
+failed nightly backup says so; ship.py can no longer end "everything is live" over a recorded failure.
+
+## 23 Dec 2026, later - the cause is proven, and Tasks was down too
+
+crm-postgres' own log, 22 Dec 21:17:44 UTC: `PANIC: could not write to file
+"pg_logical/replorigin_checkpoint.tmp": No space left on device`; its recovery failed on the same error and it shut
+down at 21:17:45. No start after that. So the entry above ("it was looping") is wrong, and the first reading
+(stopped) was right. tasks-postgres' log stops at 21:15:10 in the middle of a checkpoint. The 12:02 run found both
+and revived neither: `revive()` only knew an empty postmaster.pid. An exited database whose project still runs is
+now copied as found and started; a stack stopped as a whole is left alone.
+
+DigitalOcean showed the disk at 91% in a quiet hour. `make_room()` now also removes tagged images that no container
+uses (older than 3 days, never a rollback tag, never forced) when less than 8 GB are free, and prints what is largest.
+
+The Windows failure of that run was a test comparing backslash paths with the agent's Linux paths.
+
+# 23 Dec 2026 - Grafana rebuilt (`deploy/estate/`)
+
+Operator: "it has many old projects and it must be updated ... super accuracy". Measured in the committed JSON: ten
+panels on the herkos board and the same ten on the jobhw boards had no site filter, so both showed one mixed number;
+`| json | unwrap x` made a series out of every log line. Now: eight boards as code, a collector every 5 minutes, and
+`agent.py --grafana` runs every query of every panel against the live Loki; a broken or blind panel fails the ship.
+Old boards are exported to /var/backups/grafana and moved to "Archive - old projects"; nothing is deleted.
+The JSON boards and import-dashboards.yml are gone. Checked here with Grafana's own LogQL grammar (139 queries); not
+yet seen on the live server.
+
+# 23 Dec 2026 - storage: every version was kept, and Grafana was counting history
+
+Read live through the operator's own Grafana session.
+
+**Disk.** node-exporter: 15.4 GB free on 16 Dec, 13.8 on the 18th, 6.0 on the 19th, 4.0 on the 20th, 2.3 on the
+21st; zero touched on 21 Dec 18:37, 22 Dec 07:37, 13:07, 19:37 to 21:07 and 22:37 to 23:37 (half-hour minima, UTC).
+Cause in the code: `pipeline.yml` pulls images tagged with the commit, and every cleanup we had was
+`docker image prune -f`, which by Docker's manual keeps unused TAGGED images. How many GB that is has to come from
+the server: `ship.py --storage` measures it. Policy in `deploy/estate/storage.py`: used, one previous version per
+image, rollback tags; the rest goes at every ship and at 02:20. Volumes and folders of retired projects are only
+reported. docuum was considered: it evicts by age of last use down to a size, and cannot keep "the previous version of
+each app"; build cache is not its job either.
+
+**Logs.** 22 Dec 23:00 UTC: colt-promtail became Alloy with an empty position store and re-sent all of events.log
+stamped "now": 1,446.8 MB in that hour, 4.26 million lines in the day. herkos.net showed 223,918 requests by people in
+24 h; its container output says 843 once the shield's duplicate line, our own health checks and the gate's
+sub-requests are left out. Now `tail_from_end` and the event's own `ts`. Site boards read container output.
+Assessment counts covering 22 Dec 22:00 to 23 Dec 01:00 UTC stay too high.
+
+**s4biz.io** never wrote its events file: the directory belonged to root and `except: pass` hid it. No line with
+job="s4biz" in Loki. Directory owner fixed in the image and on the box, the first failure is printed, and each site board
+has a "Log lines received" panel that fails the ship when it is empty.

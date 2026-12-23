@@ -3,6 +3,8 @@
 
     python critfix.py            install the droplet agent + hourly timer, then fix and verify
     python critfix.py --status   what is overridden on the droplet and why (read-only)
+    python critfix.py --databases  the outage path: ship.py runs this first on every ship: every Postgres (running or
+                                 not), evidence of any that is down, the one known repair, the disk
 
 The images this repo BUILDS (colt-web, colttechbot, cassandra) are fixed in their Dockerfiles and
 gated by the pipeline's scan (CRITICAL stops promotion). Everything else that runs on the droplet
@@ -30,7 +32,7 @@ After=docker.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 /opt/critfix/agent.py --reassert
-TimeoutStartSec=900
+TimeoutStartSec=2400
 EOF
 cat > /etc/systemd/system/critfix.timer <<'EOF'
 [Unit]
@@ -82,7 +84,7 @@ def tally(left):
 
 
 def render(res):
-    lines = []
+    lines = ["  host: " + ln for ln in res.get("host", [])]
     total = {"CRITICAL": [0, 0], "HIGH": [0, 0]}
     for r in res.get("results", []):
         mark = "OK  " if r["ok"] else "[!!]"
@@ -128,6 +130,29 @@ def stream(cmd, payload, timeout=5400):
     return "\n".join(lines), (errbuf[0] if errbuf else b"").decode("utf-8", "replace"), p.returncode
 
 
+DISK_FULL = 4                       # ship.py stops on it: a build would fill the disk the databases need
+RCA_DIR = os.path.join(HERE, "rca-reports")       # gitignored: a database's log is not public
+
+
+def save_evidence(dbs, now=None):
+    """Every break leaves its evidence on this PC for the RCA (docs/RCA_PLAYBOOK.md). -> path or ''."""
+    import datetime
+    broke = {n: v for n, v in dbs.items() if v.get("evidence")}
+    if not broke:
+        return ""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    path = os.path.join(RCA_DIR, "%s_evidence_%s.json" % (now.strftime("%Y-%m-%d_%H%M%S"), "_".join(sorted(broke))))
+    try:
+        os.makedirs(RCA_DIR, exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump({"collected_utc": now.isoformat(timespec="seconds"), "databases": broke}, fh, indent=1)
+    except OSError as e:
+        print("  [!!] the evidence was NOT saved (%s) - it is only in the log above" % e)
+        return ""
+    print("  evidence for the root cause report: %s" % path)
+    return path
+
+
 def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
     if ssh_cmd is None:
         import cvewatch
@@ -158,6 +183,16 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
     if res is None:
         print("  [!!] CRITFIX gave no answer (rc %s): %s" % (r.returncode, (err or out).strip()[-400:]))
         return 2
+    if mode == "--databases":
+        dbs = res.get("databases") or {}
+        bad = [n for n, v in dbs.items() if not v.get("ok")]
+        print("  databases: %s" % ("NONE FOUND - unknown, not a pass" if not dbs else
+                                   "all running" if not bad else "STILL DOWN: " + ", ".join(bad)))
+        save_evidence(dbs)
+        if res.get("disk"):
+            print("  [X] the production disk is almost full: %s" % res["disk"])
+            return DISK_FULL
+        return 0 if dbs and not bad else 3
     if mode != "--fix":
         print(json.dumps(res, indent=1))
         return 0
@@ -169,7 +204,7 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
 
 
 def main():
-    mode = "--status" if "--status" in sys.argv else "--fix"
+    mode = next((m for m in ("--status", "--databases") if m in sys.argv), "--fix")
     return run(mode=mode)
 
 

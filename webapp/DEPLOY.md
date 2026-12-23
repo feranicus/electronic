@@ -71,9 +71,7 @@ Rollback = re-run the workflow pinned to an older image `:<sha>`.
 `SERVICE=colt-web`). The existing `colt-promtail` already tails that file, so events flow to
 **Loki -> Grafana** with no extra agent. Labels: `service=colt-web`, `bot=webapp`, `evt=...`.
 
-- Dashboard: `obs/grafana/dashboards/webapp.json` ("Colt Web (cybergod.ai)") — logins/denials,
-  assessments, assistant queries, and a live event stream. It auto-imports on push via
-  `.github/workflows/import-dashboards.yml`. Manual: `python import_dashboard.py --all`.
+- Dashboards: `deploy/estate/boards.py`, installed and proved by every `python ship.py`.
 - Queries use `{container=~".*assess-bot.*"} | json | service=` + "`colt-web`" so they parse the JSON at
   query time (works regardless of which promtail labels are live).
 

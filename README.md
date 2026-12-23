@@ -78,7 +78,7 @@ authenticated session is never blocked.
 | Staging twin | A second droplet of the same size and region. Every release is built, rebooted and checked there before production sees it. |
 | Sites | `estate.py` is the one list of what is live, what is leaving and what is retired. |
 | AI | Four models from four vendors through DigitalOcean's inference gateway. The chain is `enrich._FALLBACKS`; every call is metered and priced. |
-| Observability | Loki and Grafana at `herkos.net/observe`, Telegram alerts, an off-box uptime workflow. |
+| Observability | Loki and Grafana at `herkos.net/observe` (eight boards as code in `deploy/estate/`, fed by a collector every 5 minutes, every panel proved against real data by each ship), Telegram alerts, an off-box uptime workflow. |
 | Team board | Kaneo at `tasks.herkos.net`, behind the same emailed-code sign-in ([docs/TASKS_KANEO.md](docs/TASKS_KANEO.md)). |
 | CRM | warpdrive at `crm.herkos.net`, behind the same emailed-code sign-in ([docs/CRM_WARPDRIVE.md](docs/CRM_WARPDRIVE.md)). |
 
@@ -102,6 +102,10 @@ authenticated session is never blocked.
 python preview.py        see the site on your own machine, nothing deployed
 python ship.py           test, gate, deploy, verify (the only way anything reaches production)
 python ship.py --test    the same tests CI runs, and nothing else
+python ship.py --fleet   every project: jobhw.org, s4biz.io, then herkos.net
+python ship.py --storage             what fills both droplets, old versions out, HTML report
+python ship.py --databases           an outage: check and repair the databases, then stop
+python ship.py --new-inference-key   rotate the DigitalOcean inference key, then ship (works with --fleet)
 ```
 
 Every `python ship.py` run keeps its whole console output in `release-logs/` (one file per run,
@@ -124,9 +128,13 @@ A Windows task installed by the ship, "Herkos SBOM report" (daily 08:15, catches
 copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
 `docs/decisions/2026-12-scan2html.md`.
 
+When something breaks: [`docs/RCA_PLAYBOOK.md`](docs/RCA_PLAYBOOK.md). Every ship first checks the databases and the
+disk, and no database image is swapped before its backup was restored and counted.
+
 Every CRITICAL in a running container is fixed by `critfix.py` (ship.py runs it after the CVE watch):
 measured by trivy, newer image or derived patch or replacement, health-checked, rolled back on failure,
-re-asserted hourly. `docs/decisions/2026-12-critfix.md`.
+re-asserted hourly. The server itself comes first: old kernels, kernel headers and tools, leftover
+directories, and the pinned Trivy binary. `docs/decisions/2026-12-critfix.md`.
 Go services whose upstream image is still built with a vulnerable Go can be rebuilt from their release source
 on GitHub (needs `.github/workflows/go-rebuild.yml`, versions in `deploy/critfix/agent.py` `REBUILDS`). To pull in
 new OS fixes for the images we build, move the `OS_PATCH_LEVEL` date in their Dockerfiles.

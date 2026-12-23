@@ -609,6 +609,9 @@ def cmd_backup():
     os.chmod(BACKUP_DIR, 0o700)
     if not running(DB):
         log("[X] %s is not running - nothing was backed up" % DB)
+        m = _dbbackup()
+        if m:                       # the nightly timer has no reader: a silent miss is how 12 hours pass
+            m.notify("CRM backup did NOT run: its database %s is down on %s" % (DB, HOSTNAME))
         return 1
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     path = os.path.join(BACKUP_DIR, "warpdrive.%s.dump" % stamp)

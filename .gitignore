@@ -16,6 +16,9 @@ shodan-out/
 release-logs/
 # cvewatch.py reports: a map of our open CVEs. Never into a public repo.
 security-reports/
+# Root cause reports and database evidence: internals, never into a public repo.
+rca-reports/
+storage-reports/
 *.pptx
 *.tgz
 *.zip

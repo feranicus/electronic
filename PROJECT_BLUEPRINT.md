@@ -57,7 +57,7 @@ but is gated behind written authorisation and is off by default (§4.7).
 │   ├── caddy/                      committed reverse-proxy fragments per project
 │   └── dbbackup/                   database backup agent (systemd timer)
 ├── patchwatch/                     unattended OS patching with a reboot gate
-├── obs/grafana/dashboards/         committed dashboards, auto-imported
+├── deploy/estate/                  Grafana dashboards as code + the 5-minute collector
 ├── .github/workflows/              8 workflows
 └── marketing/                      decks, LinkedIn copy, partner pack
 ```
@@ -715,7 +715,7 @@ another's poisoned release.
 ## 8. Observability
 
 Every component writes structured JSON events to `/var/log/colt/events.log` on the shared volume.
-`colt-promtail` tails it into Loki; Grafana dashboards are **committed** in `obs/grafana/dashboards/`
+`colt-promtail` tails it into Loki; Grafana dashboards are **code** in `deploy/estate/boards.py`
 and auto-imported by a workflow and by `ship.py`.
 
 **The rule that makes it work: never rely on who owns your stdout.** `_ev()` writes to stdout AND

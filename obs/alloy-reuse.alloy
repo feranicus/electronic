@@ -14,6 +14,9 @@ local.file_match "coltbots" {
 loki.source.file "coltbots" {
   targets    = local.file_match.coltbots.targets
   forward_to = [loki.process.coltbots.receiver]
+  // Without a stored position start at the END. 22 Dec 2026, 23:00 UTC: the first start re-sent the whole
+  // file, 1,447 MB, to a Loki on a full disk, and every 24-hour count in Grafana was wrong by a factor of 80.
+  tail_from_end = true
 }
 
 loki.process "coltbots" {
@@ -23,7 +26,15 @@ loki.process "coltbots" {
       bot     = "bot",
       company = "company",
       status  = "status",
+      ts      = "ts",
     }
+  }
+
+  // The event's own time (epoch seconds), not the moment it was read.
+  stage.timestamp {
+    source            = "ts"
+    format            = "Unix"
+    action_on_failure = "fudge"
   }
 
   stage.labels {

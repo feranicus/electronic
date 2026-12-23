@@ -180,7 +180,6 @@ Five workflows, in parallel, answering different questions:
 | `ci.yml` | the gate of record: `quality-and-secrets`, which is gitleaks plus `ship.py --test` |
 | `codeql.yml` | GitHub code scanning, also weekly on Tuesdays |
 | `security.yml` | Trivy filesystem and IaC, hadolint, pip-audit. Also Mondays. Report only. |
-| `import-dashboards.yml` | re-imports the Grafana dashboards when they change |
 
 **Only one of them can deploy.** `deploy.yml` and `web-deploy.yml` still exist and are now
 `workflow_dispatch` only, because one push used to fire two of them and produce two deploys to one
@@ -248,7 +247,6 @@ out loud under `SHIP_GATES_OFFLINE=1`.
 | `codeql.yml` | push, PR, Tuesdays 06:00 | GitHub code scanning, results in the Security tab | reports |
 | `security.yml` | push, PR, Mondays 06:00 | Trivy FS and IaC, hadolint, pip-audit, report only | reports |
 | `uptime.yml` | every 10 minutes | probes every public endpoint from outside, alerts Telegram | watches |
-| `import-dashboards.yml` | push to main, dispatch | re-imports the Grafana dashboards | config |
 | `deploy.yml` | dispatch only | the older stack deploy, kept as a manual escape hatch | deploys |
 | `web-deploy.yml` | dispatch only | the older web deploy, same reason | deploys |
 | `provision-patchwatch.yml` | dispatch only | installs the unattended-patch timer | provision |

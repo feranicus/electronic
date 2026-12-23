@@ -251,10 +251,11 @@ def test_a_non_compose_container_is_never_swapped(tmp_path, monkeypatch):
 
 def test_the_pipeline_images_are_left_to_the_pipeline(monkeypatch):
     seen = []
-    monkeypatch.setattr(agent, "containers", lambda: [_ctr(project="colt-stack", service="web", name="colt-web")])
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(project="colt-stack", service="web", name="colt-web")])
     monkeypatch.setattr(agent, "current_criticals", lambda c: seen.append(c) or ([], ""))
     monkeypatch.setattr(agent, "save_json", lambda p, d: None)
     monkeypatch.setattr(agent, "make_room", lambda: None)
+    monkeypatch.setattr(agent, "host_remedies", lambda: [])       # a test never touches the machine it runs on
     monkeypatch.setattr(agent, "os", type("O", (), {"makedirs": staticmethod(lambda *a, **k: None), "path": os.path}))
     assert agent.fix() == [] and seen == []
 
@@ -265,7 +266,7 @@ def test_the_retired_service_is_kept_retired_by_the_timer(tmp_path, monkeypatch)
     agent.save_json(agent.STATE, {"retired": {"videodead-api-1": {"why": "w"}}})
     d = Docker()
     monkeypatch.setattr(agent, "sh", d)
-    monkeypatch.setattr(agent, "containers", lambda: [_ctr(name="videodead-api-1", service="api")])
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(name="videodead-api-1", service="api")])
     assert agent.reassert() == 1
     assert ["docker", "rm", "videodead-api-1"] in d.calls
 
@@ -345,6 +346,8 @@ def test_a_second_swap_keeps_what_the_first_one_set(tmp_path, monkeypatch):
                                  "labels": {"critfix.for": "postgres:16"}}},
              "volumes": {"critfix_pgdata": {"external": True, "name": "critfix_joplin_pg16_alpine"}}}
     c = _ctr(name="joplin-db", project="joplin", service="db", ref="postgres:16.16-alpine3.25")
+    monkeypatch.setattr(agent, "backup_first", lambda c: (True, "proved"))
+    monkeypatch.setattr(agent, "_exact_counts", lambda n, u: ("joplin public.items 3", ""))
     for healthy_, image in ((True, "critfix/postgres:new"), (False, "critfix/rollback:joplin-db")):
         agent.write_ovr("joplin", json.loads(json.dumps(first)))
         monkeypatch.setattr(agent, "sh", Docker(healthy=healthy_, tag_moved=not healthy_))
@@ -430,10 +433,10 @@ def test_the_hourly_timer_never_undoes_an_upgrade(tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "sh", Docker(tag_moved=True))
     # reverted to the image the patch was made for: put back
     agent.write_ovr("videodead", json.loads(json.dumps(ov)))
-    monkeypatch.setattr(agent, "containers", lambda: [_ctr()])
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr()])
     assert agent.reassert() == 1
     # the stack moved to a newer release: left alone, and the stale patch is forgotten
-    monkeypatch.setattr(agent, "containers", lambda: [_ctr(ref="grafana/loki:3.9.0")])
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(ref="grafana/loki:3.9.0")])
     assert agent.reassert() == 0 and not os.path.exists(agent.ovr_path("videodead"))
 
 
@@ -479,7 +482,7 @@ def test_promtail_goes_to_alloy_even_when_alloy_is_not_spotless():
 def test_tidy_removes_only_what_the_agent_made_and_nothing_uses(tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "OVR_DIR", str(tmp_path))
     agent.write_ovr("p", {"services": {"s": {"image": "critfix/kept:1"}}})
-    monkeypatch.setattr(agent, "containers", lambda: [_ctr(ref="critfix/running:1", image_id="sha256:r")])
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(ref="critfix/running:1", image_id="sha256:r")])
     calls = []
 
     def sh(args, **k):
@@ -714,3 +717,510 @@ def test_gosu_leaves_with_its_go_stdlib():
     df = agent.dockerfile_for("postgres:16.16-alpine3.25", fam, os_pkgs, npm, "")
     assert "apk add --no-cache su-exec" in df and "ln -s /sbin/su-exec /usr/local/bin/gosu" in df
     assert "apk upgrade --no-cache busybox" in df and "upgrade --no-cache busybox gosu" not in df
+
+
+# ------------------------------------------------------------------ 23 Dec 2026: the server itself, and what lied
+
+def test_the_gosu_removal_is_a_layer_of_its_own():
+    """Reproduced with trivy 0.69.3 and 0.77.0 on a hand-made image: a file replaced by a symlink in ONE
+    layer is still reported from the layer below; removed in one layer and linked in the next, it is not."""
+    df = agent.dockerfile_for("postgres:16.16-alpine3.25", "", ["gosu"], [], "")
+    runs = [ln for ln in df.splitlines() if ln.startswith("RUN ")]
+    rm = [i for i, r in enumerate(runs) if "rm -f /usr/local/bin/gosu" in r]
+    ln = [i for i, r in enumerate(runs) if "ln -s /sbin/su-exec /usr/local/bin/gosu" in r]
+    assert len(rm) == len(ln) == 1 and rm[0] < ln[0]
+
+
+def _plug(name, cve="CVE-2026-97044"):
+    return _f("stdlib", "v1.27.4", "1.27.5", agent.GRAFANA_BUNDLED + name + "/gpx_x_linux_amd64", "gobinary", cve=cve)
+
+
+def _grafana(tmp_path, types):
+    import sqlite3
+    con = sqlite3.connect(str(tmp_path / "grafana.db"))
+    con.execute("CREATE TABLE data_source (type TEXT)")
+    con.executemany("INSERT INTO data_source VALUES (?)", [(t,) for t in types])
+    con.commit()
+    con.close()
+    return _ctr(name="videodead-grafana-1", ref="grafana/grafana:latest", service="grafana",
+                mounts=[{"Source": str(tmp_path), "Destination": "/var/lib/grafana"}])
+
+
+def test_only_grafana_plugins_no_data_source_uses_are_removed(tmp_path):
+    c = _grafana(tmp_path, ["loki", "prometheus", "postgres"])
+    found = [_plug(n) for n in ("loki", "prometheus", "mssql", "grafana-postgresql-datasource", "tempo", "mssql")]
+    dirs = agent.unused_plugins(c, found)
+    assert dirs == (agent.GRAFANA_BUNDLED + "mssql", agent.GRAFANA_BUNDLED + "tempo")
+    fam, os_pkgs, npm, rest = agent.derive_plan(found, False, dirs)
+    assert len(rest) == 3 and not npm, "the plugins in use stay, and stay reported"
+    df = agent.dockerfile_for("grafana/grafana:latest", fam, os_pkgs, npm, "472")
+    assert "RUN rm -rf '/%smssql' '/%stempo'" % (agent.GRAFANA_BUNDLED, agent.GRAFANA_BUNDLED) in df
+    assert "apk" not in df and df.rstrip().endswith("USER 472")
+
+
+def test_an_unreadable_grafana_loses_nothing(tmp_path):
+    c = _ctr(ref="grafana/grafana:latest", mounts=[{"Source": str(tmp_path), "Destination": "/var/lib/grafana"}])
+    assert agent.unused_plugins(c, [_plug("mssql")]) == (), "no database file"
+    (tmp_path / "grafana.db").write_bytes(b"not a database, and longer than a header " * 40)
+    assert agent.unused_plugins(c, [_plug("mssql")]) == ()
+    (tmp_path / "grafana.db").unlink()
+    assert agent.unused_plugins(_grafana(tmp_path, []), [_plug("mssql")]) == (), "no data source at all is no answer"
+    pg = dict(_ctr(ref="grafana/grafana:latest"), env=["GF_DATABASE_TYPE=postgres"])
+    assert agent.unused_plugins(pg, [_plug("mssql")]) == ()
+    assert agent.unused_plugins(_ctr(), [_plug("mssql")]) == (), "another image"
+
+
+KERNEL = ["linux-base", "linux-headers-6.8.0-151", "linux-headers-6.8.0-151-generic", "linux-headers-6.8.0-155",
+          "linux-headers-6.8.0-155-generic", "linux-headers-generic", "linux-headers-virtual",
+          "linux-image-6.8.0-151-generic", "linux-image-6.8.0-155-generic", "linux-image-virtual", "linux-libc-dev",
+          "linux-modules-6.8.0-151-generic", "linux-modules-6.8.0-155-generic", "linux-tools-6.8.0-151-generic",
+          "linux-tools-6.8.0-155", "linux-tools-common", "linux-virtual"]
+
+
+def test_the_running_kernel_and_its_updates_stay():
+    drop, keep = agent.kernel_plan(KERNEL, "6.8.0-155-generic")
+    assert keep == ["linux-base", "linux-image-6.8.0-155-generic", "linux-image-virtual", "linux-modules-6.8.0-155-generic"]
+    assert "linux-image-6.8.0-151-generic" in drop and "linux-libc-dev" in drop
+    # a newer kernel waits for its reboot
+    drop, keep = agent.kernel_plan(KERNEL, "6.8.0-151-generic")
+    assert {"linux-image-6.8.0-155-generic", "linux-modules-6.8.0-155-generic",
+            "linux-image-6.8.0-151-generic", "linux-modules-6.8.0-151-generic"} <= set(keep)
+    # 6.8.0-99 is OLDER than 6.8.0-155, as numbers and not as text
+    assert "linux-image-6.8.0-99-generic" in agent.kernel_plan(KERNEL + ["linux-image-6.8.0-99-generic"], "6.8.0-155-generic")[0]
+    assert agent.kernel_plan(KERNEL, "7.1.0-custom") == ([], []) and agent.kernel_plan(KERNEL, "") == ([], [])
+
+
+def _apt(plan, monkeypatch, dkms=""):
+    calls = []
+
+    def sh(args, **k):
+        calls.append(list(args))
+        if args[0] == "uname":
+            return 0, "6.8.0-155-generic\n", ""
+        if args[0] == "dpkg-query":
+            return 0, "".join("ii |%s\n" % p for p in KERNEL) + "rc |linux-image-6.8.0-90-generic\n", ""
+        if args[0] == "dkms":
+            return (0, dkms, "") if dkms else (127, "", "")
+        if args[:2] == ["apt-get", "-s"]:
+            return 0, "".join("Purg %s [1]\n" % p for p in args[3:]) + plan(args[3:]), ""
+        return 0, "", ""
+    monkeypatch.setattr(agent, "sh", sh)
+    line = agent.host_kernels()
+    return line, [c for c in calls if c[:2] == ["apt-get", "-y"]], calls
+
+
+def test_a_purge_that_would_take_anything_else_is_not_run(monkeypatch):
+    line, ran, calls = _apt(lambda names: "", monkeypatch)
+    assert "removed" in line and len(ran) == 1 and "linux-image-6.8.0-155-generic" not in ran[0]
+    assert calls.index(["apt-mark", "manual", "linux-image-virtual"]) < calls.index(ran[0]), "kernel updates keep coming"
+    assert "linux-image-6.8.0-90-generic" not in ran[0], "'rc' is already removed"
+    line, ran, _ = _apt(lambda names: "Purg docker-ce [1]\n", monkeypatch)
+    assert "nothing removed" in line and "docker-ce" in line and not ran
+    line, ran, _ = _apt(lambda names: "Purg linux-image-virtual [1]\n", monkeypatch)
+    assert "nothing removed" in line and not ran
+    # something needs the C headers: they stay, the rest still goes
+    line, ran, _ = _apt(lambda names: "Purg python3-dev [1]\nPurg gcc-13 [1]\nPurg dkms [1]\n" if "linux-libc-dev" in names else "", monkeypatch)
+    assert len(ran) == 1 and "linux-libc-dev" not in ran[0] and "linux-tools-common" in ran[0]
+    line, ran, _ = _apt(lambda names: "", monkeypatch, dkms="wireguard/1, 6.8.0-155-generic: installed")
+    assert not [p for p in ran[0] if p.startswith("linux-headers")], "a module is compiled against them"
+
+
+def test_stale_directories_go_only_when_they_are_what_was_described_and_unused(tmp_path, monkeypatch):
+    d = tmp_path / "opt" / "venv"
+    (d / "Lib" / "site-packages").mkdir(parents=True)
+    monkeypatch.setattr(agent, "STALE_DIRS", ((d.as_posix(), "Lib/site-packages", "why"),))
+    assert "kept" in agent.host_dirs([_ctr(mounts=[{"Source": (tmp_path / "opt").as_posix()}])])[0] and d.exists()
+    assert "kept" in agent.host_dirs([_ctr(mounts=[{"Source": (d / "Lib").as_posix()}])])[0] and d.exists()
+    monkeypatch.setattr(agent, "STALE_DIRS", ((d.as_posix(), "lib/python3.12", "why"),))
+    assert agent.host_dirs([]) == [] and d.exists(), "a Linux virtualenv is not the Windows one"
+    monkeypatch.setattr(agent, "STALE_DIRS", ((d.as_posix(), "Lib/site-packages", "why"),))
+    assert "removed" in agent.host_dirs([_ctr(mounts=[{"Source": "/"}, {"Type": "tmpfs"}])])[0] and not d.exists()
+
+
+def test_the_scanner_is_replaced_only_by_the_pinned_file_that_scans(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    import tarfile
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w:gz") as tf:
+        ti = tarfile.TarInfo("trivy")
+        ti.size = 3
+        tf.addfile(ti, io.BytesIO(b"new"))
+    binary = tmp_path / "trivy"
+    monkeypatch.setattr(agent, "TRIVY_BIN", str(binary))
+    monkeypatch.setattr(agent, "WORK", str(tmp_path))
+
+    def go(have, sha, scans):
+        binary.write_bytes(b"old")
+        monkeypatch.setattr(agent, "TRIVY", dict(agent.TRIVY, sha256=sha))
+
+        def sh(args, **k):
+            if args == ["trivy", "--version"]:
+                return 0, "Version: %s\n" % have, ""
+            if args[0] == "curl":
+                with open(args[args.index("-o") + 1], "wb") as fh:
+                    fh.write(b.getvalue())
+                return 0, "", ""
+            return (0, '{"SchemaVersion": 2}', "") if scans else (1, "", "bad flag")
+        monkeypatch.setattr(agent, "sh", sh)
+        return agent.host_trivy(), binary.read_bytes()
+    good = hashlib.sha256(b.getvalue()).hexdigest()
+    assert go("0.69.3", good, True) == ("trivy: 0.69.3 -> 0.77.0", b"new")
+    assert go("0.69.3", "0" * 64, True)[1] == b"old" and go("0.69.3", good, False)[1] == b"old"
+    assert go("0.78.0", good, True) == ("trivy: 0.78.0 already", b"old"), "never a downgrade"
+
+
+def test_the_pinned_scanner_has_one_version_and_is_not_the_malicious_one():
+    assert agent.TRIVY["version"] in agent.TRIVY["url"] and "v" + agent.TRIVY["version"] in agent.TRIVY["url"]
+    assert re.fullmatch(r"[0-9a-f]{64}", agent.TRIVY["sha256"])
+    assert agent.TRIVY["version"] not in ("0.69.4", "0.69.5", "0.69.6")
+    assert "TRIVY_VERSION=%s" % agent.TRIVY["version"] in _code(_read("deploy_web_direct.py"))
+
+
+@pytest.fixture(autouse=True)
+def _copies_go_to_a_scratch_directory(tmp_path_factory, monkeypatch):
+    monkeypatch.setattr(agent, "BACKUPS", str(tmp_path_factory.mktemp("backups")))
+
+
+def _pg(tmp_path, content, log):
+    (tmp_path / "postmaster.pid").write_bytes(content)
+    (tmp_path / "PG_VERSION").write_bytes(b"16\n")
+    c = dict(_ctr(name="crm-postgres", project="crm", service="postgres", ref="critfix/postgres:1",
+                  mounts=[{"Source": str(tmp_path), "Destination": "/var/lib/postgresql/data"}]),
+             origin="postgres:16.16-alpine3.25", status="restarting", health="")
+    calls = []
+
+    def sh(args, **k):
+        calls.append(args[1])
+        return 0, "", (log if args[1] == "logs" else "")
+    return c, calls, sh
+
+
+EMPTY_PID = 'FATAL:  lock file "postmaster.pid" is empty\n'
+
+
+def test_a_lock_file_a_full_disk_left_empty_is_removed_while_postgres_is_stopped(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent, "healthy", lambda *a, **k: (True, "running, healthy"))
+    c, calls, sh = _pg(tmp_path, b"", EMPTY_PID)
+    monkeypatch.setattr(agent, "sh", sh)
+    assert agent.revive(c)[0] and not (tmp_path / "postmaster.pid").exists()
+    assert calls == ["logs", "stop", "start"]
+    # a file that names a process is somebody's lock
+    c, calls, sh = _pg(tmp_path, b"1\n/var/lib/postgresql/data\n", EMPTY_PID)
+    monkeypatch.setattr(agent, "sh", sh)
+    agent.revive(c)
+    assert (tmp_path / "postmaster.pid").exists()
+
+
+def test_any_other_database_fault_is_printed_and_nothing_is_touched(tmp_path, monkeypatch):
+    c, calls, sh = _pg(tmp_path, b"", "PANIC:  could not locate a valid checkpoint record\n")
+    monkeypatch.setattr(agent, "sh", sh)
+    ok, detail = agent.revive(c)
+    assert not ok and "checkpoint record" in detail and calls == ["logs"] and (tmp_path / "postmaster.pid").exists()
+    app = dict(_ctr(name="crm-app", project="crm", service="app", ref="crm:1"), origin="crm:1", status="running")
+    monkeypatch.setattr(agent, "containers", lambda **k: [c, app, dict(c, name="ok", project="tasks", status="running")])
+    assert list(agent.databases()) == ["crm"]
+    monkeypatch.setattr(agent, "containers", lambda **k: [dict(c, status="running", health="unhealthy")])
+    assert list(agent.databases()) == ["crm"], "a loop is caught between two restarts as well"
+
+
+FULL_DISK = ('PANIC:  could not write to file "pg_logical/replorigin_checkpoint.tmp": No space left on device\n'
+             'LOG:  database system is shut down\n')
+
+
+def test_a_database_the_full_disk_killed_is_copied_and_started_again(tmp_path, monkeypatch):
+    """The outage of 22 Dec 2026, from crm-postgres' own log. It was exited, there was room again, and the
+    first repair printed "still down status exited" and left it there."""
+    import tarfile
+    monkeypatch.setattr(agent, "healthy", lambda *a, **k: (True, "running, healthy"))
+    for log in (FULL_DISK, "LOG:  checkpoint starting: time\n"):      # crm-postgres; tasks-postgres, cut mid-line
+        c, calls, sh = _pg(tmp_path, b"", log)
+        (tmp_path / "postmaster.pid").unlink()
+        c["status"] = "exited"
+        monkeypatch.setattr(agent, "sh", sh)
+        ok, detail = agent.revive(c)
+        assert ok and "started again" in detail and calls == ["logs", "stop", "start"]
+        copy = [f for f in os.listdir(agent.BACKUPS) if f.startswith("crm-postgres-as-found-")]
+        with tarfile.open(os.path.join(agent.BACKUPS, copy[0])) as tf:
+            assert "data/PG_VERSION" in tf.getnames(), "its files were copied before recovery rewrites them"
+
+
+def test_a_database_is_not_started_without_the_copy_or_without_room(tmp_path, monkeypatch):
+    c, calls, sh = _pg(tmp_path, b"", FULL_DISK)
+    c["status"] = "exited"
+    monkeypatch.setattr(agent, "sh", sh)
+    monkeypatch.setattr(agent, "copy_as_is", lambda c, src: (False, "no room for the copy"))
+    ok, why = agent.revive(c)
+    assert not ok and "could not be copied" in why and "start" not in calls
+    monkeypatch.setattr(agent, "disk_stop", lambda: "disk: 0.1 GB free")
+    calls.clear()
+    assert "not started, disk" in agent.revive(c)[1] and calls == ["logs"]
+
+
+def test_a_retired_project_is_not_brought_back_to_life(monkeypatch):
+    pg = dict(_ctr(name="old-postgres", project="old", service="db", ref="postgres:16"), origin="postgres:16", status="exited")
+    app = dict(_ctr(name="old-app", project="old", service="app", ref="x:1"), origin="x:1", status="exited")
+    monkeypatch.setattr(agent, "containers", lambda **k: [pg, app])
+    assert agent.wanted_databases() == []
+    monkeypatch.setattr(agent, "containers", lambda **k: [pg, dict(app, status="running")])
+    assert [c["name"] for c in agent.wanted_databases()] == ["old-postgres"]
+
+
+def test_only_images_nothing_uses_leave_and_unknown_means_none(monkeypatch, tmp_path):
+    monkeypatch.setattr(agent, "OVR_DIR", str(tmp_path))
+    (tmp_path / "crm.yml").write_bytes(b'{"services": {"app": {"image": "critfix/crm:next"}}}')
+    imgs = {"web:old": "sha256:1", "web:live": "sha256:2", "critfix/rollback:web": "sha256:3", "critfix/crm:next": "sha256:4",
+            "web:same-as-live": "sha256:2", "web:today": "sha256:5"}
+    now = agent.time.strftime("%Y-%m-%dT%H:%M:%SZ", agent.time.gmtime())
+    state = {"ps": 0}
+
+    def sh(a, **k):
+        if a[:2] == ["docker", "ps"]:
+            return state["ps"], "c1\n", ""
+        if a[:2] == ["docker", "inspect"]:
+            return 0, "sha256:2 web:live\n", ""
+        if a[:2] == ["docker", "images"]:
+            return 0, "\n".join("%s %s" % kv for kv in imgs.items()), ""
+        return 0, "1000 " + (now if a[-1] == "web:today" else "2026-01-01T00:00:00Z"), ""
+    monkeypatch.setattr(agent, "sh", sh)
+    assert [r for _, r in agent.unused_images()] == ["web:old"]
+    state["ps"] = 1
+    assert agent.unused_images() == [], "docker did not answer: nothing is known to be unused"
+
+
+def test_a_stopped_database_is_visible_to_the_check_that_exists_for_it(monkeypatch):
+    """23 Dec 2026: `docker ps -q` lists running containers only, so an exited crm-postgres never
+    reached databases(), the one place built to look at it."""
+    seen = []
+    monkeypatch.setattr(agent, "sh", lambda args, **k: (seen.append(args) or (0, "", "")))
+    agent.containers(include_stopped=True)
+    agent.containers()
+    assert seen[0] == ["docker", "ps", "-aq"] and seen[1] == ["docker", "ps", "-q"]
+    calls = []
+    monkeypatch.setattr(agent, "containers", lambda **k: calls.append(k) or [])
+    agent.databases()
+    agent.heal_databases()
+    assert calls == [{"include_stopped": True}] * 2, "both ask for stopped containers too"
+
+
+def test_the_outage_path_prints_the_log_revives_and_restarts_the_project(tmp_path, monkeypatch):
+    c, calls, sh = _pg(tmp_path, b"", EMPTY_PID)
+    c["status"] = "exited"
+    app = dict(_ctr(name="crm-app", project="crm", service="app", ref="crm:1"), origin="crm:1", status="running")
+    other = dict(_ctr(name="colt-web", project="colt-stack", service="web", ref="w:1"), origin="w:1", status="running")
+    run_c = dict(c, name="tasks-postgres", project="tasks", status="running", health="healthy")
+    said = []
+    monkeypatch.setattr(agent, "log", said.append)
+    monkeypatch.setattr(agent, "sh", lambda args, **k: (calls.append(args[1:3]), sh(args))[1])
+    monkeypatch.setattr(agent, "healthy", lambda *a, **k: (True, "running, healthy"))
+    monkeypatch.setattr(agent, "containers", lambda include_stopped=False: [c, run_c, app, other] if include_stopped else [app, other])
+    res = agent.heal_databases()
+    assert res["crm-postgres"]["ok"] and res["crm-postgres"]["restarted"] == ["crm-app"]
+    assert res["tasks-postgres"] == {"state": "healthy", "ok": True}
+    assert any("lock file" in s for s in said), "the database's own log is printed"
+    assert ["restart", "-t"] in calls and not (tmp_path / "postmaster.pid").exists()
+
+
+def _swap_world(tmp_path, monkeypatch, proof, tables_after="crm public.lead 2"):
+    monkeypatch.setattr(agent, "OVR_DIR", str(tmp_path))
+    monkeypatch.setattr(agent, "STATE", str(tmp_path / "state.json"))
+    done, counts = [], iter(["crm public.lead 2", tables_after])
+    monkeypatch.setattr(agent, "backup_first", lambda c: done.append("backup") or proof)
+    monkeypatch.setattr(agent, "compose_up", lambda c, service=None: done.append("up") or (0, "", ""))
+    monkeypatch.setattr(agent, "healthy", lambda *a, **k: (True, "running, healthy"))
+    monkeypatch.setattr(agent, "image_id", lambda ref: "")
+    monkeypatch.setattr(agent, "last_words", lambda *a, **k: "")
+    monkeypatch.setattr(agent, "_exact_counts", lambda n, u: (next(counts), ""))
+    return _ctr(name="crm-postgres", project="crm", service="postgres", ref="postgres:16-alpine"), done
+
+
+def test_no_database_is_swapped_without_a_proven_backup(tmp_path, monkeypatch):
+    c, done = _swap_world(tmp_path, monkeypatch, (False, "the dump is not complete"))
+    ok, detail = agent.swap(c, {"image": "critfix/postgres:new"})
+    assert not ok and "no proven backup" in detail and done == ["backup"], "nothing was touched"
+    assert not (tmp_path / "crm.yml").exists()
+    c, done = _swap_world(tmp_path, monkeypatch, (True, "proved"))
+    assert agent.swap(c, {"image": "critfix/postgres:new"})[0] and done == ["backup", "up"]
+
+
+def test_a_swap_after_which_a_table_is_gone_is_rolled_back(tmp_path, monkeypatch):
+    c, done = _swap_world(tmp_path, monkeypatch, (True, "proved"), tables_after="crm public.other 1")
+    ok, detail = agent.swap(c, {"image": "critfix/postgres:new"})
+    assert not ok and "cannot be read" in detail and done == ["backup", "up", "up"]
+
+
+def test_an_application_swap_needs_no_database_dump(tmp_path, monkeypatch):
+    _c, done = _swap_world(tmp_path, monkeypatch, (False, "x"))
+    app = _ctr(name="crm-app", project="crm", service="app", ref="crm:1")
+    assert agent.swap(app, {"image": "critfix/crm:new"})[0] and done == ["up"]
+
+
+def _dump_world(tmp_path, monkeypatch, restored, trailer="-- PostgreSQL database cluster dump complete\n"):
+    monkeypatch.setattr(agent, "BACKUPS", str(tmp_path))
+    monkeypatch.setattr(agent.time, "sleep", lambda s: None)
+    calls, live = [], iter(["crm public.lead 2\ncrm public.log 5", "crm public.lead 2\ncrm public.log 7"])
+
+    def sh(args, **k):
+        calls.append(args)
+        if args[0] == "sh":
+            with open(args[2].split("> ")[1], "w") as fh:
+                fh.write("CREATE ...\n" + trailer)
+        return 0, "", ""
+    monkeypatch.setattr(agent, "sh", sh)
+    monkeypatch.setattr(agent, "_exact_counts",
+                        lambda n, u: (restored if n.startswith("critfix-proof") else next(live), ""))
+    return dict(_ctr(name="crm-postgres", project="crm", service="postgres", ref="postgres:16-alpine")), calls
+
+
+@pytest.mark.parametrize("restored,good", [
+    ("crm public.lead 2\ncrm public.log 6", True),       # written to while it was dumped
+    ("crm public.lead 1\ncrm public.log 6", False),      # a row is missing
+    ("crm public.lead 2", False),                        # a table is missing
+    ("", False)])
+def test_a_backup_counts_only_once_it_was_restored_and_counted(tmp_path, monkeypatch, restored, good):
+    c, calls = _dump_world(tmp_path, monkeypatch, restored)
+    assert agent.backup_first(c)[0] is good
+    run = next(a for a in calls if a[:2] == ["docker", "run"])
+    assert run[run.index("--network") + 1] == "none", "the proof never meets the live project"
+    assert ["docker", "rm", "-f", "-v"] == calls[-1][:4], "and always leaves"
+
+
+def test_a_truncated_dump_is_not_a_backup(tmp_path, monkeypatch):
+    c, calls = _dump_world(tmp_path, monkeypatch, "x", trailer="")
+    ok, why = agent.backup_first(c)
+    assert not ok and "not complete" in why and not any(a[:2] == ["docker", "run"] for a in calls)
+
+
+def test_critfix_stops_when_the_disk_stays_low(tmp_path, monkeypatch):
+    for k in ("OVR_DIR", "WORK"):
+        monkeypatch.setattr(agent, k, str(tmp_path / k))
+    monkeypatch.setattr(agent, "STATE", str(tmp_path / "state.json"))
+    monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(name="a"), _ctr(name="b")])
+    monkeypatch.setattr(agent, "host_remedies", lambda: [])
+    monkeypatch.setattr(agent, "databases", lambda: {})
+    cleaned = []
+    monkeypatch.setattr(agent, "make_room", lambda: cleaned.append(1))
+    monkeypatch.setattr(agent, "disk_free_gb", lambda path="/": agent.DISK_STOP_GB - 1.0)
+    monkeypatch.setattr(agent, "current_criticals", lambda c: pytest.fail("a scan needs disk"))
+    res = agent.fix()
+    assert [r["name"] for r in res] == ["a", "b"] and all("not measured, disk" in r["detail"] for r in res)
+    assert len(cleaned) == 2, "cleaning is tried before stopping"
+
+
+def test_the_autopsy_finds_the_first_trouble_not_the_last_repetition(monkeypatch):
+    log = ["2026-12-22T09:00:00Z LOG:  database system is ready to accept connections",
+           "2026-12-22T18:06:10Z PANIC:  could not write to file \"pg_wal/xlogtemp.7\": No space left on device"]
+    log += ["2026-12-22T19:%02d:00Z FATAL:  lock file \"postmaster.pid\" is empty" % m for m in range(40)]
+    monkeypatch.setattr(agent, "sh", lambda a, **k: (0, "", "\n".join(log)) if a[1] == "logs" else (0, "status=x", ""))
+    ev = agent.autopsy({"name": "crm-postgres"})
+    assert "pg_wal" in ev["first_trouble"][0] and "09:00" in ev["last_ready"] and len(ev["last_lines"]) == 15
+
+
+def test_a_crash_loop_is_down_even_between_two_restarts():
+    up = {"status": "running", "health": "healthy", "restarts": 9}
+    assert not agent.db_down(up) and not agent.db_down(dict(up, health="starting", restarts=0))
+    assert agent.db_down(dict(up, health="starting")) and agent.db_down(dict(up, status="restarting", health=""))
+
+
+def test_the_hourly_watch_alerts_on_the_change_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent, "STATE", str(tmp_path / "state.json"))
+    monkeypatch.setattr(agent, "DEPLOY_LOCK", str(tmp_path / "lock"))
+    monkeypatch.setattr(agent, "make_room", lambda: None)
+    monkeypatch.setattr(agent, "disk_free_gb", lambda path="/": 20.0)
+    down = {"crm-postgres": {"ok": False, "detail": "d", "evidence": {"first_trouble": ["PANIC"]}}}
+    state, said = {"r": down}, []
+    monkeypatch.setattr(agent, "heal_databases", lambda: state["r"])
+    monkeypatch.setattr(agent, "tell", said.append)
+    agent.watch(); agent.watch()
+    assert len(said) == 1 and "crm-postgres" in said[0] and "ship.py --databases" in said[0]
+    state["r"] = {"crm-postgres": {"ok": True}}
+    agent.watch()
+    state["r"] = down
+    agent.watch()
+    assert len(said) == 2, "a second outage is a new alert"
+    (tmp_path / "lock").mkdir()
+    state["r"] = {"x": down["crm-postgres"]}
+    agent.watch()
+    assert len(said) == 2, "a deploy recreating a database is not an outage"
+    src = _code(_read("deploy", "critfix", "agent.py"))
+    assert src.index("n = reassert()") < src.index("        watch()"), "wired to the hourly timer"
+
+
+def test_every_break_leaves_its_evidence_for_the_report(tmp_path, monkeypatch, capsys):
+    import critfix
+    monkeypatch.setattr(critfix, "RCA_DIR", str(tmp_path / "rca"))
+    assert critfix.save_evidence({"a": {"ok": True}}) == "" and not (tmp_path / "rca").exists()
+    p = critfix.save_evidence({"a": {"ok": True}, "crm-postgres": {"ok": True, "evidence": {"state": "s"}}})
+    assert json.load(open(p))["databases"] == {"crm-postgres": {"ok": True, "evidence": {"state": "s"}}}
+    assert "rca-reports/" in _read(".gitignore"), "a database log never reaches a public repo"
+
+    def answer(**k):
+        body = ("CRITFIX_JSON " + json.dumps(k)).encode()
+        return critfix.run(runner=lambda *a, **kw: type("R", (), {"returncode": 0, "stdout": body, "stderr": b""}),
+                           ssh_cmd=["ssh"], target="t", mode="--databases")
+    up = {"crm-postgres": {"ok": True}}
+    assert answer(databases=up, disk="") == 0 and answer(databases=up, disk="disk: 1 GB") == critfix.DISK_FULL
+    assert answer(databases={}, disk="") == 3, "none found is unknown, never a pass"
+
+
+def test_critfix_has_a_database_only_mode():
+    import critfix
+    assert "--databases" in critfix.remote_script("--databases")
+    src = open(os.path.join(ROOT, "deploy", "critfix", "agent.py"), encoding="utf-8").read()
+    assert '"--databases" in argv' in src
+
+
+def test_an_application_whose_database_is_down_is_not_swapped_and_databases_go_first(tmp_path, monkeypatch):
+    app = dict(_ctr(name="crm-app", project="crm", service="app", ref="crm:1"), origin="crm:1")
+    db = dict(_ctr(name="crm-postgres", project="crm", service="postgres", ref="postgres:16-alpine", image_id="sha256:db"),
+              origin="postgres:16-alpine")
+    monkeypatch.setattr(agent, "BASE", str(tmp_path))
+    for k in ("OVR_DIR", "WORK"):
+        monkeypatch.setattr(agent, k, str(tmp_path / k))
+    monkeypatch.setattr(agent, "STATE", str(tmp_path / "state.json"))
+    monkeypatch.setattr(agent, "containers", lambda **k: [app, db])
+    monkeypatch.setattr(agent, "host_remedies", lambda: ["did host"])
+    for k in ("make_room", "tidy"):
+        monkeypatch.setattr(agent, k, lambda: None)
+    monkeypatch.setattr(agent, "current_criticals", lambda c: ([_f("a", "1", "2")], ""))
+    seen = []
+
+    def remedy(swapped):
+        def f(c, cur):
+            seen.append(c["name"])
+            return {"ok": swapped, "swapped": swapped, "detail": "", "left": [] if swapped else cur}
+        return f
+    monkeypatch.setattr(agent, "databases", lambda: {"crm": "its database is down"})
+    monkeypatch.setattr(agent, "remedy_image", remedy(False))
+    res = {r["name"]: r for r in agent.fix()}
+    assert seen == ["crm-postgres"] and "its database is down" in res["crm-app"]["detail"] and res["crm-app"]["left"]
+    assert agent.HOST == ["did host"]
+    seen.clear()
+    monkeypatch.setattr(agent, "remedy_image", remedy(True))
+    agent.fix()
+    assert seen == ["crm-postgres", "crm-app"], "the new image brought the database up"
+
+
+def test_a_failed_swap_says_what_the_container_said(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent, "OVR_DIR", str(tmp_path))
+    monkeypatch.setattr(agent, "time", type("T", (), {"time": staticmethod(lambda: 0), "sleep": staticmethod(lambda s: None)}))
+    d = Docker(healthy=False)
+    monkeypatch.setattr(agent, "sh", lambda a, **k: (0, "", "Error: connect ECONNREFUSED\n") if a[1] == "logs" else d(a, **k))
+    ok, detail = agent.swap(_ctr(), {"image": "grafana/loki:3.6.24"}, reason="r")
+    assert not ok and "ECONNREFUSED" in detail
+
+
+def test_tasks_installs_when_critfix_patched_every_image(monkeypatch):
+    """22 Dec 2026, twice: nothing left to pull read as "could not read the image list"."""
+    sp = importlib.util.spec_from_file_location("tasks_agent_imgs", os.path.join(ROOT, "deploy", "tasks", "agent.py"))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    pulled = []
+    monkeypatch.setattr(m, "sh", lambda a, **k: pulled.append(a[-1]) or (0, "", ""))
+    monkeypatch.setattr(m, "compose", lambda *a, **k: (0, "critfix/postgres:1\ncritfix/kaneo:1\n", ""))
+    assert m.pull_images() == 0 and pulled == []
+    monkeypatch.setattr(m, "compose", lambda *a, **k: (0, "critfix/postgres:1\nghcr.io/usekaneo/kaneo:2.53.0\n", ""))
+    assert m.pull_images() == 0 and pulled == ["ghcr.io/usekaneo/kaneo:2.53.0"]
+    for answer in ((1, "", "boom"), (0, "", "")):
+        monkeypatch.setattr(m, "compose", lambda *a, _r=answer, **k: _r)
+        assert m.pull_images() == 1, "no answer is still a failure"

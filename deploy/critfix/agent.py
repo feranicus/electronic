@@ -35,6 +35,10 @@ THE REMEDIES, in the order they are tried for one container:
      volume (the old one is never written to)
   5. RETIREMENT for a service the operator already retired (videodead-api: its domain is gone)
 
+THE SERVER ITSELF comes first (host_remedies): the scanner's own binary, the packages of kernels that
+are not running, kernel headers and tools nothing here compiles against, and two directories left behind
+by a retired product and an old upload. It also frees the disk the image work needs.
+
 HOW A SWAP IS MADE WITHOUT EDITING ANYBODY'S FILES. Every container here belongs to a compose
 project. The swap is a compose OVERRIDE file (/opt/critfix/overrides/<project>.yml) applied with
 the project's own files, so the original compose files are untouched and a revert is deleting one
@@ -44,11 +48,15 @@ stacks whose own deploys do not, critfix.timer re-applies it hourly.
 colt-stack is NOT handled here: colt-web, cassandra and colttechbot are built and scanned by the
 pipeline (CRITICAL stops promotion), so their fix lives in their Dockerfiles, not on the box.
 """
+import importlib.util
+import calendar
+import glob
 import hashlib
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -85,6 +93,8 @@ PG_ALPINE = {"16": "postgres:16.16-alpine3.25"}
 NPM_FETCH_IMAGE = "node:22-alpine"
 BUNDLED_NPM = "usr/local/lib/node_modules/npm/"
 NO_NPM = "the bundled npm"
+RM = "rm:"                         # marker among the OS packages: a directory the image loses
+GRAFANA_BUNDLED = "usr/share/grafana/data/plugins-bundled/"
 
 # RELEASES REBUILT WITH A FIXED GO. ONE HOME: rebuild.py (on the runner) builds exactly this table
 # and this agent downloads exactly it; the release name carries a hash of the entry, so changing a
@@ -246,8 +256,10 @@ def _first_origin(name, ref):
     return origins().get(name, ref) if ref.startswith("critfix/") else ref
 
 
-def containers():
-    rc, out, _ = sh(["docker", "ps", "-q"])
+def containers(include_stopped=False):
+    # include_stopped: `docker ps -q` lists RUNNING containers only, so an exited database was
+    # invisible to databases() - the one place that exists to look at it (23 Dec 2026, crm-postgres).
+    rc, out, _ = sh(["docker", "ps", "-aq"] if include_stopped else ["docker", "ps", "-q"])
     ids = out.split()
     if rc != 0 or not ids:
         return []
@@ -279,6 +291,9 @@ def containers():
             "cmd": (c.get("Config") or {}).get("Cmd") or [],
             "entrypoint": (c.get("Config") or {}).get("Entrypoint") or [],
             "mounts": c.get("Mounts") or [],
+            "status": (c.get("State") or {}).get("Status", ""),
+            "health": ((c.get("State") or {}).get("Health") or {}).get("Status", ""),
+            "restarts": c.get("RestartCount") or 0,
             "user": (c.get("Config") or {}).get("User", ""),
         })
         if res[-1]["origin"].startswith("critfix/") and res[-1]["project"]:
@@ -384,12 +399,16 @@ def _ver(v):
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0].split("+")[0]))
 
 
-def derive_plan(crits, npm_unused=False):
+def derive_plan(crits, npm_unused=False, unused_dirs=()):
     """-> (os_family, [os packages], [(name, version, dir)], [unpatchable findings]).
-    "gosu" and NO_NPM among the OS packages are not packages: they say what the image loses."""
+    "gosu", NO_NPM and "rm:<dir>" among the OS packages are not packages: they say what the image loses."""
     fam, os_pkgs, npm, rest = "", [], {}, []
     for f in crits:
-        if f["class"] == "os-pkgs" and f["fixed"] and f["type"] in ("alpine", "debian", "ubuntu"):
+        gone = next((d for d in unused_dirs if f["path"].lstrip("/").startswith(d + "/")), "")
+        if gone:
+            if RM + gone not in os_pkgs:
+                os_pkgs.append(RM + gone)
+        elif f["class"] == "os-pkgs" and f["fixed"] and f["type"] in ("alpine", "debian", "ubuntu"):
             fam = f["type"]
             if f["pkg"] not in os_pkgs:
                 os_pkgs.append(f["pkg"])
@@ -423,10 +442,14 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
     lines += ["FROM %s" % base, "USER root"]
     swap_gosu = "gosu" in os_pkgs
     drop_npm = NO_NPM in os_pkgs
-    os_pkgs = [p for p in os_pkgs if p not in ("gosu", NO_NPM)]
+    dirs = sorted(p[len(RM):] for p in os_pkgs if p.startswith(RM))
+    os_pkgs = [p for p in os_pkgs if p not in ("gosu", NO_NPM) and not p.startswith(RM)]
     if swap_gosu:
-        lines.append("RUN apk add --no-cache su-exec && rm -f /usr/local/bin/gosu "
-                     "&& ln -s /sbin/su-exec /usr/local/bin/gosu && gosu nobody true")
+        # THE REMOVAL IS A LAYER OF ITS OWN. 23 Dec 2026, reproduced with trivy 0.69.3 and 0.77.0: a file
+        # replaced by a symlink inside ONE layer leaves no whiteout, so trivy keeps reporting the binary
+        # underneath. Three databases read "30 left" the night gosu had in fact been replaced.
+        lines.append("RUN apk add --no-cache su-exec && rm -f /usr/local/bin/gosu")
+        lines.append("RUN ln -s /sbin/su-exec /usr/local/bin/gosu && gosu nobody true")
     if os_pkgs and fam == "alpine":
         lines.append("RUN apk upgrade --no-cache " + " ".join(sorted(os_pkgs)))
     elif os_pkgs:
@@ -434,6 +457,8 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
                      + " ".join(sorted(os_pkgs)) + " && rm -rf /var/lib/apt/lists/*")
     if drop_npm:
         lines.append("RUN rm -rf /%s /usr/local/bin/npm /usr/local/bin/npx" % BUNDLED_NPM.rstrip("/"))
+    if dirs:
+        lines.append("RUN rm -rf " + " ".join("'/%s'" % d for d in dirs))
     if npm:
         lines.append("COPY --from=npmfetch /p /tmp/critfix-npm")
         steps = []
@@ -464,10 +489,48 @@ def npm_unused(ref, argv):
     return not _NPM_CALL.search(code)
 
 
-def derive(base, crits, user, argv=()):
+# Grafana's own name for a data source type whose plugin directory is called something else.
+GRAFANA_ALIAS = {"postgres": "grafana-postgresql-datasource"}
+
+
+def grafana_types(c):
+    """The data source types this Grafana has configured, or None when they cannot be read."""
+    if _env(c, "GF_DATABASE_TYPE", "sqlite3") != "sqlite3" or _env(c, "GF_DATABASE_URL"):
+        return None
+    m = next((m for m in c["mounts"] if m.get("Destination", "").rstrip("/") == "/var/lib/grafana"), None)
+    db = os.path.join(m.get("Source", ""), "grafana.db") if m else ""
+    if not db or not os.path.isfile(db):
+        return None
+    try:
+        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=10)
+        try:
+            types = {r[0] for r in con.execute("SELECT DISTINCT type FROM data_source")}
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    return {GRAFANA_ALIAS.get(t, t) for t in types}
+
+
+def unused_plugins(c, found):
+    """Bundled Grafana data source plugins that carry findings and that no configured data source uses.
+    23 Dec 2026: every Go finding in Grafana sat in 14 bundled plugins, none in the server. Provisioned
+    data sources are rows of the same table. No answer, or an empty one, removes nothing."""
+    if repo_of(c.get("origin") or c["ref"]) != "grafana/grafana":
+        return ()
+    used = grafana_types(c)
+    if not used:
+        return ()
+    names = {f["path"].lstrip("/")[len(GRAFANA_BUNDLED):].split("/")[0] for f in found
+             if f["path"].lstrip("/").startswith(GRAFANA_BUNDLED)}
+    return tuple(GRAFANA_BUNDLED + n for n in sorted(names)
+                 if n not in used and re.fullmatch(r"[A-Za-z0-9_-]+", n))
+
+
+def derive(base, crits, user, argv=(), unused_dirs=()):
     """Build critfix/<repo>:<hash> on top of base. -> (ref, note) or ("", why)."""
     unused = (any(f["path"].lstrip("/").startswith(BUNDLED_NPM) for f in crits) and npm_unused(base, argv))
-    fam, os_pkgs, npm, _ = derive_plan(crits, unused)
+    fam, os_pkgs, npm, _ = derive_plan(crits, unused, unused_dirs)
     if not os_pkgs and not npm:
         return "", "nothing patchable in place (Go binaries or unfixed packages)"
     df = dockerfile_for(base, fam, os_pkgs, npm, user)
@@ -485,9 +548,9 @@ def derive(base, crits, user, argv=()):
             return "", "derived build failed: %s" % (lines[-1][:200] if lines else "rc %d" % rc)
     finally:
         shutil.rmtree(d, ignore_errors=True)
-    gone = [p for p in os_pkgs if p in ("gosu", NO_NPM)]
+    gone = [p for p in os_pkgs if p in ("gosu", NO_NPM) or p.startswith(RM)]
     return tag, "derived: %d OS package(s), %d npm package(s)%s" % (
-        len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % p for p in gone))
+        len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % (os.path.basename(p) if p.startswith(RM) else p) for p in gone))
 
 
 # ------------------------------------------------------------------------- overrides and swaps
@@ -556,6 +619,14 @@ def healthy(name, has_health, wait=150):
     return False, "did not become %s within %ds" % ("healthy" if has_health else "stable", wait)
 
 
+def last_words(name, n=4):
+    """The container's own last log lines: "did not become healthy" names no cause (23 Dec 2026: four CRM
+    and Kaneo swaps were rolled back with nothing in the ship log to say why)."""
+    rc, out, err = sh(["docker", "logs", "--tail", str(n), name], timeout=30)
+    lines = [ln.strip()[:200] for ln in (out + "\n" + err).splitlines() if ln.strip()][-n:]
+    return "; its log: " + " | ".join(lines) if rc == 0 and lines else ""
+
+
 def edge_ok():
     bad = []
     for h in EDGE_PROBE_HOSTS:
@@ -575,10 +646,74 @@ def made_for(svc_override, c):
     return (project_image(c) or origins().get(c["name"], "")) if svc_override else ""
 
 
+def _by_table(counts):
+    """_exact_counts() text -> {"db schema.table": rows}. A line without a number is not a count."""
+    got = {}
+    for ln in counts.splitlines():
+        k, _, n = ln.rpartition(" ")
+        if k and n.isdigit():
+            got[k] = int(n)
+    return got
+
+
+def backup_first(c):
+    """NO DATABASE IS TOUCHED WITHOUT A BACKUP THAT WAS RESTORED (operator, 23 Dec 2026). The dump is
+    loaded into a throwaway container with no network and every table counted. -> (ok, detail).
+    Nothing is stopped, so a table may move while it is dumped: the restored count must lie between
+    the count before and the count after."""
+    user = _env(c, "POSTGRES_USER", "postgres")
+    ts = time.strftime("%Y%m%d%H%M%S")
+    os.makedirs(BACKUPS, exist_ok=True)
+    stem = "%s-before-swap-" % slug(c["name"])
+    dump = os.path.join(BACKUPS, stem + ts + ".sql")
+    before = _by_table(_exact_counts(c["name"], user)[0])
+    if not before:
+        return False, "its tables could not be counted"
+    rc, _, err = sh(["sh", "-c", "umask 077; docker exec %s pg_dumpall -U %s > %s" % (c["name"], user, dump)],
+                    timeout=1800)
+    data = open(dump, "rb").read() if os.path.exists(dump) else b""
+    if rc != 0 or b"dump complete" not in data[-200:]:
+        return False, "the dump is not complete: %s" % err.strip()[-160:]
+    after = _by_table(_exact_counts(c["name"], user)[0])
+    tmp = "critfix-proof-%s" % ts
+    try:
+        rc, _, err = sh(["docker", "run", "-d", "--name", tmp, "--network", "none", "--memory", "384m",
+                         "-e", "POSTGRES_USER=%s" % user, "-e", "POSTGRES_PASSWORD=x",
+                         "-e", "POSTGRES_DB=%s" % _env(c, "POSTGRES_DB", user), c["image_id"]], timeout=120)
+        if rc != 0:
+            return False, "the restore test could not start: %s" % err.strip()[-160:]
+        for _ in range(60):
+            if sh(["docker", "exec", tmp, "pg_isready", "-U", user])[0] == 0:
+                break
+            time.sleep(2)
+        time.sleep(5)              # the entrypoint restarts postgres once after initdb
+        sh(["docker", "exec", "-i", tmp, "psql", "-U", user, "-d", "postgres", "-q", "-v", "ON_ERROR_STOP=0"],
+           input=data, timeout=3600)
+        restored = _by_table(_exact_counts(tmp, user)[0])
+    finally:
+        sh(["docker", "rm", "-f", "-v", tmp], timeout=90)
+    bad = [k for k in sorted(set(before) | set(restored))
+           if k not in before or k not in restored
+           or not min(before[k], after.get(k, before[k])) <= restored[k] <= max(before[k], after.get(k, before[k]))]
+    if bad:
+        return False, "the dump does not restore cleanly: %s" % ", ".join(bad[:5])
+    for old in sorted(f for f in os.listdir(BACKUPS) if f.startswith(stem))[:-3]:
+        os.remove(os.path.join(BACKUPS, old))
+    return True, "backup restored and counted: %d tables, %d rows, %s" % (len(restored), sum(restored.values()), dump)
+
+
 def swap(c, svc_patch, volumes=None, reason=""):
     """Apply an override for one service, verify, roll back on failure. -> (ok, detail)."""
     if not c["project"] or not c["service"]:
         return False, "not a compose container - nothing safe to swap"
+    # A patch that carries volumes is remedy_pgmigrate's: it made and proved its own dump.
+    database = repo_of(c.get("origin") or c["ref"]) == "postgres" and not svc_patch.get("volumes")
+    if database:
+        ok, proof = backup_first(c)
+        log("   %s before touching %s: %s" % ("backup" if ok else "[!!] NO BACKUP", c["name"], proof))
+        if not ok:
+            return False, "not touched, no proven backup: " + proof
+        tables = set(_by_table(_exact_counts(c["name"], _env(c, "POSTGRES_USER", "postgres"))[0]))
     ov = read_ovr(c["project"])
     before = json.loads(json.dumps(ov))
     # MERGED INTO what an earlier remedy set, never in place of it: joplin's database runs on the
@@ -597,7 +732,12 @@ def swap(c, svc_patch, volumes=None, reason=""):
     if ok and c["project"] == "videodead" and c["service"] == "caddy":
         ok, bad = edge_ok()
         detail = "sites answer" if ok else "sites failing after swap: " + bad
+    if ok and database:
+        now = set(_by_table(_exact_counts(c["name"], _env(c, "POSTGRES_USER", "postgres"))[0]))
+        if not tables <= now:
+            ok, detail = False, "%d table(s) cannot be read after the swap" % len(tables - now)
     if not ok:
+        detail += last_words(c["name"])
         # A pull over the same tag moved it: the way back is the image that WAS running, kept
         # under critfix/rollback before anything was pulled, never the tag name.
         if image_id(c["ref"]) != c["image_id"] and image_id(rollback_tag(c)):
@@ -731,7 +871,7 @@ def best_of(c, base, found, tried):
     """An image and its derived patch, whichever has fewer findings. -> (ref, findings)."""
     if not found:
         return base, found
-    dref, note = derive(base, found, c["user"], argv_of(c))
+    dref, note = derive(base, found, c["user"], argv_of(c), unused_plugins(c, found))
     tried.append("%s: %s" % (base, note))
     if dref:
         after, blind = scan(dref)
@@ -980,6 +1120,269 @@ def remedy_pgmigrate(c, cur):
             sh(["docker", "start", p["name"]], timeout=90)
 
 
+# ------------------------------------------------------------------------------- the server itself
+
+# THE SCANNER IS A SUPPLY-CHAIN DEPENDENCY (v0.69.4 was malicious, Mar 2026), so the exact file is pinned
+# by sha256, not only the version. 0.77.0 is an immutable release of 1 Dec 2026; the digest is the one
+# GitHub shows for the asset and was matched against a download on 23 Dec 2026. 0.69.3 itself carried
+# CVE-2026-54448, CVE-2026-55092 and the CRITICAL grpc CVE-2026-33186.
+TRIVY = {"version": "0.77.0", "sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
+         "url": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz"}
+TRIVY_BIN = "/usr/local/bin/trivy"
+
+# (directory, a path inside it that must exist for it to be the thing described, why nothing needs it)
+STALE_DIRS = (
+    ("/opt/videodead/frontend/node_modules", "vite", "build tools of a product retired in Dec 2026"),
+    ("/opt/colt-stack/venv", "Lib/site-packages", "a WINDOWS virtualenv an old upload carried here"),
+)
+
+_KVER = re.compile(r"^linux-(?:image|modules|modules-extra|headers|tools|cloud-tools)-(\d+\.\d+\.\d+-\d+)(?:-[a-z]+)?$")
+# Nothing on this box compiles a kernel module or uses perf; these packages only add findings.
+_KDEV = re.compile(r"^linux-(?:headers|tools|cloud-tools)-|^linux-(?:virtual|generic|libc-dev)$")
+_KIMAGE_META = ("linux-image-virtual", "linux-image-generic")
+# What may leave together with linux-libc-dev: compilers and -dev packages, never a running program.
+_BUILD_ONLY = re.compile(r"^(?:build-essential|dpkg-dev|(?:gcc|g\+\+)(?:-[\w.-]+)?|[\w.+-]+-dev)$")
+
+
+def host_trivy():
+    rc, out, _ = sh(["trivy", "--version"], timeout=60)
+    have = re.search(r"Version:\s*([\d.]+)", out)
+    if rc != 0 or not have:
+        return "trivy: not installed here - the web deploy installs it"
+    if _ver(have.group(1)) >= _ver(TRIVY["version"]):
+        return "trivy: %s already" % have.group(1)
+    d = tempfile.mkdtemp(prefix="critfix-trivy-", dir=WORK if os.path.isdir(WORK) else None)
+    try:
+        tgz, new = os.path.join(d, "t.tgz"), os.path.join(d, "trivy")
+        rc, _, err = sh(["curl", "-fsSL", "--max-time", "600", "-o", tgz, TRIVY["url"]], timeout=630)
+        if rc != 0:
+            return "trivy: [!!] download failed (%s) - %s kept" % (err.strip()[-120:], have.group(1))
+        with open(tgz, "rb") as fh:
+            if hashlib.sha256(fh.read()).hexdigest() != TRIVY["sha256"]:
+                return "trivy: [!!] checksum mismatch - %s kept" % have.group(1)
+        with tarfile.open(tgz) as tf, open(new, "wb") as fh:
+            shutil.copyfileobj(tf.extractfile("trivy"), fh)
+        os.chmod(new, 0o755)
+        # It must SCAN before it replaces the scanner everything here is measured with.
+        rc, out, err = sh([new, "rootfs", "--quiet", "--scanners", "vuln", "--format", "json", "--timeout", "10m", d],
+                          timeout=660)
+        try:
+            ok = rc == 0 and json.loads(out).get("SchemaVersion") == 2
+        except (ValueError, AttributeError):
+            ok = False
+        if not ok:
+            return "trivy: [!!] %s does not scan here (%s) - %s kept" % (TRIVY["version"], err.strip()[-120:], have.group(1))
+        shutil.copy2(new, TRIVY_BIN + ".new")
+        os.replace(TRIVY_BIN + ".new", TRIVY_BIN)
+        return "trivy: %s -> %s" % (have.group(1), TRIVY["version"])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def kernel_plan(installed, running):
+    """(names to purge, names that must stay) for the installed linux-* packages and `uname -r`.
+    A kernel NEWER than the running one is waiting for its reboot and is never touched."""
+    m = re.match(r"\d+\.\d+\.\d+-\d+", running)
+    if not m or not any(p.startswith("linux-image-" + m.group(0)) for p in installed):
+        return [], []                           # cannot tell which kernel is live: nothing is removed
+    now = _ver(m.group(0).replace("-", "."))
+    drop = []
+    for p in installed:
+        v = _KVER.match(p)
+        old = bool(v) and _ver(v.group(1).replace("-", ".")) < now
+        if old or _KDEV.match(p):
+            drop.append(p)
+    return sorted(drop), sorted(set(installed) - set(drop))
+
+
+def _purge(names, keep):
+    """apt-get purge, only when apt's own simulation removes nothing else. -> "" or why not."""
+    rc, out, err = sh(["apt-get", "-s", "purge"] + names, timeout=120)
+    if rc != 0:
+        return "apt cannot plan it: %s" % err.strip()[-160:]
+    gone = {ln.split()[1] for ln in out.splitlines() if ln.startswith(("Purg ", "Remv "))}
+    extra = sorted(p for p in gone if p not in names and not _BUILD_ONLY.match(p))
+    if extra or gone & set(keep) or any(ln.startswith("Inst ") for ln in out.splitlines()):
+        return "apt would also change %s" % (", ".join(extra or sorted(gone & set(keep))) or "installed versions")
+    metas = [p for p in _KIMAGE_META if p in keep]
+    if metas:
+        sh(["apt-mark", "manual"] + metas, timeout=60)      # the package that brings kernel updates stays
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    rc, out, err = sh(["apt-get", "-y", "purge"] + names, timeout=900, env=env)
+    return "" if rc == 0 else "apt purge rc %d: %s" % (rc, (err or out).strip()[-160:])
+
+
+def host_kernels():
+    rc, running, _ = sh(["uname", "-r"])
+    rc2, out, _ = sh(["dpkg-query", "-W", "-f", "${db:Status-Abbrev}|${Package}\n", "linux-*"])
+    if rc != 0 or not out.strip():
+        return "kernel packages: [!!] could not be listed - nothing removed"
+    installed = sorted({ln.split("|", 1)[1].strip() for ln in out.splitlines() if ln.startswith("ii")})
+    drop, keep = kernel_plan(installed, running.strip())
+    rc, dkms, _ = sh(["dkms", "status"])
+    if rc == 0 and dkms.strip():
+        drop = [p for p in drop if not p.startswith("linux-headers")]
+    if not drop:
+        return "kernel packages: nothing to remove (running %s)" % running.strip()
+    why = _purge(drop, keep)
+    if why and "linux-libc-dev" in drop:
+        drop = [p for p in drop if p != "linux-libc-dev"]
+        why = _purge(drop, keep + ["linux-libc-dev"]) if drop else why
+    if why:
+        return "kernel packages: [!!] %s - nothing removed" % why
+    return "kernel packages: removed %s (running %s kept)" % (", ".join(drop), running.strip())
+
+
+def host_dirs(running):
+    lines = []
+    for path, marker, why in STALE_DIRS:
+        if os.path.islink(path) or not os.path.exists(os.path.join(path, marker)):
+            continue
+        # cadvisor and node-exporter mount "/" read-only to measure it: that is not a use of this directory.
+        used = sorted({c["name"] for c in running for m in c["mounts"] if m.get("Source", "/") != "/"
+                       and ((path + "/").startswith(m["Source"].rstrip("/") + "/")
+                            or m["Source"].startswith(path + "/"))})
+        if used:
+            lines.append("%s: [!!] mounted by %s - kept" % (path, ", ".join(used)))
+            continue
+        shutil.rmtree(path, ignore_errors=True)
+        lines.append("%s: %s" % (path, "[!!] not fully removed" if os.path.exists(path) else "removed, " + why))
+    return lines
+
+
+def host_remedies():
+    lines = [host_kernels()] + host_dirs(containers()) + [host_trivy()]
+    for ln in lines:
+        log("   host: %s" % ln)
+    return lines
+
+
+# ------------------------------------------------------------------------- databases that are down
+
+PID_FILE_LOST = re.compile(r'lock file "postmaster\.pid" is empty|bogus data in lock file "postmaster\.pid"')
+
+
+def _pgdata_on_host(c):
+    pgdata = _env(c, "PGDATA", "/var/lib/postgresql/data")
+    m = next((m for m in c["mounts"] if m.get("Destination")
+              and (pgdata + "/").startswith(m["Destination"].rstrip("/") + "/")), None)
+    return m["Source"].rstrip("/") + pgdata[len(m["Destination"].rstrip("/")):] if m else ""
+
+
+def copy_as_is(c, src):
+    """The stopped database's files, exactly as the crash left them: crash recovery rewrites them, and
+    this copy is the way back. -> (ok, detail)"""
+    os.makedirs(BACKUPS, exist_ok=True)
+    stem = "%s-as-found-" % slug(c["name"])
+    dest = os.path.join(BACKUPS, stem + time.strftime("%Y%m%d%H%M%S") + ".tar.gz")
+    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(src) for f in fs
+               if os.path.isfile(os.path.join(d, f)))
+    free = disk_free_gb(BACKUPS)
+    if size <= 0:
+        return False, "no files found at %s" % src
+    if 0 <= free < size / 1e9 + 1:
+        return False, "%.1f GB of files and only %.1f GB free" % (size / 1e9, free)
+    try:
+        with tarfile.open(dest, "w:gz") as tf:
+            tf.add(src, arcname="data")
+        with tarfile.open(dest) as tf:                       # read it back: an unreadable copy is no copy
+            n = sum(1 for _ in tf)
+    except (OSError, tarfile.TarError) as e:
+        return False, "%s: %s" % (type(e).__name__, e)
+    for old in sorted(f for f in os.listdir(BACKUPS) if f.startswith(stem))[:-2]:
+        os.remove(os.path.join(BACKUPS, old))
+    return True, "%s (%d entries, %.0f MB of files)" % (dest, n, size / 1e6)
+
+
+def revive(c):
+    """A Postgres that is not running, looked at BEFORE anything is swapped on top of it. PROVEN on 23 Dec
+    2026 from crm-postgres' own log: 22 Dec 21:17:44 UTC "PANIC: could not write ... No space left on
+    device", then its crash recovery failed for the same reason, it exited, and nothing ever started it
+    again although there was room from 23:28 on. tasks-postgres died the same way, without a last word:
+    docker could not write its log either. The first version of this only knew the empty lock file.
+
+    So: an EXITED database, with room on the disk, is started again. Its files are copied first. Recovery
+    is Postgres' own (WAL replay); nothing is deleted or reset here. A crash LOOP is not started over and
+    over: only the empty lock file is repaired there, everything else is printed."""
+    words = last_words(c["name"], 12)
+    data = _pgdata_on_host(c)
+    lock_lost = bool(PID_FILE_LOST.search(words))
+    exited = c["status"] in ("exited", "created", "dead")
+    if not lock_lost and not exited:
+        return False, "status %s%s" % (c["status"], words)
+    if disk_stop():
+        return False, "not started, " + disk_stop()
+    sh(["docker", "stop", "-t", "30", c["name"]], timeout=90)
+    ok, copy = copy_as_is(c, data) if data else (False, "its data directory was not found")
+    if not ok:
+        return False, "not started, its files could not be copied first: %s%s" % (copy, words)
+    log("   copied as found: %s" % copy)
+    if lock_lost:
+        pid = data + "/postmaster.pid"
+        try:
+            # Only a file without a process id in it, and only while its container is stopped.
+            with open(pid, "rb") as fh:
+                empty = not fh.readline().strip().isdigit()
+            if empty:
+                os.remove(pid)
+        except OSError as e:
+            words += "; lock file not removed (%s)" % type(e).__name__
+    sh(["docker", "start", c["name"]], timeout=90)
+    ok, detail = healthy(c["name"], c["has_health"])
+    why = "empty postmaster.pid removed, " if lock_lost else "started again, "
+    return ok, (why + detail) if ok else detail + last_words(c["name"], 12)
+
+
+def db_down(c):
+    """Exited, unhealthy, or in a crash loop: a loop is caught between two restarts too, where docker
+    says "running" and the healthcheck still says "starting"."""
+    return (c.get("status", "running") != "running" or c.get("health") == "unhealthy"
+            or (c.get("restarts", 0) >= 3 and c.get("health") == "starting"))
+
+
+def wanted_databases():
+    """Every compose Postgres somebody still needs. One that is stopped together with its WHOLE project was
+    stopped on purpose (a retired stack) and is neither reported nor started."""
+    every = containers(include_stopped=True)
+    alive = {c["project"] for c in every if c.get("status", "running") == "running"
+             and repo_of(c.get("origin") or c["ref"]) != "postgres"}
+    return [c for c in every if c["project"] and repo_of(c.get("origin") or c["ref"]) == "postgres"
+            and (c.get("status", "running") == "running" or c["project"] in alive)]
+
+
+TROUBLE = re.compile(r"PANIC|FATAL|No space left|could not (?:write|open|read|locate|fsync|extend)|invalid|corrupt|bogus"
+                     r"|lock file|interrupted|not properly shut down|signal \d+|shut ?down", re.I)
+
+
+def autopsy(c):
+    """What an RCA needs, taken BEFORE any repair, because a repair destroys it. A looping database's
+    last lines only repeat the refusal; the line that names the cause is the FIRST trouble after the
+    last healthy one, so both ends are kept, with timestamps."""
+    rc, out, _ = sh(["docker", "inspect", "-f", "status={{.State.Status}} exit={{.State.ExitCode}} "
+                     "oom={{.State.OOMKilled}} restarts={{.RestartCount}} created={{.Created}} "
+                     "started={{.State.StartedAt}} finished={{.State.FinishedAt}} image={{.Config.Image}}", c["name"]])
+    ev = {"state": out.strip() if rc == 0 else "docker inspect failed", "disk_free_gb": round(disk_free_gb(), 1)}
+    rc, o, e = sh(["docker", "logs", "--timestamps", c["name"]], timeout=120)
+    lines = sorted(ln.rstrip()[:260] for ln in (o + "\n" + e).splitlines() if ln.strip())
+    ready = max([i for i, ln in enumerate(lines) if "ready to accept connections" in ln] or [-1])
+    bad = [ln for ln in lines[ready + 1:] if TROUBLE.search(ln)]
+    ev.update(log_lines=len(lines), last_ready=lines[ready] if ready >= 0 else "never in this log",
+              first_trouble=bad[:12], last_lines=lines[-15:])
+    return ev
+
+
+def databases():
+    """-> {project: why} for every project whose Postgres is still down after revive()."""
+    down = {}
+    for c in wanted_databases():
+        if db_down(c):
+            ok, detail = revive(c)
+            log("   database %s was %s: %s %s" % (c["name"], c["health"] or c["status"], "OK" if ok else "[!!]", detail))
+            if not ok:
+                down[c["project"]] = "its database %s is down: %s" % (c["name"], detail)
+    return down
+
+
 # ------------------------------------------------------------------------------- orchestration
 
 def lost_volume(c):
@@ -1005,13 +1408,14 @@ def classify(c):
     return special or "image"
 
 
-DISK_FLOOR_GB = 8
+DISK_FLOOR_GB = 8                  # below this: clean up
+DISK_STOP_GB = 4                   # still below this after cleaning: build, pull and scan NOTHING
+HOST = []                          # what host_remedies() did in this run
 
 
 def disk_free_gb(path="/var/lib/docker"):
     try:
-        st = os.statvfs(path)
-        return st.f_bavail * st.f_frsize / 1e9
+        return shutil.disk_usage(path).free / 1e9     # not os.statvfs: the tests also run on Windows
     except OSError:
         return -1
 
@@ -1026,8 +1430,77 @@ def make_room():
         return
     sh(["docker", "image", "prune", "-f"], timeout=600)
     sh(["docker", "builder", "prune", "-af", "--filter", "until=24h"], timeout=900)
-    log("   disk: %.1f GB free -> %.1f GB after removing dangling images and old build cache"
-        % (free, disk_free_gb()))
+    # What an interrupted trivy scan leaves: an exported image each (22 Dec 2026, 18:06 UTC).
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), "trivy-*")):
+        try:
+            if time.time() - os.path.getmtime(d) > 7200:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+    if 0 <= disk_free_gb() < DISK_FLOOR_GB:
+        # 23 Dec 2026: 91% used in a quiet hour. Never forced, so docker refuses what is in use after all.
+        for size, ref in unused_images():
+            rc, _, _ = sh(["docker", "rmi", ref], timeout=300)
+            log("   unused image %s: %s (%.1f GB)" % ("removed" if rc == 0 else "kept by docker", ref, size / 1e9))
+        sh(["journalctl", "--vacuum-size=300M"], timeout=120)
+        sh(["apt-get", "clean"], timeout=120)
+    log("   disk: %.1f GB free -> %.1f GB after cleaning what nothing uses" % (free, disk_free_gb()))
+
+
+KEEP_IMAGE = re.compile(r"rollback|backup|known-good|previous", re.I)
+
+
+def unused_images(days=3):
+    """Tagged images no container (running or not) uses, older than `days`, largest first. Everything in
+    them can be pulled or built again from the repositories. Kept: rollback tags and what an override names."""
+    rc, out, _ = sh(["docker", "ps", "-aq"])
+    ids = out.split()
+    rc2, out2, _ = sh(["docker", "inspect", "-f", "{{.Image}} {{.Config.Image}}"] + ids) if ids else (1, "", "")
+    if rc != 0 or rc2 != 0:
+        return []                                  # what is in use is unknown: nothing is unused
+    used = set(out2.split())
+    if os.path.isdir(OVR_DIR):
+        for f in os.listdir(OVR_DIR):
+            used |= {x.get("image", "") for x in (load_json(os.path.join(OVR_DIR, f), {}).get("services") or {}).values()}
+    rc, out, _ = sh(["docker", "images", "--no-trunc", "--format", "{{.Repository}}:{{.Tag}} {{.ID}}"])
+    res = []
+    for ln in out.splitlines():
+        ref, _, iid = ln.partition(" ")
+        if "<none>" in ref or ref in used or iid in used or KEEP_IMAGE.search(ref):
+            continue
+        rc, info, _ = sh(["docker", "image", "inspect", "-f", "{{.Size}} {{.Created}}", ref])
+        size, _, made = info.strip().partition(" ")
+        try:
+            age = (time.time() - calendar.timegm(time.strptime(made[:19], "%Y-%m-%dT%H:%M:%S"))) / 86400
+        except ValueError:
+            continue
+        if rc == 0 and size.isdigit() and age > days:
+            res.append((int(size), ref))
+    return sorted(res, reverse=True)
+
+
+def disk_use():
+    """[(GB, what)] - the answer to "what fills it", measured, largest first."""
+    paths = [p for g in ("/var/lib/docker/*", "/var/lib/containerd", "/var/lib/docker/volumes/*", "/var/log", "/var/backups",
+                         "/var/lib/critfix", "/opt/*", "/usr", "/home", "/root", "/tmp", "/var/cache", "/swap*")
+             for p in glob.glob(g)]
+    rc, out, _ = sh(["ionice", "-c3", "nice", "-n19", "du", "-xsk"] + paths, timeout=900) if paths else (1, "", "")
+    rows = []
+    for ln in out.splitlines():
+        kb, _, p = ln.partition("\t")
+        if kb.isdigit() and p != "/var/lib/docker/volumes":
+            rows.append((round(int(kb) / 1e6, 2), p))
+    return sorted(rows, reverse=True)
+
+
+def disk_stop():
+    """The CRM's database died on 22 Dec 2026 on a day our own builds and scans filled the disk three
+    times. Cleaning was tried and the work went on regardless; now it stops. -> "" or the reason."""
+    free = disk_free_gb()
+    if 0 <= free < DISK_STOP_GB:
+        make_room()
+        free = disk_free_gb()
+    return "disk: %.1f GB free, the floor is %d GB" % (free, DISK_STOP_GB) if 0 <= free < DISK_STOP_GB else ""
 
 
 def progress(i, n, start, what):
@@ -1037,18 +1510,34 @@ def progress(i, n, start, what):
     log("[%s] %3d%%  %d/%d  %02d:%02d  %s" % (bar, pct, i, n, el // 60, el % 60, what))
 
 
+def _by_severity(found):
+    return {"critical": sum(f.get("severity") == "CRITICAL" for f in found),
+            "high": sum(f.get("severity") == "HIGH" for f in found)}
+
+
 def fix(only=None):
     os.makedirs(OVR_DIR, exist_ok=True)
     os.makedirs(WORK, exist_ok=True)
+    if not only:
+        HOST[:] = host_remedies()               # first: it also frees the disk the image work needs
     make_room()
+    down = databases()
     results = []
-    seen_images = {}
+    seen_images, cves = {}, {}
+    # Databases first (an application cannot pass its health check without one), the shared proxy last.
     todo = [c for c in sorted(containers(), key=lambda x: (x["project"] == "videodead" and x["service"] == "caddy",
+                                                           repo_of(x.get("origin") or x["ref"]) != "postgres",
                                                            x["name"]))
             if (not only or only in (c["name"], c["project"])) and classify(c) != "pipeline"]
     start = time.time()
     for i, c in enumerate(todo):
         kind = classify(c)
+        full = disk_stop()
+        if full:
+            log("[X] STOPPED - %s. %d container(s) not measured." % (full, len(todo) - i))
+            results += [{"name": x["name"], "ref": x["ref"], "ok": False, "detail": "not measured, " + full}
+                        for x in todo[i:]]
+            break
         progress(i, len(todo), start, "measuring %s (%s)" % (c["name"], c["ref"]))
         if c["image_id"] in seen_images and kind == "image":
             cur = seen_images[c["image_id"]]
@@ -1058,9 +1547,16 @@ def fix(only=None):
                 results.append({"name": c["name"], "ref": c["ref"], "ok": False, "detail": "BLIND: " + blind})
                 continue
             seen_images[c["image_id"]] = cur
+        cves[c["name"]] = _by_severity(cur)          # zero is a measurement too: Grafana shows it
         if not cur and kind != "retire" and not lost_volume(c):
             continue
         log("== %s (%s): %d CRITICAL/HIGH, remedy: %s" % (c["name"], c["ref"], len(cur), kind))
+        if c["project"] in down and repo_of(c.get("origin") or c["ref"]) != "postgres" and kind != "retire":
+            # Every swap would be rolled back for a reason that has nothing to do with the image.
+            log("   [!!] not swapped: %s" % down[c["project"]])
+            results.append({"name": c["name"], "ref": c["ref"], "ok": False, "before": len(cur), "left": cur,
+                            "detail": "not swapped, " + down[c["project"]]})
+            continue
         if kind == "retire":
             r = remedy_retire(c, RETIRE_SERVICES[(c["project"], c["service"])])
         elif kind == "alloy":
@@ -1071,6 +1567,9 @@ def fix(only=None):
             r = remedy_image(c, cur)
         if r.get("left") is None:
             r["left"] = cur
+        if r.get("swapped") and repo_of(c.get("origin") or c["ref"]) == "postgres":
+            down.pop(c["project"], None)        # it came up on the new image
+        cves[c["name"]] = _by_severity(r["left"])
         r.update(name=c["name"], ref=c["ref"], before=len(cur))
         results.append(r)
         tidy()
@@ -1080,6 +1579,7 @@ def fix(only=None):
     progress(len(todo), len(todo), start, "done")
     st = load_json(STATE, {})
     st["origins"] = origins(st)
+    st["cves"] = dict(st.get("cves") or {}, **cves) if only else cves
     st["last_fix"] = {"ts": int(time.time()), "results": [
         dict({k: v for k, v in r.items() if k in ("name", "ref", "ok", "to", "detail", "before")},
              left=["%s %s" % (f["id"], f["pkg"]) for f in (r.get("left") or [])]) for r in results]}
@@ -1120,9 +1620,95 @@ def reassert():
     return n
 
 
+def heal_databases():
+    """`ship.py --databases`, the first phase of every ship, and the hourly timer. Every compose
+    Postgres, RUNNING OR NOT. For one that is down: the evidence first (autopsy), then the one known
+    repair, then the running containers of its project restarted so they reconnect. Nothing is swapped."""
+    out = {}
+    for c in wanted_databases():
+        state = c["health"] or c["status"]
+        if not db_down(c):
+            log("   database %-16s %-9s OK" % (c["name"], state))
+            out[c["name"]] = {"state": state, "ok": True}
+            continue
+        ev = autopsy(c)
+        log("   database %-16s %-9s DOWN" % (c["name"], state))
+        log("      %s   disk: %s GB free" % (ev["state"], ev["disk_free_gb"]))
+        log("      last time it was ready: %s" % ev["last_ready"])
+        log("      the first trouble after that:")
+        for ln in ev["first_trouble"] or ["(none matched)"]:
+            log("      | " + ln)
+        log("      its last lines:")
+        for ln in ev["last_lines"]:
+            log("      | " + ln)
+        ok, detail = revive(c)
+        log("   database %s: %s %s" % (c["name"], "REVIVED" if ok else "[!!] still down", detail))
+        rest = []
+        if ok:
+            for x in containers():
+                if x["project"] == c["project"] and x["name"] != c["name"]:
+                    sh(["docker", "restart", "-t", "30", x["name"]], timeout=120)
+                    rest.append(x["name"])
+            log("   restarted so they reconnect: %s" % (", ".join(rest) or "nothing else running"))
+        out[c["name"]] = {"state": state, "ok": ok, "detail": detail, "restarted": rest, "evidence": ev}
+    return out
+
+
+DEPLOY_LOCK = "/opt/colt-stack/.deploy.lock"
+
+
+def tell(text):
+    """Telegram through colt-web, by the one path that already exists (dbbackup.notify)."""
+    try:
+        spec = importlib.util.spec_from_file_location("dbbackup_agent", "/opt/dbbackup/agent.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m.notify(text)
+    except Exception as e:
+        log("   [!] alert NOT sent (%s: %s): %s" % (type(e).__name__, e, text))
+        return False
+
+
+def watch():
+    """Hourly. The CRM was down for 12+ hours and a person found it. Alerts on the CHANGE only."""
+    if os.path.exists(DEPLOY_LOCK):
+        log("   a deploy is running - databases not judged while it recreates them")
+        return
+    make_room()
+    res = heal_databases()
+    st = load_json(STATE, {})
+    now, was = sorted(n for n, v in res.items() if not v["ok"]), st.get("db_down") or []
+    for n, v in sorted(res.items()):
+        if "evidence" in v and v["ok"]:
+            tell("Database %s was down and is repaired: %s" % (n, v["detail"][:300]))
+        elif n in now and n not in was:
+            tell("DATABASE DOWN: %s, its project does not work. First trouble: %s. Run: python ship.py --databases"
+                 % (n, (v["evidence"]["first_trouble"] or ["not named in its log"])[0][:300]))
+    full = disk_stop()
+    if full and not st.get("disk_low"):
+        tell("Production %s. Databases stop when it reaches zero." % full)
+    free = disk_free_gb()
+    tight = 0 <= free < DISK_FLOOR_GB                # cleaning was already tried, above
+    if tight and not full and not st.get("disk_tight"):
+        tell("Production disk is getting full: %.1f GB free after cleaning. Largest: %s"
+             % (free, ", ".join("%s %.1f GB" % (p, g) for g, p in disk_use()[:4])))
+    if now != was or bool(full) != bool(st.get("disk_low")) or tight != bool(st.get("disk_tight")):
+        st.update(db_down=now, disk_low=bool(full), disk_tight=tight)
+        save_json(STATE, st)
+
+
 def main(argv):
+    if "--databases" in argv:
+        make_room()
+        log("   disk: %.1f GB free. What uses the most:" % disk_free_gb())
+        for gb, what in disk_use()[:14]:
+            log("      %6.1f GB  %s" % (gb, what))
+        res = heal_databases()
+        print("CRITFIX_JSON " + json.dumps({"databases": res, "disk": disk_stop()}))
+        return 0 if all(v["ok"] for v in res.values()) else 3
     if "--reassert" in argv:
         n = reassert()
+        watch()
         print("CRITFIX_JSON " + json.dumps({"reasserted": n}))
         return 0
     if "--status" in argv:
@@ -1138,7 +1724,7 @@ def main(argv):
         {"name": r["name"], "ref": r["ref"], "ok": r.get("ok", False), "to": r.get("to", ""),
          "detail": r.get("detail", ""), "before": r.get("before", 0),
          "left": [(f["id"], f["pkg"], f["status"], f.get("severity", "")) for f in (r.get("left") or [])],
-         "tried": r.get("tried", [])} for r in results], "unresolved": left}, separators=(",", ":")))
+         "tried": r.get("tried", [])} for r in results], "unresolved": left, "host": HOST}, separators=(",", ":")))
     return 0 if left == 0 else 3
 
 

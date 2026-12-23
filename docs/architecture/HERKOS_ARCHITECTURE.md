@@ -395,7 +395,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-22 18:13 UTC from git `22bbb90` (2026-12-22) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-23 15:26 UTC from git `b31a7b8` (2026-12-22) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -411,16 +411,16 @@ patches. No firewall changes, ever.
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 110 | `tests/test_*.py` |
-| Root verbs (scripts) | 67 | `*.py` at the repo root |
+| Test files | 113 | `tests/test_*.py` |
+| Root verbs (scripts) | 66 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
-| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, logship, stackretire, stagegate, tasks | `deploy/` |
-| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); deploy.yml (manual); finops-daily.yml (cron 20 6 * * *); import-dashboards.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *); web-deploy.yml (manual) | `.github/workflows` |
-| Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
-| ship.py flags | --bots --break-lock --ci --decommission --direct --dry-run --fast-stage --fix-ci-key --model-bakeoff --no-preview --no-stage --no-test --pr --retire-stack --rollback --test --web | `ship.py` argparse |
-| Running on production | 0 images, 0 SBOM components, measured 2026-12-22:  | last CVE-watch scan |
-| Staging gate | 47/47 deterministic checks (2026-12-22_092858_e5f7ee5_OK.log) | last OK release log |
-| CVE watch | CVE watch 2026-12-22_093955 - ACTION | `security-reports/latest.md` |
+| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, logship, stackretire, stagegate, tasks | `deploy/` |
+| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); deploy.yml (manual); finops-daily.yml (cron 20 6 * * *); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *); web-deploy.yml (manual) | `.github/workflows` |
+| Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; import_dashboard *:0/5; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
+| ship.py flags | --bots --break-lock --ci --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --retire-stack --rollback --storage --test --web | `ship.py` argparse |
+| Running on production | 0 images, 0 SBOM components, measured 2026-12-23:  | last CVE-watch scan |
+| Staging gate | 47/47 deterministic checks (2026-12-22_233852_b31a7b8_OK.log) | last OK release log |
+| CVE watch | CVE watch 2026-12-22_235319 - ACTION | `security-reports/latest.md` |
 | Retired hosts | cybergod.ai (2026-12-17); godeyes.ai (2026-11-21); jev.best (2026-11-19); jobhuntwow.com (2026-12-06); klimaanlage-montieren.de (2026-11-19); klimaanlage-preise.de (2026-11-19); www.cybergod.ai (2026-12-17); www.jev.best (2026-11-19); www.jobhuntwow.com (2026-12-06); www.klimaanlage-montieren.de (2026-11-19); www.klimaanlage-preise.de (2026-11-19) | `estate.RETIRED` |
 | Retirable stacks | amnezia, jev, videodead-app | `stackretire.RETIRABLE` |
 

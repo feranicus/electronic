@@ -38,8 +38,8 @@ the size budget, because a rule that is only written down goes stale, and this o
    key (a secret).
 4. **Non-destructive on the droplet.** Never disturb joplin or VideoDead's caddy/loki/grafana (its app: retired). The
    colt-stack is an isolated compose project (`-p colt-stack`, `colt-*` names). No firewall
-   changes. Patch automation only refreshes colt-stack images; other stacks get only shared
-   OS/kernel patches.
+   changes. **No database is changed without a backup that was RESTORED and counted. Every break
+   gets an HTML RCA**: `docs/RCA_PLAYBOOK.md`. [CRM, 2026-12-22]
 5. **The LLM assists, it does not decide side effects.** The models write summaries, risk digests
    and prose. They never decide whether to run `apt`, push, deploy, reboot, block an address or
    promote a release — those are deterministic code paths.
@@ -55,12 +55,11 @@ the size budget, because a rule that is only written down goes stale, and this o
    debugging, and the user should never need to.
    - In this repo the orchestrator is **`python ship.py`** = test -> commit -> push -> staging gate
      -> deploy -> verify -> safe-point -> release notes. Flags narrow it (`--test`, `--web`,
-     `--bots`, `--direct`, `--dry-run`, `--no-stage`, `--no-preview`, `--rollback`, `-m "msg"`),
-     they never split it. `ship_web.py`, `deploy.py`, `deploy_web_direct.py`, `stagegate.py`,
-     `caddyguard.py`, `dbbackup.py`, `perseus.py --install-only`, `secaudit.py`, `model_watch.py`,
-     `release_notes.py` and `pytest` are all invoked BY ship.py.
-   - New capability (a test, a check, a migration, a provisioning step)? **Wire it into ship.py in
-     the same change.** A new script the user has to remember to run separately is a bug.
+     `--no-stage`, `--no-preview`, `--rollback`, `--fleet`, `--new-inference-key`, `--databases`, `--storage`),
+     they never split it. Every other script here (deploy, stagegate, critfix, perseus, set_secret,
+     secaudit, pytest ...) is invoked BY ship.py; never hand him its name.
+   - New capability? **Wire it into ship.py in the same change, inside an EXISTING module.** A new
+     root .py fails the build: `tests/test_one_orchestrator.py`. [2026-12-23]
    - If a reply is about to end with two `python ...` lines, that is the signal: go back and fold
      them into the orchestrator, then give the single command.
 
@@ -335,7 +334,7 @@ nameservers, and making a GHCR package public.
     herkos.net           cd "C:\Python SW\Linkedin Scraper"        python ship.py
     jobhuntwow.com       cd jobhuntwow-app                          python ship.py
     s4biz.io             cd "...\S4biz new website"                python ship.py
-    the whole fleet      cd "C:\Python SW\Linkedin Scraper"        python perseus.py --rollout
+    the whole fleet      cd "C:\Python SW\Linkedin Scraper"        python ship.py --fleet
 
 `jhw.py deploy` is NOT a subcommand and never was. Retired projects and their dates: `estate.RETIRED`.
 

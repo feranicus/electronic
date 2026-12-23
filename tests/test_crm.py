@@ -205,9 +205,10 @@ def test_caddyguard_watches_the_committed_fragment():
 
 
 # ---- the remote run and ship.py's call site ------------------------------------------------------
-def test_the_script_installs_routes_backs_up_and_proves_the_restore_in_order():
+def test_the_script_backs_up_installs_routes_and_proves_the_restore_in_order():
+    """Until 23 Dec 2026 the backup came AFTER the install. No backup, no change."""
     s = crm.build_script()
-    order = [s.index(x) for x in ("agent.py install", "agent.py route", "agent.py backup",
+    order = [s.index(x) for x in ("agent.py backup", '[X] no backup, no change', "agent.py install", "agent.py route",
                                   "agent.py verify-restore", "enable --now crm-backup.timer")]
     assert order == sorted(order)
     for f in ("/opt/crm/compose.yml", "/opt/crm/garage.toml", "/opt/crm/VERSION",

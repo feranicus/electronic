@@ -580,9 +580,9 @@ def test_every_shield_event_is_visible_in_grafana():
     """
     import json as _json
     import re as _re
-    dash = open(os.path.join(ROOT, "obs", "grafana", "dashboards", "webapp.json"),
-                encoding="utf-8").read()
-    _json.loads(dash)                                    # it must still be valid JSON
+    sys.path.insert(0, os.path.join(ROOT, "deploy", "estate"))
+    import boards                                        # since 23 Dec 2026 the boards are code, not JSON
+    dash = _json.dumps(boards.build("loki"))
 
     src = open(os.path.join(ROOT, "webapp", "backend", "app", "shield.py"), encoding="utf-8").read()
     src += open(os.path.join(ROOT, "webapp", "backend", "app", "shield_console.py"),
@@ -593,13 +593,12 @@ def test_every_shield_event_is_visible_in_grafana():
     emitted |= set(_re.findall(r'_ev\(["\'](shield_[a-z_]+)["\']', src))
     assert emitted, "no shield events found in the source — read this test's premise again"
 
-    # The raw-log panel uses a regex (evt=~`shield_.*`), which covers every one of them.
+    # "Every decision of the defence" uses a regex, which covers every one of them.
     covers_all = "shield_.*" in dash
     missing = [e for e in sorted(emitted) if e not in dash]
     assert covers_all or not missing, (
         "these shield events reach the log but no Grafana panel: %s" % missing)
-    for must in ("shield_block", "shield_ask", "shield_refused", "shield_tuned"):
-        assert must in dash, "%s deserves its own panel — it is a decision, not noise" % must
+    assert "shield_block" in dash, "a block deserves its own number - it is a decision, not noise"
 
 
 

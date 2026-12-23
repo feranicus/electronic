@@ -438,7 +438,7 @@ def remote(proxy=True):
     # Trivy is pinned and checksum-verified for the same reason it is in CI: the scanner is a
     # supply-chain dependency, and this one was compromised in Feb/Mar 2026.
     "echo '== scan colt-web (CRITICAL fails the deploy, HIGH reports) =='",
-    "TRIVY_VERSION=0.69.3",
+    "TRIVY_VERSION=0.77.0",
     "if ! command -v trivy >/dev/null 2>&1; then"
     "  cd /tmp && B=https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION &&"
     "  curl -sfLO $B/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz &&"

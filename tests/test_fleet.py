@@ -1490,13 +1490,27 @@ def _code_only(path):
     return "\n".join(out)
 
 
-def test_ship_py_never_invokes_the_rollout_which_is_the_real_recursion_guard():
-    """--rollout runs ship.py. If ship.py ever ran --rollout, that is an infinite fleet deploy.
-    The guard belongs HERE, on the edge that would actually close the loop -- not on a list
-    membership that merely looked like it."""
+def test_a_fleet_inside_a_fleet_is_refused_which_is_the_real_recursion_guard(monkeypatch):
+    """--rollout runs ship.py, so ship.py reaching --rollout again would be an infinite fleet deploy.
+    Until 23 Dec 2026 this asserted ship.py never names --rollout, which forced a SECOND command on the
+    operator. ship.py --fleet is now the one command, and the loop is closed on both of its edges: the
+    rollout never passes --fleet on, and a fleet child refuses to start another."""
+    import ship
+    perseus = _perseus_script()
+    assert not any("--fleet" in argv for _n, _r, argv in perseus.ROLLOUT)
+    calls = []
+
+    class R:
+        returncode = 0
+    monkeypatch.setattr(ship, "DRY", False)
+    monkeypatch.setattr(ship, "GATES_OFFLINE", False)
+    monkeypatch.setattr(ship.subprocess, "run", lambda cmd, **k: calls.append((cmd, k)) or R)
+    monkeypatch.delenv(ship.FLEET_ENV, raising=False)
+    assert ship.do_fleet() == 0 and calls[0][0][-1] == "--rollout"
+    assert calls[0][1]["env"][ship.FLEET_ENV] == "1", "the children must know they are in a fleet"
+    monkeypatch.setenv(ship.FLEET_ENV, "1")
+    assert ship.do_fleet() == 2 and len(calls) == 1, "refused, and nothing started"
     src = _code_only(os.path.join(ROOT, "ship.py"))
-    assert "--rollout" not in src, \
-        "ship.py must not invoke perseus.py --rollout: --rollout already invokes ship.py"
     assert "--install-only" in src, "ship.py still has to install the hub"
 
 

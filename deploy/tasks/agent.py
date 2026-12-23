@@ -257,8 +257,11 @@ def pull_images():
     """
     rc, out, err = compose("config", "--images", timeout=60)
     # critfix/* images are built ON this box and exist in no registry: never pulled.
-    images = sorted({ln.strip() for ln in out.splitlines() if ln.strip() and not ln.strip().startswith("critfix/")})
-    if rc != 0 or not images:
+    named = {ln.strip() for ln in out.splitlines() if ln.strip()}
+    images = sorted(i for i in named if not i.startswith("critfix/"))
+    # `named`, not `images`: once critfix had patched BOTH services there was nothing left to pull, and
+    # the install failed on it twice (22 Dec 2026, 09:36 and 23:49), taking the backup down with it.
+    if rc != 0 or not named:
         log("[X] could not read the image list from compose.yml: %s" % (err or out).strip()[-300:])
         return 1
     import tempfile
@@ -475,6 +478,9 @@ def cmd_backup():
     os.chmod(BACKUP_DIR, 0o700)
     if not running(DB):
         log("[X] %s is not running - nothing was backed up" % DB)
+        m = _dbbackup()
+        if m:
+            m.notify("Tasks backup did NOT run: its database %s is down on %s" % (DB, HOSTNAME))
         return 1
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     path = os.path.join(BACKUP_DIR, "kaneo.%s.dump" % stamp)

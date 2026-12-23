@@ -41,11 +41,13 @@ A CREDENTIAL HAS AS MANY HOMES AS SOMEBODY GAVE IT, AND THIS SCRIPT KNEW ABOUT O
     "Did the new key actually land?" was unanswerable before, which is why a 403 was read as a
     model-id problem for an afternoon.
 """
-import argparse, base64, getpass, hashlib, os, re, subprocess, sys
+import argparse, base64, getpass, hashlib, json, os, re, subprocess, sys
+import urllib.error, urllib.request
 
 HOST = os.environ.get("DROPLET_HOST", "64.225.108.200")
 USER = os.environ.get("DROPLET_USER", "root")
 KEY  = os.environ.get("SSH_KEY", "")
+HERE = os.path.dirname(os.path.abspath(__file__))
 SSH  = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "LogLevel=ERROR",
         "-o", "ConnectTimeout=10", "-o", "BatchMode=yes"] + (["-i", KEY] if KEY and os.path.exists(KEY) else [])
 ENVF  = "/opt/colt-stack/assess-bot/.env"
@@ -514,6 +516,141 @@ def audit():
     print("      stale credential, which reads exactly like a wrong model id. Repair:")
     print("      python set_secret.py OPENAI_API_KEY")
     return 1
+
+
+# ------------------------------------------------------------- `python ship.py --new-inference-key`
+# ONE key for the whole estate: asked once (hidden), PROVED against every model the estate calls,
+# then written to herkos.net's homes (run()) and jobhw.org's .env; each project's ship carries it on.
+# Any 401/403/404 writes NOTHING: a narrow key would silently cut the fallbacks and the panels.
+# Only the sha256 prefix is ever printed. (Was its own root script for a day; 23 Dec 2026.)
+
+INFERENCE_URL = "https://inference.do-ai.run/v1/chat/completions"
+JHW_ENV = os.path.join(HERE, "jobhuntwow-app", ".env")
+
+
+def chain_head():
+    sys.path.insert(0, os.path.join(HERE, "hermes-skills", "shodan-assessment", "scripts"))
+    import enrich
+    return enrich._FALLBACKS[0]
+
+
+JHW_LLM = os.path.join(HERE, "jobhuntwow-app", "backend", "app", "llm.py")
+
+
+def jhw_models(path=None):
+    """jobhw.org's role models, read from DEFAULT_MODELS by AST (that app's deps are not ours).
+    Its fallback LADDERS are not required: they exist for when a model is missing."""
+    import ast
+    path = path or JHW_LLM
+    try:
+        tree = ast.parse(open(path, "rb").read())
+    except OSError:
+        return []
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "DEFAULT_MODELS" for t in node.targets):
+            return [v.value for v in node.value.values if isinstance(v, ast.Constant)]
+    return []
+
+
+def required_models():
+    """Every model the SHARED key must reach, in first-seen order, DERIVED (class 35), never typed:
+    herkos.net's chain (also the staging panels of herkos.net and s4biz.io) + jobhw.org's roles.
+    Jev is NOT here: it has its own key (JEV_API_KEY), which this rotation never touches.
+    DigitalOcean cannot widen a key's scope after creation (manage-model-access-keys, 15 Dec 2026),
+    so a key that misses one of these must be refused BEFORE it replaces a working one."""
+    sys.path.insert(0, os.path.join(HERE, "hermes-skills", "shodan-assessment", "scripts"))
+    import enrich
+    out = []
+    for m in list(enrich._FALLBACKS) + jhw_models():
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def fp(key):
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def prove_model(key, model, post=None):
+    """-> (ok|None, why). None = could not tell (network): written anyway, said so."""
+    body = json.dumps({"model": model, "messages": [{"role": "user", "content": "Reply with: ok"}],
+                       "max_tokens": 5}).encode()
+    if post is None:
+        def post(url, data, headers):
+            req = urllib.request.Request(url, data=data, method="POST", headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    return r.status, r.read()[:300]
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()[:300]
+    try:
+        code, raw = post(INFERENCE_URL, body, {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    except Exception as e:
+        return None, "could not reach the inference API (%s) - not proved" % type(e).__name__
+    if code == 200:
+        return True, "%s answered with this key" % model
+    if code in (401, 403):
+        return False, "%s refused this key (HTTP %d)" % (model, code)
+    if code == 404:
+        return False, "%s is not a model this key can call (HTTP 404) - check the model id" % model
+    return None, "HTTP %s from %s - not proved" % (code, model)
+
+
+def store_env(path, names, key):
+    """Replace NAME=... for every NAME already in the file (DO_INFERENCE_KEY is added if absent)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except FileNotFoundError:
+        lines = []
+    seen = set()
+    for i, ln in enumerate(lines):
+        for n in names:
+            if re.match(r"\s*%s\s*=" % re.escape(n), ln):
+                lines[i] = "%s=%s" % (n, key)
+                seen.add(n)
+    if "DO_INFERENCE_KEY" not in seen:
+        lines.append("DO_INFERENCE_KEY=%s" % key)
+        seen.add("DO_INFERENCE_KEY")
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
+    return sorted(seen)
+
+
+def rotate_inference_key(ask=None, post=None, write_herkos=None, say=print):
+    ask = ask or (lambda p: getpass.getpass(p))
+    key = (ask("  New DigitalOcean inference key (hidden, Enter to skip): ") or "").strip()
+    if not key:
+        say("  inference key: skipped, nothing changed")
+        return 0
+    if any(c.isspace() for c in key):
+        say("  [X] that is not a key (it contains whitespace) - nothing written")
+        return 2
+    models = required_models()
+    say("  inference key %s: calling the %d models the estate uses" % (fp(key), len(models)))
+    refused = []
+    for model in models:
+        ok, why = prove_model(key, model, post=post)
+        say("    %-3s %s" % ({True: "OK", False: "NO", None: "?"}[ok], why))
+        if ok is False:
+            refused.append(model)
+    if refused:
+        say("  [X] nothing written: this key cannot call %s. The current key stays in place."
+            % ", ".join(refused))
+        say("      DigitalOcean cannot add models to an existing key. Create a new model access key with")
+        say("      'All models', or 'Select models' ticking: %s" % ", ".join(models))
+        return 2
+    if write_herkos is None:
+        write_herkos = lambda k: run("DO_INFERENCE_KEY", k)  # noqa: E731
+    rc = write_herkos(key)
+    say("  herkos.net: %s" % ("written to every home, consumers recreated" if rc == 0 else "set_secret rc %s" % rc))
+    if os.path.isdir(os.path.dirname(JHW_ENV)):
+        names = store_env(JHW_ENV, ("DO_INFERENCE_KEY", "OPENAI_API_KEY"), key)
+        say("  jobhw.org: %s in jobhuntwow-app/.env (its ship in this rollout carries it to the droplet)"
+            % ", ".join(names))
+    return 0 if rc == 0 else 2
 
 
 def main():

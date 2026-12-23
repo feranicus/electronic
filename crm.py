@@ -154,13 +154,21 @@ def build_script():
     for path, data, mode in files:
         lines.append("echo '%s' | base64 -d > %s && chmod %s %s" % (_b64(data), path, mode, path))
     lines += [
+        # BACKUP FIRST, THEN CHANGE (operator, 23 Dec 2026). It used to run after the install, so the
+        # copy taken "of this release" was of a database the release had already touched.
+        "echo '#### BACKUP_BEFORE_CHANGE'",
+        'if [ "$(docker inspect -f "{{.State.Health.Status}}" crm-postgres 2>/dev/null)" = healthy ]; then '
+        'python3 /opt/crm/agent.py backup; RC_PRE=$?; '
+        'else echo "   the database is not up (first install, or down) - nothing to copy"; RC_PRE=9; fi',
         "echo '#### INSTALL'",
-        "python3 /opt/crm/agent.py install; RC_INSTALL=$?",
+        'if [ "$RC_PRE" -eq 1 ]; then echo "   [X] no backup, no change: the CRM stays as it is"; RC_INSTALL=1; '
+        'else python3 /opt/crm/agent.py install; RC_INSTALL=$?; fi',
         "echo '#### ROUTE'",
         'if [ "$RC_INSTALL" -eq 0 ]; then python3 /opt/crm/agent.py route; RC_ROUTE=$?; '
         'else echo "   skipped: install did not complete"; RC_ROUTE=1; fi',
         "echo '#### BACKUP'",
-        'if [ "$RC_INSTALL" -eq 0 ]; then python3 /opt/crm/agent.py backup; RC_BACKUP=$?; '
+        'if [ "$RC_PRE" -eq 0 ]; then echo "   taken before the change, above"; RC_BACKUP=0; '
+        'elif [ "$RC_INSTALL" -eq 0 ]; then python3 /opt/crm/agent.py backup; RC_BACKUP=$?; '
         'else RC_BACKUP=1; fi',
         "echo '#### VERIFY_RESTORE'",
         'if [ "$RC_BACKUP" -eq 0 ]; then python3 /opt/crm/agent.py verify-restore; RC_RESTORE=$?; '
