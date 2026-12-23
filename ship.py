@@ -2271,7 +2271,7 @@ def do_verify(web, bots):
 
 
 # ------------------------------------------------------------------ main
-def do_storage():
+def do_storage(deliver=False):
     """Room first: old image versions leave both droplets, and a report says what is left and why. Under the
     deploy lock, because another run's fresh image must not be judged while it is being started."""
     print("\n" + "-" * 74 + "\n  STORAGE — what fills both droplets, and the old versions out\n" + "-" * 74)
@@ -2281,7 +2281,8 @@ def do_storage():
             if not got:
                 return 2
             sys.stdout.flush()
-            return subprocess.run([sys.executable, os.path.join(HERE, "deploy", "estate", "report.py")], timeout=5000).returncode
+            return subprocess.run([sys.executable, os.path.join(HERE, "deploy", "estate", "report.py")]
+                                  + (["--deliver"] if deliver else []), timeout=5000).returncode
     except Exception as e:
         print("  [!] storage NOT measured (%s)" % type(e).__name__)
         return 2
@@ -2499,7 +2500,7 @@ def main():
     # DATABASES FIRST, before the preview question, the tests and the gate: a site that is down now
     # must not wait behind any of them, nor stay down because one of them said no.
     if not (a.test or DRY or GATES_OFFLINE):
-        _st_rc = do_storage()          # before the databases: a dead one needs room to come back
+        _st_rc = do_storage(deliver=a.storage)          # before the databases: a dead one needs room to come back
         if a.storage:
             sys.exit(_st_rc)
         _db_rc = do_databases()
@@ -3214,7 +3215,9 @@ def main():
                 # NOT captured: its progress streams to this console as it happens.
                 sys.stdout.flush()
                 _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700)
-                if _cf.returncode != 0:
+                if _cf.returncode == 5:            # critfix.PAGE_BROKEN; each one is named above
+                    VERIFY_FAILURES.append("a service shows an error instead of its page, see PAGE BROKEN above")
+                elif _cf.returncode != 0:
                     print("  [!!] CRITICAL vulnerabilities are still running - the list is above.")
             except Exception as _e:
                 print("  [!!] critfix did not run (%s) - CRITICALs were NOT fixed this ship."
@@ -3298,6 +3301,11 @@ def main():
                     ok = False
                     VERIFY_FAILURES.append("retire-stack %s returned %d" % (_stk, _rs.returncode))
                     break
+
+    # THE SPACE THAT IS LEFT AFTER THIS SHIP, both droplets, as HTML (operator, 23 Dec 2026: "every time with
+    # ship.py on both test and prod"). Opened here, copied beside the SBOM reports, mailed and Telegrammed.
+    if not DRY and not GATES_OFFLINE:
+        do_storage(deliver=True)
 
     # 22 Dec 2026, 23:49 UTC: the CRM and Tasks steps both printed FAILED, both were recorded, and this
     # banner still said "everything is live" with exit 0 - `ok` was decided before they ran.

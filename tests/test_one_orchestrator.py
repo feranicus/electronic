@@ -42,7 +42,7 @@ def _ship(monkeypatch, argv, db_rc=0):
     seen = []
     monkeypatch.setattr(ship, "GATES_OFFLINE", False)
     monkeypatch.setattr(ship, "DRY", False)
-    monkeypatch.setattr(ship, "do_storage", lambda: seen.append("storage") or 0)
+    monkeypatch.setattr(ship, "do_storage", lambda deliver=False: seen.append("storage") or 0)
     monkeypatch.setattr(ship, "do_databases", lambda: seen.append("databases") or db_rc)
     monkeypatch.setattr(ship, "do_fleet", lambda: seen.append("fleet") or 0)
 

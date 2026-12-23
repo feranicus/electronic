@@ -219,10 +219,33 @@ def test_pull_html_writes_both_pages_dated_and_latest(tmp_path):
     ok, msg = cw.pull_html(["ssh"], "root@x", dest=str(tmp_path), runner=runner)
     assert ok, msg
     names = sorted(os.listdir(tmp_path))
-    assert names == ["herkos_sbom_2025-12-21.html", "herkos_sbom_2025-12-21_critical-high.html",
+    assert names == ["herkos_sbom_2025-12-21_065320.html", "herkos_sbom_2025-12-21_065320_critical-high.html",
                      "latest-critical-high.html", "latest.html"], names
     assert (tmp_path / "latest.html").read_bytes() == full
     assert (tmp_path / "latest-critical-high.html").read_bytes() == slim
+
+
+def test_a_second_run_on_the_same_day_is_a_second_file_and_history_is_bounded(tmp_path, monkeypatch):
+    """23 Dec 2026, operator: "it rewrites existing file? by that we don't have history"."""
+    t = [1766300000]
+
+    class R:
+        def __init__(self):
+            self.returncode, self.stderr = 0, b""
+            self.stdout = b"%d\n" % t[0] + b"<html>" + b"y" * 3000
+
+    def pull():
+        assert cw.pull_html(["ssh"], "root@x", dest=str(tmp_path), runner=lambda *a, **k: R())[0]
+        return [f for f in sorted(os.listdir(tmp_path)) if f.startswith("herkos_sbom_") and "critical" not in f]
+    pull()
+    t[0] += 3600
+    assert len(pull()) == 2, "the first file of the day was overwritten"
+    monkeypatch.setattr(cw, "PC_KEEP_FULL", 2)
+    t[0] += 3600
+    left = pull()
+    assert len(left) == 2 and left[-1] == "herkos_sbom_2025-12-21_085320.html"
+    assert len([f for f in os.listdir(tmp_path) if f.startswith("herkos_sbom_") and "critical" in f]) == 3
+    assert '"%Y-%m-%d_%H%M%S"' in open(REMOTE, encoding="utf-8").read(), "the droplet names its files the same way"
 
 
 def test_no_report_yet_is_said_not_written(tmp_path):

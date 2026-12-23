@@ -156,9 +156,10 @@ def test_the_derived_image_patches_exactly_what_trivy_named():
     assert npm == [("cross-spawn", "7.1.0", "/app/node_modules/.pnpm/cross-spawn@7.0.6/node_modules/cross-spawn")]
     assert [f["id"] for f in rest] == ["CVE-3"], "a Go binary cannot be patched in place - it is reported"
     df = agent.dockerfile_for("ghcr.io/usekaneo/kaneo:2.53.0", fam, os_pkgs, npm, "node")
-    assert "FROM node:22-alpine AS npmfetch" in df and "npm pack --silent cross-spawn@7.1.0" in df
+    assert "FROM node:22-alpine AS npmfetch" in df and "--install-strategy=nested" in df and "cross-spawn@7.1.0" in df
     assert "FROM ghcr.io/usekaneo/kaneo:2.53.0" in df and "apk upgrade --no-cache nginx zlib" in df
-    assert "cross-spawn-7.1.0.tgz" in df and df.rstrip().endswith("USER node"), "the original user comes back"
+    assert df.index("prove.mjs before") < df.index("rm -rf '/app/node_modules/.pnpm/cross-spawn") < df.index("prove.mjs after")
+    assert df.rstrip().endswith("USER node"), "the original user comes back"
 
 
 def test_debian_gets_an_only_upgrade():
@@ -1130,6 +1131,7 @@ def test_the_hourly_watch_alerts_on_the_change_only(tmp_path, monkeypatch):
     down = {"crm-postgres": {"ok": False, "detail": "d", "evidence": {"first_trouble": ["PANIC"]}}}
     state, said = {"r": down}, []
     monkeypatch.setattr(agent, "heal_databases", lambda: state["r"])
+    monkeypatch.setattr(agent, "containers", lambda **k: [])
     monkeypatch.setattr(agent, "tell", said.append)
     agent.watch(); agent.watch()
     assert len(said) == 1 and "crm-postgres" in said[0] and "ship.py --databases" in said[0]

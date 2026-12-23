@@ -21,7 +21,8 @@ THE REMEDIES, in the order they are tried for one container:
   1. a newer image of the same thing (CANDIDATES; same major version only)
   2. a DERIVED image on top of the best candidate: OS packages upgraded (apk / apt) and Node
      packages replaced in place with the fixed release from npm (same major), exactly the
-     packages trivy named and nothing else. Two things are REMOVED instead of patched: the npm the
+     packages trivy named (each with its own dependencies) and nothing else, and every package that
+     loaded before must still load. Two things are REMOVED instead of patched: the npm the
      node base image bundles (its tar needs a major jump and promzard has no fix, and these
      services start with `node`, never with npm) and gosu on Alpine (a Go binary built with an old
      Go; su-exec takes the same arguments and is 10 KB of C)
@@ -434,11 +435,80 @@ def derive_plan(crits, npm_unused=False, unused_dirs=()):
     return fam, os_pkgs, [(n, v, d) for (n, d), v in npm.items()], rest
 
 
+# 23 Dec 2026, from crm-app's own log: parse5 8.0.1 was replaced by 8.1.1, which needs entities 9 where the image
+# has 8. Every CRM page answered 500 for a day while /api/health said "healthy". Reproduced on the CRM's own
+# dependency tree. So a package now arrives WITH its own dependencies nested inside it, and this program loads
+# every replaced package and every package that uses it, before and after: what loaded before must still load.
+PROVE = r'''// node prove.mjs before|after STATE dir...   Every replaced package, and every package that uses it, must still load.
+import fs from "node:fs"; import path from "node:path"; import { spawnSync } from "node:child_process";
+const [, , phase, state, ...dirs] = process.argv, NM = path.sep + "node_modules" + path.sep;
+const real = (p) => { try { return fs.realpathSync(p); } catch { return ""; } };
+const meta = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, "package.json"), "utf8")); } catch { return {}; } };
+const seen = new Set();
+function* packages(nm) {
+  let names; try { names = fs.readdirSync(nm); } catch { return; }
+  for (const n of names) {
+    const p = path.join(nm, n);
+    if (n === ".pnpm") { for (const s of fs.readdirSync(p)) yield* packages(path.join(p, s, "node_modules")); continue; }
+    if (n.startsWith("@")) { yield* packages(p); continue; }
+    if (n.startsWith(".")) continue;
+    const r = real(p);
+    if (r && !seen.has(r) && fs.existsSync(path.join(r, "package.json"))) { seen.add(r); yield r; yield* packages(path.join(r, "node_modules")); }
+  }
+}
+function uses(dir, name, target) {
+  const m = meta(dir);
+  if (!{ ...m.dependencies, ...m.peerDependencies, ...m.optionalDependencies }[name]) return false;
+  for (let p = dir; ; p = path.dirname(p)) {
+    const r = real(path.join(p, "node_modules", name));
+    if (r) return r === target;
+    if (p === path.dirname(p)) return false;
+  }
+}
+function load(dir) {
+  const i = dir.lastIndexOf(NM); if (i < 0) return "not under node_modules";
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(dir.slice(i + NM.length))}); process.exit(0)`],
+    { cwd: dir.slice(0, i) || "/", timeout: 30000, encoding: "utf8", env: { PATH: process.env.PATH, HOME: "/tmp" } });
+  return r.status === 0 ? "" : ((r.stderr || "").split("\n").find((l) => /Error/.test(l)) || "exit " + r.status + " " + (r.signal || "")).trim().slice(0, 200);
+}
+if (phase === "before") {
+  const out = {}, tops = new Set(dirs.map((d) => real(d).split(NM)[0] + NM.slice(0, -1))), all = [];
+  for (const t of tops) all.push(...packages(t));
+  for (const d of dirs) {
+    const t = real(d), name = meta(t).name;
+    out[d] = [t, ...all.filter((p) => p !== t && uses(p, name, t)).slice(0, 25)].filter((p) => load(p) === "");
+  }
+  fs.writeFileSync(state, JSON.stringify(out));
+  console.log("CRITFIX_LOADS " + Object.values(out).flat().length);
+} else {
+  let bad = 0;
+  for (const [d, list] of Object.entries(JSON.parse(fs.readFileSync(state, "utf8"))))
+    for (const p of list) { const why = load(p); if (why) { bad++; console.log("CRITFIX_BAD " + d + " | " + p.split(NM).pop() + " no longer loads: " + why); } }
+  process.exit(bad ? 1 : 0);
+}
+'''
+OLD_PATCH = "tar xzf '/tmp/critfix-npm/"        # the layer the first method left behind
+
+
+def old_npm_patch(ref):
+    """True when a package in this image was replaced by the method that broke the CRM. Read from the layers, so an
+    image built on top of such an image is recognised too."""
+    if not ref.startswith("critfix/"):
+        return False
+    rc, out, _ = sh(["docker", "history", "--no-trunc", "--format", "{{.CreatedBy}}", ref])
+    return rc == 0 and OLD_PATCH in out
+
+
 def dockerfile_for(base, fam, os_pkgs, npm, user):
     lines = []
+    wanted = sorted({(n, v) for n, v, _ in npm})
     if npm:
-        lines += ["FROM %s AS npmfetch" % NPM_FETCH_IMAGE, "WORKDIR /p",
-                  "RUN npm pack --silent " + " ".join(sorted({"%s@%s" % (n, v) for n, v, _ in npm}))]
+        # Nested: every dependency lies inside the package itself, so nothing else in the image can change it.
+        lines += ["FROM %s AS npmfetch" % NPM_FETCH_IMAGE]
+        lines += ["RUN mkdir -p /p/%d && cd /p/%d && npm init -y >/dev/null && npm install --install-strategy=nested "
+                  "--omit=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund %s@%s" % (i, i, n, v)
+                  for i, (n, v) in enumerate(wanted)]
+        lines += ["COPY prove.mjs /p/prove.mjs"]
     lines += ["FROM %s" % base, "USER root"]
     swap_gosu = "gosu" in os_pkgs
     drop_npm = NO_NPM in os_pkgs
@@ -461,11 +531,11 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
         lines.append("RUN rm -rf " + " ".join("'/%s'" % d for d in dirs))
     if npm:
         lines.append("COPY --from=npmfetch /p /tmp/critfix-npm")
-        steps = []
-        for n, v, d in npm:
-            tgz = "/tmp/critfix-npm/%s-%s.tgz" % (n.lstrip("@").replace("/", "-"), v)
-            steps.append("rm -rf '%s' && mkdir -p '%s' && tar xzf '%s' -C '%s' --strip-components=1"
-                         % (d, d, tgz, d))
+        dirs_ = " ".join("'%s'" % d for _, _, d in npm)
+        steps = ["node /tmp/critfix-npm/prove.mjs before /tmp/critfix-npm/state.json " + dirs_]
+        steps += ["rm -rf '%s' && cp -a '/tmp/critfix-npm/%d/node_modules/%s' '%s'" % (d, wanted.index((n, v)), n, d)
+                  for n, v, d in npm]
+        steps += ["node /tmp/critfix-npm/prove.mjs after /tmp/critfix-npm/state.json"]
         lines.append("RUN set -e; " + "; ".join(steps) + "; rm -rf /tmp/critfix-npm")
     lines.append("USER %s" % (user or "root"))
     return "\n".join(lines) + "\n"
@@ -527,30 +597,50 @@ def unused_plugins(c, found):
                  if n not in used and re.fullmatch(r"[A-Za-z0-9_-]+", n))
 
 
+def _build(tag, df):
+    d = tempfile.mkdtemp(prefix="critfix-build-", dir=WORK if os.path.isdir(WORK) else None)
+    try:
+        for name, text in (("Dockerfile", df), ("prove.mjs", PROVE)):
+            with open(os.path.join(d, name), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+        rc, out, err = sh(_nice(["docker", "build", "--pull=false", "-t", tag, d]), timeout=1800)
+        return rc, out + "\n" + err          # BuildKit talks on stderr, the older builder on stdout
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def derive(base, crits, user, argv=(), unused_dirs=()):
     """Build critfix/<repo>:<hash> on top of base. -> (ref, note) or ("", why)."""
     unused = (any(f["path"].lstrip("/").startswith(BUNDLED_NPM) for f in crits) and npm_unused(base, argv))
     fam, os_pkgs, npm, _ = derive_plan(crits, unused, unused_dirs)
-    if not os_pkgs and not npm:
-        return "", "nothing patchable in place (Go binaries or unfixed packages)"
-    df = dockerfile_for(base, fam, os_pkgs, npm, user)
-    tag = "critfix/%s:%s" % (slug(repo_of(base)).lower().replace(".", "-")[:60],
-                             hashlib.sha256((image_id(base) + df).encode()).hexdigest()[:12])
-    if image_id(tag):
-        return tag, "derived image already built"
-    d = tempfile.mkdtemp(prefix="critfix-build-", dir=WORK if os.path.isdir(WORK) else None)
-    try:
-        with open(os.path.join(d, "Dockerfile"), "w") as fh:
-            fh.write(df)
-        rc, out, err = sh(_nice(["docker", "build", "--pull=false", "-t", tag, d]), timeout=1800)
-        if rc != 0:
-            lines = [ln for ln in (err or out).splitlines() if ln.strip()]
+    dropped, tag = [], ""
+    while not tag:
+        if not os_pkgs and not npm:
+            return "", "; ".join(dropped) or "nothing patchable in place (Go binaries or unfixed packages)"
+        df = dockerfile_for(base, fam, os_pkgs, npm, user)
+        name = "critfix/%s:%s" % (slug(repo_of(base)).lower().replace(".", "-")[:60],
+                                  hashlib.sha256((image_id(base) + df + (PROVE if npm else "")).encode()).hexdigest()[:12])
+        if name in (load_json(STATE, {}).get("banned") or {}):
+            return "", "%s broke its application before - not used again" % name
+        if image_id(name):
+            return name, "; ".join(["derived image already built"] + dropped)
+        rc, out = _build(name, df)
+        if rc == 0:
+            tag = name
+            continue
+        bad = re.findall(r"CRITFIX_BAD (\S+) \| ([^\r\n]+)", out)
+        lines = [ln for ln in out.splitlines() if ln.strip()]
+        if not npm:
             return "", "derived build failed: %s" % (lines[-1][:200] if lines else "rc %d" % rc)
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+        # A patch that breaks something is left out, the rest is still made. No reason given: no npm patch at all.
+        hit = {d for d, _ in bad} & {d for _, _, d in npm}
+        dropped += ["%s left as it is: %s" % ("/".join(d.split("/node_modules/")[-1:]), next(w for x, w in bad if x == d)[:200])
+                    for d in sorted(hit)] or ["npm packages left as they are: %s" % (lines[-1][:160] if lines else "rc %d" % rc)]
+        npm = [x for x in npm if hit and x[2] not in hit]
     gone = [p for p in os_pkgs if p in ("gosu", NO_NPM) or p.startswith(RM)]
     return tag, "derived: %d OS package(s), %d npm package(s)%s" % (
-        len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % (os.path.basename(p) if p.startswith(RM) else p) for p in gone))
+        len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % (os.path.basename(p) if p.startswith(RM) else p) for p in gone)
+        + "".join("; " + d for d in dropped))
 
 
 # ------------------------------------------------------------------------- overrides and swaps
@@ -625,6 +715,36 @@ def last_words(name, n=4):
     rc, out, err = sh(["docker", "logs", "--tail", str(n), name], timeout=30)
     lines = [ln.strip()[:200] for ln in (out + "\n" + err).splitlines() if ln.strip()][-n:]
     return "; its log: " + " | ".join(lines) if rc == 0 and lines else ""
+
+
+def pages(name):
+    """{port: HTTP code of the front page}, asked from the server itself, past every login gate. A healthcheck
+    route can answer while every page is broken: crm-app was "healthy" for a day and served only errors."""
+    rc, out, _ = sh(["docker", "inspect", "-f", "{{range $p, $_ := .Config.ExposedPorts}}{{$p}} {{end}}|"
+                     "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", name])
+    ports, _, ips = out.partition("|")
+    if rc != 0 or not ips.split():
+        return {}
+    res = {}
+    for p in ports.split():
+        if p.endswith("/tcp"):
+            rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
+                              "http://%s:%s/" % (ips.split()[0], p[:-4])], timeout=30)
+            res[p[:-4]] = int(code) if code.strip().isdigit() else 0
+    return res
+
+
+def broken_pages(name, was=None, looks=3):
+    """[port=code] still broken after `looks` tries: a server error now, or no answer where `was` had one."""
+    bad = []
+    for i in range(looks):
+        now = pages(name)
+        bad = ["%s=%s" % (p, c or "none") for p, c in sorted(now.items()) if c >= 500 or (not c and 0 < (was or {}).get(p, 0) < 500)]
+        if not bad:
+            return []
+        if i < looks - 1:
+            time.sleep(10)
+    return bad
 
 
 def edge_ok():
@@ -714,6 +834,7 @@ def swap(c, svc_patch, volumes=None, reason=""):
         if not ok:
             return False, "not touched, no proven backup: " + proof
         tables = set(_by_table(_exact_counts(c["name"], _env(c, "POSTGRES_USER", "postgres"))[0]))
+    was = {} if repo_of(c.get("origin") or c["ref"]) == "postgres" else pages(c["name"])
     ov = read_ovr(c["project"])
     before = json.loads(json.dumps(ov))
     # MERGED INTO what an earlier remedy set, never in place of it: joplin's database runs on the
@@ -732,6 +853,10 @@ def swap(c, svc_patch, volumes=None, reason=""):
     if ok and c["project"] == "videodead" and c["service"] == "caddy":
         ok, bad = edge_ok()
         detail = "sites answer" if ok else "sites failing after swap: " + bad
+    if ok and any(0 < code < 500 for code in was.values()):
+        bad = broken_pages(c["name"], was)
+        if bad:
+            ok, detail = False, "its page worked before and is broken now: " + ", ".join(bad)
     if ok and database:
         now = set(_by_table(_exact_counts(c["name"], _env(c, "POSTGRES_USER", "postgres"))[0]))
         if not tables <= now:
@@ -889,13 +1014,19 @@ def remedy_image(c, cur):
     origin = c.get("origin") or c["ref"]
     cands = CANDIDATES.get(origin) or CANDIDATES.get(repo_of(origin)) or [origin]
     tried = []
-    options = [best_of(c, c["ref"] if image_id(c["ref"]) == c["image_id"] else rollback_tag(c), cur, tried)]
+    old = old_npm_patch(c["ref"])
+    if old:
+        tried.append("%s: made by the method that broke the CRM, its replacement starts from %s" % (c["ref"], origin))
+    options = [] if old else [best_of(c, c["ref"] if image_id(c["ref"]) == c["image_id"] else rollback_tag(c), cur, tried)]
     for cand in cands:
         ok, why = pull(cand)
         if not ok:
             tried.append("%s: pull failed (%s)" % (cand, why))
             if not image_id(cand):          # images built on this box exist only here
                 continue
+        if old_npm_patch(cand):
+            tried.append("%s: made by the method that broke the CRM" % cand)
+            continue
         if image_id(cand) == c["image_id"]:
             tried.append("%s: no newer build published" % cand)
             continue
@@ -907,7 +1038,7 @@ def remedy_image(c, cur):
         options.append(best_of(c, cand, found, tried))
     # Only when a Go binary still has findings: nothing else is worth a download.
     for name in [n for n, spec in REBUILDS.items() if repo_of(origin) in spec["match"]]:
-        if any(not left for _, left in options):
+        if not options or any(not left for _, left in options):
             break
         ref, why = rebuilt_image(name)
         found, blind = scan(ref) if ref else (None, why)
@@ -916,7 +1047,7 @@ def remedy_image(c, cur):
             continue
         tried.append("%s rebuilt with Go %s: %d CRITICAL/HIGH" % (name, GO_VERSION, len(found)))
         options.append(best_of(c, ref, found, tried))
-    better = sorted((o for o in options if len(o[1]) < len(cur) and image_id(o[0]) != c["image_id"]),
+    better = sorted((o for o in options if (old or len(o[1]) < len(cur)) and image_id(o[0]) != c["image_id"]),
                     key=lambda o: len(o[1]))
     detail = "no image with fewer findings exists"
     for ref, left in better:
@@ -1461,7 +1592,8 @@ def unused_images(days=3):
     used = set(out2.split())
     if os.path.isdir(OVR_DIR):
         for f in os.listdir(OVR_DIR):
-            used |= {x.get("image", "") for x in (load_json(os.path.join(OVR_DIR, f), {}).get("services") or {}).values()}
+            for x in (load_json(os.path.join(OVR_DIR, f), {}).get("services") or {}).values():
+                used |= {x.get("image", "")} | set((x.get("labels") or {}).values())      # and its original
     rc, out, _ = sh(["docker", "images", "--no-trunc", "--format", "{{.Repository}}:{{.Tag}} {{.ID}}"])
     res = []
     for ln in out.splitlines():
@@ -1548,7 +1680,7 @@ def fix(only=None):
                 continue
             seen_images[c["image_id"]] = cur
         cves[c["name"]] = _by_severity(cur)          # zero is a measurement too: Grafana shows it
-        if not cur and kind != "retire" and not lost_volume(c):
+        if not cur and kind != "retire" and not lost_volume(c) and not (kind == "image" and old_npm_patch(c["ref"])):
             continue
         log("== %s (%s): %d CRITICAL/HIGH, remedy: %s" % (c["name"], c["ref"], len(cur), kind))
         if c["project"] in down and repo_of(c.get("origin") or c["ref"]) != "postgres" and kind != "retire":
@@ -1654,6 +1786,67 @@ def heal_databases():
     return out
 
 
+def heal_pages(down=()):
+    """Every running compose service whose front page answers with a server error. When the image is one of ours,
+    the stack's own image is started instead; if that repairs the page, ours is banned and every service of the
+    project that ran it goes back too. If it does not, the image was not the reason and is put back. `down`:
+    projects without a database, whose pages cannot work. -> {name: {ok, detail}} of the broken ones."""
+    res = {}
+    st = load_json(STATE, {})
+    for c in containers():
+        if not c["project"] or c["project"] in down or repo_of(c.get("origin") or c["ref"]) == "postgres":
+            continue
+        bad = broken_pages(c["name"])
+        if not bad:
+            continue
+        what = "its page answers %s" % ", ".join(bad)
+        log("   page of %s is BROKEN: %s, image %s%s" % (c["name"], ", ".join(bad), c["ref"], last_words(c["name"], 6)))
+        res[c["name"]] = {"ok": False, "detail": what}
+        ov = read_ovr(c["project"])
+        mine = (ov.get("services") or {}).get(c["service"], {}).get("image", "")
+        own = project_image(c)
+        if not mine.startswith("critfix/") or not own or mine in (st.get("not_the_image") or {}):
+            continue
+        if not image_id(own) and not pull(own)[0]:
+            log("   its own image %s is not here and cannot be pulled" % own)
+            continue
+        before = json.loads(json.dumps(ov))
+        _back(ov, c["service"])
+        write_ovr(c["project"], ov)
+        rc, _, _ = compose_up(c)
+        ok = rc == 0 and healthy(c["name"], c["has_health"])[0] and not broken_pages(c["name"])
+        if not ok:
+            write_ovr(c["project"], before)
+            compose_up(c)
+            st.setdefault("not_the_image", {})[mine] = what
+            save_json(STATE, st)
+            log("   %s is broken with its own image too - that was not the reason" % c["name"])
+            continue
+        for svc in [n for n, v in (ov.get("services") or {}).items() if v.get("image") == mine]:
+            _back(ov, svc)
+            write_ovr(c["project"], ov)
+            compose_up(c, svc)
+        st.setdefault("banned", {})[mine] = "%s: %s" % (c["name"], what)
+        save_json(STATE, st)
+        res[c["name"]] = {"ok": True, "detail": "%s with our patched image %s; repaired by its own image %s" % (what, mine, own)}
+        log("   page of %s: REPAIRED, runs its own image %s again" % (c["name"], own))
+    if not res:
+        log("   pages: every service on this server answers without a server error")
+    return res
+
+
+def _back(ov, svc):
+    """Take our image out of an override; a moved volume or anything else an earlier remedy set stays."""
+    ov["services"][svc].pop("image", None)
+    if not set(ov["services"][svc]) - {"labels"}:
+        ov["services"].pop(svc)
+
+
+def projects_down(dbs):
+    names = {n for n, v in dbs.items() if not v["ok"]}
+    return {c["project"] for c in containers(include_stopped=True) if c["name"] in names}
+
+
 DEPLOY_LOCK = "/opt/colt-stack/.deploy.lock"
 
 
@@ -1677,6 +1870,14 @@ def watch():
     make_room()
     res = heal_databases()
     st = load_json(STATE, {})
+    apps = heal_pages(projects_down(res))
+    st = load_json(STATE, {})                        # heal_pages writes it too
+    broken, knew = sorted(n for n, v in apps.items() if not v["ok"]), st.get("pages_down") or []
+    for n, v in sorted(apps.items()):
+        if v["ok"]:
+            tell("%s was broken and is repaired: %s" % (n, v["detail"][:300]))
+        elif n not in knew:
+            tell("BROKEN PAGE: %s, %s. Run: python ship.py --databases" % (n, v["detail"][:300]))
     now, was = sorted(n for n, v in res.items() if not v["ok"]), st.get("db_down") or []
     for n, v in sorted(res.items()):
         if "evidence" in v and v["ok"]:
@@ -1692,8 +1893,8 @@ def watch():
     if tight and not full and not st.get("disk_tight"):
         tell("Production disk is getting full: %.1f GB free after cleaning. Largest: %s"
              % (free, ", ".join("%s %.1f GB" % (p, g) for g, p in disk_use()[:4])))
-    if now != was or bool(full) != bool(st.get("disk_low")) or tight != bool(st.get("disk_tight")):
-        st.update(db_down=now, disk_low=bool(full), disk_tight=tight)
+    if broken != knew or now != was or bool(full) != bool(st.get("disk_low")) or tight != bool(st.get("disk_tight")):
+        st.update(pages_down=broken, db_down=now, disk_low=bool(full), disk_tight=tight)
         save_json(STATE, st)
 
 
@@ -1704,8 +1905,9 @@ def main(argv):
         for gb, what in disk_use()[:14]:
             log("      %6.1f GB  %s" % (gb, what))
         res = heal_databases()
-        print("CRITFIX_JSON " + json.dumps({"databases": res, "disk": disk_stop()}))
-        return 0 if all(v["ok"] for v in res.values()) else 3
+        apps = heal_pages(projects_down(res))
+        print("CRITFIX_JSON " + json.dumps({"databases": res, "pages": apps, "disk": disk_stop()}))
+        return 0 if all(v["ok"] for v in list(res.values()) + list(apps.values())) else 3
     if "--reassert" in argv:
         n = reassert()
         watch()
@@ -1720,7 +1922,8 @@ def main(argv):
     only = argv[argv.index("--only") + 1] if "--only" in argv and argv.index("--only") + 1 < len(argv) else None
     results = fix(only)
     left = sum(len(r.get("left") or []) for r in results)
-    print("CRITFIX_JSON " + json.dumps({"results": [
+    apps = heal_pages()                 # the last word of a ship: does every service still show a page
+    print("CRITFIX_JSON " + json.dumps({"pages": apps, "results": [
         {"name": r["name"], "ref": r["ref"], "ok": r.get("ok", False), "to": r.get("to", ""),
          "detail": r.get("detail", ""), "before": r.get("before", 0),
          "left": [(f["id"], f["pkg"], f["status"], f.get("severity", "")) for f in (r.get("left") or [])],

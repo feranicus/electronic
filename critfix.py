@@ -131,6 +131,7 @@ def stream(cmd, payload, timeout=5400):
 
 
 DISK_FULL = 4                       # ship.py stops on it: a build would fill the disk the databases need
+PAGE_BROKEN = 5                     # a service shows an error instead of its page: the ship is not "live"
 RCA_DIR = os.path.join(HERE, "rca-reports")       # gitignored: a database's log is not public
 
 
@@ -151,6 +152,14 @@ def save_evidence(dbs, now=None):
         return ""
     print("  evidence for the root cause report: %s" % path)
     return path
+
+
+def print_pages(res):
+    """-> [names] whose page is still broken."""
+    apps = res.get("pages") or {}
+    for n, v in sorted(apps.items()):
+        print("  %s %s: %s" % ("REPAIRED" if v["ok"] else "[!!] PAGE BROKEN", n, v["detail"]))
+    return [n for n, v in sorted(apps.items()) if not v["ok"]]
 
 
 def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
@@ -188,11 +197,12 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
         bad = [n for n, v in dbs.items() if not v.get("ok")]
         print("  databases: %s" % ("NONE FOUND - unknown, not a pass" if not dbs else
                                    "all running" if not bad else "STILL DOWN: " + ", ".join(bad)))
-        save_evidence(dbs)
+        print_pages(res)
+        save_evidence(dict(dbs, **{n: dict(v, evidence=v) for n, v in (res.get("pages") or {}).items()}))
         if res.get("disk"):
             print("  [X] the production disk is almost full: %s" % res["disk"])
             return DISK_FULL
-        return 0 if dbs and not bad else 3
+        return 0 if dbs and not bad and not any(not v["ok"] for v in (res.get("pages") or {}).values()) else 3
     if mode != "--fix":
         print(json.dumps(res, indent=1))
         return 0
@@ -200,6 +210,8 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
         print(ln)
     left = res.get("unresolved", 0)
     print("  CRITICAL/HIGH left in running containers: %d" % left)
+    if print_pages(res):
+        return PAGE_BROKEN
     return 0 if left == 0 else 3
 
 

@@ -281,3 +281,25 @@ Assessment counts covering 22 Dec 22:00 to 23 Dec 01:00 UTC stay too high.
 **s4biz.io** never wrote its events file: the directory belonged to root and `except: pass` hid it. No line with
 job="s4biz" in Loki. Directory owner fixed in the image and on the box, the first failure is printed, and each site board
 has a "Log lines received" panel that fails the ship when it is empty.
+
+# 23 Dec 2026, evening - critfix broke the CRM's pages and called it healthy
+
+parse5 8.0.1 was replaced by 8.1.1 (CVE-2026-133245) with `npm pack` + `tar` over the old directory. 8.1.1 depends on
+entities ^9, the image has 8.0.0, so jsdom and every page that imports it threw. `/api/health` does not, so Docker, the
+swap and the ship all said OK from 22 Dec 08:51:56 UTC until the operator opened the page on 23 Dec 16:14. crm-worker had
+crashed on the same image at 08:52:59 with the cause in its log. Reproduced on warpdrive v2.31.1's own lock file.
+
+Now: `npm install --install-strategy=nested`, so a package brings its dependencies inside itself; `PROVE` loads every
+replaced package and its users before and after, in the build; `pages()` opens the front page before and after a swap;
+`heal_pages()` (first phase of a ship, hourly, and at the end) puts the stack's own image back when that repairs the page
+and bans ours; images made the old way are recognised by their layers and rebuilt from the original.
+
+# 23 Dec 2026, evening - housekeeping
+
+Measured in the 15:18 ship: 27.13 GB build cache on the test platform, 0.0 freed by `until=48h`. Now a size limit (5 GB,
+`--keep-storage`, Docker's own option), and the line prints the size before and after. Docker's builder limit and log
+rotation go into /etc/docker/daemon.json, merged, checked with `dockerd --validate`, never with a restart: the test
+platform restarts in every ship, production gets the file only once it ran there. journald, logrotate, systemd-tmpfiles,
+apt autoclean, snap retain and trivy's own `clean` do the rest. Images of programs that no longer run (chromium,
+stratos-app) are junk after 14 days when they can be pulled again, "you decide" when built here.
+Reports: one file per run (`history.jsonl` keeps the numbers), made again at the end of every ship and delivered.

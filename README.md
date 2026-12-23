@@ -103,7 +103,7 @@ python preview.py        see the site on your own machine, nothing deployed
 python ship.py           test, gate, deploy, verify (the only way anything reaches production)
 python ship.py --test    the same tests CI runs, and nothing else
 python ship.py --fleet   every project: jobhw.org, s4biz.io, then herkos.net
-python ship.py --storage             what fills both droplets, old versions out, HTML report
+python ship.py --storage             what fills both droplets, old versions out, HTML report (every ship ends with it too)
 python ship.py --databases           an outage: check and repair the databases, then stop
 python ship.py --new-inference-key   rotate the DigitalOcean inference key, then ship (works with --fleet)
 ```

@@ -38,8 +38,8 @@ the size budget, because a rule that is only written down goes stale, and this o
    key (a secret).
 4. **Non-destructive on the droplet.** Never disturb joplin or VideoDead's caddy/loki/grafana (its app: retired). The
    colt-stack is an isolated compose project (`-p colt-stack`, `colt-*` names). No firewall
-   changes. **No database is changed without a backup that was RESTORED and counted. Every break
-   gets an HTML RCA**: `docs/RCA_PLAYBOOK.md`. [CRM, 2026-12-22]
+   changes. **No database is changed without a backup RESTORED and counted. "Works" = the PAGE
+   was opened, never /health. Every break: HTML RCA**, `docs/RCA_PLAYBOOK.md` [CRM]
 5. **The LLM assists, it does not decide side effects.** The models write summaries, risk digests
    and prose. They never decide whether to run `apt`, push, deploy, reboot, block an address or
    promote a release — those are deterministic code paths.

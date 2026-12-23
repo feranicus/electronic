@@ -82,6 +82,8 @@ def summary(text, rc, seconds, commit, title=""):
 
 
 def attachment(name, data):
+    if name.endswith(".html"):
+        return name, data, "text", "html"
     if len(data) > GZIP_OVER:
         return name + ".gz", gzip.compress(data), "application", "gzip"
     return name, data, "text", "plain"
@@ -94,6 +96,7 @@ def main(argv=None):
     ap.add_argument("--seconds", default="?")
     ap.add_argument("--commit", default="")
     ap.add_argument("--title", default="", help="subject prefix, e.g. cve-watch-ACTION (default: ship)")
+    ap.add_argument("--note", default="", help="the message text for a report that is not a log")
     ap.add_argument("--print", dest="dry", action="store_true")
     a = ap.parse_args(argv)
     name = re.sub(r"[^\w.\-]", "_", a.name)[:120] or "ship.log"
@@ -104,7 +107,7 @@ def main(argv=None):
         return 1
     text = data.decode("utf-8", "replace")
     title = re.sub(r"[^\w.\-]", "_", a.title)[:60]
-    body = summary(text, a.rc, a.seconds, a.commit, title)
+    body = a.note or summary(text, a.rc, a.seconds, a.commit, title)
     subject = (title or "ship %s - %s" % (a.commit or name, verdict(a.rc)))
     if a.dry:
         print(body)
@@ -115,7 +118,7 @@ def main(argv=None):
     try:
         from . import notify
         # Independent channels: one failing must never silence the other.
-        cap = (subject + "\n\n" + "\n".join(attention_lines(text, 8)))[:TG_CAPTION]
+        cap = (subject + "\n\n" + (a.note or "\n".join(attention_lines(text, 8))))[:TG_CAPTION]
         sent_tg = bool(notify.telegram_document(fname, payload, cap))
         sent_mail = bool(notify.email("[herkos.net] " + subject, body,
                                       attachments=[(fname, payload, maintype, subtype)]))

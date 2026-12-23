@@ -15,7 +15,8 @@ success while something was down. A gate that refused a release and changed noth
    The damaged volume is kept until the report is closed.
 3. **Write the report** the same day: `rca-reports/<YYYY-MM-DD>_<what>.html`.
 4. **Ship the prevention** in the same change, each item with a test that fails without it.
-5. **Close it** with the measurement that shows service is back. Until then its status is OPEN.
+5. **Close it** with the measurement that shows service is back: the page a person opens, not a health address
+   (23 Dec 2026: the CRM was called repaired while every page answered 500). Until then its status is OPEN.
 
 `rca-reports/` is gitignored. This repository is public and the reports name internals.
 

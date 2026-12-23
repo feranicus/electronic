@@ -498,6 +498,15 @@ def cmd_health(wait=0):
         log("[X] the shared proxy (%s) cannot reach %s:3000 - is it on videodead_appnet?" % (c, APP))
         return 1
     log("   proxy %s -> %s:3000/api/health: reachable" % (c, APP))
+    # 23 Dec 2026: this route answered for a day while every page of the CRM was an error.
+    rc, ip, _ = sh(["docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", APP])
+    rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "20",
+                      "http://%s:3000/" % (ip.split() or ["none"])[0]], timeout=30)
+    code = code.strip()
+    if not code.isdigit() or not 200 <= int(code) < 500:
+        log("[X] the CRM's front page answers %s" % (code or "nothing"))
+        return 1
+    log("   the CRM's front page answers %s" % code)
     return 0
 
 

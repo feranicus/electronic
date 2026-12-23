@@ -47,6 +47,7 @@ SCAN2HTML_SHA256 = "860c72f01237abf8e64144cd09b0facb1ba3b514b2963ae9471f6a2aa1df
 SCAN2HTML_URL = ("https://github.com/fatihtokus/scan2html/releases/download/v%s/scan2html_%s_linux-amd64.tar.gz"
                  % (SCAN2HTML_VERSION, SCAN2HTML_VERSION))
 HTML_KEEP_DAYS = 30
+HTML_KEEP_FULL = 6                 # a full page is ~76 MB; the PC keeps the longer history
 SBOM_KEEP_DAYS = 90
 # THE EDGE CHECK: how the shared proxy answers an over-long URI, per public host.
 EDGE_LENGTHS = (2048, 8192, 65536)
@@ -358,9 +359,11 @@ def build_html(report_paths, stamp):
     shutil.copyfile(dest, os.path.join(HTML_DIR, "latest.html.tmp"))
     os.replace(os.path.join(HTML_DIR, "latest.html.tmp"), os.path.join(HTML_DIR, "latest.html"))
     cutoff = time.time() - HTML_KEEP_DAYS * 86400
-    for f in os.listdir(HTML_DIR):
+    pages = sorted((f for f in os.listdir(HTML_DIR) if f.startswith("herkos_sbom_") and f.endswith(".html")), reverse=True)
+    full = [f for f in pages if "critical-high" not in f]
+    for f in pages:
         p = os.path.join(HTML_DIR, f)
-        if f.startswith("herkos_sbom_") and os.path.getmtime(p) < cutoff:
+        if f != name and (f in full[HTML_KEEP_FULL:] or os.path.getmtime(p) < cutoff):
             os.remove(p)
     return {"path": dest, "name": name, "bytes": os.path.getsize(dest), "reports": len(paths),
             "sha256": _sha256(dest), "scan2html": SCAN2HTML_VERSION, "slim": build_slim(exe, paths, stamp)}
@@ -488,7 +491,7 @@ def main():
         if args[0] == "--ua":
             ua = args[1]
         args = args[2:]
-    stamp = time.strftime("%Y-%m-%d")
+    stamp = time.strftime("%Y-%m-%d_%H%M%S", time.gmtime())      # date AND time: every run is its own file
     out["host_scan"] = host_scan() if out["trivy"] else {"blind": "trivy is not installed on this host"}
     out["html"] = build_html([m.get("report") for m in out["images"].values()]
                              + [out["host_scan"].get("report")], stamp)

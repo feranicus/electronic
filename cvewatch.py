@@ -759,6 +759,7 @@ def send(path, v, ssh_cmd, target, timeout=180):
 # PC by a Windows scheduled task that runs `python cvewatch.py --pull-html` (installed by ship.py).
 DRIVE_FOLDER = "1LZ_T2EjJoX7250n5zmO_eEh7m_C5GKEf"        # My Drive > SBOM Herkos; the daily Claude task uploads
 PC_DIR = os.environ.get("SBOM_PC_DIR") or os.path.join(os.path.expanduser("~"), "Downloads", "SBOM Herkos")
+PC_KEEP_FULL, PC_KEEP_SLIM = 14, 120       # history: ~76 MB and ~7 MB a page, so about 2 GB at most
 PC_TASK = "Herkos SBOM report"
 PC_TASK_TIME = "08:15"          # local; the off-box daily scan runs 05:40 UTC and uploads ~06:00 UTC
 REMOTE_HTML = "/var/lib/cvewatch/html/latest.html"
@@ -773,7 +774,7 @@ def _pull_one(ssh_cmd, target, remote, dest, stem, runner, today):
     if r.returncode != 0 or not head.strip().isdigit() or len(body) < 1000:
         err = (r.stderr or b"").decode("utf-8", "replace").strip()[-200:]
         return False, "no report on the droplet yet (rc %s%s)" % (r.returncode, ": " + err if err else "")
-    day = today or datetime.datetime.fromtimestamp(int(head), datetime.timezone.utc).strftime("%Y-%m-%d")
+    day = today or datetime.datetime.fromtimestamp(int(head), datetime.timezone.utc).strftime("%Y-%m-%d_%H%M%S")
     os.makedirs(dest, exist_ok=True)
     name = stem % day
     latest = "latest.html" if "critical" not in stem else "latest-critical-high.html"
@@ -782,6 +783,11 @@ def _pull_one(ssh_cmd, target, remote, dest, stem, runner, today):
         with open(p + ".tmp", "wb") as fh:
             fh.write(body)
         os.replace(p + ".tmp", p)
+    slim = "critical" in stem
+    mine = sorted((f for f in os.listdir(dest) if f.startswith("herkos_sbom_") and f.endswith(".html")
+                   and ("critical-high" in f) == slim), reverse=True)
+    for f in mine[PC_KEEP_SLIM if slim else PC_KEEP_FULL:]:
+        os.remove(os.path.join(dest, f))
     return True, "%s (%d KB)" % (os.path.join(dest, name), len(body) // 1024)
 
 
