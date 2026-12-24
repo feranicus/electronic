@@ -21,7 +21,7 @@ ROOT_SCRIPTS = set("""
     fix_smtp fleet forensics ghcr golive govern import_dashboard incident_report linkedin_verifier
     linkedin_verifier_old linkedin_verifier_old2 linkedin_verifier_old3 linkedin_verifier_old4
     logship mailsweep modelcheck momtasks pctask perseus preview probe_models publish_landing
-    recover release_notes roles secaudit set_secret setup_github_cicd ship ship_web shipflow
+    recover release_notes roles secaudit set_secret setup_github_cicd ship shipflow
     shiplog stackretire stagegate tasks teamlock ui_preview_stamp user_store
 """.split())
 
@@ -45,6 +45,7 @@ def _ship(monkeypatch, argv, db_rc=0):
     monkeypatch.setattr(ship, "do_storage", lambda deliver=False: seen.append("storage") or 0)
     monkeypatch.setattr(ship, "do_databases", lambda: seen.append("databases") or db_rc)
     monkeypatch.setattr(ship, "do_fleet", lambda: seen.append("fleet") or 0)
+    monkeypatch.setattr(ship, "do_road", lambda message: seen.append("road") or 0)
 
     def tests():
         seen.append("tests")
@@ -57,7 +58,18 @@ def _ship(monkeypatch, argv, db_rc=0):
 
 
 def test_a_plain_ship_looks_at_the_databases_first_and_carries_on(monkeypatch):
-    assert _ship(monkeypatch, ["--no-preview"], db_rc=3) == (["storage", "databases", "tests"], 9)
+    assert _ship(monkeypatch, ["--no-preview", "--direct"], db_rc=3) == (["storage", "databases", "tests"], 9)
+
+
+def test_a_plain_ship_takes_the_road_and_touches_no_server_from_the_pc(monkeypatch):
+    """24 Dec 2026: one road for three developers. No ssh, no second test run, no second deploy from the PC."""
+    assert _ship(monkeypatch, ["--no-preview"]) == (["road"], 0)
+    assert _ship(monkeypatch, ["--no-preview", "--pr"]) == (["road"], 0), "the old flag means the same"
+
+
+def test_a_flag_the_road_cannot_honour_is_refused_not_ignored(monkeypatch):
+    seen, why = _ship(monkeypatch, ["--no-preview", "--retire-stack", "jev"])
+    assert seen == [] and "--retire-stack" in why and "--direct" in why
 
 
 def test_the_outage_flag_stops_after_the_databases(monkeypatch):
@@ -79,7 +91,7 @@ def test_a_refused_key_ships_nothing(monkeypatch):
 
 
 def test_a_full_production_disk_stops_the_ship_before_anything_is_built(monkeypatch):
-    assert _ship(monkeypatch, ["--no-preview"], db_rc=4) == (["storage", "databases"], 2)
+    assert _ship(monkeypatch, ["--no-preview", "--direct"], db_rc=4) == (["storage", "databases"], 2)
     assert _ship(monkeypatch, ["--fleet"], db_rc=4) == (["storage", "databases"], 2)
 
 
@@ -87,7 +99,7 @@ def test_the_last_line_cannot_say_everything_is_live_over_a_recorded_failure():
     """22 Dec 2026: CRM FAILED and TASKS FAILED were printed, then "everything is live", exit 0."""
     import ast
     tree = ast.parse(open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read())
-    body = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main").body
+    body = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "aftercare").body
     text = [ast.unparse(n) for n in body]
     verdict = max(i for i, t in enumerate(text) if t == "ok = ok and (not VERIFY_FAILURES)")
     last_record = max(i for i, t in enumerate(text) if "VERIFY_FAILURES.append" in t)

@@ -37,7 +37,9 @@ LOCAL   = os.path.dirname(os.path.abspath(__file__))
 # MECHANISM, never as one list.
 # MODULE SCOPE, not a local inside package(): a deploy-shaping constant that only exists while one
 # function runs cannot be read by a test, and an unreadable constant is an untested one.
-BOTS_INCLUDE = ["docker-compose.reuse.yml", "assess-bot", "cassandra-bot", "hermes-skills",
+# docker-compose.ghcr.yml too: the pipeline starts the bots from it, and a copy left on the server from October
+# would have started the retired promtail again.
+BOTS_INCLUDE = ["docker-compose.reuse.yml", "docker-compose.ghcr.yml", "assess-bot", "cassandra-bot", "hermes-skills",
                 "colt_auth.py", "user_store.py", "roles.py", "obs"]
 # Gitignored by design; see deploy_web_direct.pack(). Code from the commit, secrets from the machine.
 BOTS_SECRETS = ["assess-bot/.env", "cassandra-bot/.env"]

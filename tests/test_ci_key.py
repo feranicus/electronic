@@ -673,9 +673,8 @@ def test_the_environments_are_derived_from_the_workflows_not_guessed():
     """DERIVE N FROM SOMETHING AUTHORITATIVE (defect class 35). The workflow files say which
     environment a deploy job runs in; counting by hand is how the one that matters gets missed."""
     envs = ci_key.environments_used_by_workflows(ROOT)
-    assert "production" in envs, (
-        "deploy.yml declares `environment: production` and uses DROPLET_SSH_KEY, but the deriver "
-        "did not find it: %s" % envs)
+    assert ci_key.ENV in envs, "the jobs that read DROPLET_SSH_KEY name %r, found %s" % (ci_key.ENV, envs)
+    assert ci_key.jobs_without_environment(ROOT) == [], "a job reads the copy of the key that every branch can read"
 
 
 def test_push_everywhere_writes_the_repository_and_every_declared_environment():
@@ -696,9 +695,8 @@ def test_push_everywhere_writes_the_repository_and_every_declared_environment():
         os.unlink(p)
     assert ok, details
     envs = [c[c.index("--env") + 1] for c in sent if "--env" in c]
-    assert "production" in envs, (
-        "the environment the deploy job actually reads was never written: %s" % sent)
-    assert any("--env" not in c for c in sent), "the repository scope was skipped"
+    assert ci_key.ENV in envs, "the environment the deploy job actually reads was never written: %s" % sent
+    assert all("--env" in c for c in sent), "the key went back to where every branch can read it: %s" % sent
     for c in sent:
         assert "BEGIN OPENSSH" not in " ".join(c), "the key reached argv"
 
@@ -721,47 +719,24 @@ def test_push_everywhere_fails_if_any_scope_fails():
     assert ok is False, "a refused environment write was reported as success: %s" % (details,)
 
 
-def test_every_workflow_prints_the_fingerprint_of_the_key_it_installed():
-    """A fingerprint is PUBLIC (it is in authorized_keys) and it is the difference between 'the
-    secret is wrong' and 'the secret is THIS key'. Without it, which scope won is unknowable from
-    the log, which is how this cost a day (defect class 26)."""
-    for name in ("deploy.yml", "web-deploy.yml", "provision-patchwatch.yml"):
-        s = _wf(name)
-        assert "ssh-keygen -l -f ~/.ssh/deploy_key" in s, (
-            "%s never names the key it installed" % name)
-        assert s.index("ssh-keygen -l -f") < s.index("ssh-keygen -y -f"), (
-            "%s only names the key AFTER the refusal, so a failed run says nothing" % name)
-
-
 # ---------------------------------------------------------------- wiring (defect class 9)
 def _wf(name):
     return open(os.path.join(ROOT, ".github", "workflows", name),
                encoding="utf-8").read()
 
 
-@pytest.mark.parametrize("name", ["deploy.yml", "web-deploy.yml", "provision-patchwatch.yml"])
-def test_every_workflow_that_writes_the_key_also_validates_it(name):
-    """Behaviour AND wiring. A workflow that installs the secret without checking it is the exact
-    hole this incident came through, and a fourth workflow added later must not reopen it."""
-    s = _wf(name)
-    assert "deploy_key" in s
-    assert "ssh-keygen -y -f ~/.ssh/deploy_key" in s, (
-        "%s writes the deploy key but never asks OpenSSH whether it IS one" % name)
-    assert ">/dev/null" in s.split("ssh-keygen -y -f ~/.ssh/deploy_key")[1][:30], (
-        "%s lets ssh-keygen print the public key into the build log" % name)
-    assert "ship.py --fix-ci-key" in s, "%s does not say how to fix it" % name
-
-
-def test_the_validation_runs_before_the_first_use_of_the_key():
-    """A check after the failure it was meant to explain is decoration. The validate step must come
-    before the first ssh/scp that uses the key in each workflow."""
-    for name in ("deploy.yml", "web-deploy.yml", "provision-patchwatch.yml"):
-        s = _wf(name)
-        guard = s.index("ssh-keygen -y -f ~/.ssh/deploy_key")
-        uses = [s.index(t) for t in ("-i ~/.ssh/deploy_key", "SSH_KEY: /home/runner/.ssh/deploy_key")
-                if t in s]
-        assert uses, "%s never uses the key it installs" % name
-        assert guard < min(uses), "%s uses the key before validating it" % name
+def test_every_job_that_reads_the_key_installs_it_through_the_one_action():
+    """One home for "write it, name it, prove it": .github/actions/ssh-key. Five copies of it used to drift."""
+    wf = os.path.join(ROOT, ".github", "workflows")
+    users = [f for f in os.listdir(wf) if "secrets.DROPLET_SSH_KEY" in _wf(f)]
+    assert {"pipeline.yml", "cve-daily.yml", "finops-daily.yml", "provision-patchwatch.yml"} == set(users)
+    for f in users:
+        s = _wf(f)
+        assert s.count("secrets.DROPLET_SSH_KEY") == s.count("uses: ./.github/actions/ssh-key"), f
+        assert "ssh-keygen" not in s, "%s has its own copy again" % f
+    act = open(os.path.join(ROOT, ".github", "actions", "ssh-key", "action.yml"), encoding="utf-8").read()
+    assert act.index("ssh-keygen -l -f") < act.index("if ! ssh-keygen -y -f"), "named before it is refused"
+    assert "ship.py --fix-ci-key" in act and "IdentityFile" in act
 
 
 def test_ship_py_repairs_the_key_instead_of_stopping():

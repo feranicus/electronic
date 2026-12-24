@@ -4,6 +4,7 @@
     python docs/architecture/archgen.py --check    exit 1 if the facts in the white paper are stale
 
 OUTPUTS (docs/architecture/):
+    herkos_delivery.svg          the road from a change to production, and the security repairs
     herkos_architecture.svg      the diagram: every box names the file or container that implements it
     HERKOS_ARCHITECTURE.md       the white paper. Narrative is written by people; the block between
                                  <!-- FACTS:BEGIN --> and <!-- FACTS:END --> is rewritten from the code
@@ -37,6 +38,8 @@ SVG = os.path.join(HERE, "herkos_architecture.svg")
 MD = os.path.join(HERE, "HERKOS_ARCHITECTURE.md")
 DOCX = os.path.join(HERE, "HERKOS_ARCHITECTURE.docx")
 PNG = os.path.join(HERE, "herkos_architecture.png")
+ROAD_SVG = os.path.join(HERE, "herkos_delivery.svg")
+ROAD_PNG = os.path.join(HERE, "herkos_delivery.png")
 ENGINE = os.path.join(ROOT, "hermes-skills", "shodan-assessment", "scripts")
 APP = os.path.join(ROOT, "webapp", "backend", "app")
 FE = os.path.join(ROOT, "webapp", "frontend")
@@ -134,6 +137,14 @@ def measure():
         if "workflow_dispatch" in t and not trig:
             trig.append("manual")
         f["workflows"][os.path.basename(p)] = " / ".join(trig) or "manual"
+    pipe = _read(os.path.join(ROOT, ".github", "workflows", "pipeline.yml")).split("\njobs:", 1)[-1]
+    f["road"] = re.findall(r"(?m)^  ([a-z][a-z0-9_-]*):\s*$", pipe)
+    agent = _read(os.path.join(ROOT, "deploy", "critfix", "agent.py"))
+    num = lambda n: (re.search(r"(?m)^%s = (\d+)" % n, agent) or [0, "n/a"])[1]
+    f["lab"] = {"mem": num("LAB_MEM_MB"), "stop": num("DISK_STOP_GB"),
+                "paths": list(_list_literal(os.path.join(ROOT, "deploy", "critfix", "agent.py"), "LAB_PATHS") or [])}
+    f["go_rebuilds"] = sorted(re.findall(r'(?m)^    "([a-z-]+)": \{\n        "match"', agent))
+    f["owned"] = [ln.split()[0] for ln in _read(os.path.join(ROOT, ".github", "CODEOWNERS")).splitlines() if ln.startswith("/")]
     f["root_verbs"] = len(glob.glob(os.path.join(ROOT, "*.py")))
     f["perseus"] = [p for p in _base(glob.glob(os.path.join(ROOT, "perseus", "*.py"))) if p != "__init__.py"]
     f["deploy_agents"] = sorted(d for d in os.listdir(os.path.join(ROOT, "deploy"))
@@ -305,9 +316,9 @@ def render_svg(f):
             "@colt assess bot: /auth then /assess <company>, live phase progress (assess-bot/bot.py)",
             "Cassandra: pre-sales assistant + help desk (cassandra-bot/cassandra_bot.py)",
             "Alerts, logins, release notes, ship log, CVE watch arrive here and by email"], C["people"])
-        y = cv.box("pc", x1 + 12, y, w1 - 24, "Operator PC (Windows) - ONE command", [
-            "python ship.py = tests -> commit -> push -> staging gate (+reboot) -> deploy -> verify -> safe-point -> "
-            "release notes -> CVE watch",
+        y = cv.box("pc", x1 + 12, y, w1 - 24, "Developers (up to three) - ONE command", [
+            "python ship.py = branch -> pull request -> gate -> merge, then it follows GitHub to production "
+            "(herkos_delivery.svg). This PC deploys nothing; --direct is the emergency road",
             "flags: " + " ".join(f["ship_flags"]),
             "release-logs/ (every run, mailed) | security-reports/ (CVE plan + SBOMs) | preview.py for UI-only changes",
             "secrets only in gitignored assess-bot/.env + cassandra-bot/.env; set_secret.py writes every home"], C["people"])
@@ -403,7 +414,7 @@ def render_svg(f):
             "sign-in: herkos.net code via crmgate OIDC (RS256 id_token); Gmail sync for @s4biz.io mailboxes",
             "crm-sync every 5 min (roster in, snapshot out to Admin -> CRM), crm-backup 03:52 UTC"], C["biz"])
         y = cv.box("tasks", xd, y, iw, "Tasks - tasks.herkos.net (Kaneo, deploy/tasks)", [
-            "tasks-kaneo 2.49.0 + tasks-postgres; sign-in through taskgate (herkos.net code)",
+            "tasks-kaneo 2.53.0 + tasks-postgres; sign-in through taskgate (herkos.net code)",
             "tasks-sync every 5 min, tasks-backup 03:37 UTC; Admin -> Kaneo tab"], C["biz"])
         y = cv.box("sibs", xd, y, iw, "Sibling projects on the same droplet (own repos, own ship.py)", [
             "jobhw.org: jhw-web + ever-jobs (job search engine); its 24/7 apply agent runs on the twin",
@@ -430,7 +441,7 @@ def render_svg(f):
 
     def stage(y):
         y = cv.box("gate", sx + 12, y, sw - 24, "Staging gate (stagegate.py)", [
-            "same commit, same Dockerfile, synthetic data only",
+            "the SAME image production gets, synthetic data only",
             ("%d/%d deterministic checks in the last OK ship (%s)" % (sg["passed"], sg["total"], sg["log"]) if sg
              else "deterministic checks: n/a (no release log here)"),
             "then a REAL reboot and every check again",
@@ -463,7 +474,7 @@ def render_svg(f):
 
     # ---------------- flows
     cv.arrow("users", "caddy", "HTTPS")
-    cv.arrow("pc", "gate", "ssh: ship.py", dy_a=0.3, dy_b=0.2)
+    cv.arrow("pc", "gate", "--direct only (emergency)", dy_a=0.3, dy_b=0.2)
     cv.arrow("gh", "gate", "pipeline.yml", dy_a=0.6, dy_b=0.6)
     cv.arrow("caddy", "web", "reverse_proxy", dy_a=0.3, dy_b=0.2)
     cv.arrow("web", "eng1", "assessment job", dy_a=0.5, dy_b=0.4)
@@ -476,7 +487,7 @@ def render_svg(f):
 
     # retired, and the rules
     bottom = max(a[1] + a[3] for a in cv.anchor.values()) + 30
-    names = {"users": "users", "caddy": "shared Caddy", "pc": "operator PC", "gate": "staging gate",
+    names = {"users": "users", "caddy": "shared Caddy", "pc": "developers", "gate": "staging gate",
              "gh": "GitHub", "web": "colt-web", "eng1": "engine", "eng2": "recon", "shodan": "passive sources",
              "eng4": "enrich", "do_ai": "DO inference", "mail": "Gmail API", "data": "state", "spaces": "DO Spaces",
              "tg": "Telegram", "bots": "bots", "host": "host timers", "osv": "OSV / Trivy DB"}
@@ -503,6 +514,92 @@ def render_svg(f):
             "a log or argv - the repo is PUBLIC | one home per value | one command: python ship.py", 12, False,
             C["sub"], "middle")
     return cv.svg(int(foot + 30))
+
+
+def render_road(f):
+    """One picture for one question: how does a change, or a security fix, reach production, and what stops it?"""
+    W = 2440
+    cv = Canvas(W)
+    cv.text(W / 2, 42, "HERKOS - HOW A CHANGE AND A SECURITY FIX REACH PRODUCTION", 26, True, C["ink"], "middle")
+    cv.text(W / 2, 66, "One road for every developer. Generated %s from git %s (%s) by docs/architecture/archgen.py" % (
+        f["generated"], f["commit"], f["commit_date"]), 13, False, C["sub"], "middle")
+    gap, x0, n = 28, 20, 6
+    w = (W - 2 * x0 - (n - 1) * gap) / n
+    X = [x0 + i * (w + gap) for i in range(n)]
+
+    def panel(i, key, title, sub, color, boxes, top):
+        def fill(y):
+            for k, t, lines in boxes:
+                y = cv.box(k, X[i] + 10, y, w - 20, t, lines, color)
+            return y
+        return cv.panel(key, X[i], top, w, title, sub, color, fill)
+    top = 92
+    ends = [
+        panel(0, "p1", "1  DEVELOPERS", "the same command for all", C["people"], [
+            ("dev", "python ship.py", ["own branch ship/<name>-<time>", "pull request on GitHub", "no server key, no secrets on the PC",
+                                       "run it again at any time: it continues where it stopped"]),
+            ("own", "Owner, the same command", ["his run says yes to production after the test platform said GO",
+                                                "applies the repository's rules (shipflow.governance)", "--add-developer NAME invites the next one"])], top),
+        panel(1, "p2", "2  GATE", "quality-and-secrets, about 2 minutes", C["gh"], [
+            ("gate", "ship.py --test, sealed", ["no network, no secrets, read-only checkout", "secret scan, engine gates, every test"]),
+            ("rev", "Review", ["from the second developer on: one review", "owner's review for %d critical paths (CODEOWNERS)" % len(f["owned"]),
+                               "main takes no push without a green gate"])], top),
+        panel(2, "p3", "3  BUILD ONCE", "GitHub, beside the second gate", C["gh"], [
+            ("build", "Three images, one commit", ["colt-web, colttechbot, cassandra", "signed: who built it, from what"]),
+            ("scan", "Scan and check the signature", ["Trivy, pinned by checksum. A fixable CRITICAL stops here", "an image this workflow did not build stops here"])], top),
+        panel(3, "p4", "4  TEST PLATFORM", "165.245.244.174, twin of production", C["stage"], [
+            ("twin", "The same bytes", ["deploy, all checks", "a REAL reboot, all checks again", "four AI models read the evidence. They advise, code decides"]),
+            ("yes", "The owner's yes", ["a job of its own: nothing queues behind a question", "a newer version cancels older questions"])], top),
+        panel(4, "p5", "5  PRODUCTION", "64.225.108.200, one deploy at a time", C["prod"], [
+            ("pre", "Before", ["only the newest commit of main may start", "room on the disk, databases up, models and DNS checked", "the running images are kept"]),
+            ("live", "Deploy and check", ["pulls the tested images, builds nothing", "engine hashes, sign-in, headers, proxy",
+                                          "ANYTHING WRONG: the kept images start again by themselves"])], top),
+        panel(5, "p6", "6  AFTERCARE", "also on GitHub", C["obs"], [
+            ("after", "ship.py --aftercare", ["backups restored and counted, CRM and Tasks pages opened", "security repairs (below), Grafana, release notes",
+                                              "storage report of both servers", "safe-point tag"]),
+            ("mail", "Public log, private details", ["the log on GitHub shows the verdict only", "everything else goes to the owner: mail, Telegram, his folder"])], top)]
+    def steps(y):
+        for i in range(n - 1):
+            cv.el.append("<path d='M%.1f,%.1f L%.1f,%.1f' stroke='%s' stroke-width='3' marker-end='url(#ah)'/>" % (
+                X[i] + w + 3, y, X[i + 1] - 4, y, C["arrow"]))
+    steps(top + 24)
+    y = max(ends) + 18
+    cv.text(x0, y + 8, "SECURITY REPAIRS - every morning 05:40 UTC on GitHub (cve-daily.yml), and after every release", 18, True, C["ink"])
+    top2 = y + 26
+    lab = f["lab"]
+    ends = [
+        panel(0, "s1", "A  MEASURE", "SBOM of every running image", C["host"], [
+            ("sbom", "Trivy + CycloneDX", ["every running container, the server itself, 3 code bases", "one report per run, kept as history"])], top2),
+        panel(1, "s2", "B  FIND A FIX", "the smallest change that removes it", C["host"], [
+            ("fix", "In this order", ["newer image of the same version", "patched image: only what the scan named, with its own dependencies inside",
+                                      "Go programs rebuilt from pinned source: " + ", ".join(f["go_rebuilds"])])], top2),
+        panel(2, "s3", "C  PROVE IT LOADS", "while the image is built", C["host"], [
+            ("load", "Before and after", ["every replaced library, and every library that uses it, must still load", "if not, that one patch is left out"])], top2),
+        panel(3, "s4", "D  REHEARSE", "a closed copy, nothing live is touched", C["stage"], [
+            ("labb", "Lab on a sealed network", ["database restored from a dump of this minute", "today's image and the new one, page by page: " + " ".join(lab["paths"]),
+                                                 "no way out: no mail, no sync, no customer contact", "under %s MB of free memory: no rehearsal, so no change" % lab["mem"]]),
+            ("labd", "A database", ["its dump is restored INTO THE NEW IMAGE, every table counted. No proof, no change"])], top2),
+        panel(4, "s5", "E  GO LIVE", "one service at a time", C["prod"], [
+            ("swap", "Swap and look", ["healthy, and the real page answers as before", "every table still readable", "worse in any way: back to the image before",
+                                       "one failure the rehearsal missed stops the whole run"])], top2),
+        panel(5, "s6", "F  WATCH", "every hour", C["obs"], [
+            ("watch", "Pages and databases", ["a page our patch broke returns to its own image, ours is banned", "Telegram on every change of state",
+                                              "work stops under %s GB of free disk" % lab["stop"], "every change is recorded: from, to, outcome"])], top2)]
+    steps(top2 + 24)
+    y = max(ends) + 14
+    h = (W - 2 * x0 - gap) / 2
+    cv.box("was", x0, y, h, "What this ends (measured 22 and 23 Dec 2026)", [
+        "every release was built and tested twice: by the PC, which compiled the web app ON production, and once more by GitHub",
+        "a yes from the day before was still open and would have put the older version over the newer one",
+        "a patched library broke every page of the CRM for a day while its health address said healthy",
+        "a test gate that crashed did not stop a release"], C["arrow"], fill="#fffaf9")
+    cv.box("keys", x0 + h + gap, y, h, "Who can touch what", [
+        "server key: only jobs of main (environment 'droplets'). A developer's branch cannot read it",
+        "production: only after the owner's yes (environment 'production')",
+        "every foreign GitHub action is pinned to a commit",
+        "emergency road, owner only: python ship.py --direct. GitHub sees the mark and does not deploy it again"], C["gh"])
+    foot = max(cv.anchor[k][1] + cv.anchor[k][3] for k in ("was", "keys")) + 28
+    return cv.svg(int(foot))
 
 
 # ====================================================================== the white paper
@@ -536,6 +633,9 @@ def facts_md(f):
          "| Perseus modules | %s | `perseus/` |" % ", ".join(f["perseus"]),
          "| Droplet agents | %s | `deploy/` |" % ", ".join(f["deploy_agents"]),
          "| GitHub workflows | %s | `.github/workflows` |" % "; ".join("%s (%s)" % kv for kv in f["workflows"].items()),
+         "| The road to production | %s | jobs of `pipeline.yml` |" % " -> ".join(f["road"]),
+         "| Paths that need the owner's review | %d | `.github/CODEOWNERS` |" % len(f["owned"]),
+         "| Go programs rebuilt by us | %s | `deploy/critfix/agent.py` `REBUILDS` |" % ", ".join(f["go_rebuilds"]),
          "| Host timers | %s | unit text in the installers |" % "; ".join(
              "%s %s" % (k, ", ".join(v)) for k, v in f["timers"].items()),
          "| ship.py flags | %s | `ship.py` argparse |" % " ".join(f["ship_flags"]),
@@ -578,8 +678,10 @@ def render_png():
         import cairosvg
     except Exception:
         return False
-    cairosvg.svg2png(url=SVG, write_to=PNG + ".tmp.png", output_width=3000)
-    os.replace(PNG + ".tmp.png", PNG)
+    for src, dst in ((SVG, PNG), (ROAD_SVG, ROAD_PNG)):
+        if os.path.exists(src):
+            cairosvg.svg2png(url=src, write_to=dst + ".tmp.png", output_width=3000)
+            os.replace(dst + ".tmp.png", dst)
     return True
 
 
@@ -674,8 +776,10 @@ def write_docx(md_text, png=False):
             i += 1
             continue
         if re.match(r"^\s*\d+\.\s+", ln):
-            p = d.add_paragraph(style="List Number")
-            runs(p, re.sub(r"^\s*\d+\.\s+", "", ln))
+            # The number as written: Word's own numbering runs on through the whole document (10.2 began at 4).
+            p = d.add_paragraph()
+            p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Cm(0.9), Cm(-0.6)
+            runs(p, ln.strip())
             i += 1
             continue
         if ln.startswith(">"):
@@ -685,11 +789,13 @@ def write_docx(md_text, png=False):
             i += 1
             continue
         if ln.startswith("!["):
-            if png and os.path.exists(PNG):
-                d.add_picture(PNG, width=Cm(17))
+            pic = ROAD_PNG if "delivery" in ln else PNG
+            if png and os.path.exists(pic):
+                d.add_picture(pic, width=Cm(17))
             else:
                 p = d.add_paragraph()
-                runs(p, "Diagram: `docs/architecture/herkos_architecture.svg` (vector, opens in any browser).")
+                runs(p, "Diagram: `docs/architecture/%s` (vector, opens in any browser)." % (
+                    "herkos_delivery.svg" if "delivery" in ln else "herkos_architecture.svg"))
             i += 1
             continue
         p = d.add_paragraph()
@@ -713,13 +819,15 @@ def main(argv=None):
     # NO CHURN: the generation stamp alone is not a change. Rewriting three files on every ship
     # would bury the real diffs in noise, so a file is written only when its substance moved.
     def _same(old, new_):
-        norm = lambda t: re.sub(r"generated \d{4}-\d\d-\d\d \d\d:\d\d UTC from git \w+ \([\d-]+\)", "", t)
+        norm = lambda t: re.sub(r"(?i)generated \d{4}-\d\d-\d\d \d\d:\d\d UTC from git \w+ \([\d-]+\)", "", t)
         return norm(old) == norm(new_)
-    svg_changed = not (os.path.exists(SVG) and _same(_read(SVG), svg))
-    if svg_changed:
-        with open(SVG + ".tmp", "wb") as fh:
-            fh.write(svg.encode("utf-8"))
-        os.replace(SVG + ".tmp", SVG)
+    svg_changed = False
+    for path, text in ((SVG, svg), (ROAD_SVG, render_road(f))):
+        if not (os.path.exists(path) and _same(_read(path), text)):
+            svg_changed = True
+            with open(path + ".tmp", "wb") as fh:
+                fh.write(text.encode("utf-8"))
+            os.replace(path + ".tmp", path)
     stale, new = update_md(f)
     png, res = False, "unchanged"
     if svg_changed or stale or not os.path.exists(DOCX) or "--force" in argv:

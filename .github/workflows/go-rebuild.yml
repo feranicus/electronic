@@ -1,0 +1,86 @@
+# Go services rebuilt with a fixed Go, on a GitHub runner, never on the 4 GB droplet.
+#
+# caddy, prometheus, node-exporter, cadvisor and loki carry the standard library they were compiled with, so a
+# Go security release reaches them only through a rebuild, and upstreams take days to weeks. The table
+# (deploy/critfix/agent.py REBUILDS) pins release, commit and modules; rebuild.py refuses a tag that moved and a
+# binary whose build info does not prove the fixed versions. critfix on the droplet downloads the result, checks
+# the sha256, scans it, rehearses it and only then uses it.
+name: go-rebuild
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/critfix/agent.py", "deploy/critfix/rebuild.py", ".github/workflows/go-rebuild.yml"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: go-rebuild
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      go: ${{ steps.m.outputs.go }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: m
+        run: |
+          set -euo pipefail
+          echo "matrix=$(python3 deploy/critfix/rebuild.py --matrix)" >> "$GITHUB_OUTPUT"
+          echo "go=$(sed -n 's/^GO_VERSION = "\(.*\)"$/\1/p' deploy/critfix/agent.py)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write          # one release per build; nothing else is written
+      id-token: write          # provenance, signed without a stored key
+      attestations: write
+    strategy:
+      fail-fast: false         # one service that does not build must not hold back the others
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Already published?
+        id: have
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null \
+               | grep -qx "${{ matrix.name }}.tar.gz.sha256"; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already published"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: steps.have.outputs.skip == '0'
+        with:
+          go-version: ${{ needs.plan.outputs.go }}
+          cache: false
+      - name: Build and prove
+        if: steps.have.outputs.skip == '0'
+        run: python3 deploy/critfix/rebuild.py "${{ matrix.name }}" "$RUNNER_TEMP/out"
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        if: steps.have.outputs.skip == '0'
+        with:
+          subject-path: ${{ runner.temp }}/out/${{ matrix.name }}.tar.gz
+      - name: Publish (the checksum last - its presence means complete)
+        if: steps.have.outputs.skip == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          F="$RUNNER_TEMP/out/${{ matrix.name }}.tar.gz"
+          gh release view "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" --latest=false \
+              --title "${{ matrix.name }} rebuilt with Go ${{ needs.plan.outputs.go }}" \
+              --notes "Same upstream release, pinned commit, compiled with a fixed Go. Built by go-rebuild.yml."
+          gh release upload "${{ matrix.release }}" "$F" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "${{ matrix.release }}" "$F.sha256" --clobber --repo "$GITHUB_REPOSITORY"

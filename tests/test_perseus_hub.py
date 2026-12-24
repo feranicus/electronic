@@ -287,7 +287,8 @@ def test_ship_py_installs_the_hub():
     # cannot tell you anything about a change.
     assert '"perseus.py"' in body and '"--install-only"' in body, \
         "ship.py must install the perseus hub, not merely refresh the thin client"
-    i_py, i_flag = body.rfind('"perseus.py"'), body.rfind('"--install-only"')
+    i_flag = body.rfind('"--install-only"')
+    i_py = body.rfind('"perseus.py"', 0, i_flag)
     assert 0 < i_py < i_flag < i_py + 200, \
         "the --install-only flag must be on the perseus.py invocation, not somewhere unrelated"
 

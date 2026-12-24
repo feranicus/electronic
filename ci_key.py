@@ -418,15 +418,21 @@ def environments_used_by_workflows(root=None):
     return out
 
 
-def secret_names(repo=REPO, runner=None):
-    """The repository secret NAMES (never values - GitHub cannot return them). None = unknown."""
-    d = _gh_json(["api", "repos/%s/actions/secrets?per_page=100" % repo], runner=runner)
+#: The GitHub environment that holds everything able to reach a server. Only main may use it, so a branch of a
+#: developer (whose workflow file he can edit) never sees the key.
+ENV = "droplets"
+
+
+def secret_names(repo=REPO, runner=None, env=None):
+    """The repository (or environment) secret NAMES (never values - GitHub cannot return them). None = unknown."""
+    where = "environments/%s" % env if env else "actions"
+    d = _gh_json(["api", "repos/%s/%s/secrets?per_page=100" % (repo, where)], runner=runner)
     if not isinstance(d, dict):
         return None
     return {s.get("name") for s in d.get("secrets") or [] if s.get("name")}
 
 
-def push_value(name, value, repo=REPO, runner=None):
+def push_value(name, value, repo=REPO, runner=None, env=None):
     """gh secret set NAME, for a plain value. Same doctrine as push(): BYTES on stdin, never argv
     (argv is visible in `ps` and shell history) and never text mode (a TextIOWrapper rewrites
     "\\n" as "\\r\\n" on Windows - the 2026-10-15 libcrypto incident). (ok, detail)."""
@@ -442,10 +448,10 @@ def push_value(name, value, repo=REPO, runner=None):
         def runner(cmd, stdin_bytes):
             r = subprocess.run(cmd, input=stdin_bytes, capture_output=True, timeout=120)
             return r.returncode, ((r.stdout or b"") + (r.stderr or b"")).decode("utf-8", "replace")
-    rc, out = runner(["gh", "secret", "set", name, "--repo", repo], data)
+    rc, out = runner(["gh", "secret", "set", name, "--repo", repo] + (["--env", env] if env else []), data)
     if rc != 0:
         return False, (out or "gh exited %d" % rc).strip()[:300]
-    return True, "%s set on %s" % (name, repo)
+    return True, "%s set on %s%s" % (name, repo, " (environment: %s)" % env if env else "")
 
 
 def push(path, repo=REPO, runner=None, env=None):
@@ -486,18 +492,36 @@ def push(path, repo=REPO, runner=None, env=None):
     return True, "%s set on %s%s" % (SECRET, repo, " (environment: %s)" % env if env else "")
 
 
+def jobs_without_environment(root=None):
+    """["file.yml"] whose key-reading jobs outnumber its environments: they read the repository's copy."""
+    import glob
+    import re as _re
+    root = root or os.path.dirname(os.path.abspath(__file__))
+    res = []
+    for f in sorted(glob.glob(os.path.join(root, ".github", "workflows", "*.yml"))):
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            src = fh.read()
+        # one block per job: two spaces, a name, a colon
+        for job in _re.split(r"(?m)^  (?=[A-Za-z0-9_-]+:\s*$)", src.split("\njobs:", 1)[-1])[1:]:
+            if "secrets.DROPLET_SSH_KEY" in job and not _re.search(r"(?m)^    environment:", job):
+                res.append(os.path.basename(f))
+    return res
+
+
 def push_everywhere(path, repo=REPO, runner=None, api=None):
     """Set the secret in EVERY scope the deploy jobs can read. (ok, [detail, ...]).
 
-    The repository scope is always written. Every environment a DROPLET_SSH_KEY-using workflow
+    The repository scope is written only while a job reads the key without naming an environment. Every environment a DROPLET_SSH_KEY-using workflow
     declares is ALSO written, because an environment secret silently overrides the repository one
     and that is exactly how a correct fix kept failing. Writing the same proven key into each scope
     makes them agree, which is the only way to have one effective value when GitHub insists on
     several homes.
     """
     details = []
-    ok_all, detail = push(path, repo, runner)
-    details.append(("repository", ok_all, detail))
+    ok_all = True
+    if jobs_without_environment():
+        ok_all, detail = push(path, repo, runner)
+        details.append(("repository", ok_all, detail))
     targets = list(environments_used_by_workflows())
     for label, where in scopes(repo, api):
         if label.startswith("environment:") and where not in targets:

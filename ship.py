@@ -324,13 +324,13 @@ def finops_verdict_line(run_reconcile=True, runner=None):
     import cost_report as _crf
     import ci_key as _ck
     tok, src = _crf._do_token(allow_remote=False)
-    names = _ck.secret_names()
+    names = (_ck.secret_names() or set()) | (_ck.secret_names(env=_ck.ENV) or set()) or None
     if names is None:
         print('  [i] finops: cannot list GitHub secrets from here (gh missing or not signed in) - '
               'the daily workflow\'s DO_API_TOKEN is UNVERIFIED')
     elif 'DO_API_TOKEN' not in names:
         if tok:
-            ok, why = _ck.push_value('DO_API_TOKEN', tok)
+            ok, why = _ck.push_value('DO_API_TOKEN', tok, env=_ck.ENV)
             print('  [%s] finops: DO_API_TOKEN %s (from %s)'
                   % ('ok' if ok else '!', 'uploaded for the daily check' if ok else why, src))
         else:
@@ -1918,7 +1918,7 @@ def do_rollback(ref):
     run(["git", "stash", "push", "-u", "-m", "pre-rollback"], check=False)   # park any local mess
     run(["git", "reset", "--hard", ref])
     print("  PC restored to %s. Redeploying that state to the droplet..." % ref)
-    do_web(False)
+    do_web()
     do_bots()
     ok = do_verify(True, True)
     if _rb_lock is not None:
@@ -1961,22 +1961,10 @@ def warn_if_tree_moved_since_commit():
     print("      Let the edit finish, then re-run: python ship.py\n")
 
 
-def do_web(use_ci):
+def do_web():
     say("3/5  DEPLOY WEB — %s (colt-web)" % DOMAIN)
     warn_if_tree_moved_since_commit()
-    # DEFAULT = deploy straight from this PC over SSH.
-    # There is no firewall between here and the droplet (port 22 is open to the internet), so the
-    # old GitHub-Actions -> Tailscale -> droplet path added a hop that bought nothing and was the
-    # only thing failing. Direct takes ~90s and is self-verifying. `--ci` still uses GitHub.
-    if not use_ci:
-        run([sys.executable, "deploy_web_direct.py"])
-    elif not have("gh"):
-        print("  [!] --ci requested but GitHub CLI `gh` is missing — deploying directly instead.")
-        run([sys.executable, "deploy_web_direct.py"])
-    else:
-        # ship_web.py can report success even when the workflow failed, so we do NOT trust it —
-        # the hash check below is the real gate.
-        run([sys.executable, "ship_web.py"], check=False)
+    run([sys.executable, "deploy_web_direct.py"])
 
     # PROVE the running container has THIS repo's engine. A green log is not evidence.
     print("\n  verifying colt-web is running the current engine...")
@@ -2311,311 +2299,11 @@ def do_databases():
 FLEET_ENV = "SHIP_FLEET_CHILD"
 
 
-def do_fleet():
-    """Every project's own ship.py, herkos.net last. THE RECURSION GUARD: the fleet runs this file
-    again for herkos.net, so its children carry FLEET_ENV and a fleet inside a fleet is refused."""
-    if os.environ.get(FLEET_ENV) == "1":
-        print("  [X] --fleet inside a fleet run: refused")
-        return 2
-    if DRY or GATES_OFFLINE:
-        print("  fleet: would ship every project in perseus.ROLLOUT, one after another")
-        return 0
-    return subprocess.run([sys.executable, os.path.join(HERE, "perseus.py"), "--rollout"], cwd=HERE,
-                          env=dict(os.environ, **{FLEET_ENV: "1"})).returncode
+DIRECT_MARK = "[direct]"            # pipeline.yml does not deploy a commit that carries it
 
 
-def main():
-    global DRY
-    ap = argparse.ArgumentParser(description="The one command: test, ship, verify.")
-    ap.add_argument("-m", "--message", default=None, help="commit message")
-    ap.add_argument("--test", action="store_true", help="run tests only, change nothing")
-    ap.add_argument("--web", action="store_true", help="only deploy the web app")
-    ap.add_argument("--bots", action="store_true", help="only deploy the Telegram bots")
-    ap.add_argument("--ci", action="store_true",
-                    help="deploy via GitHub Actions instead of straight over SSH (slower)")
-    ap.add_argument("--direct", action="store_true",
-                    help="(default) deploy straight to the droplet over SSH")
-    ap.add_argument("--no-test", action="store_true", help="skip the test gate")
-    ap.add_argument("--no-preview", action="store_true",
-                    help="ship a frontend change without previewing it locally first (the "
-                         "standing rule is to look at every UI change; this is the override)")
-    ap.add_argument("--no-stage", action="store_true",
-                    help="skip the staging validation and deploy straight to production")
-    ap.add_argument("--fast-stage", action="store_true",
-                    help="validate on staging but SKIP the reboot test (faster, weaker — the "
-                         "reboot is the test that would have caught the 2026-08-07 outage)")
-    ap.add_argument("--break-lock", action="store_true",
-                    help="drop a deploy lock you are SURE is dead, then ship — one command "
-                         "instead of `teamlock.py --break` followed by `ship.py`. Never "
-                         "automatic: with two developers that is how one deploy lands on top "
-                         "of another mid-recreate.")
-    ap.add_argument("--pr", action="store_true",
-                    help="reach main through a gated pull request instead of pushing to it "
-                         "directly, then let pipeline.yml deploy (set SHIP_FLOW=pr to default)")
-    ap.add_argument("--decommission", metavar="SITES", default=None,
-                    help="after a VERIFIED ship, retire these vhosts from the shared proxy "
-                         "(names or a decommission.py group key, e.g. jev)")
-    ap.add_argument("--retire-stack", metavar="STACK", default=None,
-                    help="after a VERIFIED ship, back up and remove non-web stacks from the "
-                         "droplet, comma-separated (stackretire.RETIRABLE: amnezia, videodead-app, jev)")
-    ap.add_argument("--model-bakeoff", action="store_true",
-                    help="measure every catalog model NOT in the chain, then exit. Changes nothing")
-    ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")
-    ap.add_argument("--fix-ci-key", action="store_true",
-                    help="prove the deploy key works and set the DROPLET_SSH_KEY secret from it "
-                         "(the CI deploy path has never authenticated; 'error in libcrypto')")
-    ap.add_argument("--rollback", nargs="?", const="AUTO", default=None,
-                    help="restore a known-good state and redeploy it (default: last-known-good; "
-                         "or pass a tag like good-20260722-143000)")
-    ap.add_argument("--fleet", action="store_true",
-                    help="ship every project: jobhw.org, s4biz.io, then herkos.net (each one's own ship.py)")
-    ap.add_argument("--new-inference-key", action="store_true",
-                    help="ask once (hidden) for a new DigitalOcean inference key, prove it against every "
-                         "model the estate calls, write every home, then ship")
-    ap.add_argument("--storage", action="store_true",
-                    help="only clean both droplets of old versions and write the storage report, then stop")
-    ap.add_argument("--databases", action="store_true",
-                    help="only check and repair the droplet's databases, then stop (an outage; every "
-                         "normal ship does this first anyway)")
-    a = ap.parse_args()
-    DRY = a.dry_run
-
-    # THE MODEL BAKE-OFF, AS A FLAG RATHER THAN A SECOND SCRIPT.
-    #
-    # The measurement needs the inference key, the key lives on the droplet and not on the
-    # operator's PC, so the honest instruction used to be "ssh in, then docker exec model_watch",
-    # which is two commands and the rule says one. This runs it where it can see its subject,
-    # prints the table and exits. It deploys nothing, commits nothing and touches nothing, which
-    # is why it sits before every gate rather than inside the pipeline.
-    if a.model_bakeoff:
-        _eng = os.path.join(HERE, 'hermes-skills', 'shodan-assessment', 'scripts')
-        _cmd = [sys.executable, os.path.join(_eng, 'model_watch.py'), '--unused']
-        _out = ''
-        try:
-            _r = subprocess.run(_cmd, capture_output=True, text=True, encoding="utf-8",
-                                errors="replace", timeout=900)
-            _out = (_r.stdout or '').rstrip()
-        except Exception as _e:
-            _out = ''
-            print('  local run skipped (%s)' % type(_e).__name__)
-        if 'catalog unavailable' in _out or not _out:
-            # THE REMOTE COPY IS LAST WEEK'S COPY, BY CONSTRUCTION.
-            # The first version of this fell straight through to `docker exec colt-web
-            # .../model_watch.py --unused`, which runs the file baked into the deployed IMAGE. A
-            # flag added in the working tree does not exist there until a deploy has happened, so
-            # the operator got `unrecognized arguments: --unused` and no measurement. Falling back
-            # to a stale copy of the very script being changed is worse than not falling back:
-            # say what is wrong and name the fix.
-            print('  the local run could not see the inference key.')
-            print('  it is read from the environment, or from assess-bot/.env in this repo.')
-            print('  trying the droplet, which runs the DEPLOYED copy of model_watch.py:')
-            _out = (ssh("docker exec colt-web python3 "
-                        "/opt/shodan-skill/scripts/model_watch.py --unused 2>&1 || true",
-                        timeout=900) or '').rstrip()
-            if 'unrecognized arguments' in _out or 'unrecognized argument' in _out:
-                print('')
-                print('  [X] the droplet is running an OLDER model_watch.py that has no --unused.')
-                print('      Two ways out, both one command:')
-                print('        put OPENAI_API_KEY (or DO_INFERENCE_KEY) in assess-bot/.env and')
-                print('        re-run this, which measures with the code in this working tree; or')
-                print('        run `python ship.py` first to deploy, then re-run the bake-off.')
-                print('      Measuring nothing is the right outcome here. Nothing was changed.')
-                return 2
-        print(_out or '  model-bakeoff: no output')
-        return 0
-
-    # The CI deploy path has NEVER authenticated: every run dies at the first ssh with
-    # "error in libcrypto", which means the DROPLET_SSH_KEY secret is not a usable OpenSSH private
-    # key. A GitHub secret cannot be read back by anyone, so the only way to know is to prove a
-    # local key works and then overwrite the secret FROM that proven key. Narrow, read-only until
-    # the checks pass, and it exits here rather than continuing into a deploy.
-    # ONE COMMAND. This does NOT exit: it repairs the credential and then ships as normal, because
-    # "run the key fix, then run the ship" is two commands and two commands is the rule I keep
-    # breaking. A key that cannot be proven stops the run (exit 2) rather than shipping quietly
-    # with CI still broken.
-    if a.fix_ci_key and not DRY:
-        import ci_key
-        print("\n" + "-" * 74)
-        print("  CI DEPLOY KEY — prove it, then set the secret from it")
-        print("-" * 74)
-        _kp = ci_key.find_key()
-        # ALWAYS RE-AUTHORIZE, never infer the droplet's state from this laptop's own login.
-        #
-        # 2026-10-16. The flag means "make the CI key work". It was reading `check(_kp)` first and
-        # doing nothing when that passed - but check() proves THIS MACHINE can log in, which says
-        # nothing about whether the runner's public half is still in the droplet's
-        # authorized_keys. CI was failing `Permission denied (publickey)` on staging while a
-        # re-run of --fix-ci-key reported everything healthy and changed nothing, because the
-        # laptop's own key opened the door and the question was never asked.
-        #
-        # It is idempotent by construction (`grep -qxF ... ||`), costs one ssh per host, and is
-        # the entire point of the flag: ASSERT the state rather than deduce it.
-        if _kp and ci_key.parses(_kp)[0] is True:
-            _ok_authz, _rows = ci_key.authorize_everywhere(_kp)
-            for _label, _host, _row_ok, _detail in _rows:
-                print("  %s authz: %-10s %s" % ("[ok]" if _row_ok else "[X] ", _label, _detail))
-        _ok_key = bool(_kp) and ci_key.check(_kp)
-        if not _ok_key:
-            # The usual reason, measured on this PC on 2026-10-14: the only deploy key here has a
-            # PASSPHRASE, and a runner has no keyboard. Minting a dedicated passphrase-less key is
-            # the automated repair, not an operator step, and it leaves his own key untouched.
-            if not _kp:
-                print("  no private key found in %s" % ", ".join(ci_key.CANDIDATES))
-            # AUTHORIZE BEFORE MINTING. check() now proves staging as well as production, so the
-            # ordinary reason to land here is no longer "the key is unusable" but "the key is not
-            # in the staging twin's authorized_keys yet" - the 2026-10-15 pipeline failure.
-            # Rotating a working credential to repair one missing line would be a much larger act
-            # than the fault; ensure_usable() tries the small fix first and mints only when
-            # OpenSSH itself refuses the key.
-            _ok_key, _kp = ci_key.ensure_usable(_kp)
-        if not _ok_key:
-            print("\n  [X] no key could be made usable by GitHub Actions. The secret was NOT")
-            print("      touched and nothing was shipped. Fix what is named above and re-run.")
-            sys.exit(2)
-        # WHICH SCOPE ACTUALLY WINS. GitHub's own reference: "If a secret with the same name
-        # exists at multiple levels, the secret at the lowest level takes precedence... the
-        # environment-level secret takes precedence." deploy.yml's deploy job declares
-        # `environment: production`, so a repo-level `gh secret set` can be written correctly and
-        # still never be read. Measure the scopes, print them, then write the proven key into
-        # every one of them so they cannot disagree.
-        _scopes = ci_key.scopes()
-        if _scopes:
-            print("  %s is defined in: %s" % (ci_key.SECRET,
-                                              ", ".join(s for s, _ in _scopes)))
-            print("  (GitHub: the LOWEST level wins -> %s)" % _scopes[-1][0])
-        else:
-            print("  scopes could not be read from GitHub - writing every scope the workflows use")
-        _ok_push, _details = ci_key.push_everywhere(_kp)
-        for _label, _ok, _d in _details:
-            print("  %s %-22s %s" % ("[ok]" if _ok else "[X] ", _label, _d))
-        if not _ok_push:
-            sys.exit(2)
-        print("  continuing with the normal ship.")
-
-    if a.rollback is not None:
-        do_rollback(a.rollback)          # exits inside
-        return
-
-    # ---- ONE ORCHESTRATOR (operator, 23 Dec 2026): databases, key, fleet are phases of THIS file --
-    # DATABASES FIRST, before the preview question, the tests and the gate: a site that is down now
-    # must not wait behind any of them, nor stay down because one of them said no.
-    if not (a.test or DRY or GATES_OFFLINE):
-        _st_rc = do_storage(deliver=a.storage)          # before the databases: a dead one needs room to come back
-        if a.storage:
-            sys.exit(_st_rc)
-        _db_rc = do_databases()
-        if _db_rc == 4:
-            print("\n  [X] STOPPED: production has no room for a build, and a full disk stops the databases.")
-            print("      Nothing was deployed. The numbers are above.")
-            sys.exit(2)
-        if a.databases:
-            sys.exit(_db_rc)
-    if a.new_inference_key and not (a.test or DRY or GATES_OFFLINE):
-        import set_secret as _sk
-        if _sk.rotate_inference_key() != 0:
-            print("\n  [X] the new inference key was not installed - nothing shipped.")
-            sys.exit(2)
-    if a.fleet:
-        sys.exit(do_fleet())
-
-    web = a.web or not (a.web or a.bots)
-    bots = a.bots or not (a.web or a.bots)
-
-    print("=" * 74)
-    print("  ship.py — %s" % ("DRY RUN" if DRY else "live"))
-    print("  target : %s@%s   web=%s bots=%s   %s"
-          % (USER, HOST, web, bots, "via GitHub CI" if a.ci else "direct SSH from this PC"))
-    print("=" * 74)
-
-    # ---- LOOK AT IT FIRST -----------------------------------------------------------------
-    # STANDING RULE (operator, 9 Aug 2026): a frontend UI/UX change is previewed locally and
-    # LOOKED AT before it ships. Enforced rather than remembered, because this session shipped
-    # four colour defects that a ten-second look would have caught and no gate could: a dark bar
-    # framing a light page (twice), white text on a white menu, an unreadable badge. Every
-    # automated check was green each time. A gate can measure contrast; it cannot see.
-    #
-    # You are only stopped when there is something NEW to look at: if the UI is byte-identical to
-    # what is already deployed, this says nothing.
-    if not (a.test or DRY or a.no_preview):
-        try:
-            import ui_preview_stamp
-            ok_ui, why = ui_preview_stamp.check()
-            if ok_ui:
-                print("  frontend: %s" % why)
-            else:
-                print("\n" + "=" * 74)
-                print("  STOP — the frontend has not been looked at.")
-                print("  " + why)
-                print("")
-                print("  Run this, look at the pages it lists, then ship:")
-                print("      python preview.py")
-                print("")
-                print("  It also prints a LAN address for your phone. Four colour defects this")
-                print("  week were invisible to every automated check and obvious on screen.")
-                print("")
-                print("  Deliberately skipping the look:  python ship.py --no-preview")
-                print("=" * 74)
-                sys.exit(2)
-        except SystemExit:
-            raise
-        except Exception as _e:
-            # A broken guard must never become a broken deploy. Same doctrine as the FP auditor.
-            print("  [!] preview check skipped (%s) - not blocking" % type(_e).__name__)
-
-    if not a.no_test:
-        do_tests()
-    if a.test:
-        print("\n--test: tests only. Nothing deployed.")
-        return
-
-    # ---- HOW THE CODE REACHES main --------------------------------------------------------
-    # PR FLOW (the two-developer path, and now the default once SHIP_FLOW=pr is set):
-    #   branch -> push -> PR -> WAIT for quality-and-secrets -> merge. main then only ever
-    #   receives commits a green gate has already seen, for everybody, with no admin bypass.
-    #
-    #   This is not a preference. GitHub's rules reference says a required status check must pass
-    #   "before collaborators can make changes to a branch", and a fresh commit has no check runs
-    #   yet - so a required check can NEVER be satisfied by a direct push. That is the
-    #   `Bypassed rule violations` line on every ship, and it is why a collaborator's push would
-    #   be rejected AFTER the staging gate and before the safe-point.
-    #
-    #   MERGING IS THE DEPLOY. pipeline.yml fires on push to main and is the one automatic path to
-    #   production. So in PR mode ship.py STOPS after the merge: deploying here as well would
-    #   re-create the two-paths-one-droplet defect that pipeline.yml exists to remove (measured
-    #   2026-10-15: the laptop shipped colt-web at 11:52Z, CI shipped the bots at 11:58Z).
-    _flow_pr = a.pr or os.environ.get("SHIP_FLOW", "").lower() == "pr"
-    if _flow_pr and not DRY:
-        import shipflow
-        say("2/5  PULL REQUEST — main is reached only through a green gate")
-        _clear_stale_git_locks()
-        # deploying=FALSE, and that is the point rather than a loophole. The wrong-branch guard is
-        # fatal only when this script is about to deploy, because main is what deploys. In PR mode
-        # the laptop deploys NOTHING - pipeline.yml does, after the merge - and being on a ship/
-        # branch is the normal mid-flow state, not a mistake. Calling it with deploying=True made
-        # the flow refuse to resume its own branch after a red gate, which is exactly the state a
-        # red gate is supposed to leave behind. The stale-tree guard and the "what am I about to
-        # commit" printout still run, because those matter more with two people, not less.
-        collaboration_guards(deploying=False)
-        _ok, _info = shipflow.run(a.message or "ship: engine + web update")
-        if not _ok:
-            print("\n[X] %s" % _info.get("error", "the PR flow did not complete"))
-            if _info.get("url"):
-                print("    The work is pushed and the PR is open: %s" % _info["url"])
-                print("    Fix what the gate named, then re-run: python ship.py")
-            sys.exit(2)
-        if _info.get("noop"):
-            print("  nothing to ship.")
-            return
-        print("")
-        print("=" * 74)
-        print("  MERGED. pipeline.yml is now the thing deploying, not this script.")
-        print("    gate   -> build once -> scan -> staging (+reboot) -> production (approval)")
-        print("    watch:   gh run watch --repo %s" % shipflow.REPO)
-        print("    approve: the production environment asks for a reviewer before it touches")
-        print("             64.225.108.200")
-        print("=" * 74)
-        return
-
+def refresh_documents():
+    """The diagram, the white paper and the Word file, regenerated from the code before the commit that carries them."""
     # THE ARCHITECTURE DOCUMENTS (operator, 21 Dec 2026: "always 3 documents ... we keep adding all
     # the time"). Regenerated from the code BEFORE the commit, so every release carries a diagram,
     # white paper and Word file that describe it: facts measured by docs/architecture/archgen.py,
@@ -2638,99 +2326,9 @@ def main():
             print("  [!] architecture documents not refreshed (%s) - the release is unaffected."
                   % type(_e).__name__)
 
-    do_git(a.message or "ship: engine + web update")
 
-    # Facts the release notes will quote. Set here so they can never be unbound: `--no-stage` is a
-    # real option, and a NameError inside the notes' own try/except would make them silently never
-    # send while printing nothing -- the exact failure mode this repo keeps recording.
-    _stage_verdict = "not run (--no-stage)"
-    _test_summary = "all suites passed (ship.py exits before deploying if any fail)"
-
-    # ---- IS THE INFERENCE CREDENTIAL THE SAME IN EVERY PLACE THAT SHIPS IT? -----------------
-    #      This runs BEFORE modelcheck because a split credential produces the identical symptom
-    #      and modelcheck cannot tell them apart: it asks colt-web, and colt-web is the one home
-    #      that was always correct. On 22 Nov 2026 `deepseek-v4.1-flash` returned 403 from the bots
-    #      for an afternoon because `cassandra-bot/.env` had held its own, older OPENAI_API_KEY
-    #      since 8 July while `assess-bot/.env` carried the new one - and `deploy.py::BOTS_SECRETS`
-    #      packs BOTH, so every --reuse deploy re-shipped the stale half.
-    #      REPORTED, NEVER BLOCKING - the precedent is report_requirement_drift(). These files are
-    #      gitignored, so CI legitimately has none of them, and a gate that cannot see its subject
-    #      must not deliver a verdict about it (class 1).
-    try:
-        import set_secret as _ss
-        _homes = _ss.key_homes()
-        if not _homes:
-            print('  [i] inference credential: no env file present here - not checked (gitignored; '
-                  'CI has none). This is an UNKNOWN, not a pass.')
-        elif len({h[2] for h in _homes}) > 1:
-            print('  [!] THE INFERENCE CREDENTIAL IS SPLIT ACROSS THE FILES deploy.py SHIPS:')
-            for _p, _n, _fp, _ln in _homes:
-                print('      %-46s %-18s sha256 %s' % (_p, _n, _fp))
-            print('      Whichever surface holds the older value answers HTTP 403 for any model')
-            print('      granted only to the newer key - an accurate reply to a stale credential,')
-            print('      which reads exactly like a wrong model id. Repair, then re-run:')
-            print('        python set_secret.py OPENAI_API_KEY')
-        else:
-            print('  [ok] inference credential: all %d home(s) agree (sha256 %s)'
-                  % (len(_homes), sorted({h[2] for h in _homes})[0]))
-    except Exception as _e:
-        print('  [!] credential-home check skipped (%s) - UNVERIFIED, not verified.'
-              % type(_e).__name__)
-
-    # ---- PHANTOM ROWS IN THE COST LEDGER ------------------------------------------------------
-    #      REPORTED, NEVER REMOVED. Until 6 Dec 2026 `cost_report.py` ran `--backfill` on every
-    #      invocation, and the backfill gave any undated `assess_done` event `time.time()` — so it
-    #      could never dedupe and was re-inserted, dated TODAY, once per run. Three report runs on
-    #      6 Dec took the ledger 639 -> 664 -> 689 and showed "75 assessments today" on a day the
-    #      operator ran none. The write path is fixed; the rows it already created are still in the
-    #      books, and lifetime cost is overstated by exactly their cost.
-    #
-    #      Deleting from the operator's books is HIS decision, so this prints the number and the
-    #      command. It is the same shape as report_requirement_drift(): name it, never block.
-    try:
-        # ship.py's OWN helper (one home, hard timeout, DRY-aware). It returns stdout as a STRING
-        # — read, not assumed: an earlier draft of this block invented SSH_BIN/DROPLET_USER and a
-        # subprocess call, none of which exist in this file.
-        # LOCAL IMPORT, aliased, like the rest of this file — `json` is not a module-level name
-        # here and the static gate (F821) caught that before it could reach a deploy. That is the
-        # angermann NameError class: the name exists in my head, not in this module.
-        _out = ssh('docker exec colt-web python3 /opt/shodan-skill/scripts/cost_ledger.py '
-                   '--duplicates', echo=False)
-        # duplicate_rows_from() demands the `rows_to_delete` KEY and raises otherwise, because the
-        # container may be running an image that does not know the flag and answers a DIFFERENT
-        # question. See its docstring: coercing that answer to zero is what printed a false clean.
-        # ONE HOME for reading cost_ledger's output, and it is cost_report's: ship.py had its own
-        # copy for about ten minutes, which is how `rfind('{\n  "ledger"')` and this parser would
-        # have drifted (class 32). `_cr` is a LOCAL name in two other functions here and a
-        # CompletedProcess in a third - it does not exist in main(), so import it here.
-        import cost_report as _costrep
-        _n, _groups, _over = _costrep.duplicate_rows_from(_out)
-        if _n:
-            print('  [!] cost ledger: %d re-inserted row(s) across %d group(s), overstating '
-                  'lifetime by $%.4f' % (_n, _groups, _over))
-            print('      These were manufactured by the old self-writing report, not by work '
-                  'anybody did.')
-            print('      Remove them when you want to: python cost_report.py --duplicates --apply')
-        else:
-            print('  [ok] cost ledger: no re-inserted rows')
-    except Exception as _e:
-        # A ledger we cannot read is UNKNOWN, not clean (class 1) - and the reason must be the
-        # REASON, not just its exception class: `ValueError` alone names nothing (class 26), and
-        # the one thing worth knowing here is WHICH of "no ssh", "no container" and "old image"
-        # it was.
-        print('  [!] cost-ledger duplicate check could not run - UNKNOWN, not clean.')
-        print('      %s: %s' % (type(_e).__name__, _e))
-
-    # ---- IS THE BILL RIGHT? (6 Dec 2026) -----------------------------------------------------
-    #      The operator: "every day ... correlation between what we used and what DO is counting
-    #      ... to be sure we are not being overcharged or there is no hack using our Serverless".
-    #      The DAILY check is .github/workflows/finops-daily.yml (off-box, so the billing token
-    #      never sits in the internet-facing container). ship.py does the two things only this
-    #      machine can: keep that workflow's DO_API_TOKEN secret in place from the gitignored
-    #      local copy, and print today's verdict on every release. Both are reported, never fatal:
-    #      spend is not a deploy fault, and a release must not wait on DigitalOcean's billing API.
-    finops_verdict_line(run_reconcile=not DRY)
-
+def model_and_domain_checks(web):
+    """Is the model chain callable and does DNS point here. Both stop a release before anything moves."""
     # ---- DOES THE CHAIN WE ARE ABOUT TO SHIP EXIST? -----------------------------------------
     #      modelcheck.py is a BUILDING BLOCK, not a second command (operating principle 7).
     #      do_verify() already asserts this - in STEP 5, after the image is built, scanned, pushed
@@ -2790,127 +2388,89 @@ def main():
             print("  [!] domain check: %s - continuing" % ("UNKNOWN, not verified" if _dm == 2
                                                          else "could not run (rc %s)" % _dm))
 
-    # ---- STAGING GATE — validate on the twin BEFORE production is touched -------------------
-    #      The 2026-08-07 outage had no environment in which the change could be REBOOTED first.
-    #      stagegate deploys to the staging droplet, health-checks it, reboots it, health-checks it
-    #      again, then has 2 soldiers + 2 auditors write the verdict digest to email + Telegram.
-    #      The gate itself is deterministic (operating principle 5: the LLM assists, never decides).
-    #      Skipped by --no-stage, and never blocks a rollback.
-    # ---- ONE DEPLOY AT A TIME (teamlock.py) ---------------------------------------------------
-    #      Covers the staging gate AND both production deploys, deliberately as ONE lock: the gate
-    #      reboots the twin, and a second developer's gate starting mid-reboot reads the first
-    #      developer's half-booted box as a failure. CI serialises itself with a concurrency group;
-    #      this is what makes a laptop respect the same queue. Fails OPEN if the droplet is
-    #      unreachable - the deploy below would fail anyway, with a better message.
-    _lock = None
-    if not DRY:
-        import teamlock
-        if a.break_lock:
-            # ONE COMMAND (principle 7). Before this flag the repair was "run teamlock --break,
-            # then run ship.py" - two commands, which is the rule this repo keeps breaking. It is
-            # deliberate and loud, in the same family as SHIP_ALLOW_BRANCH / SHIP_ALLOW_BEHIND:
-            # the operator is asserting that the holding run is dead. It is never automatic,
-            # because with two developers an automatic break is how one deploy lands on top of
-            # another mid-recreate.
-            _r = teamlock.release(force=True)
-            print("  deploy lock: BROKE it deliberately (--break-lock) -> %s"
-                  % _r.get("RESULT", _r))
-        _lock = teamlock.held("staging gate + production deploy")
-        if not _lock.__enter__():
-            sys.exit(2)
 
-    if not a.no_stage and not DRY:
-        print("\n" + "-" * 74)
-        print("  STAGING GATE — validate on the twin, reboot it, then decide     [+%ds]"
-              % int(time.time() - T0))
-        print("-" * 74)
+ON_RUNNER = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+def predeploy():
+    """`--predeploy`, on the runner, before production is touched: room on the disk, databases up, models and DNS."""
+    do_storage()
+    if do_databases() == 4:
+        print("  [X] STOPPED: production has no room, and a full disk stops the databases.")
+        return 2
+    model_and_domain_checks(web=True)
+    return 0
+
+
+def do_remediate():
+    """`--remediate`, every morning on GitHub: databases and pages, then every repair that passed its rehearsal."""
+    if do_databases() == 4:
+        return 2
+    import critfix
+    sys.stdout.flush()
+    rc = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700).returncode
+    if rc in (0, 3):                       # 3: a HIGH without a good fix stays. It is in the mail, nobody is woken for it.
+        print("  DONE in %ds - no CRITICAL left, every page answers" % int(time.time() - T0))
+        return 0
+    print("  [X] %s" % {critfix.PAGE_BROKEN: "a page is broken", critfix.CRITICAL_LEFT: "a CRITICAL is left that needs a person"}.get(
+        rc, "the repair could not run"))
+    return 1
+
+
+def do_promote(tag, owner, rollback=False):
+    sys.path.insert(0, os.path.join(HERE, "deploy", "pipeline"))
+    import promote
+    # The engine of an older image never equals this checkout, so a rollback is judged by the site alone.
+    return promote.go(tag, owner, (lambda: True) if rollback else (lambda: do_verify(True, True)), ssh_script, rollback=rollback)
+
+
+def on_this_pc():
+    """What only the operator's PC can do after a release: his decks to tasks, the reports into his folder."""
+    if os.environ.get("SHIP_MOM", "1").strip() != "0":
+        subprocess.run([sys.executable, os.path.join(HERE, "momtasks.py")], timeout=600)
+    subprocess.run([sys.executable, os.path.join(HERE, "cvewatch.py"), "--pull-html"], timeout=600)
+    subprocess.run([sys.executable, os.path.join(HERE, "deploy", "estate", "report.py"), "--pull"], timeout=200)
+
+
+def do_road(message, flow=None):
+    """THE ROAD, the same for everybody: branch, pull request, gate, merge; GitHub builds once, scans, tests on the twin
+    with a reboot, deploys the same images, and goes back by itself. This PC deploys nothing and needs no server key."""
+    if flow is None:
+        import shipflow as flow
+    if DRY:
+        flow.run(message, dry=True)
+        return 0
+    owner = flow.is_admin()
+    if owner:
+        flow.governance()
+        refresh_documents()
+    _clear_stale_git_locks()
+    collaboration_guards(deploying=False)
+    ok, info = flow.run(message)
+    if not ok:
+        print("\n[X] %s" % info.get("error", "the PR flow did not complete"))
+        if info.get("url"):
+            print("    The work is pushed and the PR is open: %s" % info["url"])
+            print("    Fix what the gate named, then re-run: python ship.py")
+        return 2
+    rc = flow.follow(info.get("merge_sha") or flow.current_sha())
+    if rc == 0:
         try:
-            import stagegate
-            gate, digest = stagegate.run(reboot_test=not a.fast_stage)
-            _stage_verdict = gate
-            print("\n" + (digest or "").replace("\n", "\n  "))
-            print("\n  STAGING GATE: %s" % gate)
-            print("  " + (stagegate.notify("cybergod staging validation: %s" % gate, digest) or ""))
-            if gate != "GO":
-                print("\n  [!] REFUSING TO DEPLOY TO PRODUCTION — staging did not validate.")
-                print("      Nothing was changed on %s." % HOST)
-                # GOVERNANCE LOOP: the panel already produced an RCA and a proposal. Rather than
-                # ending here and costing another full round-trip, offer to execute an ALLOWLISTED
-                # action — on STAGING only, behind an explicit approval and a TOTP code — then
-                # re-check and re-review. Production is reachable from there only after a second
-                # approval, a second code, and an automatic backup.
-                try:
-                    import govern
-                    res = govern.run(stagegate.last_verdict(), stagegate.STAGING, HOST,
-                                     stagegate.ssh_script,
-                                     lambda: stagegate.run(reboot_test=False),
-                                     notify=stagegate.notify)
-                    if res in ("fixed-staging", "promote"):
-                        print("\n  Staging is green again. Re-run `python ship.py` to deploy.")
-                except (EOFError, KeyboardInterrupt):
-                    print("\n  (governance skipped — no interactive terminal)")
-                except Exception as _g:
-                    print("  [!] governance loop unavailable (%s)" % type(_g).__name__)
-                print("      Override deliberately with:  python ship.py --no-stage")
-                # RELEASE ON A DECIDED OUTCOME. The lock used to come off only after a SUCCESSFUL
-                # deploy, so every staging NO-GO held it for the full 45-minute staleness window -
-                # and the line directly above tells the operator to re-run, which the lock then
-                # refuses. He met it as "[X] ANOTHER DEPLOY IS RUNNING - holder: himself".
-                # This does NOT weaken the doctrine that STALENESS, not release, is what guarantees
-                # the lock: a SIGKILL still cannot run this, and the 45-minute backstop is
-                # unchanged. It only stops an ORDERLY, decided refusal from behaving like a crash.
-                # Nothing is deploying at this point - the gate refused before production was
-                # touched - so holding it protects nobody.
-                if _lock is not None:
-                    _lock.__exit__(None, None, None)
-                    _lock = None
-                sys.exit(2)
-        except SystemExit:
-            raise
-        except Exception as _e:
-            # A broken GATE must not become a broken DEPLOY. Report loudly, continue — the same
-            # doctrine as the FP auditor: a check is a signal, not an authority over the pipeline.
-            print("  [!] staging gate could not run (%s: %s) — continuing to production."
-                  % (type(_e).__name__, str(_e)[:160]))
+            import ui_preview_stamp
+            ui_preview_stamp.record_shipped()
+        except Exception as e:
+            print("  [!] the preview stamp was not written (%s) - the next ship asks for a preview again" % type(e).__name__)
+        if owner:
+            flow.isolate_keys()
+            try:
+                on_this_pc()
+            except Exception as e:
+                print("  [!] reports on this PC not refreshed (%s)" % type(e).__name__)
+    return rc
 
-    # WHICH PATH DEPLOYS. Default today is direct ssh from this PC, because that is the path with
-    # years of runs behind it and CLAUDE.md defect class 51 is explicit that an unexercised route
-    # ships broken. `SHIP_DEPLOY=ci` flips it permanently with no code change, for the day the
-    # droplet key should live only in GitHub Actions and no laptop. `--ci` flips it for one run.
-    _use_ci = a.ci or os.environ.get("SHIP_DEPLOY", "").lower() == "ci"
-    _grafana_note = ""
-    if web:
-        do_web(_use_ci)
-        # GRAFANA FOLLOWS THE CANONICAL HOST. Its root URL lives in the VideoDead stack's files on
-        # the droplet, which nothing committed describes; domainmove.py measures it, edits only the
-        # files that carry the departing URL, recreates ONLY grafana and proves the result from
-        # Grafana's own appUrl. Idempotent: an already-moved Grafana is one read and no change.
-        # Reported, never fatal - a dashboard URL is not a reason to roll back the app.
-        if not DRY:
-            _gr = subprocess.run([sys.executable, os.path.join(HERE, "domainmove.py"),
-                                  "--grafana"]).returncode
-            if _gr == 1:
-                # Recorded AFTER do_verify, which starts by clearing VERIFY_FAILURES: appended
-                # here it would be erased before the release notes could quote it.
-                _grafana_note = ("Grafana's root URL does not follow the canonical host "
-                                 "(domainmove.py --grafana printed the files and the running appUrl)")
-                print("  [!] " + _grafana_note)
-            elif _gr != 0:
-                print("  [!] Grafana root URL: UNKNOWN, not verified (rc %s)" % _gr)
-    if bots:
-        do_bots()
 
-    ok = do_verify(web, bots)
-    if _grafana_note:
-        VERIFY_FAILURES.append(_grafana_note)
-
-    # The deploy itself is done. caddyguard/perseus/dbbackup below are idempotent building blocks
-    # that two runs can safely overlap on, so the lock comes off here rather than at the very end:
-    # holding it through a 10-minute tail is how the next developer concludes it is stuck.
-    if _lock is not None:
-        _lock.__exit__(None, None, None)
-        _lock = None
-
+def aftercare(a, web, ok, _stage_verdict, _test_summary):
+    """Everything after a verified deploy. ONE HOME: the direct path and the pipeline's aftercare job both end here."""
     # ---- SHARED-PROXY GUARDRAILS (2026-08-07 outage) -----------------------------------------
     #      Every project on this box appends a MARKED block into ONE shared /opt/videodead/
     #      Caddyfile. On 6 Aug a deploy truncated jobhuntwow's block; Caddy reads its config only
@@ -3193,7 +2753,7 @@ def main():
         # ship; the full report is mailed + Telegrammed by cvewatch itself. SHIP_CVE=0 skips it.
         if os.environ.get("SHIP_CVE", "1").strip() != "0" and not DRY:
             try:
-                _cv = subprocess.run([sys.executable, os.path.join(HERE, "cvewatch.py"), "--send"],
+                _cv = subprocess.run([sys.executable, os.path.join(HERE, "cvewatch.py"), "--send"] + (["--public"] if ON_RUNNER else []),
                                      capture_output=True, text=True, encoding="utf-8",
                                      errors="replace", timeout=3000)
                 print((_cv.stdout or "").rstrip() or "  CVE watch: no output")
@@ -3231,7 +2791,7 @@ def main():
         # task on tasks.herkos.net, once. After the deploy, because app.mom_tasks ships in this
         # colt-web image. On Windows it also (re)installs the hourly task that keeps doing it for
         # every new deck. Never fails the ship. SHIP_MOM=0 skips it.
-        if os.environ.get("SHIP_MOM", "1").strip() != "0" and not DRY:
+        if os.environ.get("SHIP_MOM", "1").strip() != "0" and not DRY and not ON_RUNNER:      # the decks are on his PC
             try:
                 _mt = subprocess.run([sys.executable, os.path.join(HERE, "momtasks.py")],
                                      capture_output=True, text=True, encoding="utf-8",
@@ -3323,11 +2883,534 @@ def main():
     sys.exit(0 if ok else 1)
 
 
+def do_fleet():
+    """Every project's own ship.py, herkos.net last. THE RECURSION GUARD: the fleet runs this file
+    again for herkos.net, so its children carry FLEET_ENV and a fleet inside a fleet is refused."""
+    if os.environ.get(FLEET_ENV) == "1":
+        print("  [X] --fleet inside a fleet run: refused")
+        return 2
+    if DRY or GATES_OFFLINE:
+        print("  fleet: would ship every project in perseus.ROLLOUT, one after another")
+        return 0
+    return subprocess.run([sys.executable, os.path.join(HERE, "perseus.py"), "--rollout"], cwd=HERE,
+                          env=dict(os.environ, **{FLEET_ENV: "1"})).returncode
+
+
+def main():
+    global DRY
+    ap = argparse.ArgumentParser(description="The one command: test, ship, verify.")
+    ap.add_argument("-m", "--message", default=None, help="commit message")
+    ap.add_argument("--test", action="store_true", help="run tests only, change nothing")
+    ap.add_argument("--web", action="store_true", help="only deploy the web app")
+    ap.add_argument("--bots", action="store_true", help="only deploy the Telegram bots")
+    ap.add_argument("--direct", action="store_true",
+                    help="EMERGENCY, when GitHub is down: test here, deploy from this PC straight to the server")
+    ap.add_argument("--add-developer", metavar="GITHUB_LOGIN", default=None,
+                    help="invite a developer and switch on reviews: he ships with the same `python ship.py`")
+    ap.add_argument("--predeploy", action="store_true", help="(pipeline) disk, databases, models and DNS before a deploy")
+    ap.add_argument("--promote", metavar="TAG", default=None, help="(pipeline) deploy these scanned images, go back if they fail")
+    ap.add_argument("--image-owner", default="ghcr.io/feranicus/electronic", help="(pipeline) where the images are")
+    ap.add_argument("--going-back", action="store_true", help="(pipeline) TAG is an older version on purpose")
+    ap.add_argument("--remediate", action="store_true", help="(every morning on GitHub) databases, pages, security repairs")
+    ap.add_argument("--aftercare", action="store_true", help="(pipeline) backups, sites, security fixes, reports")
+    ap.add_argument("--no-test", action="store_true", help="skip the test gate")
+    ap.add_argument("--no-preview", action="store_true",
+                    help="ship a frontend change without previewing it locally first (the "
+                         "standing rule is to look at every UI change; this is the override)")
+    ap.add_argument("--no-stage", action="store_true",
+                    help="skip the staging validation and deploy straight to production")
+    ap.add_argument("--fast-stage", action="store_true",
+                    help="validate on staging but SKIP the reboot test (faster, weaker — the "
+                         "reboot is the test that would have caught the 2026-08-07 outage)")
+    ap.add_argument("--break-lock", action="store_true",
+                    help="drop a deploy lock you are SURE is dead, then ship — one command "
+                         "instead of `teamlock.py --break` followed by `ship.py`. Never "
+                         "automatic: with two developers that is how one deploy lands on top "
+                         "of another mid-recreate.")
+    ap.add_argument("--pr", action="store_true", help="the default since 24 Dec 2026, kept so old habits work")
+    ap.add_argument("--decommission", metavar="SITES", default=None,
+                    help="after a VERIFIED ship, retire these vhosts from the shared proxy "
+                         "(names or a decommission.py group key, e.g. jev)")
+    ap.add_argument("--retire-stack", metavar="STACK", default=None,
+                    help="after a VERIFIED ship, back up and remove non-web stacks from the "
+                         "droplet, comma-separated (stackretire.RETIRABLE: amnezia, videodead-app, jev)")
+    ap.add_argument("--model-bakeoff", action="store_true",
+                    help="measure every catalog model NOT in the chain, then exit. Changes nothing")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")
+    ap.add_argument("--fix-ci-key", action="store_true",
+                    help="prove the deploy key works and set the DROPLET_SSH_KEY secret from it "
+                         "(the CI deploy path has never authenticated; 'error in libcrypto')")
+    ap.add_argument("--rollback", nargs="?", const="AUTO", default=None,
+                    help="restore a known-good state and redeploy it (default: last-known-good; "
+                         "or pass a tag like good-20260722-143000)")
+    ap.add_argument("--fleet", action="store_true",
+                    help="ship every project: jobhw.org, s4biz.io, then herkos.net (each one's own ship.py)")
+    ap.add_argument("--new-inference-key", action="store_true",
+                    help="ask once (hidden) for a new DigitalOcean inference key, prove it against every "
+                         "model the estate calls, write every home, then ship")
+    ap.add_argument("--storage", action="store_true",
+                    help="only clean both droplets of old versions and write the storage report, then stop")
+    ap.add_argument("--databases", action="store_true",
+                    help="only check and repair the droplet's databases, then stop (an outage; every "
+                         "normal ship does this first anyway)")
+    a = ap.parse_args()
+    DRY = a.dry_run
+
+    if a.predeploy:
+        sys.exit(predeploy())
+    if a.remediate:
+        sys.exit(do_remediate())
+    if a.promote:
+        sys.exit(do_promote(a.promote, a.image_owner, rollback=a.going_back))
+    if a.aftercare:
+        aftercare(a, True, True, "GO (GitHub, with reboot)", "all suites passed (quality-and-secrets)")
+    if a.add_developer:
+        import shipflow
+        sys.exit(shipflow.add_developer(a.add_developer))
+
+    # THE MODEL BAKE-OFF, AS A FLAG RATHER THAN A SECOND SCRIPT.
+    #
+    # The measurement needs the inference key, the key lives on the droplet and not on the
+    # operator's PC, so the honest instruction used to be "ssh in, then docker exec model_watch",
+    # which is two commands and the rule says one. This runs it where it can see its subject,
+    # prints the table and exits. It deploys nothing, commits nothing and touches nothing, which
+    # is why it sits before every gate rather than inside the pipeline.
+    if a.model_bakeoff:
+        _eng = os.path.join(HERE, 'hermes-skills', 'shodan-assessment', 'scripts')
+        _cmd = [sys.executable, os.path.join(_eng, 'model_watch.py'), '--unused']
+        _out = ''
+        try:
+            _r = subprocess.run(_cmd, capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=900)
+            _out = (_r.stdout or '').rstrip()
+        except Exception as _e:
+            _out = ''
+            print('  local run skipped (%s)' % type(_e).__name__)
+        if 'catalog unavailable' in _out or not _out:
+            # THE REMOTE COPY IS LAST WEEK'S COPY, BY CONSTRUCTION.
+            # The first version of this fell straight through to `docker exec colt-web
+            # .../model_watch.py --unused`, which runs the file baked into the deployed IMAGE. A
+            # flag added in the working tree does not exist there until a deploy has happened, so
+            # the operator got `unrecognized arguments: --unused` and no measurement. Falling back
+            # to a stale copy of the very script being changed is worse than not falling back:
+            # say what is wrong and name the fix.
+            print('  the local run could not see the inference key.')
+            print('  it is read from the environment, or from assess-bot/.env in this repo.')
+            print('  trying the droplet, which runs the DEPLOYED copy of model_watch.py:')
+            _out = (ssh("docker exec colt-web python3 "
+                        "/opt/shodan-skill/scripts/model_watch.py --unused 2>&1 || true",
+                        timeout=900) or '').rstrip()
+            if 'unrecognized arguments' in _out or 'unrecognized argument' in _out:
+                print('')
+                print('  [X] the droplet is running an OLDER model_watch.py that has no --unused.')
+                print('      Two ways out, both one command:')
+                print('        put OPENAI_API_KEY (or DO_INFERENCE_KEY) in assess-bot/.env and')
+                print('        re-run this, which measures with the code in this working tree; or')
+                print('        run `python ship.py` first to deploy, then re-run the bake-off.')
+                print('      Measuring nothing is the right outcome here. Nothing was changed.')
+                return 2
+        print(_out or '  model-bakeoff: no output')
+        return 0
+
+    # The CI deploy path has NEVER authenticated: every run dies at the first ssh with
+    # "error in libcrypto", which means the DROPLET_SSH_KEY secret is not a usable OpenSSH private
+    # key. A GitHub secret cannot be read back by anyone, so the only way to know is to prove a
+    # local key works and then overwrite the secret FROM that proven key. Narrow, read-only until
+    # the checks pass, and it exits here rather than continuing into a deploy.
+    # ONE COMMAND. This does NOT exit: it repairs the credential and then ships as normal, because
+    # "run the key fix, then run the ship" is two commands and two commands is the rule I keep
+    # breaking. A key that cannot be proven stops the run (exit 2) rather than shipping quietly
+    # with CI still broken.
+    if a.fix_ci_key and not DRY:
+        import ci_key
+        print("\n" + "-" * 74)
+        print("  CI DEPLOY KEY — prove it, then set the secret from it")
+        print("-" * 74)
+        _kp = ci_key.find_key()
+        # ALWAYS RE-AUTHORIZE, never infer the droplet's state from this laptop's own login.
+        #
+        # 2026-10-16. The flag means "make the CI key work". It was reading `check(_kp)` first and
+        # doing nothing when that passed - but check() proves THIS MACHINE can log in, which says
+        # nothing about whether the runner's public half is still in the droplet's
+        # authorized_keys. CI was failing `Permission denied (publickey)` on staging while a
+        # re-run of --fix-ci-key reported everything healthy and changed nothing, because the
+        # laptop's own key opened the door and the question was never asked.
+        #
+        # It is idempotent by construction (`grep -qxF ... ||`), costs one ssh per host, and is
+        # the entire point of the flag: ASSERT the state rather than deduce it.
+        if _kp and ci_key.parses(_kp)[0] is True:
+            _ok_authz, _rows = ci_key.authorize_everywhere(_kp)
+            for _label, _host, _row_ok, _detail in _rows:
+                print("  %s authz: %-10s %s" % ("[ok]" if _row_ok else "[X] ", _label, _detail))
+        _ok_key = bool(_kp) and ci_key.check(_kp)
+        if not _ok_key:
+            # The usual reason, measured on this PC on 2026-10-14: the only deploy key here has a
+            # PASSPHRASE, and a runner has no keyboard. Minting a dedicated passphrase-less key is
+            # the automated repair, not an operator step, and it leaves his own key untouched.
+            if not _kp:
+                print("  no private key found in %s" % ", ".join(ci_key.CANDIDATES))
+            # AUTHORIZE BEFORE MINTING. check() now proves staging as well as production, so the
+            # ordinary reason to land here is no longer "the key is unusable" but "the key is not
+            # in the staging twin's authorized_keys yet" - the 2026-10-15 pipeline failure.
+            # Rotating a working credential to repair one missing line would be a much larger act
+            # than the fault; ensure_usable() tries the small fix first and mints only when
+            # OpenSSH itself refuses the key.
+            _ok_key, _kp = ci_key.ensure_usable(_kp)
+        if not _ok_key:
+            print("\n  [X] no key could be made usable by GitHub Actions. The secret was NOT")
+            print("      touched and nothing was shipped. Fix what is named above and re-run.")
+            sys.exit(2)
+        # WHICH SCOPE ACTUALLY WINS. GitHub's own reference: "If a secret with the same name
+        # exists at multiple levels, the secret at the lowest level takes precedence... the
+        # environment-level secret takes precedence." deploy.yml's deploy job declares
+        # `environment: production`, so a repo-level `gh secret set` can be written correctly and
+        # still never be read. Measure the scopes, print them, then write the proven key into
+        # every one of them so they cannot disagree.
+        _scopes = ci_key.scopes()
+        if _scopes:
+            print("  %s is defined in: %s" % (ci_key.SECRET,
+                                              ", ".join(s for s, _ in _scopes)))
+            print("  (GitHub: the LOWEST level wins -> %s)" % _scopes[-1][0])
+        else:
+            print("  scopes could not be read from GitHub - writing every scope the workflows use")
+        _ok_push, _details = ci_key.push_everywhere(_kp)
+        for _label, _ok, _d in _details:
+            print("  %s %-22s %s" % ("[ok]" if _ok else "[X] ", _label, _d))
+        if not _ok_push:
+            sys.exit(2)
+        print("  continuing with the normal ship.")
+
+    if a.rollback is not None:
+        do_rollback(a.rollback)          # exits inside
+        return
+
+    # ---- ONE ORCHESTRATOR (operator, 23 Dec 2026): databases, key, fleet are phases of THIS file --
+    # DATABASES FIRST, before the preview question, the tests and the gate: a site that is down now
+    # must not wait behind any of them, nor stay down because one of them said no.
+    _only_direct = [n for n in ("web", "bots", "no_stage", "fast_stage", "break_lock", "decommission", "retire_stack") if getattr(a, n)]
+    if _only_direct and not (a.direct or a.test or os.environ.get("SHIP_FLOW", "").lower() == "direct"):
+        # Said, not ignored: on the road these would do nothing and look as if they had worked.
+        sys.exit("[X] %s works from this PC on the server itself, so it needs --direct as well." % ", ".join(
+            "--" + n.replace("_", "-") for n in _only_direct))
+    _here = a.direct or a.storage or a.databases or a.fleet or a.new_inference_key     # these work on the server from here
+    if _here and not (a.test or DRY or GATES_OFFLINE):
+        _st_rc = do_storage(deliver=a.storage)          # before the databases: a dead one needs room to come back
+        if a.storage:
+            sys.exit(_st_rc)
+        _db_rc = do_databases()
+        if _db_rc == 4:
+            print("\n  [X] STOPPED: production has no room for a build, and a full disk stops the databases.")
+            print("      Nothing was deployed. The numbers are above.")
+            sys.exit(2)
+        if a.databases:
+            sys.exit(_db_rc)
+    if a.new_inference_key and not (a.test or DRY or GATES_OFFLINE):
+        import set_secret as _sk
+        if _sk.rotate_inference_key() != 0:
+            print("\n  [X] the new inference key was not installed - nothing shipped.")
+            sys.exit(2)
+    if a.fleet:
+        sys.exit(do_fleet())
+
+    web = a.web or not (a.web or a.bots)
+    bots = a.bots or not (a.web or a.bots)
+
+    print("=" * 74)
+    print("  ship.py — %s" % ("DRY RUN" if DRY else "live"))
+    print("  target : %s@%s   web=%s bots=%s   %s"
+          % (USER, HOST, web, bots, "direct SSH from this PC" if a.direct else "GitHub: gate, build, test platform, production"))
+    print("=" * 74)
+
+    # ---- LOOK AT IT FIRST -----------------------------------------------------------------
+    # STANDING RULE (operator, 9 Aug 2026): a frontend UI/UX change is previewed locally and
+    # LOOKED AT before it ships. Enforced rather than remembered, because this session shipped
+    # four colour defects that a ten-second look would have caught and no gate could: a dark bar
+    # framing a light page (twice), white text on a white menu, an unreadable badge. Every
+    # automated check was green each time. A gate can measure contrast; it cannot see.
+    #
+    # You are only stopped when there is something NEW to look at: if the UI is byte-identical to
+    # what is already deployed, this says nothing.
+    if not (a.test or DRY or a.no_preview):
+        try:
+            import ui_preview_stamp
+            ok_ui, why = ui_preview_stamp.check()
+            if ok_ui:
+                print("  frontend: %s" % why)
+            else:
+                print("\n" + "=" * 74)
+                print("  STOP — the frontend has not been looked at.")
+                print("  " + why)
+                print("")
+                print("  Run this, look at the pages it lists, then ship:")
+                print("      python preview.py")
+                print("")
+                print("  It also prints a LAN address for your phone. Four colour defects this")
+                print("  week were invisible to every automated check and obvious on screen.")
+                print("")
+                print("  Deliberately skipping the look:  python ship.py --no-preview")
+                print("=" * 74)
+                sys.exit(2)
+        except SystemExit:
+            raise
+        except Exception as _e:
+            # A broken guard must never become a broken deploy. Same doctrine as the FP auditor.
+            print("  [!] preview check skipped (%s) - not blocking" % type(_e).__name__)
+
+    # On the road the gate on GitHub runs them, in the pinned toolchain this PC does not have.
+    _flow_pr = not a.direct and os.environ.get("SHIP_FLOW", "").lower() != "direct"
+    if a.test or not (a.no_test or _flow_pr):
+        do_tests()
+    if a.test:
+        print("\n--test: tests only. Nothing deployed.")
+        return
+
+    # ---- HOW THE CODE REACHES main --------------------------------------------------------
+    # PR FLOW (the two-developer path, and now the default once SHIP_FLOW=pr is set):
+    #   branch -> push -> PR -> WAIT for quality-and-secrets -> merge. main then only ever
+    #   receives commits a green gate has already seen, for everybody, with no admin bypass.
+    #
+    #   This is not a preference. GitHub's rules reference says a required status check must pass
+    #   "before collaborators can make changes to a branch", and a fresh commit has no check runs
+    #   yet - so a required check can NEVER be satisfied by a direct push. That is the
+    #   `Bypassed rule violations` line on every ship, and it is why a collaborator's push would
+    #   be rejected AFTER the staging gate and before the safe-point.
+    #
+    #   MERGING IS THE DEPLOY. pipeline.yml fires on push to main and is the one automatic path to
+    #   production. So in PR mode ship.py STOPS after the merge: deploying here as well would
+    #   re-create the two-paths-one-droplet defect that pipeline.yml exists to remove (measured
+    #   2026-10-15: the laptop shipped colt-web at 11:52Z, CI shipped the bots at 11:58Z).
+    if _flow_pr:
+        # deploying=False inside do_road: on this road the PC deploys nothing, and standing on a ship/ branch after
+        # a red gate is the normal state, so the next run resumes it.
+        sys.exit(do_road(a.message or "ship: engine + web update"))
+
+    # ---- FROM HERE ON: --direct, the emergency road, from this PC straight to the server ---------------------
+    print("  [!] --direct: this PC deploys. GitHub sees the commit marked [direct] and does not deploy it again.")
+    refresh_documents()
+    do_git((a.message or "ship: engine + web update") + " " + DIRECT_MARK)
+
+    # Facts the release notes will quote. Set here so they can never be unbound: `--no-stage` is a
+    # real option, and a NameError inside the notes' own try/except would make them silently never
+    # send while printing nothing -- the exact failure mode this repo keeps recording.
+    _stage_verdict = "not run (--no-stage)"
+    _test_summary = "all suites passed (ship.py exits before deploying if any fail)"
+
+    # ---- IS THE INFERENCE CREDENTIAL THE SAME IN EVERY PLACE THAT SHIPS IT? -----------------
+    #      This runs BEFORE modelcheck because a split credential produces the identical symptom
+    #      and modelcheck cannot tell them apart: it asks colt-web, and colt-web is the one home
+    #      that was always correct. On 22 Nov 2026 `deepseek-v4.1-flash` returned 403 from the bots
+    #      for an afternoon because `cassandra-bot/.env` had held its own, older OPENAI_API_KEY
+    #      since 8 July while `assess-bot/.env` carried the new one - and `deploy.py::BOTS_SECRETS`
+    #      packs BOTH, so every --reuse deploy re-shipped the stale half.
+    #      REPORTED, NEVER BLOCKING - the precedent is report_requirement_drift(). These files are
+    #      gitignored, so CI legitimately has none of them, and a gate that cannot see its subject
+    #      must not deliver a verdict about it (class 1).
+    try:
+        import set_secret as _ss
+        _homes = _ss.key_homes()
+        if not _homes:
+            print('  [i] inference credential: no env file present here - not checked (gitignored; '
+                  'CI has none). This is an UNKNOWN, not a pass.')
+        elif len({h[2] for h in _homes}) > 1:
+            print('  [!] THE INFERENCE CREDENTIAL IS SPLIT ACROSS THE FILES deploy.py SHIPS:')
+            for _p, _n, _fp, _ln in _homes:
+                print('      %-46s %-18s sha256 %s' % (_p, _n, _fp))
+            print('      Whichever surface holds the older value answers HTTP 403 for any model')
+            print('      granted only to the newer key - an accurate reply to a stale credential,')
+            print('      which reads exactly like a wrong model id. Repair, then re-run:')
+            print('        python set_secret.py OPENAI_API_KEY')
+        else:
+            print('  [ok] inference credential: all %d home(s) agree (sha256 %s)'
+                  % (len(_homes), sorted({h[2] for h in _homes})[0]))
+    except Exception as _e:
+        print('  [!] credential-home check skipped (%s) - UNVERIFIED, not verified.'
+              % type(_e).__name__)
+
+    # ---- PHANTOM ROWS IN THE COST LEDGER ------------------------------------------------------
+    #      REPORTED, NEVER REMOVED. Until 6 Dec 2026 `cost_report.py` ran `--backfill` on every
+    #      invocation, and the backfill gave any undated `assess_done` event `time.time()` — so it
+    #      could never dedupe and was re-inserted, dated TODAY, once per run. Three report runs on
+    #      6 Dec took the ledger 639 -> 664 -> 689 and showed "75 assessments today" on a day the
+    #      operator ran none. The write path is fixed; the rows it already created are still in the
+    #      books, and lifetime cost is overstated by exactly their cost.
+    #
+    #      Deleting from the operator's books is HIS decision, so this prints the number and the
+    #      command. It is the same shape as report_requirement_drift(): name it, never block.
+    try:
+        # ship.py's OWN helper (one home, hard timeout, DRY-aware). It returns stdout as a STRING
+        # — read, not assumed: an earlier draft of this block invented SSH_BIN/DROPLET_USER and a
+        # subprocess call, none of which exist in this file.
+        # LOCAL IMPORT, aliased, like the rest of this file — `json` is not a module-level name
+        # here and the static gate (F821) caught that before it could reach a deploy. That is the
+        # angermann NameError class: the name exists in my head, not in this module.
+        _out = ssh('docker exec colt-web python3 /opt/shodan-skill/scripts/cost_ledger.py '
+                   '--duplicates', echo=False)
+        # duplicate_rows_from() demands the `rows_to_delete` KEY and raises otherwise, because the
+        # container may be running an image that does not know the flag and answers a DIFFERENT
+        # question. See its docstring: coercing that answer to zero is what printed a false clean.
+        # ONE HOME for reading cost_ledger's output, and it is cost_report's: ship.py had its own
+        # copy for about ten minutes, which is how `rfind('{\n  "ledger"')` and this parser would
+        # have drifted (class 32). `_cr` is a LOCAL name in two other functions here and a
+        # CompletedProcess in a third - it does not exist in main(), so import it here.
+        import cost_report as _costrep
+        _n, _groups, _over = _costrep.duplicate_rows_from(_out)
+        if _n:
+            print('  [!] cost ledger: %d re-inserted row(s) across %d group(s), overstating '
+                  'lifetime by $%.4f' % (_n, _groups, _over))
+            print('      These were manufactured by the old self-writing report, not by work '
+                  'anybody did.')
+            print('      Remove them when you want to: python cost_report.py --duplicates --apply')
+        else:
+            print('  [ok] cost ledger: no re-inserted rows')
+    except Exception as _e:
+        # A ledger we cannot read is UNKNOWN, not clean (class 1) - and the reason must be the
+        # REASON, not just its exception class: `ValueError` alone names nothing (class 26), and
+        # the one thing worth knowing here is WHICH of "no ssh", "no container" and "old image"
+        # it was.
+        print('  [!] cost-ledger duplicate check could not run - UNKNOWN, not clean.')
+        print('      %s: %s' % (type(_e).__name__, _e))
+
+    # ---- IS THE BILL RIGHT? (6 Dec 2026) -----------------------------------------------------
+    #      The operator: "every day ... correlation between what we used and what DO is counting
+    #      ... to be sure we are not being overcharged or there is no hack using our Serverless".
+    #      The DAILY check is .github/workflows/finops-daily.yml (off-box, so the billing token
+    #      never sits in the internet-facing container). ship.py does the two things only this
+    #      machine can: keep that workflow's DO_API_TOKEN secret in place from the gitignored
+    #      local copy, and print today's verdict on every release. Both are reported, never fatal:
+    #      spend is not a deploy fault, and a release must not wait on DigitalOcean's billing API.
+    finops_verdict_line(run_reconcile=not DRY)
+
+    model_and_domain_checks(web)
+
+    # ---- STAGING GATE — validate on the twin BEFORE production is touched -------------------
+    #      The 2026-08-07 outage had no environment in which the change could be REBOOTED first.
+    #      stagegate deploys to the staging droplet, health-checks it, reboots it, health-checks it
+    #      again, then has 2 soldiers + 2 auditors write the verdict digest to email + Telegram.
+    #      The gate itself is deterministic (operating principle 5: the LLM assists, never decides).
+    #      Skipped by --no-stage, and never blocks a rollback.
+    # ---- ONE DEPLOY AT A TIME (teamlock.py) ---------------------------------------------------
+    #      Covers the staging gate AND both production deploys, deliberately as ONE lock: the gate
+    #      reboots the twin, and a second developer's gate starting mid-reboot reads the first
+    #      developer's half-booted box as a failure. CI serialises itself with a concurrency group;
+    #      this is what makes a laptop respect the same queue. Fails OPEN if the droplet is
+    #      unreachable - the deploy below would fail anyway, with a better message.
+    _lock = None
+    if not DRY:
+        import teamlock
+        if a.break_lock:
+            # ONE COMMAND (principle 7). Before this flag the repair was "run teamlock --break,
+            # then run ship.py" - two commands, which is the rule this repo keeps breaking. It is
+            # deliberate and loud, in the same family as SHIP_ALLOW_BRANCH / SHIP_ALLOW_BEHIND:
+            # the operator is asserting that the holding run is dead. It is never automatic,
+            # because with two developers an automatic break is how one deploy lands on top of
+            # another mid-recreate.
+            _r = teamlock.release(force=True)
+            print("  deploy lock: BROKE it deliberately (--break-lock) -> %s"
+                  % _r.get("RESULT", _r))
+        _lock = teamlock.held("staging gate + production deploy")
+        if not _lock.__enter__():
+            sys.exit(2)
+
+    if not a.no_stage and not DRY:
+        print("\n" + "-" * 74)
+        print("  STAGING GATE — validate on the twin, reboot it, then decide     [+%ds]"
+              % int(time.time() - T0))
+        print("-" * 74)
+        try:
+            import stagegate
+            gate, digest = stagegate.run(reboot_test=not a.fast_stage)
+            _stage_verdict = gate
+            print("\n" + (digest or "").replace("\n", "\n  "))
+            print("\n  STAGING GATE: %s" % gate)
+            print("  " + (stagegate.notify("cybergod staging validation: %s" % gate, digest) or ""))
+            if gate != "GO":
+                print("\n  [!] REFUSING TO DEPLOY TO PRODUCTION — staging did not validate.")
+                print("      Nothing was changed on %s." % HOST)
+                # GOVERNANCE LOOP: the panel already produced an RCA and a proposal. Rather than
+                # ending here and costing another full round-trip, offer to execute an ALLOWLISTED
+                # action — on STAGING only, behind an explicit approval and a TOTP code — then
+                # re-check and re-review. Production is reachable from there only after a second
+                # approval, a second code, and an automatic backup.
+                try:
+                    import govern
+                    res = govern.run(stagegate.last_verdict(), stagegate.STAGING, HOST,
+                                     stagegate.ssh_script,
+                                     lambda: stagegate.run(reboot_test=False),
+                                     notify=stagegate.notify)
+                    if res in ("fixed-staging", "promote"):
+                        print("\n  Staging is green again. Re-run `python ship.py` to deploy.")
+                except (EOFError, KeyboardInterrupt):
+                    print("\n  (governance skipped — no interactive terminal)")
+                except Exception as _g:
+                    print("  [!] governance loop unavailable (%s)" % type(_g).__name__)
+                print("      Override deliberately with:  python ship.py --no-stage")
+                # RELEASE ON A DECIDED OUTCOME. The lock used to come off only after a SUCCESSFUL
+                # deploy, so every staging NO-GO held it for the full 45-minute staleness window -
+                # and the line directly above tells the operator to re-run, which the lock then
+                # refuses. He met it as "[X] ANOTHER DEPLOY IS RUNNING - holder: himself".
+                # This does NOT weaken the doctrine that STALENESS, not release, is what guarantees
+                # the lock: a SIGKILL still cannot run this, and the 45-minute backstop is
+                # unchanged. It only stops an ORDERLY, decided refusal from behaving like a crash.
+                # Nothing is deploying at this point - the gate refused before production was
+                # touched - so holding it protects nobody.
+                if _lock is not None:
+                    _lock.__exit__(None, None, None)
+                    _lock = None
+                sys.exit(2)
+        except SystemExit:
+            raise
+        except Exception as _e:
+            # A GATE THAT DID NOT RUN IS NOT A GATE THAT PASSED. This used to continue to production.
+            print("  [X] the staging gate could not run (%s: %s). Production was not touched." % (type(_e).__name__, str(_e)[:160]))
+            print("      Deliberately without it:  python ship.py --direct --no-stage")
+            if _lock is not None:
+                _lock.__exit__(None, None, None)
+            sys.exit(2)
+
+    _grafana_note = ""
+    if web:
+        do_web()
+        # GRAFANA FOLLOWS THE CANONICAL HOST. Its root URL lives in the VideoDead stack's files on
+        # the droplet, which nothing committed describes; domainmove.py measures it, edits only the
+        # files that carry the departing URL, recreates ONLY grafana and proves the result from
+        # Grafana's own appUrl. Idempotent: an already-moved Grafana is one read and no change.
+        # Reported, never fatal - a dashboard URL is not a reason to roll back the app.
+        if not DRY:
+            _gr = subprocess.run([sys.executable, os.path.join(HERE, "domainmove.py"),
+                                  "--grafana"]).returncode
+            if _gr == 1:
+                # Recorded AFTER do_verify, which starts by clearing VERIFY_FAILURES: appended
+                # here it would be erased before the release notes could quote it.
+                _grafana_note = ("Grafana's root URL does not follow the canonical host "
+                                 "(domainmove.py --grafana printed the files and the running appUrl)")
+                print("  [!] " + _grafana_note)
+            elif _gr != 0:
+                print("  [!] Grafana root URL: UNKNOWN, not verified (rc %s)" % _gr)
+    if bots:
+        do_bots()
+
+    ok = do_verify(web, bots)
+    if _grafana_note:
+        VERIFY_FAILURES.append(_grafana_note)
+
+    # The deploy itself is done. caddyguard/perseus/dbbackup below are idempotent building blocks
+    # that two runs can safely overlap on, so the lock comes off here rather than at the very end:
+    # holding it through a 10-minute tail is how the next developer concludes it is stuck.
+    if _lock is not None:
+        _lock.__exit__(None, None, None)
+        _lock = None
+
+    aftercare(a, web, ok, _stage_verdict, _test_summary)
+
+
 if __name__ == "__main__":
     # THE SHIP LOG. The operator used to scroll cmd and copy ~3,000 lines into a chat after every
     # run. shiplog re-runs this file as a child, keeps every byte in release-logs/ and mails +
     # Telegrams the file; the child sees SHIP_LOG_CHILD=1 and runs main() below. Off in CI.
     import shiplog
+    # On a runner the log is PUBLIC: these verbs print their verdict there and mail the rest.
+    if ON_RUNNER and os.environ.get(shiplog.CHILD_ENV) != "1" and {"--predeploy", "--promote", "--aftercare", "--remediate"} & set(sys.argv[1:]):
+        sys.exit(shiplog.tee(sys.argv[1:], os.path.abspath(__file__), SSH, "%s@%s" % (USER, HOST), quiet=True))
     # Not for --fleet: each project's ship keeps its own log, and perseus.rc2_reason() reads the NEWEST
     # one here - a fleet log written alongside would answer for herkos.net with jobhw.org's words.
     if shiplog.enabled() and "--fleet" not in sys.argv[1:]:

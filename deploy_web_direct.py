@@ -534,7 +534,14 @@ def main():
         # NOTHING IS PACKED. The sources do not travel, because the artifact is the image and the
         # image already exists. This is the whole point: what was scanned is what runs.
         print("== pull CI image %s (no source upload, no build on the droplet) ==" % ghcr, flush=True)
-        payload = "\n".join(["set -e", "mkdir -p /opt/colt-stack", remote_ghcr(ghcr, proxy), ""])
+        # ...except the few files that say HOW it runs. Without them a changed compose or Caddy file never reached a
+        # server on this path, while the image did. [24 Dec 2026]
+        cfg = pack(include=["docker-compose.web.yml", "deploy"])
+        with open(cfg, "rb") as fh:
+            conf = base64.b64encode(fh.read()).decode("ascii")
+        os.unlink(cfg)
+        payload = "\n".join(["set -e", "mkdir -p /opt/colt-stack", "base64 -d > /tmp/colt-conf.tgz <<'B64EOF'", conf, "B64EOF",
+                             "tar xzf /tmp/colt-conf.tgz -C /opt/colt-stack && rm -f /tmp/colt-conf.tgz", remote_ghcr(ghcr, proxy), ""])
         r = subprocess.run(SSH_BASE + [tgt, "bash -s"],
                            input=payload.encode("utf-8"), capture_output=True, timeout=900)
         out = (r.stdout or b"").decode("utf-8", "replace") + (r.stderr or b"").decode("utf-8", "replace")

@@ -15,6 +15,9 @@ would run 1069 tests, deploy to staging, and then be REJECTED at the push - afte
 before the safe-point. That is not a configuration wrinkle; it is the flow being wrong for two
 people.
 
+AFTER THE MERGE this follows pipeline.yml to the end and approves production for the owner (follow, approve), and it
+keeps the repository's own rules as code (governance): who may merge, who may deploy, who can read the server key.
+
 THE SHAPE: branch -> push -> PR -> WAIT for the gate -> merge. main only ever receives commits a
 green `quality-and-secrets` has already seen, for everybody, with no bypass and no admin exception.
 
@@ -161,6 +164,12 @@ def open_pr(branch, message, base=None):
     return ((num.stdout or "").strip() or "?"), url
 
 
+def is_admin():
+    """May this account change the repository's rules? Unknown is no: a developer's run then simply skips that part."""
+    r = _gh(["api", "repos/%s" % REPO, "--jq", ".permissions.admin"])
+    return r.returncode == 0 and (r.stdout or "").strip() == "true"
+
+
 def merge_pr(number, method="squash"):
     """Merge, and DELETE the branch. (ok, detail).
 
@@ -171,7 +180,15 @@ def merge_pr(number, method="squash"):
     r = _gh(["pr", "merge", str(number), "--repo", REPO, "--%s" % method, "--delete-branch"],
             timeout=180)
     out = ((r.stdout or "") + (r.stderr or "")).strip()
+    if r.returncode != 0 and "review" in out.lower() and is_admin():
+        # Nobody can approve his own pull request. The gate is green at this point; only the review is waived, and
+        # GitHub writes that down. A developer's change still needs the owner's review.
+        print("  merging the owner's own change without a second review (the gate is green)")
+        r = _gh(["pr", "merge", str(number), "--repo", REPO, "--%s" % method, "--delete-branch", "--admin"], timeout=180)
+        out = ((r.stdout or "") + (r.stderr or "")).strip()
     if r.returncode != 0:
+        if "review" in out.lower():
+            return False, "it waits for a review by the owner; run python ship.py again after that"
         return False, out[:300]
     return True, out[:200] or "merged"
 
@@ -201,7 +218,8 @@ def run(message, dry=False):
         ahead = (_git("rev-list", "--count", "origin/%s..HEAD" % BASE).stdout or "0").strip()
         if ahead in ("0", ""):
             print("  (nothing to ship: the tree is clean and %s is not ahead of origin)" % BASE)
-            return True, {"noop": True}
+            _git("fetch", "origin", BASE)
+            return True, {"noop": True, "merge_sha": (_git("rev-parse", "origin/%s" % BASE).stdout or "").strip()}
 
     br = cur if resuming else branch_name(message)
     info["branch"] = br
@@ -253,7 +271,209 @@ def run(message, dry=False):
     # Back to the base branch, fast-forwarded, so the next command starts where GitHub is.
     _git("checkout", base_before if base_before != br else BASE)
     _git("pull", "--ff-only", "origin", BASE, timeout=300)
+    # GitHub's own answer, not this PC's HEAD: another developer's merge may already be on top.
+    v = _gh(["pr", "view", str(num), "--repo", REPO, "--json", "mergeCommit", "-q", ".mergeCommit.oid"])
+    info["merge_sha"] = (v.stdout or "").strip() or (_git("rev-parse", "origin/%s" % BASE).stdout or "").strip()
     return True, info
+
+
+# ------------------------------------------------------------------------- after the merge: follow the pipeline
+PIPELINE = "pipeline.yml"
+FOLLOW_S = int(os.environ.get("SHIP_FOLLOW_S", "7200"))
+
+
+def _json(args):
+    r = _gh(args)
+    if r.returncode != 0:
+        return None
+    try:
+        return json.loads(r.stdout or "null")
+    except ValueError:
+        return None
+
+
+def _write(path, method, body=None):
+    """One GitHub API write, the body on stdin. (ok, words)"""
+    r = subprocess.run(["gh", "api", "-X", method, path] + (["--input", "-"] if body is not None else []), cwd=HERE,
+                       input=json.dumps(body) if body is not None else None, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=60)
+    return r.returncode == 0, ((r.stderr or r.stdout) or "").strip()[:200]
+
+
+def approve(run_id):
+    """Say yes to production for THIS run, when this account is the reviewer. Whoever runs `python ship.py` as the owner
+    asked for exactly this commit to go live, and staging has passed at this point. -> True, False (not the reviewer)"""
+    todo = _json(["api", "repos/%s/actions/runs/%s/pending_deployments" % (REPO, run_id)]) or []
+    mine = [d["environment"]["id"] for d in todo if d.get("current_user_can_approve")]
+    if not mine:
+        return False
+    ok, words = _write("repos/%s/actions/runs/%s/pending_deployments" % (REPO, run_id), "POST",
+                       {"environment_ids": mine, "state": "approved", "comment": "python ship.py, after the test platform said GO"})
+    if not ok:
+        print("  [!] the approval was not accepted: %s" % words)
+    return ok
+
+
+def follow(sha, sleep=time.sleep, now=time.time):
+    """Print every stage of the pipeline for one commit until production answers. 0 live, 1 failed, 2 unknown."""
+    t0, told, asked, started = now(), {}, False, False
+    print("\n  GitHub now deploys %s. Closing this window stops nothing; `python ship.py` picks it up again." % sha[:7])
+    while now() - t0 < FOLLOW_S:
+        runs = (_json(["api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=5" % (REPO, PIPELINE, sha)]) or {}).get("workflow_runs")
+        run = (runs or [None])[0]
+        stale = run and run["status"] == "completed" and run["conclusion"] != "success" and not told
+        if (runs == [] and now() - t0 > 90 or stale) and not started:
+            # Nothing ran for this commit, or it failed before: one new run, once.
+            ok, words = _write("repos/%s/actions/workflows/%s/dispatches" % (REPO, PIPELINE), "POST", {"ref": BASE})
+            print("  no good run for this commit yet - started one%s" % ("" if ok else ": " + words))
+            started = True
+            sleep(20)
+            continue
+        if not run or (stale and started):
+            sleep(10)
+            continue
+        jobs = (_json(["api", "repos/%s/actions/runs/%s/jobs?per_page=50" % (REPO, run["id"])]) or {}).get("jobs") or []
+        for j in jobs:
+            state = j.get("conclusion") or j.get("status")
+            if told.get(j["name"]) != state and state not in ("queued", "pending"):
+                told[j["name"]] = state
+                print("  [%4dm] %-46s %s" % ((now() - t0) // 60, j["name"][:46], state), flush=True)
+        if run["status"] == "waiting" and not asked:
+            asked = True
+            print("  production: %s" % ("approved" if approve(run["id"]) else "waits for the owner's approval: %s" % run["html_url"]))
+        if run["status"] == "completed":
+            if run["conclusion"] == "success":
+                print("\n  LIVE. %s is on production, checked there, and the aftercare is done (%dm)." % (sha[:7], (now() - t0) // 60))
+                return 0
+            print("\n  [X] the pipeline ended with: %s   %s" % (run["conclusion"], run["html_url"]))
+            for j in jobs:
+                for st in j.get("steps") or []:
+                    if st.get("conclusion") == "failure":
+                        print("      %s: %s" % (j["name"], st["name"]))
+            live = next((j for j in jobs if j["name"].startswith("production")), {})
+            print("      Production: %s" % {"success": "the new version IS live; what failed came after it",
+                                            "failure": "went back to the version before, or was never touched - the step above says which"}.get(
+                                                live.get("conclusion"), "not touched"))
+            return 1
+        sleep(POLL_S)
+    print("  [!] still running after %d minutes: run python ship.py again to pick it up" % (FOLLOW_S // 60))
+    return 2
+
+
+# --------------------------------------------------------------------------- the rules of the repository, as code
+def protection(collaborators):
+    """What main demands. One person cannot review himself; from the second developer on, a review is needed."""
+    team = collaborators > 1
+    return {"required_status_checks": {"strict": False, "checks": [{"context": GATE}]},
+            "enforce_admins": False,                        # the owner's emergency road (--direct) stays open
+            "required_pull_request_reviews": {"required_approving_review_count": 1 if team else 0,
+                                              "require_code_owner_reviews": team, "dismiss_stale_reviews": True},
+            "restrictions": None, "allow_force_pushes": False, "allow_deletions": False,
+            "required_conversation_resolution": team}
+
+
+def _protection_now(d):
+    """GitHub's answer in the shape of protection(), to compare like with like."""
+    rev = d.get("required_pull_request_reviews")
+    return None if rev is None else {
+        "required_status_checks": {"strict": (d.get("required_status_checks") or {}).get("strict", False),
+                                   "checks": [{"context": c} for c in (d.get("required_status_checks") or {}).get("contexts") or []]},
+        "enforce_admins": (d.get("enforce_admins") or {}).get("enabled", False),
+        "required_pull_request_reviews": {k: rev.get(k, 0 if k.startswith("required") else False) for k in
+                                          ("required_approving_review_count", "require_code_owner_reviews", "dismiss_stale_reviews")},
+        "restrictions": d.get("restrictions"), "allow_force_pushes": (d.get("allow_force_pushes") or {}).get("enabled", False),
+        "allow_deletions": (d.get("allow_deletions") or {}).get("enabled", False),
+        "required_conversation_resolution": (d.get("required_conversation_resolution") or {}).get("enabled", False)}
+
+
+def governance():
+    """The repository's rules, applied from here by the owner's own run and only where they differ:
+      main           a pull request and a green gate; from two people on also a review, code owners for the critical paths
+      production     waits for the owner, and only a commit on main can ask
+      droplets       holds the server key. Only main may use it, so a developer's branch never sees it"""
+    import ci_key
+    changed = []
+
+    def put(what, path, method, body):
+        ok, words = _write(path, method, body)
+        changed.append(what)
+        print("  %s rules: %s%s" % ("[ok]" if ok else "[!] ", what, "" if ok else " - NOT set: " + words))
+        return ok
+    people = _json(["api", "repos/%s/collaborators?per_page=100" % REPO])
+    if people is None:
+        print("  [!] rules: the list of collaborators could not be read - nothing changed")
+        return changed
+    want = protection(len(people))
+    if _protection_now(_json(["api", "repos/%s/branches/%s/protection" % (REPO, BASE)]) or {}) != want:
+        put("main needs a pull request and a green gate" + (", and a review" if len(people) > 1 else ""),
+            "repos/%s/branches/%s/protection" % (REPO, BASE), "PUT", want)
+    envs = {e["name"]: e for e in (_json(["api", "repos/%s/environments" % REPO]) or {}).get("environments") or []}
+    only_main = {"protected_branches": True, "custom_branch_policies": False}
+    me = _json(["api", "user"]) or {}
+    for name in ("production", ci_key.ENV):
+        have = envs.get(name) or {}
+        reviewers = [{"type": r["type"], "id": r["reviewer"]["id"]} for rule in have.get("protection_rules") or []
+                     if rule.get("type") == "required_reviewers" for r in rule.get("reviewers") or []]
+        if name == "production" and not reviewers and me.get("id"):
+            reviewers = [{"type": "User", "id": me["id"]}]
+            have = {}
+        if have.get("deployment_branch_policy") != only_main:
+            put("%s: only from main%s" % (name, ", after the owner's yes" if reviewers else ""),
+                "repos/%s/environments/%s" % (REPO, name), "PUT",
+                {"deployment_branch_policy": only_main, "reviewers": reviewers or None})
+    have = ci_key.secret_names(env=ci_key.ENV) or set()
+    if ci_key.SECRET not in have:
+        key = ci_key.find_key()
+        if key and ci_key.parses(key)[0] is True:
+            ok, words = ci_key.push(key, env=ci_key.ENV)
+        else:
+            ok, words = False, "no usable key on this PC: python ship.py --fix-ci-key"
+        changed.append("server key")
+        print("  %s rules: the server key lives in '%s'%s" % ("[ok]" if ok else "[!] ", ci_key.ENV, "" if ok else " - NOT set: " + words))
+    if "DO_API_TOKEN" not in have:
+        import cost_report
+        tok, _src = cost_report._do_token(allow_remote=False)
+        if tok:
+            ok, words = ci_key.push_value("DO_API_TOKEN", tok, env=ci_key.ENV)
+            changed.append("billing token")
+            print("  %s rules: the billing token lives in '%s'%s" % ("[ok]" if ok else "[!] ", ci_key.ENV, "" if ok else " - NOT set: " + words))
+    if not changed:
+        print("  rules: main, production and the server key are protected as written in shipflow.py")
+    return changed
+
+
+def isolate_keys():
+    """After a run that deployed WITH the environment's key: take the copies every branch could read out of the
+    repository. Never before such a run, and never while a job still reads the repository's copy."""
+    import ci_key
+    repo, env = ci_key.secret_names(), ci_key.secret_names(env=ci_key.ENV)
+    if repo is None or env is None or ci_key.jobs_without_environment():
+        return []
+    gone = []
+    for name in (ci_key.SECRET, "DO_API_TOKEN"):
+        if name in repo and name in env:
+            r = _gh(["secret", "delete", name, "--repo", REPO])
+            gone += [name] if r.returncode == 0 else []
+            print("  %s rules: %s is no longer readable by other branches" % ("[ok]" if r.returncode == 0 else "[!] NOT done -", name))
+    return gone
+
+
+def add_developer(login):
+    """Invite one developer, then apply the rules again: from two people on a change needs a review."""
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login or ""):
+        print("  [X] %r is not a GitHub user name" % login)
+        return 2
+    if not is_admin():
+        print("  [X] only the owner of %s can invite" % REPO)
+        return 2
+    ok, words = _write("repos/%s/collaborators/%s" % (REPO, login), "PUT", {"permission": "push"})
+    if not ok:
+        print("  [X] not invited: %s" % words)
+        return 2
+    print("  invited: %s. GitHub sends the mail; the rules below apply once it is accepted and on your next ship." % login)
+    governance()
+    print("  What the new developer does: docs/CONTRIBUTING.md (clone, gh auth login, python ship.py). No server key, no secrets.")
+    return 0
 
 
 def main():

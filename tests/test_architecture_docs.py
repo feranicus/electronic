@@ -62,12 +62,13 @@ def test_unmeasurable_facts_say_so_instead_of_guessing():
 
 def test_ship_refreshes_the_documents_before_the_commit():
     src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
-    body = src[src.index("def main():"):]
-    i_gen = body.index('"archgen.py"')
-    i_git = body.index('do_git(a.message or "ship: engine + web update")')
-    assert i_gen < i_git, "the documents must be regenerated BEFORE the commit that carries them"
-    block = body[body.rfind("if not DRY and not GATES_OFFLINE:", 0, i_gen):i_gen]
-    assert "if not DRY and not GATES_OFFLINE:" in block, "never in CI or a dry run"
+    fn = {n.name: ast.get_source_segment(src, n) for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
+    assert '"archgen.py"' in fn["refresh_documents"]
+    assert "if not DRY and not GATES_OFFLINE:" in fn["refresh_documents"], "never in CI or a dry run"
+    assert fn["main"].index("refresh_documents()") < fn["main"].index("do_git("), "before the commit that carries them"
+    assert fn["do_road"].index("refresh_documents()") < fn["do_road"].index("flow.run(message)")
+    # three people regenerating the same three files in every branch would conflict on every merge
+    assert fn["do_road"].index("if owner:") < fn["do_road"].index("refresh_documents()")
 
 
 def test_the_generator_is_stdlib_except_word():

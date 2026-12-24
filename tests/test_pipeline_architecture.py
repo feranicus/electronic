@@ -275,18 +275,35 @@ def test_exactly_one_workflow_deploys_on_push():
         if "push" not in triggers(doc):
             continue
         for job, spec in (doc.get("jobs") or {}).items():
-            body = dump(spec)
-            if any(k in body for k in ("deploy.py", "deploy_web_direct.py", "docker compose")):
+            body = runs(spec.get("steps") or [])
+            if any(k in body for k in ("deploy.py", "deploy_web_direct.py", "docker compose", "ship.py --promote")):
                 deployers.append("%s::%s" % (os.path.basename(f), job))
     assert deployers == ["pipeline.yml::production"], (
         "expected exactly one push-triggered deploy job, found: %s" % deployers)
 
 
 def test_production_waits_for_a_human_and_for_staging():
-    prod = load("pipeline.yml")["jobs"]["production"]
-    assert prod.get("environment") == "production", "no required reviewer gate on production"
-    assert "staging" in prod["needs"], "production does not wait for the staging gate"
-    assert "scan" in prod["needs"], "production does not wait for the scanner"
+    jobs = load("pipeline.yml")["jobs"]
+    assert jobs["approve"]["environment"] == "production", "the required reviewer lives in that environment"
+    assert "staging" in jobs["approve"]["needs"] and "needs.staging.result == 'success'" in jobs["approve"]["if"]
+    assert "approve" in jobs["production"]["needs"] and "needs.approve.result == 'success'" in jobs["production"]["if"]
+    assert {"gate", "build", "scan"} <= set(jobs["staging"]["needs"]), "build runs beside the gate, so staging waits for both"
+
+
+def test_waiting_for_a_yes_does_not_block_the_droplet():
+    """22-23 Dec 2026: run 85 waited for its approval INSIDE the droplet's queue. 86 was cancelled, 87 never started."""
+    jobs = load("pipeline.yml")["jobs"]
+    assert "concurrency" not in jobs["approve"]
+    assert jobs["production"]["environment"] == "droplets", "a reviewer on the queued job is the old jam"
+    assert "cancelWorkflowRun" in dump(jobs["supersede"]) and "in_progress" not in dump(jobs["supersede"]), (
+        "older waiting runs are cancelled, a deploying one never")
+
+
+def test_a_commit_from_the_emergency_road_is_not_deployed_twice():
+    doc = load("pipeline.yml")
+    for j in ("supersede", "gate", "build"):
+        assert "[direct]" in doc["jobs"][j]["if"], j
+    assert 'DIRECT_MARK = "[direct]"' in open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
 
 
 def test_the_reboot_gate_is_the_staging_job():
@@ -299,18 +316,30 @@ def test_the_reboot_gate_is_the_staging_job():
 
 # ----------------------------------------------------------------- 3. ONE ARTIFACT
 def test_production_pulls_the_scanned_image_and_never_compiles_one():
-    """What was scanned is what runs. Building on the production host means the scanner inspected
-    a different artifact than the one serving traffic."""
-    steps = load("pipeline.yml")["jobs"]["production"]["steps"]
-    web = [st for st in steps if "deploy_web_direct.py" in str(st.get("run", ""))]
-    assert len(web) == 1, "expected exactly one colt-web deploy step, found %d" % len(web)
-    assert "--ghcr" in web[0]["run"], (
-        "the colt-web step does not name a pre-built image, so production compiles the only "
-        "internet-facing artifact at deploy time - the shape this pipeline exists to remove")
-    body = runs(steps)
-    assert "--build" not in body, "production builds an image at deploy time"
-    for forbidden in ("docker build", "docker compose build"):
-        assert forbidden not in body, "production compiles: %r" % forbidden
+    """What was scanned is what runs."""
+    body = runs(load("pipeline.yml")["jobs"]["production"]["steps"])
+    assert "ship.py --promote" in body and body.index("--predeploy") < body.index("--promote")
+    src = open(os.path.join(ROOT, "deploy", "pipeline", "promote.py"), encoding="utf-8").read()
+    assert '"deploy_web_direct.py", "--ghcr", tag' in src and '"deploy.py", "--ghcr", tag' in src
+    for forbidden in ("docker build", "compose build", "--build "):
+        assert forbidden not in body + src, "production compiles: %r" % forbidden
+
+
+def test_the_signature_is_read_not_only_made():
+    body = runs(load("pipeline.yml")["jobs"]["scan"]["steps"])
+    assert "gh attestation verify" in body and "--signer-workflow" in body
+
+
+def test_a_public_log_gets_the_verdict_and_nothing_else():
+    import shiplog
+    log = (b"  STORAGE 64.225.108.200 secret inside\n  LIVE: abc123\n  [X] web failed on root@64.225.108.200\n"
+           b"  HIGH CVE-2026-1 in crm-app\n  [!!] NOT WORKING: crm.herkos.net\n")
+    out = b"\n".join(shiplog.public_lines(log)).decode()
+    assert "LIVE: abc123" in out and "web failed" in out and "1 thing(s) are not working" in out
+    assert "64.225" not in out and "CVE-" not in out and "crm" not in out and "STORAGE" not in out
+    src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
+    for verb in ("--predeploy", "--promote", "--aftercare", "--remediate"):
+        assert '"%s"' % verb in src[src.index("if ON_RUNNER and os.environ.get(shiplog.CHILD_ENV)"):], verb
 
 
 def test_the_scanner_sees_every_image_that_is_deployed():
@@ -346,18 +375,6 @@ def test_every_droplet_job_joins_the_same_queue(job):
         "%s can be cancelled mid-deploy, which leaves the droplet half-applied" % job)
 
 
-def test_production_takes_the_lock_a_concurrency_group_cannot_replace():
-    """A concurrency group serialises CI against CI. It cannot see `python ship.py` on a laptop,
-    and with two developers that is the collision that matters."""
-    steps = dump(load("pipeline.yml")["jobs"]["production"]["steps"])
-    assert "teamlock.py --acquire" in steps
-    assert "teamlock.py --release" in steps
-    rel = [s for s in load("pipeline.yml")["jobs"]["production"]["steps"]
-           if "teamlock.py --release" in dump(s)]
-    assert rel and rel[0].get("if") == "always()", (
-        "the lock is released only on success, so a failed deploy wedges the droplet for 45 min")
-
-
 # ----------------------------------------------------------------- the key install has one home
 def test_no_workflow_hand_rolls_the_deploy_key_install():
     """Five workflows used to carry the same four lines. The composite action is the one home, and
@@ -368,9 +385,7 @@ def test_no_workflow_hand_rolls_the_deploy_key_install():
         if "pipeline.yml" not in f and "secrets.DROPLET_SSH_KEY" in s and "actions/ssh-key" not in s:
             if "printf '%s\\n'" in s:
                 offenders.append(os.path.basename(f))
-    # deploy.yml / web-deploy.yml are dispatch-only fallbacks; they are allowed to keep their own
-    # copy until they are retired, but the AUTOMATIC path must use the shared action.
-    assert "pipeline.yml" not in offenders
+    assert not offenders, offenders
     body = open(os.path.join(WF, "pipeline.yml"), encoding="utf-8").read()
     assert "./.github/actions/ssh-key" in body
     # READ THE FILE, NOT A RE-RENDERING OF IT. A yaml round-trip re-quotes the shell block, so

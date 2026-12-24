@@ -34,6 +34,9 @@ THE REMEDIES, in the order they are tried for one container:
      with the config converted by Alloy's own converter; Debian postgres (libxml2 CVE-2026-6653,
      <no-dsa> in Debian) -> the same PostgreSQL major on Alpine, by dump and restore into a NEW
      volume (the old one is never written to)
+  Before any of these goes live it is REHEARSED (rehearse): the project's database restored from a dump of this
+  minute into a closed network, the image of today and the new one started there, page by page compared. A
+  database is rehearsed by restoring its own dump into the new image and counting every table.
   5. RETIREMENT for a service the operator already retired (videodead-api: its domain is gone)
 
 THE SERVER ITSELF comes first (host_remedies): the scanner's own binary, the packages of kernels that
@@ -51,6 +54,7 @@ pipeline (CRITICAL stops promotion), so their fix lives in their Dockerfiles, no
 """
 import importlib.util
 import calendar
+import datetime
 import glob
 import hashlib
 import json
@@ -776,9 +780,11 @@ def _by_table(counts):
     return got
 
 
-def backup_first(c):
+def backup_first(c, image=""):
     """NO DATABASE IS TOUCHED WITHOUT A BACKUP THAT WAS RESTORED (operator, 23 Dec 2026). The dump is
     loaded into a throwaway container with no network and every table counted. -> (ok, detail).
+    `image` is the one about to go live: the real data is restored into THAT, so the same step proves the
+    backup and rehearses the new database.
     Nothing is stopped, so a table may move while it is dumped: the restored count must lie between
     the count before and the count after."""
     user = _env(c, "POSTGRES_USER", "postgres")
@@ -799,7 +805,7 @@ def backup_first(c):
     try:
         rc, _, err = sh(["docker", "run", "-d", "--name", tmp, "--network", "none", "--memory", "384m",
                          "-e", "POSTGRES_USER=%s" % user, "-e", "POSTGRES_PASSWORD=x",
-                         "-e", "POSTGRES_DB=%s" % _env(c, "POSTGRES_DB", user), c["image_id"]], timeout=120)
+                         "-e", "POSTGRES_DB=%s" % _env(c, "POSTGRES_DB", user), image or c["image_id"]], timeout=120)
         if rc != 0:
             return False, "the restore test could not start: %s" % err.strip()[-160:]
         for _ in range(60):
@@ -829,7 +835,7 @@ def swap(c, svc_patch, volumes=None, reason=""):
     # A patch that carries volumes is remedy_pgmigrate's: it made and proved its own dump.
     database = repo_of(c.get("origin") or c["ref"]) == "postgres" and not svc_patch.get("volumes")
     if database:
-        ok, proof = backup_first(c)
+        ok, proof = backup_first(c, svc_patch.get("image", ""))
         log("   %s before touching %s: %s" % ("backup" if ok else "[!!] NO BACKUP", c["name"], proof))
         if not ok:
             return False, "not touched, no proven backup: " + proof
@@ -870,8 +876,22 @@ def swap(c, svc_patch, volumes=None, reason=""):
                 before.get("services", {}).get(c["service"], {}), image=rollback_tag(c), labels=labels)
         write_ovr(c["project"], before)
         rc2, _, err2 = compose_up(c)
+        record(c, svc_patch, "rolled back: " + detail)
         return False, "rolled back (%s)%s" % (detail, "" if rc2 == 0 else "; ROLLBACK FAILED: " + err2.strip()[-160:])
+    record(c, svc_patch, detail)
     return True, detail
+
+
+def record(c, patch, outcome):
+    """Every change to a live service, kept: what ran, what runs now, how it went. The first question of any RCA."""
+    st = load_json(STATE, {})
+    st["swaps"] = (st.get("swaps") or [])[-199:] + [{
+        "utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "name": c["name"], "from": c["ref"], "from_id": c["image_id"][:19],
+        "to": patch.get("image", ""), "outcome": outcome[:300]}]
+    try:
+        save_json(STATE, st)
+    except OSError as e:                     # the change itself is done; losing its record is said, not fatal
+        log("   [!] the change to %s is not in the record (%s)" % (c["name"], type(e).__name__))
 
 
 # ------------------------------------------------------------- releases rebuilt with a fixed Go
@@ -975,6 +995,170 @@ def tidy():
     sh(["docker", "builder", "prune", "-f"], timeout=300)          # build cache only
 
 
+# ------------------------------------------------------------------------------- the rehearsal
+
+LAB_MEM_MB = 900                   # below this much free memory nothing is rehearsed, so nothing is swapped
+LAB_PATHS = ("/", "/login", "/api/health", "/ready", "/metrics")
+BROKEN_CODE = re.compile(r"Cannot find module|ERR_MODULE_NOT_FOUND|does not provide an export|Failed to load external module"
+                         r"|SyntaxError|ModuleNotFoundError|ImportError|undefined symbol|error while loading shared libraries"
+                         r"|Segmentation fault|exec format error|panic: ", re.I)
+
+
+def _inspect(name):
+    rc, out, _ = sh(["docker", "inspect", name])
+    try:
+        return json.loads(out)[0] if rc == 0 else {}
+    except (ValueError, IndexError):
+        return {}
+
+
+def _lab_run(name, net, image, like, envfile, aliases=()):
+    """`image` started the way the live container is, with nothing that can reach or change anything real: an
+    internal network (no way out, so no mail and no sync), configuration mounted read only, no named volume."""
+    cfg, host = like.get("Config") or {}, like.get("HostConfig") or {}
+    args = ["docker", "run", "-d", "--name", name, "--network", net, "--env-file", envfile,
+            "--memory", str(host.get("Memory") or 512 * 1024 * 1024), "--label", "critfix.lab=1"]
+    for a in aliases:
+        args += ["--network-alias", a]
+    if cfg.get("User"):
+        args += ["--user", cfg["User"]]
+    if cfg.get("WorkingDir"):
+        args += ["--workdir", cfg["WorkingDir"]]
+    for m in like.get("Mounts") or []:
+        if m.get("Type") == "bind" and not m.get("Source", "").endswith(".sock"):
+            args += ["-v", "%s:%s:ro" % (m["Source"], m["Destination"])]
+    entry = list(cfg.get("Entrypoint") or [])
+    if entry:
+        args += ["--entrypoint", entry[0]]
+    rc, _, err = sh(args + [image] + entry[1:] + list(cfg.get("Cmd") or []), timeout=120)
+    return rc == 0, err.strip()[-200:]
+
+
+def _observe(name, wait=90):
+    """{alive, pages: {"3000/": 307}, broken: [log lines]} once the answers stop changing, or at the end of `wait`."""
+    end, last, same = time.time() + wait, None, 0
+    seen = {"alive": False, "pages": {}, "broken": []}
+    while True:
+        d = _inspect(name)
+        alive = (d.get("State") or {}).get("Status") == "running"
+        ips = [n.get("IPAddress") for n in ((d.get("NetworkSettings") or {}).get("Networks") or {}).values() if n.get("IPAddress")]
+        codes = {}
+        for port in sorted(((d.get("Config") or {}).get("ExposedPorts") or {})):
+            if alive and ips and port.endswith("/tcp"):
+                for path in LAB_PATHS:
+                    rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
+                                      "http://%s:%s%s" % (ips[0], port[:-4], path)], timeout=30)
+                    codes[port[:-4] + path] = int(code) if code.strip().isdigit() else 0
+        rc, out, err = sh(["docker", "logs", "--tail", "400", name], timeout=30)
+        seen = {"alive": alive, "pages": codes,
+                "broken": sorted({ln.strip()[:200] for ln in (out + "\n" + err).splitlines() if BROKEN_CODE.search(ln)})[:5]}
+        same = same + 1 if (alive, codes) == last else 0
+        last = (alive, codes)
+        # Three equal looks 5 s apart. A page that does not answer yet gets the whole time.
+        if not alive or (same >= 3 and (any(codes.values()) or not codes)) or time.time() >= end:
+            return seen
+        time.sleep(5)
+
+
+def judge_lab(old, new):
+    """-> (True | False | None, why). None: the running image cannot be judged in the lab either, so it says nothing."""
+    worse = []
+    if old["alive"] and not new["alive"]:
+        worse.append("it does not stay up")
+    worse += ["%s answers %s, today %d" % (p, new["pages"].get(p) or "nothing", c) for p, c in sorted(old["pages"].items())
+              if 0 < c < 500 and not 0 < new["pages"].get(p, 0) < 500]
+    worse += ["its log: " + ln for ln in new["broken"] if ln not in old["broken"]][:2]
+    if worse:
+        return False, "; ".join(worse)[:400]
+    if not old["alive"]:
+        return None, "the running image does not start alone, so the rehearsal says nothing"
+    n = sum(0 < c < 500 for c in old["pages"].values())
+    return True, "%d page(s) answer as today" % n if n else "stays up, no broken code in its log"
+
+
+_TRIPPED = []                      # a live failure the rehearsal did not see: no more swaps in this run
+_LAB_DUMPS = {}                    # project -> a dump made in this run
+
+
+def _lab_database(net, name, db):
+    """The project's own database, restored from a dump made in this run, under the names the application calls."""
+    user = _env(db, "POSTGRES_USER", "postgres")
+    if db["project"] not in _LAB_DUMPS:
+        rc, out, err = sh(["docker", "exec", db["name"], "pg_dumpall", "-U", user], timeout=1800)
+        if rc != 0 or "dump complete" not in out[-200:]:
+            return "its database could not be dumped: %s" % err.strip()[-120:]
+        _LAB_DUMPS[db["project"]] = out.encode("utf-8")
+    envfile = _envfile(db["env"])
+    try:
+        rc, _, err = sh(["docker", "run", "-d", "--name", name, "--network", net, "--env-file", envfile, "--memory", "384m",
+                         "--label", "critfix.lab=1", "--network-alias", db["service"], "--network-alias", db["name"], db["image_id"]],
+                        timeout=120)
+    finally:
+        os.remove(envfile)
+    if rc != 0:
+        return "the lab database did not start: %s" % err.strip()[-120:]
+    for _ in range(60):
+        if sh(["docker", "exec", name, "pg_isready", "-U", user])[0] == 0:
+            break
+        time.sleep(2)
+    time.sleep(5)
+    rc, _, err = sh(["docker", "exec", "-i", name, "psql", "-U", user, "-d", "postgres", "-q", "-v", "ON_ERROR_STOP=0"],
+                    input=_LAB_DUMPS[db["project"]], timeout=3600)
+    return "" if rc == 0 else "the lab database could not be filled: %s" % err.strip()[-120:]
+
+
+def _envfile(env):
+    """The container's environment in a file only root can read: it holds passwords, and argv is visible to all."""
+    fd, path = tempfile.mkstemp(prefix="critfix-lab-", dir=WORK if os.path.isdir(WORK) else None)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("".join(e + "\n" for e in env if "\n" not in e))
+    return path
+
+
+def lab_sweep():
+    """What a killed run left behind."""
+    rc, out, _ = sh(["docker", "ps", "-aq", "--filter", "label=critfix.lab=1"])
+    if rc == 0 and out.split():
+        sh(["docker", "rm", "-f", "-v"] + out.split(), timeout=120)
+    rc, out, _ = sh(["docker", "network", "ls", "-q", "--filter", "label=critfix.lab=1"])
+    for n in out.split() if rc == 0 else []:
+        sh(["docker", "network", "rm", n], timeout=60)
+
+
+def rehearse(c, image):
+    """23 Dec 2026: a patched library went live unseen and every CRM page was an error for a day. Now the patched image
+    first runs in a closed copy: the project's data restored, no way out, the live containers untouched. The image that
+    runs today goes through the same, and the new one must not be worse. -> (True | False | None, why)"""
+    free = mem_available_mb()
+    if 0 <= free < LAB_MEM_MB:
+        return False, "not rehearsed: %d MB of memory free, %d needed" % (free, LAB_MEM_MB)
+    lab_sweep()
+    like = _inspect(c["name"])
+    if not like:
+        return False, "not rehearsed: the running container cannot be read"
+    net = "critfix-lab-%d" % int(time.time())
+    rc, _, err = sh(["docker", "network", "create", "--internal", "--label", "critfix.lab=1", net], timeout=60)
+    if rc != 0:
+        return False, "not rehearsed: no closed network (%s)" % err.strip()[-120:]
+    envfile = _envfile(((like.get("Config") or {}).get("Env")) or [])
+    try:
+        for db in [x for x in containers() if x["project"] == c["project"] and repo_of(x.get("origin") or x["ref"]) == "postgres"]:
+            why = _lab_database(net, "%s-db" % net, db)
+            if why:
+                return False, "not rehearsed: " + why
+        seen = []
+        for i, img in enumerate((c["image_id"], image)):
+            name = "%s-%d" % (net, i)
+            ok, err = _lab_run(name, net, img, like, envfile, (c["service"],))
+            seen.append(_observe(name) if ok else {"alive": False, "pages": {}, "broken": [err]})
+            sh(["docker", "rm", "-f", "-v", name], timeout=90)
+        return judge_lab(*seen)
+    finally:
+        os.remove(envfile)
+        sh(["docker", "rm", "-f", "-v", "%s-db" % net, "%s-0" % net, "%s-1" % net], timeout=120)
+        sh(["docker", "network", "rm", net], timeout=60)
+
+
 # ------------------------------------------------------------------------------ the remedies
 
 def rollback_tag(c):
@@ -1051,7 +1235,14 @@ def remedy_image(c, cur):
                     key=lambda o: len(o[1]))
     detail = "no image with fewer findings exists"
     for ref, left in better:
+        lab, why = (True, "restored into the new image before the swap") if repo_of(origin) == "postgres" else rehearse(c, ref)
+        tried.append("%s: rehearsal %s: %s" % (ref, {True: "passed", False: "FAILED", None: "without a result"}[lab], why))
+        if lab is False:
+            detail = "not touched, " + why
+            continue
         ok, detail = swap(c, {"image": ref}, reason="%s -> %s" % (origin, ref))
+        if not ok and lab and detail.startswith("rolled back"):
+            _TRIPPED.append("%s passed the rehearsal and failed live: %s" % (c["name"], detail[:200]))
         if ok:
             return {"ok": not left, "swapped": True, "to": ref, "detail": detail, "left": left, "tried": tried}
         tried.append("%s: %s" % (ref, detail))
@@ -1668,6 +1859,11 @@ def fix(only=None):
         if full:
             log("[X] STOPPED - %s. %d container(s) not measured." % (full, len(todo) - i))
             results += [{"name": x["name"], "ref": x["ref"], "ok": False, "detail": "not measured, " + full}
+                        for x in todo[i:]]
+            break
+        if _TRIPPED:
+            log("[X] STOPPED - %s. The rest is left as it is." % _TRIPPED[0])
+            results += [{"name": x["name"], "ref": x["ref"], "ok": False, "detail": "not touched, stopped after " + _TRIPPED[0][:120]}
                         for x in todo[i:]]
             break
         progress(i, len(todo), start, "measuring %s (%s)" % (c["name"], c["ref"]))

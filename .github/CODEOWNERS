@@ -1,0 +1,21 @@
+# From the second developer on, a change to these needs the owner's review (shipflow.protection).
+# Everything else needs one review by anybody on the team.
+/.github/                 @feranicus
+/deploy/                  @feranicus
+/perseus/                 @feranicus
+/patchwatch/              @feranicus
+/ship*.py                 @feranicus
+/stagegate.py             @feranicus
+/teamlock.py              @feranicus
+/deploy*.py               @feranicus
+/critfix.py               @feranicus
+/ci_key.py                @feranicus
+/set_secret.py            @feranicus
+/colt_auth.py             @feranicus
+/roles.py                 @feranicus
+/user_store.py            @feranicus
+/estate.py                @feranicus
+/Dockerfile.ci            @feranicus
+/.gitleaks.toml           @feranicus
+/.trivyignore             @feranicus
+/CLAUDE.md                @feranicus

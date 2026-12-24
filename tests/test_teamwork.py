@@ -431,19 +431,13 @@ def test_a_safe_point_records_who_made_it():
 
 
 # ---------------------------------------------------------------- 4. CI shares the queue
-def test_both_production_workflows_use_one_concurrency_group():
-    """They share a droplet, a Caddyfile and the colt_events volume, so they must share a queue.
-    They used to be `prod-deploy` and `prod-web-deploy`: two groups, no mutual exclusion."""
-    groups = {}
-    for f in ("deploy.yml", "web-deploy.yml"):
-        doc = yaml.safe_load(open(os.path.join(ROOT, ".github", "workflows", f), encoding="utf-8"))
-        assert "concurrency" in doc, "%s can start a second production deploy" % f
-        groups[f] = doc["concurrency"]["group"]
-        assert doc["concurrency"].get("cancel-in-progress") is False, (
-            "%s would CANCEL a running deploy mid-way, leaving the droplet half-updated" % f)
-    assert len(set(groups.values())) == 1, (
-        "two production workflows in different queues can recreate containers on the same box "
-        "at the same time: %s" % groups)
+def test_only_the_pipeline_can_deploy_and_its_droplet_jobs_share_one_queue():
+    """deploy.yml and web-deploy.yml were a second and a third way to production. They are gone since 24 Dec 2026."""
+    wf = os.path.join(ROOT, ".github", "workflows")
+    assert not {"deploy.yml", "web-deploy.yml"} & set(os.listdir(wf))
+    jobs = yaml.safe_load(open(os.path.join(wf, "pipeline.yml"), encoding="utf-8"))["jobs"]
+    for j in ("staging", "production"):
+        assert jobs[j]["concurrency"] == {"group": "production-droplet", "cancel-in-progress": False}, j
 
 
 def test_the_deploy_is_wrapped_in_the_lock_and_released_before_the_long_tail():
@@ -478,7 +472,7 @@ def test_the_deploy_is_wrapped_in_the_lock_and_released_before_the_long_tail():
     assert max(releases) > body.index("do_verify("), (
         "nothing releases the lock after the deploy, so the successful path holds it until it "
         "goes stale")
-    assert max(releases) < body.index("caddyguard.py"), (
+    assert max(releases) < body.index("aftercare(a, web, ok"), (
         "holding the lock through the never-blocking tail is how the next developer concludes "
         "the deploy is stuck")
 
@@ -495,17 +489,6 @@ def test_a_rollback_joins_the_same_queue_as_a_deploy():
     assert body.index("__enter__") < body.index("do_web("), "the lock is taken after the deploy"
     assert body.index("resolve_rollback_target") < body.index("__enter__"), (
         "validate the ref BEFORE taking the lock, so a typo does not block the other developer")
-
-
-def test_the_deploy_path_can_be_switched_to_ci_without_editing_code():
-    """Step one of moving the droplet key off the laptops is being able to flip the deploy path
-    from an env var. `--ci` must still work for a single run."""
-    import ast
-    fn = next(n for n in ast.walk(ast.parse(open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()))
-              if isinstance(n, ast.FunctionDef) and n.name == "main")
-    body = ast.unparse(fn)
-    assert "SHIP_DEPLOY" in body, "there must be a no-code-change switch to the CI deploy path"
-    assert "do_web(_use_ci)" in body, "the switch must actually reach do_web"
 
 
 def test_windows_skips_the_shell_harness_but_nothing_else():
@@ -537,34 +520,18 @@ def test_the_shell_harness_is_the_only_thing_windows_loses():
     for guard in ("test_deploying_from_a_feature_branch_is_refused",
                   "test_committing_on_top_of_a_stale_tree_is_refused",
                   "test_rollback_refuses_to_silently_revert_the_other_developers_deploy",
-                  "test_both_production_workflows_use_one_concurrency_group",
+                  "test_only_the_pipeline_can_deploy_and_its_droplet_jobs_share_one_queue",
                   "test_the_deploy_is_wrapped_in_the_lock_and_released_before_the_long_tail"):
         assert guard not in needs_shell, (
             "%s would be SKIPPED on Windows, where the operator actually ships" % guard)
 
 
 def test_ci_takes_the_same_lock_the_laptops_use():
-    """The concurrency group serialises CI against CI. It cannot see `python ship.py` running on
-    somebody's PC - only the lock on the droplet can. A CI deploy that skips it reintroduces
-    exactly the collision teamlock exists to prevent."""
-    import yaml as _yaml
-    doc = _yaml.safe_load(open(os.path.join(ROOT, ".github", "workflows", "web-deploy.yml"),
-                               encoding="utf-8"))
-    steps = doc["jobs"]["deploy"]["steps"]
-    names = [s.get("name", "") for s in steps]
-    runs = [s.get("run", "") for s in steps]
-    acq = next((i for i, r in enumerate(runs) if "teamlock.py --acquire" in r), None)
-    rel = next((i for i, r in enumerate(runs) if "teamlock.py --release" in r), None)
-    assert acq is not None, "the CI deploy never takes the deploy lock: %s" % names
-    assert rel is not None, "the CI deploy never gives the lock back: %s" % names
-    touch = next(i for i, n in enumerate(names) if "Ship compose" in n)
-    assert acq < touch, "the lock is taken AFTER the droplet is already being written to"
-    assert rel > touch, "the lock is released before the deploy finishes"
-    assert steps[rel].get("if") == "always()", (
-        "a failed or cancelled deploy must still release the lock")
-    for i in (acq, rel):
-        assert steps[i].get("env", {}).get("SSH_KEY"), (
-            "the lock step has no SSH key, so it can never reach the droplet")
+    """A concurrency group serialises GitHub against GitHub. Only the lock on the droplet sees somebody's PC."""
+    with open(os.path.join(ROOT, "deploy", "pipeline", "promote.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    assert src.index("lock.__enter__()") < src.index("kept = ssh(REMEMBER") < src.index("lock.__exit__(")
+    assert "finally:" in src[src.index("kept = ssh(REMEMBER"):], "a failed deploy must still release the lock"
 
 
 def test_the_acquire_verb_exits_non_zero_when_somebody_else_holds_it():

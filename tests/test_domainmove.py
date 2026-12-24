@@ -191,7 +191,10 @@ def _ship_calls():
     src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
     tree = ast.parse(src)
     main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
-    found = []
+    # The check is a function of its own since 24 Dec 2026 (the pipeline runs it too): it counts where main calls it.
+    checks = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "model_and_domain_checks")
+    assert "domainmove.py" in ast.get_source_segment(src, checks)
+    found = [(n.lineno, False) for n in ast.walk(main) if getattr(getattr(n, "func", None), "id", "") == "model_and_domain_checks"]
     for node in ast.walk(main):
         if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "run":
             seg = ast.get_source_segment(src, node) or ""

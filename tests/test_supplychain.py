@@ -28,7 +28,7 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOWS = [os.path.join(ROOT, ".github", "workflows", f)
-             for f in ("deploy.yml", "security.yml")]
+             for f in ("pipeline.yml", "security.yml")]
 
 
 def _text(p):
@@ -59,15 +59,28 @@ def test_trivy_is_never_installed_from_a_moving_branch():
 
 
 def test_trivy_version_is_pinned_and_is_a_clean_one():
-    """v0.69.4 was the MALICIOUS release. v0.69.2 and v0.69.3 are the ones Aqua published clean."""
+    """v0.69.4 was the MALICIOUS release. One home for the pin since 24 Dec 2026: the droplet and both workflows run the
+    same bytes, checked against the same sha256. Two pins had drifted (0.69.3 here, 0.77.0 on the droplet)."""
+    import subprocess
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "deploy", "critfix", "rebuild.py"), "--trivy"],
+                         capture_output=True, text=True, timeout=60).stdout.split()
+    assert len(out) == 3 and re.fullmatch(r"\d+\.\d+\.\d+", out[0]) and re.fullmatch(r"[0-9a-f]{64}", out[1])
+    assert out[0] != "0.69.4" and out[2].startswith("https://github.com/aquasecurity/trivy/releases/download/v%s/" % out[0])
     for p in WORKFLOWS:
-        s = _text(p)
-        m = re.search(r'TRIVY_VERSION:\s*"?([0-9.]+)"?', s)
-        assert m, "%s does not pin a Trivy version" % os.path.basename(p)
-        v = m.group(1)
-        assert v != "0.69.4", "0.69.4 IS the compromised release"
-        assert v in ("0.69.2", "0.69.3"), (
-            "%s pins Trivy %s, which is not one of the versions confirmed clean" % (p, v))
+        assert "rebuild.py --trivy" in _text(p), "%s has its own pin again" % os.path.basename(p)
+
+
+def test_every_foreign_action_is_pinned_to_a_commit():
+    """A tag is a name its owner can move; 76 of 77 trivy-action tags were. With three developers and a server key in
+    reach of these jobs, the bytes are named."""
+    wf = os.path.join(ROOT, ".github", "workflows")
+    seen = 0
+    for f in os.listdir(wf):
+        for u in re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*(\S+)", _text(os.path.join(wf, f))):
+            if not u.startswith("./"):
+                seen += 1
+                assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", u), "%s: %s" % (f, u)
+    assert seen > 20
 
 
 def test_the_binary_is_checksum_verified_before_it_runs():
@@ -76,7 +89,7 @@ def test_the_binary_is_checksum_verified_before_it_runs():
         s = _text(p)
         assert "sha256sum -c" in s, (
             "%s does not verify the Trivy checksum before executing it" % os.path.basename(p))
-        i_sum, i_run = s.index("sha256sum -c"), s.rindex("trivy --version")
+        i_sum, i_run = s.index("sha256sum -c"), s.index("tar xzf trivy.tgz")
         assert i_sum < i_run, "the checksum is verified AFTER the binary is run"
 
 
@@ -119,7 +132,8 @@ def test_each_scan_step_is_a_real_multi_line_command():
             run = st.get("run") or ""
             if run.count("trivy image") + run.count("trivy fs") < 2:
                 continue
-            lines = [ln.strip() for ln in run.strip().splitlines() if ln.strip()]
+            # The scan commands themselves; the install above them and the wrapped options below are not commands.
+            lines = [ln.strip() for ln in run.strip().splitlines() if re.match(r"\s*trivy (image|fs)\b", ln)]
             n_cmds = run.count("trivy image") + run.count("trivy fs")
             assert len(lines) >= n_cmds, (
                 "step %r has %d trivy commands on %d line(s): a plain YAML scalar folded them "
