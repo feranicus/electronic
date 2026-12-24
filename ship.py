@@ -331,8 +331,8 @@ def finops_verdict_line(run_reconcile=True, runner=None):
     elif 'DO_API_TOKEN' not in names:
         if tok:
             ok, why = _ck.push_value('DO_API_TOKEN', tok, env=_ck.ENV)
-            print('  [%s] finops: DO_API_TOKEN %s (from %s)'
-                  % ('ok' if ok else '!', 'uploaded for the daily check' if ok else why, src))
+            print('  [%s] finops: the billing token %s'
+                  % ('ok' if ok else '!', 'is uploaded for the daily check' if ok else 'is NOT uploaded: ' + _ck.why(why)))
         else:
             print('  [!] finops: the daily bill check has no DO_API_TOKEN, and none exists on this '
                   'machine either - it will report UNKNOWN every morning until one does')
@@ -3068,14 +3068,15 @@ def main():
         # every one of them so they cannot disagree.
         _scopes = ci_key.scopes()
         if _scopes:
-            print("  %s is defined in: %s" % (ci_key.SECRET,
-                                              ", ".join(s for s, _ in _scopes)))
-            print("  (GitHub: the LOWEST level wins -> %s)" % _scopes[-1][0])
+            _where = ci_key.places(_scopes)
+            print("  the server key is defined in: %s" % ", ".join(_where))
+            print("  (GitHub: the LOWEST level wins -> %s)" % (_where or ["unknown"])[-1])
         else:
             print("  scopes could not be read from GitHub - writing every scope the workflows use")
         _ok_push, _details = ci_key.push_everywhere(_kp)
-        for _label, _ok, _d in _details:
-            print("  %s %-22s %s" % ("[ok]" if _ok else "[X] ", _label, _d))
+        for _place in ci_key.places(_details):
+            _bad = next((d for lb, good, d in _details if lb == _place and not good), None)
+            print("  %s %-22s %s" % ("[ok]" if _bad is None else "[X] ", _place, "written" if _bad is None else ci_key.why(_bad)))
         if not _ok_push:
             sys.exit(2)
         print("  continuing with the normal ship.")

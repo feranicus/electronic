@@ -177,20 +177,65 @@ def merge_pr(number, method="squash"):
     is deleted because a ship/ branch that outlives its merge is a stale pointer two developers
     will eventually both think is current.
     """
-    r = _gh(["pr", "merge", str(number), "--repo", REPO, "--%s" % method, "--delete-branch"],
-            timeout=180)
+    cmd = ["pr", "merge", str(number), "--repo", REPO, "--%s" % method, "--delete-branch"]
+    r = _gh(cmd, timeout=180)
     out = ((r.stdout or "") + (r.stderr or "")).strip()
-    if r.returncode != 0 and "review" in out.lower() and is_admin():
-        # Nobody can approve his own pull request. The gate is green at this point; only the review is waived, and
-        # GitHub writes that down. A developer's change still needs the owner's review.
-        print("  merging the owner's own change without a second review (the gate is green)")
-        r = _gh(["pr", "merge", str(number), "--repo", REPO, "--%s" % method, "--delete-branch", "--admin"], timeout=180)
+    # GitHub's words are "the base branch policy prohibits the merge". They name no reason, so the reason is asked for.
+    if r.returncode != 0 and "polic" in out.lower():
+        ok, words = may_waive_review(number)
+        if not ok:
+            return False, words
+        # Nobody can approve his own pull request. Every check is green at this point (run() saw to it); only the review
+        # is waived, and GitHub writes that down. A developer's change still needs the owner's review.
+        print("  merging the owner's own change without a second review (every check is green)")
+        r = _gh(cmd + ["--admin"], timeout=180)
         out = ((r.stdout or "") + (r.stderr or "")).strip()
     if r.returncode != 0:
-        if "review" in out.lower():
-            return False, "it waits for a review by the owner; run python ship.py again after that"
         return False, out[:300]
     return True, out[:200] or "merged"
+
+
+def may_waive_review(number):
+    """-> (ok, why not). Only the owner, only for his own change, never over somebody's "no" or open question."""
+    d = _json(["pr", "view", str(number), "--repo", REPO, "--json", "author,reviewDecision"])
+    me = _json(["api", "user"])
+    if not d or not me:
+        return False, "GitHub refused the merge and did not say why"
+    if d.get("reviewDecision") == "CHANGES_REQUESTED":
+        return False, "a reviewer asked for changes"
+    if not is_admin() or (d.get("author") or {}).get("login") != me.get("login"):
+        return False, "it waits for a review by the owner; run python ship.py again after that"
+    owner, name = REPO.split("/")
+    t = _json(["api", "graphql", "-f", "query=query{repository(owner:\"%s\",name:\"%s\"){pullRequest(number:%d){reviewThreads(first:100)"
+               "{nodes{isResolved comments(first:1){nodes{author{login __typename}}}}}}}}" % (owner, name, int(number))])
+    try:
+        threads = t["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
+        people = sorted({c["author"]["login"] for x in threads if not x["isResolved"] for c in x["comments"]["nodes"]
+                         if c.get("author") and c["author"]["__typename"] != "Bot"})
+    except (KeyError, TypeError):
+        return False, "the open questions on the pull request could not be read"
+    return (False, "open question by %s on the pull request" % ", ".join(people)) if people else (True, "")
+
+
+def other_checks(sha, sleep=time.sleep, now=time.time, wait=900):
+    """-> [(name, url)] of every OTHER check that said no, after all of them answered. 24 Dec 2026: the gate was green
+    and CodeQL had 5 high findings; the ship did not look, and an owner's merge would have gone over them."""
+    end, told = now() + wait, False
+    while True:
+        d = _json(["api", "repos/%s/commits/%s/check-runs?per_page=100" % (REPO, sha)])
+        runs = [c for c in (d or {}).get("check_runs") or [] if c.get("name") != GATE]
+        busy = [c["name"] for c in runs if c.get("status") != "completed"]
+        # CodeQL's verdict is a check of its own that appears only after its analysis has ended.
+        if any(c["name"].startswith("analyze (") for c in runs) and not any(c["name"] == "CodeQL" for c in runs):
+            busy.append("CodeQL")
+        if d is not None and not busy:
+            return [(c["name"], c.get("html_url") or "") for c in runs if c.get("conclusion") not in ("success", "neutral", "skipped")]
+        if now() >= end:
+            return [("no answer from: " + (", ".join(sorted(set(busy))) or "GitHub"), "")]
+        if not told:
+            told = True
+            print("  waiting for the other checks: %s" % (", ".join(sorted(set(busy))) or "?"))
+        sleep(POLL_S)
 
 
 def run(message, dry=False):
@@ -261,6 +306,13 @@ def run(message, dry=False):
         # the only artefact that says what failed.
         return False, dict(info, error="gate not green: %s" % detail)
     print("  gate   : PASS")
+    red = other_checks(sha)
+    if red and os.environ.get("SHIP_ALLOW_CHECKS") != "1":
+        for name, url_ in red:
+            print("  [X] %s   %s" % (name, url_))
+        return False, dict(info, error="another check says no: %s. Looked at it and it is wrong? Dismiss it on GitHub, or SHIP_ALLOW_CHECKS=1"
+                           % ", ".join(n for n, _ in red))
+    print("  others : %s" % ("OVERRIDDEN by SHIP_ALLOW_CHECKS=1" if red else "PASS"))
 
     ok, detail = merge_pr(num)
     info["merge"] = detail
@@ -403,6 +455,8 @@ def governance():
     if people is None:
         print("  [!] rules: the list of collaborators could not be read - nothing changed")
         return changed
+    # Said on every ship: who can change this repository. A name nobody expects is the finding.
+    print("  people with access: %s" % ", ".join(sorted(p.get("login", "?") for p in people)))
     want = protection(len(people))
     if _protection_now(_json(["api", "repos/%s/branches/%s/protection" % (REPO, BASE)]) or {}) != want:
         put("main needs a pull request and a green gate" + (", and a review" if len(people) > 1 else ""),
@@ -423,20 +477,21 @@ def governance():
                 {"deployment_branch_policy": only_main, "reviewers": reviewers or None})
     have = ci_key.secret_names(env=ci_key.ENV) or set()
     if ci_key.SECRET not in have:
+        # Proven on both servers before it is written: nobody can read it back afterwards.
         key = ci_key.find_key()
-        if key and ci_key.parses(key)[0] is True:
-            ok, words = ci_key.push(key, env=ci_key.ENV)
-        else:
-            ok, words = False, "no usable key on this PC: python ship.py --fix-ci-key"
+        usable = bool(key) and ci_key.check(key)
+        ok, answer = ci_key.push(key, env=ci_key.ENV) if usable else (False, "")
         changed.append("server key")
-        print("  %s rules: the server key lives in '%s'%s" % ("[ok]" if ok else "[!] ", ci_key.ENV, "" if ok else " - NOT set: " + words))
+        print("  %s rules: the server key lives in 'droplets'%s" % ("[ok]" if ok else "[!] ", "" if ok else
+              " - NOT set: " + (ci_key.why(answer) if usable else "no key here that GitHub could use. This ship goes on with the "
+                                "old copy; python ship.py --fix-ci-key repairs it")))
     if "DO_API_TOKEN" not in have:
         import cost_report
         tok, _src = cost_report._do_token(allow_remote=False)
         if tok:
-            ok, words = ci_key.push_value("DO_API_TOKEN", tok, env=ci_key.ENV)
+            ok, answer = ci_key.push_value("DO_API_TOKEN", tok, env=ci_key.ENV)
             changed.append("billing token")
-            print("  %s rules: the billing token lives in '%s'%s" % ("[ok]" if ok else "[!] ", ci_key.ENV, "" if ok else " - NOT set: " + words))
+            print("  %s rules: the billing token lives in 'droplets'%s" % ("[ok]" if ok else "[!] ", "" if ok else " - NOT set: " + ci_key.why(answer)))
     if not changed:
         print("  rules: main, production and the server key are protected as written in shipflow.py")
     return changed
@@ -450,11 +505,11 @@ def isolate_keys():
     if repo is None or env is None or ci_key.jobs_without_environment():
         return []
     gone = []
-    for name in (ci_key.SECRET, "DO_API_TOKEN"):
+    for label, name in (("the server key", ci_key.SECRET), ("the billing token", "DO_API_TOKEN")):
         if name in repo and name in env:
             r = _gh(["secret", "delete", name, "--repo", REPO])
             gone += [name] if r.returncode == 0 else []
-            print("  %s rules: %s is no longer readable by other branches" % ("[ok]" if r.returncode == 0 else "[!] NOT done -", name))
+            print("  %s rules: %s is no longer readable by other branches" % ("[ok]" if r.returncode == 0 else "[!] NOT done -", label))
     return gone
 
 

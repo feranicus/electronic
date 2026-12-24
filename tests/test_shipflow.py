@@ -202,6 +202,7 @@ def repo(tmp_path, monkeypatch):
     sp.run(["git", "-C", str(work), "push", "-u", "origin", "main"], check=True, capture_output=True)
     monkeypatch.setattr(shipflow, "HERE", str(work))
     monkeypatch.setattr(shipflow, "_gh", lambda args, **k: R("", "", 1))        # no GitHub here
+    monkeypatch.setattr(shipflow, "other_checks", lambda sha: [])
     return work
 
 

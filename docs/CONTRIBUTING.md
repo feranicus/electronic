@@ -24,6 +24,7 @@ and goes back by itself when something is wrong. Run `python ship.py` again at a
 | What you see | What to do |
 |---|---|
 | `gate not green` | Open the link. The failed check is named there. Fix it on the same branch, run ship.py again. |
+| `another check says no: CodeQL` | Open the link and fix the finding. If it is wrong, the owner dismisses it on GitHub with a reason. |
 | `it waits for a review` | Ask for the review, then run ship.py again. |
 | `NOT DEPLOYED: a newer version exists` | Somebody merged after you. The newer run carries your change too. |
 | `ANOTHER DEPLOY IS RUNNING` | Wait. One deploy at a time, for people and machines. |

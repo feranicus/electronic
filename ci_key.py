@@ -43,8 +43,11 @@ REPO = os.environ.get("REPO", "feranicus/electronic")
 HOST = os.environ.get("DROPLET_HOST", "64.225.108.200")
 USER = os.environ.get("DROPLET_USER", "root")
 
-# The key setup_github_cicd.py generates, then the general-purpose one ship.py deploys with.
-CANDIDATES = [os.path.join(os.path.expanduser("~"), ".ssh", "colt_deploy"),
+# The key --fix-ci-key mints for GitHub, then the one setup_github_cicd.py generates, then the general-purpose ones.
+# colt_ci was missing here until 24 Dec 2026: the ship found the operator's own key first, which has a passphrase, and
+# said "no usable key on this PC" while the right one lay beside it.
+CANDIDATES = [os.path.join(os.path.expanduser("~"), ".ssh", "colt_ci"),
+              os.path.join(os.path.expanduser("~"), ".ssh", "colt_deploy"),
               os.path.join(os.path.expanduser("~"), ".ssh", "id_ed25519"),
               os.path.join(os.path.expanduser("~"), ".ssh", "id_rsa")]
 
@@ -432,6 +435,28 @@ def secret_names(repo=REPO, runner=None, env=None):
     return {s.get("name") for s in d.get("secrets") or [] if s.get("name")}
 
 
+#: What a failed write may say on a console: fixed sentences, chosen by what the answer contains. The answer itself
+#: comes out of a call that had the secret in hand, so it is compared and never printed (CodeQL, PR 27).
+_WHY = (("not installed", "the GitHub CLI is not installed here: winget install GitHub.cli"),
+        ("not authenticated", "the GitHub CLI is not signed in: gh auth login"),
+        ("disappeared", "the key file disappeared"), ("no value", "there is no value to write"),
+        ("403", "GitHub refused it: this account may not write it"), ("404", "GitHub does not know that place"))
+
+
+def why(answer):
+    for needle, sentence in _WHY:
+        if needle in (answer or ""):
+            return sentence
+    return "GitHub did not accept it"
+
+
+def places(rows):
+    """The labels of scopes() or push_everywhere(), rebuilt from a fixed list for the same reason."""
+    have = {r[0] for r in rows}
+    return [p for p in ("organization", "repository", "environment:production", "environment:staging", "environment:droplets")
+            if p in have]
+
+
 def push_value(name, value, repo=REPO, runner=None, env=None):
     """gh secret set NAME, for a plain value. Same doctrine as push(): BYTES on stdin, never argv
     (argv is visible in `ps` and shell history) and never text mode (a TextIOWrapper rewrites
@@ -536,10 +561,9 @@ def push_everywhere(path, repo=REPO, runner=None, api=None):
 def find_key(explicit=None):
     if explicit:
         return explicit if os.path.exists(explicit) else None
-    for c in CANDIDATES:
-        if os.path.exists(c):
-            return c
-    return None
+    here = [c for c in CANDIDATES if os.path.exists(c)]
+    # One GitHub can use, if there is one; else the first, so the caller can say what is wrong with it.
+    return next((c for c in here if parses(c)[0] is True), here[0] if here else None)
 
 
 def check(path):

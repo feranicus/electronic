@@ -37,3 +37,15 @@ needs to support two more developers"; "full automation of our SBOM remediation,
 No docker, no GitHub and no server is reachable from where this was written. The unit tests, the gate and 14 mutations
 ran; the first real run of the pipeline, of `gh attestation verify`, of the five Go builds and of the lab is the
 operator's next `python ship.py`. A failure before production changes nothing there; a failure on production goes back.
+
+## The first real run (24 Dec 2026 08:28 UTC, PR 27): stopped at the merge, production untouched
+
+- Branch, pull request, gate (115 s): worked. The merge was refused with "the base branch policy prohibits the merge".
+  merge_pr looked for the word "review", because its test had an invented refusal. Now the reason is asked for
+  (`may_waive_review`), and the test carries GitHub's words. The owner's merge never goes over "changes requested", over an
+  open question by a person, or over somebody else's change.
+- CodeQL had 5 high findings on the pull request and the ship said nothing: it only knew the required check. Now every
+  check of the commit has to answer (`other_checks`). The findings: status lines built from answers of functions that
+  handle the key. No value was printed; the lines now use fixed sentences.
+- "no usable key on this PC": colt_ci, the key made for GitHub, was missing from the list of places to look.
+- governance() counted more than one person with access, so the review rule was on. It now names them on every ship.

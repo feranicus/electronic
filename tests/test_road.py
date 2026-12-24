@@ -2,7 +2,6 @@
 
 Measured the day before: every ship ran two whole deployments of one commit, the PC's and GitHub's. GitHub's run 85 had
 waited for an approval since the day before; pressing yes would have put yesterday's version over today's."""
-import json
 import os
 import subprocess
 import sys
@@ -147,18 +146,90 @@ def test_a_commit_nobody_deployed_gets_one_run(monkeypatch):
     assert rc == 0 and [w[0].rsplit("/", 1)[1] for w in wrote] == ["dispatches"]
 
 
-def test_the_owners_own_change_needs_no_second_person_but_a_developers_does(monkeypatch):
+# GitHub's answer on 24 Dec 2026, word for word. The first version of this test had invented one that contained "review",
+# so the code looked for that word, and the first real run stopped at the merge.
+REFUSED = ("X Pull request feranicus/electronic#27 is not mergeable: the base branch policy prohibits the merge.\n"
+           "To have the pull request merged after all the requirements have been met, add the `--auto` flag.\n"
+           "To use administrator privileges to immediately merge the pull request, add the `--admin` flag.")
+
+
+def _merge(monkeypatch, admin=True, author="owner", decision="REVIEW_REQUIRED", threads=(), readable=True):
     calls = []
 
     def gh(args, **k):
         calls.append(args)
-        return R("merged") if "--admin" in args else R("", 1, "At least 1 approving review is required")
+        return R("merged") if "--admin" in args else R("", 1, REFUSED)
+
+    def js(args):
+        if args[0] == "pr":
+            return {"author": {"login": author}, "reviewDecision": decision}
+        if args[1] == "user":
+            return {"login": "owner"}
+        nodes = [{"isResolved": done, "comments": {"nodes": [{"author": {"login": who, "__typename": kind}}]}} for who, kind, done in threads]
+        return {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": nodes}}}}} if readable else None
     monkeypatch.setattr(shipflow, "_gh", gh)
-    monkeypatch.setattr(shipflow, "is_admin", lambda: True)
-    assert shipflow.merge_pr(5)[0]
-    monkeypatch.setattr(shipflow, "is_admin", lambda: False)
-    ok, words = shipflow.merge_pr(5)
-    assert not ok and "review by the owner" in words
+    monkeypatch.setattr(shipflow, "_json", js)
+    monkeypatch.setattr(shipflow, "is_admin", lambda: admin)
+    return shipflow.merge_pr(27), any("--admin" in c for c in calls)
+
+
+def test_the_owners_own_change_needs_no_second_person(monkeypatch):
+    assert _merge(monkeypatch) == ((True, "merged"), True)
+    assert _merge(monkeypatch, threads=[("github-advanced-security", "Bot", False), ("anna", "User", True)])[1]
+
+
+@pytest.mark.parametrize("case,words", [
+    (dict(admin=False), "waits for a review"), (dict(author="anna"), "waits for a review"),
+    (dict(decision="CHANGES_REQUESTED"), "asked for changes"), (dict(threads=[("anna", "User", False)]), "open question by anna"),
+    (dict(readable=False), "could not be read")])
+def test_nobody_elses_no_is_ever_waived(monkeypatch, case, words):
+    (ok, said), forced = _merge(monkeypatch, **case)
+    assert not ok and words in said and not forced
+
+
+def _checks(monkeypatch, looks):
+    n = [0]
+
+    def js(args):
+        n[0] += 1
+        return looks[min(n[0], len(looks)) - 1]
+    monkeypatch.setattr(shipflow, "_json", js)
+    t = [0.0]
+    return shipflow.other_checks("c", sleep=lambda s: t.__setitem__(0, t[0] + s), now=lambda: t[0])
+
+
+def _run(name, conclusion="success"):
+    return {"name": name, "status": "completed" if conclusion else "in_progress", "conclusion": conclusion, "html_url": "u"}
+
+
+def test_a_green_gate_does_not_hide_a_red_scanner(monkeypatch):
+    """24 Dec 2026: quality-and-secrets passed, CodeQL reported 5 high findings, and the ship went on to the merge."""
+    early = {"check_runs": [_run(shipflow.GATE), _run("analyze (python)")]}
+    red = {"check_runs": early["check_runs"] + [_run("CodeQL", "failure")]}
+    assert _checks(monkeypatch, [early, red]) == [("CodeQL", "u")], "its verdict comes later than its analysis"
+    assert _checks(monkeypatch, [{"check_runs": [_run("scan", None)]}, {"check_runs": [_run("scan")]}]) == []
+    assert "no answer from: scan" in _checks(monkeypatch, [{"check_runs": [_run("scan", None)]}])[0][0]
+    assert _checks(monkeypatch, [None]), "GitHub not answering is not a pass"
+    with open(os.path.join(ROOT, "shipflow.py"), encoding="utf-8") as fh:
+        body = fh.read().split("def run(message", 1)[1]
+    assert body.index("wait_for_gate(sha)") < body.index("other_checks(sha)") < body.index("merge_pr(num)")
+
+
+def test_a_failed_secret_write_says_a_fixed_sentence_never_the_answer():
+    import ci_key
+    assert "signed in" in ci_key.why("gh is installed but not authenticated (gh auth login)")
+    assert "abc-value" not in ci_key.why("HTTP 422 abc-value")
+    assert ci_key.places([("environment:droplets", 1, 2), ("repository", 1, 2), ("odd", 1, 2)]) == ["repository", "environment:droplets"]
+
+
+def test_the_key_made_for_github_is_found_before_the_one_with_a_passphrase(monkeypatch):
+    import ci_key
+    assert ci_key.CI_KEY in ci_key.CANDIDATES
+    monkeypatch.setattr(ci_key.os.path, "exists", lambda p: True)
+    monkeypatch.setattr(ci_key, "parses", lambda p: (p.endswith("colt_deploy"), ""))
+    assert ci_key.find_key().endswith("colt_deploy")
+    monkeypatch.setattr(ci_key, "parses", lambda p: (False, "passphrase"))
+    assert ci_key.find_key() == ci_key.CANDIDATES[0], "none is usable: the first is named so its fault can be told"
 
 
 # ------------------------------------------------------------------------------------------- the rules
@@ -170,6 +241,7 @@ def _rules(monkeypatch, people=1, protection=None, envs=(), secrets=("DROPLET_SS
     monkeypatch.setattr(shipflow, "_json", lambda a: ans[a[1].split("?")[0].rsplit("/", 1)[-1]])
     monkeypatch.setattr(shipflow, "_write", lambda p, m, body=None: (wrote.append((p, body)), (True, ""))[1])
     monkeypatch.setattr(ci_key, "secret_names", lambda env=None, **k: set(secrets))
+    monkeypatch.setattr(ci_key, "check", lambda k: False)
     return shipflow.governance(), wrote
 
 
