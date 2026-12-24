@@ -1,0 +1,51 @@
+# 24 Dec 2026 - one road to production, and a security fix is a deploy
+
+Operator: "we have literally two deployment processes, one pc->test->prod and later PC-Github->test->Prod ... later it
+needs to support two more developers"; "full automation of our SBOM remediation, because now it destroyed our database".
+
+## Measured (GitHub's API and the ship log of 23 Dec 16:36)
+
+- Every ship: the PC built colt-web on production and deployed it (818 s to verified, 1,819 s in total). The same push
+  started pipeline.yml: build, scan, twin again.
+- Run 85 (b31a7b8, 22 Dec 18:13) waited for an approval for more than a day, inside the concurrency group of the
+  droplet. 86 was cancelled, 87 stayed pending. Approved late, 85 would have replaced ae59500 with b31a7b8.
+- cve-daily was red every morning (exit 3 = a fixable HIGH is open).
+- `ship.py`: "staging gate could not run ... continuing to production".
+- `docker-compose.ghcr.yml` and `docker-compose.web.yml` did not travel on the GHCR path: a changed file never reached
+  the server, and the bots would have started from an October copy with the retired promtail.
+- Seven scripts name no ssh key and fail on a runner. The composite action now writes ~/.ssh/config.
+- DROPLET_SSH_KEY was a repository secret: any collaborator's branch could have printed root on production.
+- The database: its data was never damaged. The full disk stopped it on 22 Dec 21:17; the repair agent's images, scans
+  and copies were a large part of what filled the disk. The CRM's pages were broken by the agent itself.
+
+## Decided
+
+- GitHub deploys, the PC follows. The opposite (PC deploys, GitHub only checks) cannot work for people without the key.
+- The approval is a job without a concurrency group. The owner's `ship.py` approves its own commit after the twin said GO.
+- `strict: false` on the required check: with three people `strict` means rebasing in circles. The merge commit is gated
+  again on main before the twin is touched.
+- Admins are not bound by the protection: `--direct` has to work when GitHub is the problem.
+- The rehearsal runs on production, not on the twin: customer data does not leave production, and the images are there.
+  It needs memory (LAB_MEM_MB); without it nothing is changed.
+- The lab network is `--internal`: a second copy of the CRM worker with real data must not be able to send a mail.
+- When today's image cannot be judged in the lab either, the swap still happens, with the live page check and the way
+  back. Refusing would freeze every service that cannot start alone.
+- After one live failure the rehearsal did not see, the run stops: the lab was wrong once, so it proves nothing more.
+
+## Not proven here
+
+No docker, no GitHub and no server is reachable from where this was written. The unit tests, the gate and 14 mutations
+ran; the first real run of the pipeline, of `gh attestation verify`, of the five Go builds and of the lab is the
+operator's next `python ship.py`. A failure before production changes nothing there; a failure on production goes back.
+
+## The first real run (24 Dec 2026 08:28 UTC, PR 27): stopped at the merge, production untouched
+
+- Branch, pull request, gate (115 s): worked. The merge was refused with "the base branch policy prohibits the merge".
+  merge_pr looked for the word "review", because its test had an invented refusal. Now the reason is asked for
+  (`may_waive_review`), and the test carries GitHub's words. The owner's merge never goes over "changes requested", over an
+  open question by a person, or over somebody else's change.
+- CodeQL had 5 high findings on the pull request and the ship said nothing: it only knew the required check. Now every
+  check of the commit has to answer (`other_checks`). The findings: status lines built from answers of functions that
+  handle the key. No value was printed; the lines now use fixed sentences.
+- "no usable key on this PC": colt_ci, the key made for GitHub, was missing from the list of places to look.
+- governance() counted more than one person with access, so the review rule was on. It now names them on every ship.

@@ -131,6 +131,7 @@ def stream(cmd, payload, timeout=5400):
 
 
 DISK_FULL = 4                       # ship.py stops on it: a build would fill the disk the databases need
+CRITICAL_LEFT = 6                   # nothing here could remove it: a person has to look
 PAGE_BROKEN = 5                     # a service shows an error instead of its page: the ship is not "live"
 RCA_DIR = os.path.join(HERE, "rca-reports")       # gitignored: a database's log is not public
 
@@ -171,6 +172,12 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
     print("  CRITICAL + HIGH FIX (every running container, measured by trivy) - live progress below",
           flush=True)
     cmd = list(ssh_cmd) + [target, remote_script(mode)]
+    lock = None
+    if runner is subprocess.run and mode == "--fix":
+        import teamlock                       # a deploy recreates the containers this rehearses against
+        lock = teamlock.held("security fixes")
+        if not lock.__enter__():
+            return 2
     try:
         if runner is subprocess.run:
             # STREAMED, NOT CAPTURED (22 Dec 2026: "is it stuck or what?"). Scanning, pulling and
@@ -188,6 +195,9 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
     except Exception as e:
         print("  [!!] CRITFIX could not run: %s: %s" % (type(e).__name__, e))
         return 2
+    finally:
+        if lock:
+            lock.__exit__(None, None, None)
     res = parse(out)
     if res is None:
         print("  [!!] CRITFIX gave no answer (rc %s): %s" % (r.returncode, (err or out).strip()[-400:]))
@@ -212,6 +222,8 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
     print("  CRITICAL/HIGH left in running containers: %d" % left)
     if print_pages(res):
         return PAGE_BROKEN
+    if any(sum(tally(r["left"])["CRITICAL"]) for r in res.get("results", [])):
+        return CRITICAL_LEFT
     return 0 if left == 0 else 3
 
 

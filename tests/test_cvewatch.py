@@ -411,11 +411,13 @@ def test_ship_runs_it_after_every_release_and_the_daily_workflow_runs_it_off_box
     tree = ast.parse(ship)
     calls = [ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.Call)
              and "cvewatch.py" in ast.unparse(n)]
-    assert calls and "--send" in calls[0], "ship.py must run cvewatch.py --send"
+    assert any("--send" in c for c in calls), "ship.py must run cvewatch.py --send"
     wf = open(os.path.join(ROOT, ".github", "workflows", "cve-daily.yml"), encoding="utf-8").read()
     assert "schedule:" in wf and "python cvewatch.py --public --send" in wf
     assert "upload-artifact" not in wf, "a public repo must not publish the CVE map"
     assert "set -o pipefail" in wf
+    # 24 Dec 2026: the same run repairs. A scan that could not see is still red, a repairable HIGH is not.
+    assert wf.index("cvewatch.py --public --send") < wf.index("ship.py --remediate") and '[ "$rc" = 3 ]' in wf
 
 
 def test_the_edge_check_asks_as_a_browser():

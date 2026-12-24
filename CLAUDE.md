@@ -53,10 +53,9 @@ the size budget, because a rule that is only written down goes stale, and this o
    Y to verify" — **one** command, every time, in every project. All other scripts are BUILDING
    BLOCKS that the orchestrator calls as subprocesses; they stay individually runnable only for
    debugging, and the user should never need to.
-   - In this repo the orchestrator is **`python ship.py`** = test -> commit -> push -> staging gate
-     -> deploy -> verify -> safe-point -> release notes. Flags narrow it (`--test`, `--web`,
-     `--no-stage`, `--no-preview`, `--rollback`, `--fleet`, `--new-inference-key`, `--databases`, `--storage`),
-     they never split it. Every other script here (deploy, stagegate, critfix, perseus, set_secret,
+   - In this repo the orchestrator is **`python ship.py`** (the road, below). Flags narrow it (`--test`,
+     `--direct`, `--no-preview`, `--rollback`, `--fleet`, `--new-inference-key`, `--databases`, `--storage`,
+     `--add-developer`), they never split it. Every other script here (deploy, stagegate, critfix, perseus, set_secret,
      secaudit, pytest ...) is invoked BY ship.py; never hand him its name.
    - New capability? **Wire it into ship.py in the same change, inside an EXISTING module.** A new
      root .py fails the build: `tests/test_one_orchestrator.py`. [2026-12-23]
@@ -92,7 +91,7 @@ here `bash` is WSL's bash.exe and a stripped `env=` makes WSL fail in UTF-16 —
 `os.environ`, override only what the test needs.
 **A SECRET HAS SEVERAL HOMES AND GITHUB PICKS, NOT YOU.** Per GitHub's reference the lowest-level
 secret wins, and org/repo secrets are read when a run is QUEUED while environment secrets are read
-when the JOB STARTS. deploy.yml's deploy job declares `environment: production`, so a correct
+when the JOB STARTS. a deploy job declares an environment, so a correct
 `gh secret set --repo` can land in a scope that job never reads, and the log looks identical to
 "the fix failed". `ci_key.scopes()` MEASURES where it is defined (it was repository-only, so
 precedence was NOT the cause — the measurement is why that was not built on),
@@ -128,9 +127,11 @@ the operator's own phase, never a YAML copy of its 37 gates (ONE HOME). Safe on 
 `do_tests()` makes ZERO ssh calls (measured by AST) and the one droplet-writing branch refuses out
 loud under `SHIP_GATES_OFFLINE=1`. The gate gets **no secrets** and `--network none`.
 
-**ONE AUTOMATIC PATH.** `pipeline.yml` = gate -> build once -> scan -> staging (reboot gate) ->
-production (approval + teamlock). `deploy.yml` / `web-deploy.yml` are `workflow_dispatch` ONLY now:
-one push used to produce TWO deploys to one droplet six minutes apart.
+**ONE ROAD (24 Dec 2026).** `python ship.py` = branch -> PR -> gate -> merge -> it follows `pipeline.yml`:
+gate + build -> scan + signature -> twin + reboot -> the owner's yes -> `ship.py --promote` (goes back by
+itself) -> `--aftercare`. The PC deploys NOTHING; `--direct` is the emergency road (`[direct]` commits are not
+deployed again). `promote.newest()` refuses an old yes. Actions logs are PUBLIC: runner verbs go through
+`shiplog.public_lines`. Never re-add a second deploy path. `tests/test_road.py`
 
 **ONE ARTIFACT.** colt-web was COMPILED ON PRODUCTION, so the only internet-facing image was the one
 CI never saw. `deploy_web_direct.py --ghcr TAG` pulls the built, scanned image (`remote_ghcr()`;
@@ -138,19 +139,14 @@ the build path is byte-identical and untouched, asserted), and `WEB_IMAGE`+`WEB_
 rehearse the SAME bytes. CI calls the repo's scripts — stagegate.py, deploy*.py, caddyguard.py —
 never inline ssh.
 
-**A REQUIRED STATUS CHECK CANNOT BE SATISFIED BY A DIRECT PUSH** (GitHub: checks must pass "before
-collaborators can make changes to a branch"; a new commit has no check runs yet). That is the
-`Bypassed rule violations` line on every ship, and why a COLLABORATOR's push would be rejected
-AFTER the staging gate. **`shipflow.py` is the answer**: `python ship.py --pr` (or `SHIP_FLOW=pr`)
-does branch -> push -> PR -> WAIT for the gate -> squash-merge, so main only receives commits a
-green gate has seen, with no bypass. A PR's head commit DOES get check runs, which is what makes
-the rule satisfiable. **The merge IS the deploy** — pipeline.yml fires on push to main, so PR mode
-STOPS there (asserted: the branch calls no do_web/do_bots/do_verify/tag_known_good) or one commit
-deploys twice. Nothing merges on an UNKNOWN state: pending/missing/cancelled/timed_out/
-action_required/null/dead-API/non-JSON are all not-green, **`skipped` especially** — a gate that
-did not run is not a gate that passed. `--direct` stays for the day the pipeline is what is broken.
-Owner-only: add the collaborator with **write** (never admin), and require a PR before merging with
-yourself OFF the bypass list.
+**A REQUIRED STATUS CHECK CANNOT BE SATISFIED BY A DIRECT PUSH**: a new commit has no check runs yet, a PR's
+head has. Nothing merges on an UNKNOWN state, **`skipped` especially**: a gate that did not run is not a pass.
+**THE REPOSITORY'S RULES ARE CODE**: `shipflow.governance()` (branch protection, environments, reviews from the
+second developer on). The server key lives ONLY in environment `droplets` (main only): every job that reads it
+names that environment, every foreign action is pinned to a commit. `docs/CONTRIBUTING.md`
+**A SECURITY FIX IS A DEPLOY.** critfix never swaps an image that did not pass `rehearse()` (closed network, the
+project's data restored, page by page against today's image); a database is restored INTO the new image first.
+`tests/test_critfix_pages.py` · `docs/decisions/2026-12-one-road.md`
 **A RED GATE LEAVES YOU ON THE BRANCH, SO THE NEXT RUN MUST RESUME IT.** Standing on a
 `ship/` branch MEANS resume - same branch, same PR. PR mode deploys nothing, so its
 guards run with `deploying=False`; a second `ship/` branch would orphan the open PR.

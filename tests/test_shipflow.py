@@ -155,47 +155,17 @@ def test_a_branch_name_is_always_a_legal_ref(msg):
 
 
 # ----------------------------------------------------------------- the wiring in ship.py
-def _main_src():
+def _road():
     tree = ast.parse(open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read())
-    fn = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "main"][0]
-    return ast.unparse(fn)
+    return ast.unparse(next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "do_road"))
 
 
-def test_pr_mode_hands_deployment_to_the_pipeline_and_does_not_deploy_itself():
-    """THE PROPERTY THAT MATTERS. Merging triggers pipeline.yml. If ship.py deployed as well, one
-    commit would again produce two deploys to one droplet."""
-    src = _main_src()
-    blocks = [n for n in ast.walk(ast.parse(src))
-              if isinstance(n, ast.If) and "_flow_pr" in ast.unparse(n.test)]
-    assert blocks, "ship.py has no PR-mode branch"
-    body = ast.unparse(blocks[0])
-    assert "shipflow.run" in body, "PR mode does not use the gated flow"
-    for forbidden in ("do_web(", "do_bots(", "do_verify(", "tag_known_good("):
-        assert forbidden not in body, (
-            "PR mode still deploys from the laptop (%s), so a merge would deploy twice" % forbidden)
-    assert "return" in body, "PR mode falls through into the direct deploy path"
-
-
-def test_pr_mode_still_runs_the_collaboration_guards():
-    """Branch, stale-tree and rollback-author guards are not made redundant by a PR."""
-    blocks = [n for n in ast.walk(ast.parse(_main_src()))
-              if isinstance(n, ast.If) and "_flow_pr" in ast.unparse(n.test)]
-    assert "collaboration_guards" in ast.unparse(blocks[0])
-
-
-def test_it_is_still_one_command():
-    """ONE ORCHESTRATOR, ONE COMMAND (operating principle 7). The PR flow is a building block
-    ship.py drives; shipflow.py stays runnable alone only for debugging."""
-    src = _main_src()
-    assert "import shipflow" in src, "ship.py does not drive the flow; the operator would have to"
-    blocks = [n for n in ast.walk(ast.parse(src))
-              if isinstance(n, ast.If) and "_flow_pr" in ast.unparse(n.test)]
-    body = ast.unparse(blocks[0])
-    assert "python shipflow.py" not in body, "it tells the operator to run a second script"
-
-
-def test_the_flow_can_be_made_the_default_without_a_code_change():
-    assert "SHIP_FLOW" in _main_src(), "there is no way to make the PR flow the default"
+def test_the_road_hands_deployment_to_the_pipeline_and_does_not_deploy_itself():
+    """Merging triggers pipeline.yml. If the PC deployed as well, one commit would again produce two deploys."""
+    body = _road()
+    assert "flow.run(message)" in body and "flow.follow(" in body
+    for forbidden in ("do_web(", "do_bots(", "do_verify(", "tag_known_good(", "ssh("):
+        assert forbidden not in body, "the road deploys from the laptop: %s" % forbidden
 
 
 # ----------------------------------------------------------------- RESUME (the defect of 2026-10-15)
@@ -231,6 +201,8 @@ def repo(tmp_path, monkeypatch):
     sp.run(["git", "-C", str(work), "commit", "-m", "init"], check=True, capture_output=True)
     sp.run(["git", "-C", str(work), "push", "-u", "origin", "main"], check=True, capture_output=True)
     monkeypatch.setattr(shipflow, "HERE", str(work))
+    monkeypatch.setattr(shipflow, "_gh", lambda args, **k: R("", "", 1))        # no GitHub here
+    monkeypatch.setattr(shipflow, "other_checks", lambda sha: [])
     return work
 
 
@@ -276,16 +248,10 @@ def test_resuming_returns_to_main_after_the_merge(repo, monkeypatch):
     assert on == "main", "after a resumed merge the operator is left on %r, not main" % on
 
 
-def test_pr_mode_does_not_use_the_deploying_branch_guard():
-    """collaboration_guards(deploying=True) is fatal off main because MAIN IS WHAT DEPLOYS. PR
-    mode deploys nothing from the laptop, so passing True made the flow refuse to resume the very
-    branch a red gate is meant to leave behind."""
-    blocks = [n for n in ast.walk(ast.parse(_main_src()))
-              if isinstance(n, ast.If) and "_flow_pr" in ast.unparse(n.test)]
-    body = ast.unparse(blocks[0])
-    assert "collaboration_guards(deploying=False)" in body, (
-        "PR mode still uses the deploying guard; it cannot resume its own branch")
-    assert "collaboration_guards(deploying=True)" not in body
+def test_the_road_does_not_use_the_deploying_branch_guard():
+    """collaboration_guards(deploying=True) is fatal off main because MAIN IS WHAT DEPLOYS. On the road the laptop
+    deploys nothing, so passing True refused to resume the very branch a red gate leaves behind."""
+    assert "collaboration_guards(deploying=False)" in _road() and "deploying=True" not in _road()
 
 
 # ----------------------------------------------------------------- failure is recoverable

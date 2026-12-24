@@ -121,8 +121,23 @@ def deliver(path, rc, seconds, commit, ssh_cmd, target, timeout=180):
         return False, "%s: %s" % (type(e).__name__, e)
 
 
-def tee(argv, script, ssh_cmd, target):
-    """Run `script argv` as a child, copy its output to console + file, then send the file.
+# What a PUBLIC log may say: the verdict, with addresses masked. Everything else names the inside of our servers.
+_PUBLIC = re.compile(rb"^\s*(LIVE: |\[X\] |the previous version runs again|DONE in |FINISHED WITH WARNINGS|pages: every service)")
+_ADDRESS = re.compile(rb"\b\d{1,3}(?:\.\d{1,3}){3}\b|[\w.+-]+@[\w.-]+")
+
+
+def public_lines(data):
+    """The verdict lines of a run, safe for a log everybody can read."""
+    res = [_ADDRESS.sub(b"***", ln.rstrip())[:200] for ln in scrub(data).splitlines() if _PUBLIC.match(ln)]
+    broken = sum(1 for ln in data.splitlines() if b"[!!] NOT WORKING:" in ln)
+    if broken:
+        res.append(b"  %d thing(s) are not working - which ones is in the owner's mail" % broken)
+    return res
+
+
+def tee(argv, script, ssh_cmd, target, quiet=False):
+    """Run `script argv` as a child, copy its output to console + file, then send the file. `quiet`: on a GitHub
+    runner, whose log is public: the console gets public_lines() only, the owner gets all of it.
     Returns the child's exit code, so ship.py's exit code is unchanged."""
     os.makedirs(LOG_DIR, exist_ok=True)
     t0 = time.time()
@@ -154,7 +169,7 @@ def tee(argv, script, ssh_cmd, target):
                 continue
             if not chunk:
                 break
-            if out is not None:
+            if out is not None and not quiet:
                 try:
                     out.write(chunk)
                     out.flush()
@@ -182,9 +197,12 @@ def tee(argv, script, ssh_cmd, target):
         pass
     _prune()
 
-    print("\n  ship log: %s  (%d KB)" % (final, len(data) // 1024), flush=True)
+    if quiet:
+        for ln in public_lines(data):
+            print(ln.decode("utf-8", "replace"), flush=True)
+    print("\n  ship log: %s  (%d KB)" % (os.path.basename(final) if quiet else final, len(data) // 1024), flush=True)
     ok, said = deliver(final, rc, seconds, commit, ssh_cmd, target)
-    for ln in (said or "").splitlines()[-3:]:
+    for ln in (said or "").splitlines()[-3:] if not quiet else [("sent" if ok else "NOT sent") + " to the owner"]:
         print("    " + ln, flush=True)
     if not ok:
         print("  [!] ship log NOT mailed/sent (above is why). It is saved at the path above.", flush=True)

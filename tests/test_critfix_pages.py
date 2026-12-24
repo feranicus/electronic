@@ -89,6 +89,7 @@ def test_an_image_of_the_old_method_is_recognised_and_its_original_is_the_start(
     monkeypatch.setattr(agent, "scan", lambda r: ([_crit("a", "x")] if r == "crm:1" else [], ""))
     monkeypatch.setattr(agent, "derive", lambda base, *a: ("critfix/new:1", "ok") if base == "crm:1" else pytest.fail("built on " + base))
     monkeypatch.setattr(agent, "swap", lambda c, p, reason="": (True, p["image"]))
+    monkeypatch.setattr(agent, "rehearse", lambda c, image: (True, "ok"))
     c = _ctr(ref="critfix/crm:1", image_id="old", origin="crm:1")
     assert agent.remedy_image(c, [])["to"] == "critfix/new:1", "replaced although it shows no finding"
 
@@ -141,6 +142,112 @@ def test_a_swap_that_breaks_the_page_is_rolled_back_even_when_healthy(world, mon
     agent.write_ovr("crm", {"services": {}})
     ok, detail = agent.swap(_ctr(ref="crm:1", image_id="id-crm:1"), {"image": "critfix/crm:2"})
     assert not ok and "worked before and is broken now: 3000=500" in detail and agent.read_ovr("crm")["services"] == {}
+
+
+class Lab:
+    """docker, as far as a rehearsal sees it. The CRM's page needs its database and crashes on a bad image."""
+
+    def __init__(self, monkeypatch, bad=(), new_pages=307, old_runs=True, mem=4000):
+        self.calls, self.up, self.db, self.bad, self.new, self.old_runs = [], {}, False, bad, new_pages, old_runs
+        monkeypatch.setattr(agent, "sh", self)
+        monkeypatch.setattr(agent, "mem_available_mb", lambda: mem)
+        monkeypatch.setattr(agent.time, "sleep", lambda s: None)
+        monkeypatch.setattr(agent, "_LAB_DUMPS", {})
+        monkeypatch.setattr(agent, "containers", lambda **k: [_ctr(), _ctr(name="crm-postgres", service="postgres", origin="postgres:16",
+                                                                          image_id="pg", env=["POSTGRES_USER=crm", "POSTGRES_PASSWORD=geheim"])])
+
+    def __call__(self, a, timeout=0, input=None, env=None):
+        self.calls.append(a)
+        if a[1:3] == ["exec", "crm-postgres"]:
+            return 0, "...\n-- PostgreSQL database cluster dump complete\n", ""
+        if a[1] == "exec":
+            self.db = self.db or input is not None
+        if a[1] == "run":
+            self.up[a[a.index("--name") + 1]] = "pg" if a[-1] == "pg" else next(x for x in a if x in ("old", "critfix/new:1"))
+        if a[1:3] == ["rm", "-f"]:
+            [self.up.pop(n, None) for n in a[4:]]
+        if a[:2] == ["docker", "inspect"]:
+            if a[2] == "crm-app":
+                return 0, json.dumps([{"Config": {"Env": ["DATABASE_URL=postgres://crm:geheim@postgres/crm"], "Cmd": ["next", "start"], "User": "1000"},
+                                       "HostConfig": {"Memory": 671088640}, "Mounts": [
+                                           {"Type": "bind", "Source": "/opt/crm/x.toml", "Destination": "/x.toml"},
+                                           {"Type": "bind", "Source": "/var/run/docker.sock", "Destination": "/var/run/docker.sock"},
+                                           {"Type": "volume", "Name": "files", "Source": "/v", "Destination": "/data"}]}]), ""
+            alive = self.old_runs or self.up.get(a[2]) != "old"
+            return 0, json.dumps([{"State": {"Status": "running" if alive else "exited"}, "Config": {"ExposedPorts": {"3000/tcp": {}}},
+                                   "NetworkSettings": {"Networks": {"n": {"IPAddress": a[2]}}}}]), ""
+        if a[0] == "curl":
+            img = self.up.get(a[-1].split("//")[1].split(":")[0])
+            code = (307 if img == "old" else self.new) if self.db and a[-1].endswith("3000/") else 404 if self.db else 500
+            return 0, str(code), ""
+        if a[1] == "logs":
+            return 0, "\n".join(self.bad) if self.up.get(a[-1]) == "critfix/new:1" else "ready", ""
+        return 0, "", ""
+
+
+def test_the_crm_day_would_have_ended_in_the_rehearsal(monkeypatch):
+    lab = Lab(monkeypatch, new_pages=500, bad=["Error: Failed to load external module jsdom"])
+    ok, why = agent.rehearse(_ctr(), "critfix/new:1")
+    assert ok is False and "3000/ answers 500, today 307" in why
+    flat = [" ".join(c) for c in lab.calls]
+    assert not any(c[:2] == ["docker", "compose"] or c[1] in ("stop", "restart") for c in lab.calls), "the live stack is not touched"
+    assert any("network create --internal" in f for f in flat), "nothing in the lab can reach the outside"
+    assert not any("geheim" in f for f in flat), "a password on a command line is visible to every process"
+    run = next(f for f in flat if f.startswith("docker run") and "critfix/new:1" in f)
+    assert "/opt/crm/x.toml:/x.toml:ro" in run and "docker.sock" not in run and "files" not in run and "/v:" not in run and " -p " not in run
+    assert lab.up == {}, "the lab leaves nothing behind"
+
+
+def test_a_good_image_passes_with_the_projects_own_data(monkeypatch):
+    lab = Lab(monkeypatch)
+    assert agent.rehearse(_ctr(), "critfix/new:1") == (True, "5 page(s) answer as today") and lab.db
+
+
+def test_broken_code_in_the_log_fails_even_when_every_page_answers(monkeypatch):
+    Lab(monkeypatch, bad=["SyntaxError: does not provide an export named 'X'"])
+    ok, why = agent.rehearse(_ctr(), "critfix/new:1")
+    assert ok is False and "does not provide an export" in why
+
+
+def test_no_memory_means_no_rehearsal_and_no_swap(monkeypatch):
+    Lab(monkeypatch, mem=300)
+    assert agent.rehearse(_ctr(), "critfix/new:1")[0] is False
+
+
+def test_an_image_that_cannot_be_judged_says_so(monkeypatch):
+    Lab(monkeypatch, old_runs=False)
+    assert agent.rehearse(_ctr(), "critfix/new:1")[0] is None
+
+
+def _remedy(monkeypatch, lab, live=(True, "running")):
+    swapped = []
+    monkeypatch.setattr(agent, "_TRIPPED", [])
+    monkeypatch.setattr(agent, "old_npm_patch", lambda r: False)
+    monkeypatch.setattr(agent, "keep_rollback", lambda c: "")
+    monkeypatch.setattr(agent, "pull", lambda r: (False, "x"))
+    monkeypatch.setattr(agent, "image_id", lambda r: "" if r == "crm:1" else "id-" + r)
+    monkeypatch.setattr(agent, "best_of", lambda c, base, found, tried: ("critfix/new:1", []))
+    monkeypatch.setattr(agent, "rehearse", lambda c, i: lab)
+    monkeypatch.setattr(agent, "swap", lambda c, p, reason="": (swapped.append(p["image"]), live)[1])
+    return agent.remedy_image(_ctr(ref="crm:1", image_id="old"), [_crit("a", "x")]), swapped
+
+
+def test_only_a_rehearsed_image_goes_live_and_one_live_failure_stops_the_run(monkeypatch):
+    r, swapped = _remedy(monkeypatch, (False, "3000/ answers 500, today 307"))
+    assert not swapped and not r["ok"] and "not touched" in r["detail"]
+    r, swapped = _remedy(monkeypatch, (True, "ok"))
+    assert swapped and r["ok"] and not agent._TRIPPED
+    _remedy(monkeypatch, (True, "ok"), live=(False, "rolled back (x)"))
+    assert agent._TRIPPED and "passed the rehearsal and failed live" in agent._TRIPPED[0]
+    with open(os.path.join(ROOT, "deploy", "critfix", "agent.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    assert src.index("if _TRIPPED:") < src.index('progress(i, len(todo), start, "measuring')
+
+
+def test_a_databases_backup_is_restored_into_the_new_image():
+    with open(os.path.join(ROOT, "deploy", "critfix", "agent.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    assert 'backup_first(c, svc_patch.get("image", ""))' in src and 'image or c["image_id"]], timeout=120)' in src
 
 
 def test_ship_and_the_crm_check_look_at_the_page():

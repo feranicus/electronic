@@ -347,7 +347,7 @@ def test_a_second_swap_keeps_what_the_first_one_set(tmp_path, monkeypatch):
                                  "labels": {"critfix.for": "postgres:16"}}},
              "volumes": {"critfix_pgdata": {"external": True, "name": "critfix_joplin_pg16_alpine"}}}
     c = _ctr(name="joplin-db", project="joplin", service="db", ref="postgres:16.16-alpine3.25")
-    monkeypatch.setattr(agent, "backup_first", lambda c: (True, "proved"))
+    monkeypatch.setattr(agent, "backup_first", lambda c, image="": (True, "proved"))
     monkeypatch.setattr(agent, "_exact_counts", lambda n, u: ("joplin public.items 3", ""))
     for healthy_, image in ((True, "critfix/postgres:new"), (False, "critfix/rollback:joplin-db")):
         agent.write_ovr("joplin", json.loads(json.dumps(first)))
@@ -461,6 +461,7 @@ def test_the_fewest_findings_win_and_a_failed_swap_tries_the_next(monkeypatch):
     monkeypatch.setattr(agent, "pull", lambda ref: (True, ""))
     monkeypatch.setattr(agent, "image_id", lambda ref: ids.get(ref, ""))
     monkeypatch.setattr(agent, "scan", lambda ref: (found[ref], ""))
+    monkeypatch.setattr(agent, "rehearse", lambda c, image: (True, "ok"))
     monkeypatch.setattr(agent, "derive", lambda *a: ("", "nothing"))
     monkeypatch.setattr(agent, "rebuilt_image", lambda name: ("go", "") if name == "loki" else ("", "?"))
     tried = []
@@ -628,7 +629,7 @@ def test_one_ssh_session_agent_on_stdin_and_the_verdict_is_parsed():
     def runner(cmd, **kw):
         seen.update(cmd=cmd, input=kw.get("input"))
         return R()
-    assert critfix.run(runner=runner, ssh_cmd=["ssh"], target="root@x") == 3
+    assert critfix.run(runner=runner, ssh_cmd=["ssh"], target="root@x") == critfix.CRITICAL_LEFT == 6
     assert seen["input"].startswith(b'"""deploy/critfix/agent.py')
     assert "python3 /opt/critfix/agent.py --fix" in seen["cmd"][-1] and "critfix.timer" in seen["cmd"][-1]
     lines = critfix.render(critfix.parse(out))
@@ -646,7 +647,8 @@ def test_no_answer_is_never_read_as_clean():
 
 def test_ship_runs_critfix_after_the_cve_watch():
     s = _read("ship.py")
-    assert s.index('"cvewatch.py"), "--send"]') < s.index('"critfix.py")]')
+    care = s[s.index("def aftercare("):]
+    assert care.index('"cvewatch.py"), "--send"]') < care.index('"critfix.py")], timeout=5700)')
 
 
 def test_a_dockerfile_change_reaches_the_bots(tmp_path):
@@ -1026,7 +1028,7 @@ def _swap_world(tmp_path, monkeypatch, proof, tables_after="crm public.lead 2"):
     monkeypatch.setattr(agent, "OVR_DIR", str(tmp_path))
     monkeypatch.setattr(agent, "STATE", str(tmp_path / "state.json"))
     done, counts = [], iter(["crm public.lead 2", tables_after])
-    monkeypatch.setattr(agent, "backup_first", lambda c: done.append("backup") or proof)
+    monkeypatch.setattr(agent, "backup_first", lambda c, image="": done.append("backup") or proof)
     monkeypatch.setattr(agent, "compose_up", lambda c, service=None: done.append("up") or (0, "", ""))
     monkeypatch.setattr(agent, "healthy", lambda *a, **k: (True, "running, healthy"))
     monkeypatch.setattr(agent, "image_id", lambda ref: "")

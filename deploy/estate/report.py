@@ -143,8 +143,8 @@ h3{font-size:16px;margin:20px 0 6px}ul{margin:0 0 12px;padding-left:20px}td.g{wi
     return "".join(out)
 
 
-def deliver(path, note, ssh, target, open_it):
-    """Beside the SBOM reports on this PC, opened in the browser, and sent by email and Telegram."""
+def beside(path):
+    """A copy next to the SBOM reports, where the operator looks."""
     pc = os.environ.get("SBOM_PC_DIR") or os.path.join(os.path.expanduser("~"), "Downloads", "SBOM Herkos")
     if os.path.isdir(pc):
         copy = os.path.join(pc, "herkos_storage_" + os.path.basename(path).replace("_storage", ""))
@@ -152,14 +152,23 @@ def deliver(path, note, ssh, target, open_it):
         for old in sorted(f for f in os.listdir(pc) if f.startswith("herkos_storage_"))[:-120]:
             os.remove(os.path.join(pc, old))
         print("  copy: %s" % copy)
-    if open_it and hasattr(os, "startfile") and os.environ.get("SHIP_OPEN_REPORT", "1") != "0":
+
+
+def show(path):
+    if hasattr(os, "startfile") and os.environ.get("SHIP_OPEN_REPORT", "1") != "0":
         try:
             os.startfile(path)
         except OSError as e:
             print("  [!] the report could not be opened (%s)" % type(e).__name__)
+
+
+def deliver(path, note, ssh, target):
+    """Beside the SBOM reports on this PC, opened in the browser, kept on the server, and sent by email and Telegram."""
+    beside(path)
+    show(path)
     try:
         with open(path, "rb") as fh:
-            p = subprocess.run(list(ssh) + [target, "docker exec -i colt-web python3 -m app.ship_log --name %s --title storage-report --note %s" % (
+            p = subprocess.run(list(ssh) + [target, "mkdir -p /var/lib/estate && tee /var/lib/estate/storage_latest.html | docker exec -i colt-web python3 -m app.ship_log --name %s --title storage-report --note %s" % (
                 os.path.basename(path), shlex.quote(note))], input=fh.read(), capture_output=True, timeout=180)
         said = (p.stdout + p.stderr).decode("utf-8", "replace").strip().splitlines()
         print("  " + (said[-1][:200] if said else "email and Telegram: no answer"))
@@ -167,9 +176,31 @@ def deliver(path, note, ssh, target, open_it):
         print("  [!] storage report NOT sent (%s)" % type(e).__name__)
 
 
+def pull(ssh, target, runner=subprocess.run):
+    """The report the pipeline made after the last ship, into the operator's folders, and opened."""
+    p = runner(list(ssh) + [target, "stat -c %Y /var/lib/estate/storage_latest.html && cat /var/lib/estate/storage_latest.html"],
+               capture_output=True, timeout=120)
+    head, _, body = (p.stdout or b"").partition(b"\n")
+    if p.returncode != 0 or not head.strip().isdigit() or b"</html>" not in body:
+        print("  [!] no storage report on the server yet")
+        return 1
+    stamp = datetime.datetime.fromtimestamp(int(head), datetime.timezone.utc).strftime("%Y-%m-%d_%H%M%S")
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, stamp + "_storage.html")
+    new = not os.path.exists(path)
+    with open(path, "wb") as fh:
+        fh.write(body)
+    beside(path)
+    if new:
+        show(path)
+    return 0
+
+
 def main(argv=()):
     from recover import HOST, SSH, USER
     from stagegate import STAGING
+    if "--pull" in argv:
+        return pull(SSH, "%s@%s" % (USER, HOST))
     results, note, tested = [], [], False
     # The test platform first: it restarts in every ship, so new docker settings are proven there.
     for name, host in (("Test platform, " + STAGING, STAGING), ("Production, " + HOST, HOST)):
@@ -208,7 +239,7 @@ def main(argv=()):
         os.remove(os.path.join(OUT, old))
     print("  storage report: %s" % path)
     if "--deliver" in argv:
-        deliver(path, "\n".join(reversed(note)), SSH, "%s@%s" % (USER, HOST), open_it=True)
+        deliver(path, "\n".join(reversed(note)), SSH, "%s@%s" % (USER, HOST))
     return 0 if all(r is not None for _, r, _ in results) else 1
 
 

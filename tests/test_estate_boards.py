@@ -193,7 +193,7 @@ def test_a_blind_or_broken_panel_fails_the_ship(monkeypatch, tmp_path, capsys):
 
 def test_it_is_wired_into_the_ship_after_the_vulnerability_fix():
     src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
-    body = src[src.index("def main():"):]
+    body = src[src.index("def aftercare("):]
     assert body.index('"critfix.py")], timeout') < body.index("do_grafana()")
     import import_dashboard as i
     s = i.script()

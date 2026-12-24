@@ -100,8 +100,10 @@ authenticated session is never blocked.
 
 ```
 python preview.py        see the site on your own machine, nothing deployed
-python ship.py           test, gate, deploy, verify (the only way anything reaches production)
+python ship.py           pull request, gate, merge, then follow GitHub to production (the only road, for everybody)
 python ship.py --test    the same tests CI runs, and nothing else
+python ship.py --add-developer NAME   invite a developer; reviews are on from then (docs/CONTRIBUTING.md)
+python ship.py --direct  emergency, GitHub is down: test and deploy from the owner's PC
 python ship.py --fleet   every project: jobhw.org, s4biz.io, then herkos.net
 python ship.py --storage             what fills both droplets, old versions out, HTML report (every ship ends with it too)
 python ship.py --databases           an outage: check and repair the databases, then stop
@@ -131,7 +133,8 @@ copies it to `~/Downloads/SBOM Herkos` (`SBOM_PC_DIR` overrides). Details:
 When something breaks: [`docs/RCA_PLAYBOOK.md`](docs/RCA_PLAYBOOK.md). Every ship first checks the databases and the
 disk, and no database image is swapped before its backup was restored and counted.
 
-Every CRITICAL in a running container is fixed by `critfix.py` (ship.py runs it after the CVE watch):
+Every CRITICAL and HIGH with a fix in a running container is repaired by `critfix.py`, every morning on GitHub and after
+every release. Nothing goes live that did not first work in a closed copy with restored data (`docs/decisions/2026-12-one-road.md`):
 measured by trivy, newer image or derived patch or replacement, health-checked, rolled back on failure,
 re-asserted hourly. The server itself comes first: old kernels, kernel headers and tools, leftover
 directories, and the pinned Trivy binary. `docs/decisions/2026-12-critfix.md`.

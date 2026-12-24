@@ -1,0 +1,184 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='2440' height='869' viewBox='0 0 2440 869'>
+<defs><marker id='ah' markerWidth='10' markerHeight='8' refX='9' refY='4' orient='auto'><path d='M0,0 L10,4 L0,8 z' fill='#c0392b'/></marker><pattern id='grid' width='20' height='20' patternUnits='userSpaceOnUse'><path d='M 20 0 L 0 0 0 20' fill='none' stroke='#eef2f6' stroke-width='1'/></pattern></defs>
+<rect width='2440' height='869' fill='#ffffff'/><rect width='2440' height='869' fill='url(#grid)'/>
+<text x='1220.0' y='42.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='26' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS - HOW A CHANGE AND A SECURITY FIX REACH PRODUCTION</text>
+<text x='1220.0' y='66.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>One road for every developer. Generated 2026-12-23 22:47 UTC from git ae59500 (2026-12-23) by docs/architecture/archgen.py</text>
+<rect x='20.0' y='92.0' width='376.7' height='289.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
+<rect x='20.0' y='92.0' width='376.7' height='48.0' rx='6' fill='#2b4a6f'/>
+<text x='30.0' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>1  DEVELOPERS</text>
+<text x='30.0' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>the same command for all</text>
+<rect x='30.0' y='152.0' width='356.7' height='111.0' rx='6' fill='#f7f9fc' stroke='#2b4a6f' stroke-width='1.5'/>
+<text x='39.0' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>python ship.py</text>
+<text x='39.0' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>own branch ship/&lt;name&gt;-&lt;time&gt;</text>
+<text x='39.0' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>pull request on GitHub</text>
+<text x='39.0' y='219.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>no server key, no secrets on the PC</text>
+<text x='39.0' y='234.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>run it again at any time: it continues where it</text>
+<text x='39.0' y='249.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  stopped</text>
+<rect x='30.0' y='273.0' width='356.7' height='96.0' rx='6' fill='#f7f9fc' stroke='#2b4a6f' stroke-width='1.5'/>
+<text x='39.0' y='292.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Owner, the same command</text>
+<text x='39.0' y='310.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>his run says yes to production after the test</text>
+<text x='39.0' y='325.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  platform said GO</text>
+<text x='39.0' y='340.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>applies the repository&#x27;s rules (shipflow.governance)</text>
+<text x='39.0' y='355.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>--add-developer NAME invites the next one</text>
+<rect x='424.7' y='92.0' width='376.7' height='229.0' rx='6' fill='#ffffff' stroke='#24292f' stroke-width='2.0'/>
+<rect x='424.7' y='92.0' width='376.7' height='48.0' rx='6' fill='#24292f'/>
+<text x='434.7' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>2  GATE</text>
+<text x='434.7' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>quality-and-secrets, about 2 minutes</text>
+<rect x='434.7' y='152.0' width='356.7' height='66.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='443.7' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ship.py --test, sealed</text>
+<text x='443.7' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>no network, no secrets, read-only checkout</text>
+<text x='443.7' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>secret scan, engine gates, every test</text>
+<rect x='434.7' y='228.0' width='356.7' height='81.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='443.7' y='247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Review</text>
+<text x='443.7' y='265.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>from the second developer on: one review</text>
+<text x='443.7' y='280.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>owner&#x27;s review for 19 critical paths (CODEOWNERS)</text>
+<text x='443.7' y='295.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>main takes no push without a green gate</text>
+<rect x='829.3' y='92.0' width='376.7' height='229.0' rx='6' fill='#ffffff' stroke='#24292f' stroke-width='2.0'/>
+<rect x='829.3' y='92.0' width='376.7' height='48.0' rx='6' fill='#24292f'/>
+<text x='839.3' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>3  BUILD ONCE</text>
+<text x='839.3' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>GitHub, beside the second gate</text>
+<rect x='839.3' y='152.0' width='356.7' height='66.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='848.3' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Three images, one commit</text>
+<text x='848.3' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>colt-web, colttechbot, cassandra</text>
+<text x='848.3' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>signed: who built it, from what</text>
+<rect x='839.3' y='228.0' width='356.7' height='81.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='848.3' y='247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Scan and check the signature</text>
+<text x='848.3' y='265.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Trivy, pinned by checksum. A fixable CRITICAL stops</text>
+<text x='848.3' y='280.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  here</text>
+<text x='848.3' y='295.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>an image this workflow did not build stops here</text>
+<rect x='1234.0' y='92.0' width='376.7' height='244.0' rx='6' fill='#ffffff' stroke='#8e6c00' stroke-width='2.0'/>
+<rect x='1234.0' y='92.0' width='376.7' height='48.0' rx='6' fill='#8e6c00'/>
+<text x='1244.0' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>4  TEST PLATFORM</text>
+<text x='1244.0' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>165.245.244.174, twin of production</text>
+<rect x='1244.0' y='152.0' width='356.7' height='96.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='1253.0' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>The same bytes</text>
+<text x='1253.0' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>deploy, all checks</text>
+<text x='1253.0' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a REAL reboot, all checks again</text>
+<text x='1253.0' y='219.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>four AI models read the evidence. They advise, code</text>
+<text x='1253.0' y='234.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  decides</text>
+<rect x='1244.0' y='258.0' width='356.7' height='66.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='1253.0' y='277.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>The owner&#x27;s yes</text>
+<text x='1253.0' y='295.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a job of its own: nothing queues behind a question</text>
+<text x='1253.0' y='310.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a newer version cancels older questions</text>
+<rect x='1638.7' y='92.0' width='376.7' height='274.0' rx='6' fill='#ffffff' stroke='#0e5e6f' stroke-width='2.0'/>
+<rect x='1638.7' y='92.0' width='376.7' height='48.0' rx='6' fill='#0e5e6f'/>
+<text x='1648.7' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>5  PRODUCTION</text>
+<text x='1648.7' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>64.225.108.200, one deploy at a time</text>
+<rect x='1648.7' y='152.0' width='356.7' height='96.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='1657.7' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Before</text>
+<text x='1657.7' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>only the newest commit of main may start</text>
+<text x='1657.7' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>room on the disk, databases up, models and DNS</text>
+<text x='1657.7' y='219.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  checked</text>
+<text x='1657.7' y='234.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>the running images are kept</text>
+<rect x='1648.7' y='258.0' width='356.7' height='96.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='1657.7' y='277.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Deploy and check</text>
+<text x='1657.7' y='295.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>pulls the tested images, builds nothing</text>
+<text x='1657.7' y='310.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>engine hashes, sign-in, headers, proxy</text>
+<text x='1657.7' y='325.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>ANYTHING WRONG: the kept images start again by</text>
+<text x='1657.7' y='340.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  themselves</text>
+<rect x='2043.3' y='92.0' width='376.7' height='274.0' rx='6' fill='#ffffff' stroke='#5d4037' stroke-width='2.0'/>
+<rect x='2043.3' y='92.0' width='376.7' height='48.0' rx='6' fill='#5d4037'/>
+<text x='2053.3' y='111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>6  AFTERCARE</text>
+<text x='2053.3' y='128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>also on GitHub</text>
+<rect x='2053.3' y='152.0' width='356.7' height='111.0' rx='6' fill='#f7f9fc' stroke='#5d4037' stroke-width='1.5'/>
+<text x='2062.3' y='171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ship.py --aftercare</text>
+<text x='2062.3' y='189.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>backups restored and counted, CRM and Tasks pages</text>
+<text x='2062.3' y='204.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  opened</text>
+<text x='2062.3' y='219.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>security repairs (below), Grafana, release notes</text>
+<text x='2062.3' y='234.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>storage report of both servers</text>
+<text x='2062.3' y='249.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>safe-point tag</text>
+<rect x='2053.3' y='273.0' width='356.7' height='81.0' rx='6' fill='#f7f9fc' stroke='#5d4037' stroke-width='1.5'/>
+<text x='2062.3' y='292.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Public log, private details</text>
+<text x='2062.3' y='310.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>the log on GitHub shows the verdict only</text>
+<text x='2062.3' y='325.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>everything else goes to the owner: mail, Telegram,</text>
+<text x='2062.3' y='340.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  his folder</text>
+<path d='M399.7,116.0 L420.7,116.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M804.3,116.0 L825.3,116.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M1209.0,116.0 L1230.0,116.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M1613.7,116.0 L1634.7,116.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M2018.3,116.0 L2039.3,116.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<text x='20.0' y='423.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='18' font-weight='bold' fill='#1d2a3a' text-anchor='start'>SECURITY REPAIRS - every morning 05:40 UTC on GitHub (cve-daily.yml), and after every release</text>
+<rect x='20.0' y='441.0' width='376.7' height='153.0' rx='6' fill='#ffffff' stroke='#455a64' stroke-width='2.0'/>
+<rect x='20.0' y='441.0' width='376.7' height='48.0' rx='6' fill='#455a64'/>
+<text x='30.0' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>A  MEASURE</text>
+<text x='30.0' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>SBOM of every running image</text>
+<rect x='30.0' y='501.0' width='356.7' height='81.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
+<text x='39.0' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Trivy + CycloneDX</text>
+<text x='39.0' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every running container, the server itself, 3 code</text>
+<text x='39.0' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  bases</text>
+<text x='39.0' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>one report per run, kept as history</text>
+<rect x='424.7' y='441.0' width='376.7' height='183.0' rx='6' fill='#ffffff' stroke='#455a64' stroke-width='2.0'/>
+<rect x='424.7' y='441.0' width='376.7' height='48.0' rx='6' fill='#455a64'/>
+<text x='434.7' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>B  FIND A FIX</text>
+<text x='434.7' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>the smallest change that removes it</text>
+<rect x='434.7' y='501.0' width='356.7' height='111.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
+<text x='443.7' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>In this order</text>
+<text x='443.7' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>newer image of the same version</text>
+<text x='443.7' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>patched image: only what the scan named, with its own</text>
+<text x='443.7' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  dependencies inside</text>
+<text x='443.7' y='583.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Go programs rebuilt from pinned source: caddy,</text>
+<text x='443.7' y='598.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  cadvisor, loki, node-exporter, prometheus</text>
+<rect x='829.3' y='441.0' width='376.7' height='153.0' rx='6' fill='#ffffff' stroke='#455a64' stroke-width='2.0'/>
+<rect x='829.3' y='441.0' width='376.7' height='48.0' rx='6' fill='#455a64'/>
+<text x='839.3' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>C  PROVE IT LOADS</text>
+<text x='839.3' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>while the image is built</text>
+<rect x='839.3' y='501.0' width='356.7' height='81.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
+<text x='848.3' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Before and after</text>
+<text x='848.3' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every replaced library, and every library that uses</text>
+<text x='848.3' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  it, must still load</text>
+<text x='848.3' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>if not, that one patch is left out</text>
+<rect x='1234.0' y='441.0' width='376.7' height='274.0' rx='6' fill='#ffffff' stroke='#8e6c00' stroke-width='2.0'/>
+<rect x='1234.0' y='441.0' width='376.7' height='48.0' rx='6' fill='#8e6c00'/>
+<text x='1244.0' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>D  REHEARSE</text>
+<text x='1244.0' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>a closed copy, nothing live is touched</text>
+<rect x='1244.0' y='501.0' width='356.7' height='126.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='1253.0' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Lab on a sealed network</text>
+<text x='1253.0' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>database restored from a dump of this minute</text>
+<text x='1253.0' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>today&#x27;s image and the new one, page by page: / /login</text>
+<text x='1253.0' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  /api/health /ready /metrics</text>
+<text x='1253.0' y='583.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>no way out: no mail, no sync, no customer contact</text>
+<text x='1253.0' y='598.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>under 900 MB of free memory: no rehearsal, so no</text>
+<text x='1253.0' y='613.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  change</text>
+<rect x='1244.0' y='637.0' width='356.7' height='66.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='1253.0' y='656.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>A database</text>
+<text x='1253.0' y='674.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>its dump is restored INTO THE NEW IMAGE, every table</text>
+<text x='1253.0' y='689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  counted. No proof, no change</text>
+<rect x='1638.7' y='441.0' width='376.7' height='168.0' rx='6' fill='#ffffff' stroke='#0e5e6f' stroke-width='2.0'/>
+<rect x='1638.7' y='441.0' width='376.7' height='48.0' rx='6' fill='#0e5e6f'/>
+<text x='1648.7' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>E  GO LIVE</text>
+<text x='1648.7' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>one service at a time</text>
+<rect x='1648.7' y='501.0' width='356.7' height='96.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='1657.7' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Swap and look</text>
+<text x='1657.7' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>healthy, and the real page answers as before</text>
+<text x='1657.7' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every table still readable</text>
+<text x='1657.7' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>worse in any way: back to the image before</text>
+<text x='1657.7' y='583.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>one failure the rehearsal missed stops the whole run</text>
+<rect x='2043.3' y='441.0' width='376.7' height='183.0' rx='6' fill='#ffffff' stroke='#5d4037' stroke-width='2.0'/>
+<rect x='2043.3' y='441.0' width='376.7' height='48.0' rx='6' fill='#5d4037'/>
+<text x='2053.3' y='460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>F  WATCH</text>
+<text x='2053.3' y='477.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>every hour</text>
+<rect x='2053.3' y='501.0' width='356.7' height='111.0' rx='6' fill='#f7f9fc' stroke='#5d4037' stroke-width='1.5'/>
+<text x='2062.3' y='520.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Pages and databases</text>
+<text x='2062.3' y='538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a page our patch broke returns to its own image, ours</text>
+<text x='2062.3' y='553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  is banned</text>
+<text x='2062.3' y='568.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Telegram on every change of state</text>
+<text x='2062.3' y='583.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>work stops under 4 GB of free disk</text>
+<text x='2062.3' y='598.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every change is recorded: from, to, outcome</text>
+<path d='M399.7,465.0 L420.7,465.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M804.3,465.0 L825.3,465.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M1209.0,465.0 L1230.0,465.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M1613.7,465.0 L1634.7,465.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<path d='M2018.3,465.0 L2039.3,465.0' stroke='#c0392b' stroke-width='3' marker-end='url(#ah)'/>
+<rect x='20.0' y='745.0' width='1186.0' height='96.0' rx='6' fill='#fffaf9' stroke='#c0392b' stroke-width='1.5'/>
+<text x='29.0' y='764.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>What this ends (measured 22 and 23 Dec 2026)</text>
+<text x='29.0' y='782.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every release was built and tested twice: by the PC, which compiled the web app ON production, and once more by GitHub</text>
+<text x='29.0' y='797.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a yes from the day before was still open and would have put the older version over the newer one</text>
+<text x='29.0' y='812.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a patched library broke every page of the CRM for a day while its health address said healthy</text>
+<text x='29.0' y='827.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a test gate that crashed did not stop a release</text>
+<rect x='1234.0' y='745.0' width='1186.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='1243.0' y='764.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Who can touch what</text>
+<text x='1243.0' y='782.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>server key: only jobs of main (environment &#x27;droplets&#x27;). A developer&#x27;s branch cannot read it</text>
+<text x='1243.0' y='797.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>production: only after the owner&#x27;s yes (environment &#x27;production&#x27;)</text>
+<text x='1243.0' y='812.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>every foreign GitHub action is pinned to a commit</text>
+<text x='1243.0' y='827.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>emergency road, owner only: python ship.py --direct. GitHub sees the mark and does not deploy it again</text>
+</svg>

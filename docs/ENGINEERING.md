@@ -136,9 +136,10 @@ sent by Gmail API and Telegram.
 |---|---|
 | `--test` | the gate battery only, change nothing |
 | `--web` / `--bots` | deploy one half |
-| `--pr` | branch, PR, wait for the gate, squash-merge, then stop. The merge is the deploy. |
-| `--direct` | deploy straight to the droplet over SSH. This is the default. |
-| `--ci` | route the deploy through Actions instead of SSH. Your laptop still drives it. |
+| (none) | branch, PR, gate, merge, then follow `pipeline.yml` to production. The merge is the deploy. |
+| `--direct` | EMERGENCY: test here and deploy from this PC over SSH. Owner only, needs the server key. |
+| `--add-developer NAME` | invite a developer and switch reviews on |
+| `--remediate` | what GitHub runs every morning: databases, pages, security repairs |
 | `--no-stage` | skip the twin |
 | `--fast-stage` | validate on the twin but skip the reboot, which is the weaker half |
 | `--dry-run` | print every command, touch nothing |
@@ -148,8 +149,7 @@ sent by Gmail API and Telegram.
 | `--fix-ci-key` | prove the deploy key works, then write it to the GitHub secret |
 | `-m "message"` | commit message, also quoted in the release notes |
 
-`--pr` and `--ci` sound alike and are not. `--pr` hands the deploy to CI and your machine deploys
-nothing. `--ci` keeps the deploy yours and changes only how it reaches the droplet.
+`--web`, `--bots`, `--no-stage`, `--fast-stage`, `--no-test` only mean something together with `--direct`.
 
 ## Why CI exists
 
@@ -181,9 +181,7 @@ Five workflows, in parallel, answering different questions:
 | `codeql.yml` | GitHub code scanning, also weekly on Tuesdays |
 | `security.yml` | Trivy filesystem and IaC, hadolint, pip-audit. Also Mondays. Report only. |
 
-**Only one of them can deploy.** `deploy.yml` and `web-deploy.yml` still exist and are now
-`workflow_dispatch` only, because one push used to fire two of them and produce two deploys to one
-droplet six minutes apart.
+**Only one of them can deploy.** The two older deploy workflows are gone since 24 December 2026.
 
 **The gate of record is separate on purpose.** GitHub's branch ruleset names exactly one required
 check, `quality-and-secrets`, and it lives in `ci.yml`. The pipeline's first job does not re-run it.
@@ -196,11 +194,14 @@ is the `Bypassed rule violations` line on every direct ship. `python ship.py --p
 because a pull request's head commit does get check runs. Nothing merges on an unknown state, and
 `skipped` in particular is not a pass.
 
-## The pipeline, in five jobs
+## The pipeline
 
 ```
-gate  ->  build + sign  ->  scan  ->  staging + reboot  ->  production
+supersede
+gate  +  build + sign  ->  scan  ->  test platform + reboot  ->  the owner's yes  ->  production  ->  aftercare
 ```
+
+The white paper (`docs/architecture/HERKOS_ARCHITECTURE.md`, section 10) has the reasons and the diagram.
 
 **One artifact.** `colt-web` used to be compiled on production, so the one internet-facing image
 was the one CI never saw. CI now builds it once, pushes to GHCR, Trivy scans that image, and both
@@ -227,8 +228,10 @@ Production additionally waits on a human approving the `production` environment.
 | 1 gate | 30 min, no secrets | checkout, then wait for `quality-and-secrets` on this commit. `ci.yml` does the work: gitleaks, build `Dockerfile.ci`, `python ship.py --test` with `--network none` over a read-only mount. |
 | 2 build | 60 min, `packages: write` | checkout, buildx, login to ghcr.io, tag is the first 12 of the SHA, build `colt-web`, `colttechbot` and `cassandra`, attest provenance three times via keyless Sigstore, one SBOM per image. |
 | 3 scan | 30 min, matrix of 3 | install Trivy pinned and checksum-verified, because the scanner is itself a supply-chain risk. HIGH is reported, CRITICAL fails the job, nothing is promoted. |
-| 4 staging | 45 min, `environment: staging` | install the deploy key, run `stagegate.py`: pull the same image, 42 checks, reboot the twin, all 42 again, four models write a verdict, tee the full log to a 14-day artifact. |
-| 5 production | 45 min, `environment: production` | wait for a human to approve, `teamlock.py --acquire`, deploy `colt-web` pulled and never built here, deploy the bots, caddyguard health check, release the lock with `if: always()`. |
+| 4 test platform | 45 min, `environment: droplets` | `stagegate.py`: pull the same image, every check, reboot the twin, every check again, four models write a verdict. |
+| 5 yes | `environment: production` | the owner's approval. `python ship.py` answers for him after the test platform said GO. |
+| 6 production | 60 min, `environment: droplets` | `ship.py --predeploy`, then `ship.py --promote`: newest commit only, lock, keep the running images, deploy, verify, go back by itself. |
+| 7 aftercare | 120 min, `contents: write` for the safe-point tag | `ship.py --aftercare`: backups, CRM, Tasks, security repairs, Grafana, notes, storage report. |
 
 **Least privilege is measured per job.** Only `build` may write packages. `scan`, `staging` and
 `production` may only read them. `gate` is given no secrets and no network. A job that cannot reach
@@ -247,8 +250,8 @@ out loud under `SHIP_GATES_OFFLINE=1`.
 | `codeql.yml` | push, PR, Tuesdays 06:00 | GitHub code scanning, results in the Security tab | reports |
 | `security.yml` | push, PR, Mondays 06:00 | Trivy FS and IaC, hadolint, pip-audit, report only | reports |
 | `uptime.yml` | every 10 minutes | probes every public endpoint from outside, alerts Telegram | watches |
-| `deploy.yml` | dispatch only | the older stack deploy, kept as a manual escape hatch | deploys |
-| `web-deploy.yml` | dispatch only | the older web deploy, same reason | deploys |
+| `cve-daily.yml` | 05:40 UTC daily | scan the estate, then repair what passed its rehearsal | repairs |
+| `go-rebuild.yml` | a change of the pins | compile five Go programs with a fixed Go | builds |
 | `provision-patchwatch.yml` | dispatch only | installs the unattended-patch timer | provision |
 
 ## The clock

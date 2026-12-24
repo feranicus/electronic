@@ -8,6 +8,10 @@
 
 ![architecture](herkos_architecture.svg)
 
+How a change and a security fix reach production:
+
+![delivery](herkos_delivery.svg)
+
 ---
 
 ## 1. What Herkos is
@@ -35,7 +39,9 @@ remains of VideoDead (the shared proxy, Loki and Grafana).
 | **Models advise, code decides.** No model decides a side effect: deploy, block, promote, apply. | `perseus/vet.py`, `ruleset.can_promote()`, staging gate |
 | **One home per value.** A value written in two places drifts. | `enrich._FALLBACKS`, `estate.LIVE`, `colt_auth`, `roles.py` |
 | **Secrets never in git, a log or argv.** The repository is public. | `.gitignore`, gitleaks, `set_secret.py` (stdin), `shiplog.scrub()` |
-| **One command.** The operator runs `python ship.py`; everything else is a building block. | `ship.py` |
+| **One command.** Everybody runs `python ship.py`; everything else is a building block. | `ship.py` |
+| **Nothing goes live that did not work somewhere else first.** A release on the test platform, a security fix in a closed copy with restored data. | `stagegate.py`, `agent.rehearse()` |
+| **Working means the page was opened**, never that a health address answered. | `agent.pages()`, `deploy/crm/agent.py` |
 
 ---
 
@@ -43,10 +49,10 @@ remains of VideoDead (the shared proxy, Loki and Grafana).
 
 | Where | What runs there | How it is released |
 |---|---|---|
-| **Operator PC** (Windows) | `python ship.py`, `preview.py`, the read-only diagnostic verbs | - |
-| **GitHub** `feranicus/electronic` (public) | the gate of record, the artifact pipeline, daily and weekly off-box checks | push to `main` |
-| **Production droplet 64.225.108.200** (FRA1, 4 GB / 2 vCPU / 80 GB) | every public site, the engine, the bots, CRM, tasks, Perseus, the shared proxy, Loki | `python ship.py` (or `pipeline.yml`) |
-| **Staging twin 165.245.244.174** (same size, image, region) | the release gate's copy of colt-web; jobhw.org's 24/7 apply agent | `ship.py` stages every release here first |
+| **Developers' PCs** (one today, three planned) | `python ship.py`, `preview.py`. Only the owner's has a server key, for emergencies | - |
+| **GitHub** `feranicus/electronic` (public) | the gate of record, the artifact pipeline, daily and weekly off-box checks | merge to `main` |
+| **Production droplet 64.225.108.200** (FRA1, 4 GB / 2 vCPU / 80 GB) | every public site, the engine, the bots, CRM, tasks, Perseus, the shared proxy, Loki | `pipeline.yml`, started by the merge that `python ship.py` makes |
+| **Staging twin 165.245.244.174** (same size, image, region) | the release gate's copy of colt-web; jobhw.org's 24/7 apply agent | `pipeline.yml` deploys and reboots every release here first |
 | **DigitalOcean Serverless Inference** | the four-model chain (see Facts) | - |
 | **DigitalOcean Spaces + API** | backups, security-log archive, billing for the daily reconciliation | - |
 | **Google Workspace (s4biz.io)** | Gmail API: OTP, alerts, release notes, ship logs, CVE plans, deal mail, CRM mail sync | - |
@@ -251,7 +257,7 @@ gate checks text fit, overlaps and placeholder leakage on every ship.
   (`crmgate.py`, RS256 ID token). Gmail sync for @s4biz.io mailboxes; replies auto-link to the deal
   when the person has exactly one open deal. A sync timer pushes the roster in and a snapshot out
   every 5 minutes; a nightly dump is restored as a test and copied to Spaces.
-- **Tasks, tasks.herkos.net** (`deploy/tasks/agent.py`): Kaneo 2.49.0 with Postgres, behind
+- **Tasks, tasks.herkos.net** (`deploy/tasks/agent.py`): Kaneo 2.53.0 with Postgres, behind
   `taskgate.py`; the same sync, backup and restore-test pattern.
 - **Pipeline and deal registration** live inside colt-web (section 4.2). The board's columns are
   verbatim from the commercial process map (partner R1-R6, Herkos H0-H9, Perseus P0-P10); a mail
@@ -259,50 +265,101 @@ gate checks text fit, overlaps and placeholder leakage on every ship.
 
 ---
 
-## 10. Release engineering: one command
+## 10. Release engineering: one road
 
-`python ship.py` runs, in order:
+### 10.1 What was measured
 
-1. **Tests.** The engine self-tests, the parity and recall suites, deck quality, authz, compliance,
-   i18n and frontend gates, then the pytest suite (see Facts for the count). Nothing ships red.
-2. **Commit and push.** Refuses off `main`, refuses a tree behind origin, prints every path it adds.
-3. **Credential and bill checks.** Inference key homes must agree; the bill reconciliation prints.
-4. **Staging gate.** The same commit is built on the twin; a fixed set of deterministic checks runs
-   (container, auth, bot gate, proxy config, mount freshness, drift, engine output, concurrency,
-   admin API closed, refusal of bad config), then the twin is **rebooted** and every check runs again.
-   Four models review the evidence; they are advisory and can never override a check.
-5. **Deploy** colt-web and the bots, each followed by an in-container engine hash check.
-6. **Verify:** containers, model chain, bot gate as browser and as scanner, 401 on `/api/me`,
-   security headers, caddyguard, backups, log ship, mail sweep, CRM and Kaneo stacks, patch posture,
-   model chain health.
-7. **Safe-point** tag (`good-<stamp>`, `last-known-good`), so `--rollback` can restore it.
-8. **Release notes** written by the four models and sent by email and Telegram.
-9. **CVE watch** across the estate, with the report mailed.
-10. Optional, behind a verified ship only: `--decommission` (vhosts) and `--retire-stack` (stacks).
+Until 24 December 2026 one command started two whole deployments of the same commit.
 
-Every run's full console is kept in `release-logs/` and mailed (`shiplog.py`). `teamlock.py` is the
-single deploy lock for every writer, so two developers or CI and a laptop cannot deploy over each
-other. In GitHub, `ci.yml` runs the same `ship.py --test` inside `Dockerfile.ci` with no network and
-no secrets (the gate of record), and `pipeline.yml` builds once, signs, scans (CRITICAL stops the
-promotion), stages with a reboot and deploys with approval and the same lock. `ship.py --pr` reaches
-`main` through a gated pull request.
+| | The PC's road | GitHub's road, started by the PC's push |
+|---|---|---|
+| Web image | compiled on the production server | built once on GitHub, scanned, signed |
+| Test platform | deployed, rebooted, checked | deployed, rebooted and checked again |
+| Production | deployed at once | waited for an approval |
+| Time | 14 minutes to live, 30 in total (23 Dec) | 12 minutes to the approval (run 85) |
+
+Run 85 of 22 December was still waiting for its approval a day later. Approving it would have put the older version over
+the newer one. Because it waited inside the droplet's queue, run 86 was cancelled and run 87 never started. And a test
+gate that crashed let the release continue.
+
+### 10.2 The road
+
+`python ship.py` does the same for every developer and needs no server key:
+
+1. **Branch and pull request.** A red gate leaves the branch open; the next run continues it.
+2. **Gate** (`quality-and-secrets`): `ship.py --test` in `Dockerfile.ci`, no network, no secrets, read-only checkout.
+3. **Merge.** From the second developer on it needs a review, and the owner's review for the paths in `CODEOWNERS`.
+4. **Build once.** Three images, addressed by commit, signed. Trivy scans them, a fixable CRITICAL stops here. The
+   signature is checked: an image this workflow did not build goes no further.
+5. **Test platform.** The same images, every check, a real reboot, every check again. Four models read the evidence;
+   they advise, code decides. A gate that cannot run is a no.
+6. **The owner's yes.** A job of its own, so nothing queues behind it. The owner's `ship.py` answers for the commit he
+   just shipped. A newer run cancels older questions.
+7. **Production** (`deploy/pipeline/promote.py`): refuses anything but the newest commit of main, checks disk, databases,
+   models and DNS, keeps the running images, deploys, checks. Whatever fails, the kept images start again by themselves.
+8. **Aftercare.** Backups, CRM and Tasks, security repairs, Grafana, release notes, safe-point, storage report.
+
+`ship.py --direct` is the emergency road for the day GitHub is down: from the owner's PC, tests and test platform
+included. Its commit carries `[direct]`, and the pipeline does not deploy that commit again.
+
+The repository is public, and so are its logs. The runner prints the verdict of a step and nothing else
+(`shiplog.public_lines`); the full log goes to the owner by mail and Telegram.
+
+### 10.3 Ready for three developers
+
+`python ship.py --add-developer NAME` invites one. The rules are code (`shipflow.governance`), applied by the owner's own
+run and only where GitHub differs from them.
+
+| Threat | What stops it |
+|---|---|
+| A developer's branch reads the server key | The key lives in the environment `droplets`, which only main may use. The repository-wide copy is deleted after the first run that deployed without it |
+| Unreviewed code reaches production | main takes only a pull request with a green gate, and a review from two people on |
+| A change to the pipeline itself | `CODEOWNERS`: the owner's review for workflows, deploy code, identity and rules |
+| Two people deploy at once | `teamlock.py` on the droplet, plus one queue on GitHub |
+| An old approval | `promote.newest()` and `supersede` |
+| A foreign GitHub action is taken over | every action is pinned to a commit |
+| The scanner is taken over | one pinned version and checksum for the droplet and all workflows |
+
+What it does not stop: a developer with write access can read the few secrets that still live in the repository
+(Telegram alert, backup storage). Moving those needs their values from the owner once.
 
 ---
 
 ## 11. Supply chain and vulnerability management
 
-- **Pins:** every image installs a committed, exact-pinned manifest; npm installs with `npm ci` from
-  the committed lockfile. A floor (`>=`) is not a pin.
-- **Code:** OSV advisories for every pinned Python package and every lockfile package in all three
-  repos; floors tests stop a fixed vulnerable version from returning.
-- **Images:** Trivy on the droplet makes one CycloneDX SBOM per image id (stored in
-  `/var/lib/cvewatch/sbom`, re-scanned against each day's advisories), with the vendor's own status
-  for each OS package. `cvewatch.py` runs after every ship and daily from GitHub
-  (`cve-daily.yml`, counts only in the public log), writes the update plan to
-  `security-reports/` (gitignored) and mails it. Repo SBOMs (purl, dependency graph, hashes,
-  licences) are written beside it.
-- **Repository:** gitleaks with a guarded allowlist, CodeQL, Trivy filesystem and IaC scans,
-  Hadolint and pip-audit (`security.yml`), and a public SBOM at `/.well-known/sbom.cdx.json`.
+### 11.1 Finding
+
+- **Pins:** every image installs a committed, exact-pinned manifest; npm installs with `npm ci`. A floor is not a pin.
+- **Code:** OSV advisories for every pinned package in all three repositories.
+- **Images:** one CycloneDX SBOM per running image, scanned by Trivy against each day's advisories. Every run writes its
+  own report, so there is a history.
+- **Repository:** gitleaks, CodeQL, Trivy, Hadolint, pip-audit, and a public SBOM at `/.well-known/sbom.cdx.json`.
+
+### 11.2 Repairing, without breaking
+
+On 22 December the repair agent replaced one library in the CRM with a release that needs a newer second library. Every
+page of the CRM failed for a day, while its health address, the agent and the release all said OK. The same evening a
+full disk stopped the CRM's database; no data was lost. Since then a repair passes five doors, and each one can say no:
+
+1. **The fix brings its own dependencies**, nested inside it, so it cannot disturb the rest of the image.
+2. **It must load.** During the build, the library and everything that uses it is loaded before and after.
+3. **The rehearsal** (`agent.rehearse`). A closed network on the same server, no way out. The project's database is
+   restored there from a dump of that minute. The image of today and the new one start in it, and their pages are
+   compared. A database is rehearsed by restoring its dump into the new image and counting every table. The data never
+   leaves production. No memory for a rehearsal means no change.
+4. **The live swap**, one service at a time: healthy, the real page answers as before, every table readable. Otherwise
+   back to the image before. One live failure the rehearsal did not see stops the whole run.
+5. **The watch.** Every hour each page is opened. One that our patch broke returns to its own image, and the patched
+   image is banned.
+
+Every change is recorded with its time, both images and the outcome (`state.json`, `swaps`).
+
+It runs by itself every morning at 05:40 UTC on GitHub (`cve-daily.yml`) and after every release. The run is red only
+when a person is needed: a CRITICAL is left, a page is broken, or something could not be measured.
+
+**Go programs** (Caddy, Prometheus, node-exporter, cAdvisor, Loki) carry the standard library they were compiled with.
+`go-rebuild.yml` compiles the same release from its pinned commit with a fixed Go. On 23 December those five held 47 of
+the 75 open HIGH findings.
 
 ---
 
@@ -359,7 +416,9 @@ patches. No firewall changes, ever.
   an estate-owned stack is planned and not started.
 - The production droplet is 4 GB shared by everything; a server-side vulnerability dashboard
   (Dependency-Track) would need its own box.
-- Most image CVEs are OS packages frozen by cached builds; refreshing base images is the next step.
+- A rehearsal cannot show what only real users or the outside world trigger: mail, payment, single sign-on. The live check and the way back cover that.
+- The rehearsal needs free memory on the 4 GB server. When it is missing, the repair waits.
+- jobhw.org and s4biz.io still deploy from their own `ship.py`, from a PC.
 
 ---
 
@@ -374,7 +433,10 @@ patches. No firewall changes, ever.
 | `perseus/`, `perseus.py` | the defence hub and its installer |
 | `deploy/` | droplet agents: caddyguard, dbbackup, logship, crm, tasks, cvewatch, stackretire, stagegate |
 | `estate.py`, `colt_auth.py`, `roles.py`, `user_store.py` | the estate, identity, roles, accounts |
-| `stagegate.py`, `teamlock.py`, `shipflow.py` | staging gate, deploy lock, PR flow |
+| `shipflow.py`, `deploy/pipeline/promote.py` | the road and the repository's rules; production with the way back |
+| `stagegate.py`, `teamlock.py` | test platform gate, deploy lock |
+| `critfix.py`, `deploy/critfix/` | security repairs: agent, rehearsal, Go rebuilds |
+| `docs/CONTRIBUTING.md`, `.github/CODEOWNERS` | how a new developer works here; whose review is needed |
 | `cvewatch.py`, `shiplog.py`, `stackretire.py` | CVE + SBOM, ship log, retirements |
 | `cost_report.py`, `model_watch.py`, `modelcheck.py` | cost, model health |
 | `docs/decisions/` | why every rule exists |
@@ -384,7 +446,7 @@ patches. No firewall changes, ever.
 
 ## 17. Keeping this current
 
-- `ship.py` regenerates the Facts section, the diagram and the Word file before every commit.
+- The owner's `ship.py` regenerates the Facts section, both diagrams and the Word file before the commit. A developer's run does not, because three people regenerating the same files would conflict on every merge.
 - A weekly review re-reads `docs/decisions/` and the last week's commits and updates the narrative
   sections, then the next ship publishes them.
 - To regenerate by hand: `python docs/architecture/archgen.py`.
@@ -395,7 +457,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-23 16:45 UTC from git `f52c07b` (2026-12-23) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-23 22:47 UTC from git `ae59500` (2026-12-23) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -411,16 +473,19 @@ patches. No firewall changes, ever.
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 114 | `tests/test_*.py` |
-| Root verbs (scripts) | 66 | `*.py` at the repo root |
+| Test files | 115 | `tests/test_*.py` |
+| Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
-| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, logship, stackretire, stagegate, tasks | `deploy/` |
-| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); deploy.yml (manual); finops-daily.yml (cron 20 6 * * *); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *); web-deploy.yml (manual) | `.github/workflows` |
+| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, logship, pipeline, stackretire, stagegate, tasks | `deploy/` |
+| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
+| The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
+| Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
+| Go programs rebuilt by us | caddy, cadvisor, loki, node-exporter, prometheus | `deploy/critfix/agent.py` `REBUILDS` |
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; import_dashboard *:0/5; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
-| ship.py flags | --bots --break-lock --ci --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --retire-stack --rollback --storage --test --web | `ship.py` argparse |
-| Running on production | 0 images, 0 SBOM components, measured 2026-12-23:  | last CVE-watch scan |
-| Staging gate | 47/47 deterministic checks (2026-12-23_151800_f52c07b_OK.log) | last OK release log |
-| CVE watch | CVE watch 2026-12-23_153513 - ACTION | `security-reports/latest.md` |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --storage --test --web | `ship.py` argparse |
+| Running on production | 21 images, 9304 SBOM components, measured 2026-12-23: colt-assessbot, colt-cassandra, colt-promtail, colt-web, crm-app, crm-garage, crm-postgres, crm-worker, crm-ws, ever-jobs, jhw-web, joplin-db, polara-promtail, s4biz-promtail, s4biz-web, tasks-kaneo, tasks-postgres, videodead-caddy-1, videodead-cadvisor-1, videodead-grafana-1, videodead-loki-1, videodead-node-exporter-1, videodead-prometheus-1, videodead-promtail-1, videodead-redis-1 | last CVE-watch scan |
+| Staging gate | 47/47 deterministic checks (2026-12-23_163615_ae59500_OK.log) | last OK release log |
+| CVE watch | CVE watch 2026-12-23_165444 - ACTION | `security-reports/latest.md` |
 | Retired hosts | cybergod.ai (2026-12-17); godeyes.ai (2026-11-21); jev.best (2026-11-19); jobhuntwow.com (2026-12-06); klimaanlage-montieren.de (2026-11-19); klimaanlage-preise.de (2026-11-19); www.cybergod.ai (2026-12-17); www.jev.best (2026-11-19); www.jobhuntwow.com (2026-12-06); www.klimaanlage-montieren.de (2026-11-19); www.klimaanlage-preise.de (2026-11-19) | `estate.RETIRED` |
 | Retirable stacks | amnezia, jev, videodead-app | `stackretire.RETIRABLE` |
 

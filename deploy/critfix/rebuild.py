@@ -1,6 +1,7 @@
 """deploy/critfix/rebuild.py - build one entry of agent.REBUILDS on a GitHub runner.
 
     python3 deploy/critfix/rebuild.py --matrix        the workflow matrix (name + release), as JSON
+    python3 deploy/critfix/rebuild.py --trivy         version, sha256 and url of the pinned scanner
     python3 deploy/critfix/rebuild.py NAME OUTDIR      OUTDIR/NAME.tar.gz and .sha256
 
 A Go service carries the standard library it was compiled with, so a Go security release reaches it
@@ -121,6 +122,8 @@ def build(name, outdir):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--matrix"]:
         print(json.dumps(matrix()))
+    elif sys.argv[1:] == ["--trivy"]:                 # the pipeline's scanner: same pin as the droplet's
+        print(agent.TRIVY["version"], agent.TRIVY["sha256"], agent.TRIVY["url"])
     elif len(sys.argv) == 3 and sys.argv[1] in agent.REBUILDS:
         build(sys.argv[1], sys.argv[2])
     else:
