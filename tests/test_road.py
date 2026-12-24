@@ -141,6 +141,72 @@ def test_a_failure_names_the_step_and_what_production_runs(monkeypatch, capsys):
     assert rc == 1 and "production: Deploy" in out and "went back" in out
 
 
+def test_a_failed_aftercare_is_not_a_failed_release(monkeypatch, capsys):
+    """24 Dec 2026: production ran the new version, one dashboard query failed after it, and this PC skipped the keys and
+    the reports."""
+    rc, _ = _pipeline(monkeypatch, [("in_progress", None, {"gate": "success"}), ("completed", "failure", {"production": "success", "aftercare (x)": "failure"})])
+    assert rc == shipflow.LIVE_NOT_CLEAN and "IS live" in capsys.readouterr().out
+    import ship
+    did = []
+
+    class Flow:
+        LIVE_NOT_CLEAN = shipflow.LIVE_NOT_CLEAN
+        is_admin = staticmethod(lambda: True)
+        governance = staticmethod(lambda: None)
+        run = staticmethod(lambda m: (True, {"merge_sha": "c" * 40}))
+        follow = staticmethod(lambda sha: rc)
+        isolate_keys = staticmethod(lambda: did.append("keys"))
+    import ui_preview_stamp
+    monkeypatch.setattr(ui_preview_stamp, "record_shipped", lambda: did.append("stamp"))
+    for name in ("refresh_documents", "_clear_stale_git_locks"):
+        monkeypatch.setattr(ship, name, lambda *a, **k: None)
+    monkeypatch.setattr(ship, "collaboration_guards", lambda deploying: None)
+    monkeypatch.setattr(ship, "on_this_pc", lambda: did.append("reports"))
+    monkeypatch.setattr(ship, "DRY", False)
+    assert ship.do_road("m", Flow) == 3 and did == ["stamp", "keys", "reports"]
+
+
+def test_something_to_repair_reaches_the_person_who_shipped(monkeypatch):
+    import shiplog
+    lines = b"\n".join(shiplog.public_lines(b"  [!] TO REPAIR, nothing is down: Grafana at 10.0.0.1\n  DONE in 5s\n")).decode()
+    title = lines.split("title=")[1].split("::")[0]
+    assert "Grafana" not in lines and "1 thing(s) to repair" in lines
+    monkeypatch.setattr(shipflow, "_json", lambda a: [{"title": title, "message": "x"}, {"title": "", "message": "node"}])
+    assert shipflow._after_notes([{"name": "aftercare (y)", "id": 5}]) == ["x"]
+
+
+def test_a_job_that_waits_long_is_said_once(monkeypatch, capsys):
+    job, t, looks = {"id": 1, "name": "test platform + reboot", "status": "queued", "conclusion": None}, [0.0], [0]
+
+    def js(args):
+        if "/runs?" in args[1]:
+            looks[0] += 1
+            done = looks[0] > 40
+            return {"workflow_runs": [{"id": 7, "status": "completed" if done else "in_progress", "conclusion": "success", "html_url": "u"}]}
+        return {"jobs": [job]} if "/jobs" in args[1] else []
+    monkeypatch.setattr(shipflow, "_json", js)
+    assert shipflow.follow("c" * 40, sleep=lambda s: t.__setitem__(0, t[0] + s), now=lambda: t[0]) == 0
+    assert capsys.readouterr().out.count("waits in GitHub's queue") == 1
+
+
+def test_the_first_file_keeps_its_first_letter(monkeypatch, capsys):
+    import ship
+    monkeypatch.setattr(ship, "_git", lambda *a, **k: (0, "main" if a[0] == "rev-parse" else "0 0" if a[0] == "rev-list" else
+                                                         "M ci_key.py\n M ship.py\n?? tests/new.py" if a[0] == "status" else ""))
+    ship.collaboration_guards(False)
+    out = capsys.readouterr().out
+    assert "ci_key.py" in out and "ship.py" in out and "new.py" in out
+
+
+def test_a_restart_that_happens_by_itself_is_information():
+    import secaudit
+    f = secaudit.parse("kernel_stale: no\nreboot_required: YES\nsecurity: 0\npatchwatch_timer: enabled\n"
+                       "  next: Fri 2026-12-25 04:17:00 UTC 18h Tue 2026-12-22 04:17:06 UTC\n")
+    bad, warn = secaudit.verdict("production", f)
+    assert bad == [] and "Fri 2026-12-25 04:17:00 UTC" in warn[0]
+    assert secaudit.verdict("production", dict(f, patchwatch="absent"))[0], "a restart nobody will do is a fault"
+
+
 def test_a_commit_nobody_deployed_gets_one_run(monkeypatch):
     rc, wrote = _pipeline(monkeypatch, [(None, None, {})] * 12 + [("completed", "success", {"production": "success"})])
     assert rc == 0 and [w[0].rsplit("/", 1)[1] for w in wrote] == ["dispatches"]

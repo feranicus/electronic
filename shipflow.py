@@ -366,9 +366,20 @@ def approve(run_id):
     return ok
 
 
+LIVE_NOT_CLEAN = 3      # production runs the new version, something after it failed
+
+
+def _after_notes(jobs):
+    """What the aftercare wants repaired. Its job is green, so without this line nobody would know."""
+    job = next((j for j in jobs if j["name"].startswith("aftercare") and j.get("id")), None)
+    got = _json(["api", "repos/%s/check-runs/%s/annotations" % (REPO, job["id"])]) if job else []
+    return [n["message"] for n in got if n.get("title") == "aftercare"] if isinstance(got, list) else []
+
+
 def follow(sha, sleep=time.sleep, now=time.time):
-    """Print every stage of the pipeline for one commit until production answers. 0 live, 1 failed, 2 unknown."""
-    t0, told, asked, started = now(), {}, False, False
+    """Print every stage of the pipeline for one commit until production answers. 0 live, 1 failed, 2 unknown,
+    LIVE_NOT_CLEAN."""
+    t0, told, asked, started, queued = now(), {}, False, False, {}
     print("\n  GitHub now deploys %s. Closing this window stops nothing; `python ship.py` picks it up again." % sha[:7])
     while now() - t0 < FOLLOW_S:
         runs = (_json(["api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=5" % (REPO, PIPELINE, sha)]) or {}).get("workflow_runs")
@@ -390,12 +401,18 @@ def follow(sha, sleep=time.sleep, now=time.time):
             if told.get(j["name"]) != state and state not in ("queued", "pending"):
                 told[j["name"]] = state
                 print("  [%4dm] %-46s %s" % ((now() - t0) // 60, j["name"][:46], state), flush=True)
+            # 24 Dec 2026: the test platform waited 15 minutes and this window said nothing.
+            if state in ("queued", "pending") and now() - queued.setdefault(j["name"], now()) > 120:
+                queued[j["name"]] = float("inf")
+                print("  [%4dm] %-46s waits in GitHub's queue (one job at a time on the servers)" % ((now() - t0) // 60, j["name"][:46]), flush=True)
         if run["status"] == "waiting" and not asked:
             asked = True
             print("  production: %s" % ("approved" if approve(run["id"]) else "waits for the owner's approval: %s" % run["html_url"]))
         if run["status"] == "completed":
             if run["conclusion"] == "success":
                 print("\n  LIVE. %s is on production, checked there, and the aftercare is done (%dm)." % (sha[:7], (now() - t0) // 60))
+                for note in _after_notes(jobs):
+                    print("  [!] %s" % note)
                 return 0
             print("\n  [X] the pipeline ended with: %s   %s" % (run["conclusion"], run["html_url"]))
             for j in jobs:
@@ -406,7 +423,7 @@ def follow(sha, sleep=time.sleep, now=time.time):
             print("      Production: %s" % {"success": "the new version IS live; what failed came after it",
                                             "failure": "went back to the version before, or was never touched - the step above says which"}.get(
                                                 live.get("conclusion"), "not touched"))
-            return 1
+            return LIVE_NOT_CLEAN if live.get("conclusion") == "success" else 1
         sleep(POLL_S)
     print("  [!] still running after %d minutes: run python ship.py again to pick it up" % (FOLLOW_S // 60))
     return 2

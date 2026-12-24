@@ -137,6 +137,7 @@ def parse(out):
         elif s.startswith("security:"):        f["security"] = s.split(":", 1)[1].strip()
         elif s.startswith("unattended-upgrades:"): f["unattended"] = s.split(":", 1)[1].strip()
         elif s.startswith("patchwatch_timer:"):    f["patchwatch"] = s.split(":", 1)[1].strip()
+        elif s.startswith("next:"):                f["next"] = " ".join(s.split(":", 1)[1].split()[:4])
     return f
 
 
@@ -149,7 +150,10 @@ def verdict(name, f):
     elif f["kernel_stale"].startswith("YES"):
         bad.append("running kernel is NOT the newest installed: %s" % f["kernel_stale"])
     if f["reboot_required"] == "YES":
-        bad.append("a reboot is pending, so patches applied are not yet in effect")
+        # patchwatch installs, backs up and restarts by itself. Only a restart nobody will do is a fault.
+        auto = str(f["patchwatch"] or "").strip() in ("enabled", "enabled-runtime", "static")
+        (warn if auto else bad).append("installed updates start working after a restart; " + (
+            "patchwatch does it by itself, next time %s" % (f.get("next") or "by its timer") if auto else "nothing does it by itself here"))
     try:
         if f["security"] is not None and int(f["security"]) > 0:
             warn.append("%s security package(s) queued" % f["security"])

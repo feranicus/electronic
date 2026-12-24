@@ -49,3 +49,26 @@ operator's next `python ship.py`. A failure before production changes nothing th
   handle the key. No value was printed; the lines now use fixed sentences.
 - "no usable key on this PC": colt_ci, the key made for GitHub, was missing from the list of places to look.
 - governance() counted more than one person with access, so the review rule was on. It now names them on every ship.
+
+## The first complete run, 24 Dec 2026 (pull request 27, pipeline run 88)
+
+| Stage | Minutes |
+|---|---|
+| gate, build, scan | 3 |
+| waiting for the queue of the servers | 15 |
+| test platform with reboot | 3 |
+| production, checked | 7 |
+| aftercare | 16, red |
+
+* **Aftercare was red, production was fine.** One dashboard panel used every address a visitor asked for as a series.
+  Scanners asked jobhw.org for more than 500 different ones in a day and Loki refuses such a query. Addresses are now
+  sorted into seven fixed kinds, visited pages by their first part (measured: at most 256 in 30 days), and a test
+  forbids a series per anything a visitor types.
+* **Two kinds of bad news.** A service that is down or a backup that failed is `VERIFY_FAILURES`: red. A dashboard that
+  needs repair is `TO_REPAIR`: green, named in the mail, and shown on the PC by `follow()`.
+* **When only the aftercare fails**, the PC still does its own part (key isolation, reports, tasks): `LIVE_NOT_CLEAN`.
+* **The 15 minutes.** Nothing else was running. Run 87 had waited in the same queue since the day before and was cancelled
+  8 seconds into run 88. The most likely reason is that GitHub released its place late; the new road never waits inside that
+  queue. Not proven until the next run. `follow()` now says when a job waits longer than 2 minutes.
+* **The security repair ran on production with its rehearsal for the first time**: loki, prometheus, node-exporter and caddy
+  went from 31 HIGH to 0, every page answered before and after. 44 HIGH and no CRITICAL were left in containers.

@@ -1813,7 +1813,8 @@ def collaboration_guards(deploying):
         print("      SHIP_ALLOW_BEHIND=1 — continuing anyway.")
 
     rc, out = _git("status", "--porcelain")
-    paths = [ln[3:].strip() for ln in out.splitlines() if ln.strip()]
+    # _git() strips its answer, so the first line may have lost its leading blank: "i_key.py" for ci_key.py, 24 Dec.
+    paths = [ln.split(None, 1)[1].strip() for ln in out.splitlines() if ln.strip()]
     if paths:
         areas = {}
         for pth in paths:
@@ -2047,7 +2048,7 @@ def do_grafana():
         print("  [!] Grafana not updated (%s)" % type(e).__name__)
         rc = 1
     if rc != 0:
-        VERIFY_FAILURES.append("Grafana: a dashboard is missing or a panel has no data - the [X] lines above name it")
+        TO_REPAIR.append("Grafana: a dashboard is missing or a panel has no data - the [X] lines above name it")
     return rc
 
 
@@ -2055,6 +2056,7 @@ def do_grafana():
 # The verify step's failure REASONS, not just its boolean. The release notes need to say WHAT
 # failed: "FINISHED WITH WARNINGS" in a terminal the operator has already closed is not a report.
 VERIFY_FAILURES = []
+TO_REPAIR = []        # nothing is down and no data is at risk, but somebody has to look. Said loudly, never a red release.
 
 
 def _vfail(msg):
@@ -2454,7 +2456,7 @@ def do_road(message, flow=None):
             print("    Fix what the gate named, then re-run: python ship.py")
         return 2
     rc = flow.follow(info.get("merge_sha") or flow.current_sha())
-    if rc == 0:
+    if rc in (0, flow.LIVE_NOT_CLEAN):       # it IS on production: what this PC does after a release is due either way
         try:
             import ui_preview_stamp
             ui_preview_stamp.record_shipped()
@@ -2777,8 +2779,12 @@ def aftercare(a, web, ok, _stage_verdict, _test_summary):
                 _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700)
                 if _cf.returncode == 5:            # critfix.PAGE_BROKEN; each one is named above
                     VERIFY_FAILURES.append("a service shows an error instead of its page, see PAGE BROKEN above")
-                elif _cf.returncode != 0:
+                elif _cf.returncode == 3:          # said as it is: this line used to claim CRITICAL with none left
+                    print("  [!] no CRITICAL is left. HIGH ones without a good fix are - the list is above.")
+                elif _cf.returncode == 6:
                     print("  [!!] CRITICAL vulnerabilities are still running - the list is above.")
+                elif _cf.returncode != 0:
+                    TO_REPAIR.append("the security fixes could not run (critfix rc %d)" % _cf.returncode)
             except Exception as _e:
                 print("  [!!] critfix did not run (%s) - CRITICALs were NOT fixed this ship."
                       % type(_e).__name__)
@@ -2873,6 +2879,8 @@ def aftercare(a, web, ok, _stage_verdict, _test_summary):
     print("\n" + "=" * 74)
     for _vf in VERIFY_FAILURES:
         print("  [!!] NOT WORKING: %s" % str(_vf)[:300])
+    for _tr in TO_REPAIR:
+        print("  [!] TO REPAIR, nothing is down: %s" % str(_tr)[:300])
     if ok:
         print("  DONE in %ds — everything is live." % int(time.time() - T0))
         print("  Web:      https://%s/app" % DOMAIN)

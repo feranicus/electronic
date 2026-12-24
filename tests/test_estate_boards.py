@@ -66,6 +66,21 @@ def test_a_measured_value_is_one_series_per_subject():
         assert "| json |" not in q or q.startswith("{") is False or "unwrap" not in q
 
 
+def test_no_panel_makes_a_series_of_what_a_visitor_typed():
+    """24 Dec 2026: over 500 invented addresses in one day, Loki refused the query and the aftercare went red."""
+    typed = {"path", "browser", "ua", "ref", "email"}
+    for board, title, q, _ in QUERIES:
+        by = {x.strip() for g in re.findall(r"by \(([^)]*)\)", q) for x in g.split(",")}
+        if 'job="estate"' not in q:
+            assert not by & typed, (board, title)
+        assert not by & {"ip"} or q.startswith("count(sum by (ip)"), (board, title, "addresses are counted, never listed")
+        assert "${" not in q, (board, title, "Grafana reads it as a variable")
+    asked = [q for _, t, q, _ in QUERIES if t.startswith("Pages not found (404)")]
+    assert len(asked) == 3 and all(q.count("else if") == 5 and "{{ else }}other addresses{{ end }}" in q for q in asked)
+    visited = [q for _, t, q, _ in QUERIES if t.startswith("Most visited")]
+    assert len(visited) == 3 and all(boards.PAGES in q for q in visited)
+
+
 def test_no_measurement_pretends_to_be_zero():
     for d in ALL:
         for p in d["panels"]:
@@ -191,13 +206,18 @@ def test_a_blind_or_broken_panel_fails_the_ship(monkeypatch, tmp_path, capsys):
     assert _install(monkeypatch, tmp_path, lambda u, q, **k: ("", 0 if '(security_alert)' in q else 1)) == 0
 
 
-def test_it_is_wired_into_the_ship_after_the_vulnerability_fix():
+def test_it_is_wired_into_the_ship_after_the_vulnerability_fix(monkeypatch):
     src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
     body = src[src.index("def aftercare("):]
     assert body.index('"critfix.py")], timeout') < body.index("do_grafana()")
     import import_dashboard as i
     s = i.script()
     assert s.index("--collect") < s.index("--grafana") and "OnCalendar=*:0/5" in i.TIMER
+    import ship                       # a panel is repaired; a service that is down stops the release
+    monkeypatch.setattr(ship, "TO_REPAIR", [])
+    monkeypatch.setattr(ship, "VERIFY_FAILURES", [])
+    monkeypatch.setattr(ship.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 1}))
+    assert ship.do_grafana() == 1 and len(ship.TO_REPAIR) == 1 and ship.VERIFY_FAILURES == []
     names = {x["name"] for x in i.config()["sites"]}
     assert {"herkos.net", "jobhw.org", "s4biz.io", "crm.herkos.net"} <= names
 

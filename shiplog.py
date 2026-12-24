@@ -132,6 +132,9 @@ def public_lines(data):
     broken = sum(1 for ln in data.splitlines() if b"[!!] NOT WORKING:" in ln)
     if broken:
         res.append(b"  %d thing(s) are not working - which ones is in the owner's mail" % broken)
+    repair = sum(1 for ln in data.splitlines() if b"[!] TO REPAIR, nothing is down:" in ln)
+    if repair:                             # GitHub shows it on the run, shipflow.follow() on the PC
+        res.append(b"::warning title=aftercare::Everything is up. %d thing(s) to repair, named in the owner's mail" % repair)
     return res
 
 

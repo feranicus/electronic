@@ -71,6 +71,9 @@ def build(name, outdir):
     spec = agent.REBUILDS[name]
     outdir = os.path.abspath(outdir)
     src, root = os.path.join(outdir, "src"), os.path.join(outdir, "root")
+    if spec.get("big") and os.environ.get("GITHUB_ACTIONS") == "true":
+        # Alloy's modules and build cache need more than the room a runner starts with. Runner only, never a PC.
+        run(["sudo", "rm", "-rf", "/usr/share/dotnet", "/usr/local/lib/android", "/opt/ghc"], check=False)
     os.makedirs(root, exist_ok=True)
     run(["git", "clone", "-q", "--depth", "1", "--branch", spec["tag"], "https://github.com/%s.git" % spec["repo"], src])
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True).stdout.strip()
@@ -107,7 +110,8 @@ def build(name, outdir):
         bad = proves(info, agent.GO_VERSION, gets)
         if bad:
             sys.exit("[X] %s: %s" % (path, "; ".join(bad)))
-        run([exe] + spec["check"])
+        if spec["check"]:                    # a Grafana plugin only runs inside Grafana
+            run([exe] + spec["check"])
     tgz = os.path.join(outdir, name + ".tar.gz")
     with tarfile.open(tgz, "w:gz") as tf:
         for path in sorted(spec["files"]):

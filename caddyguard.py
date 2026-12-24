@@ -113,6 +113,8 @@ def build(restore, check_only):
     # SAY WHICH SOURCE WAS CHOSEN, ALWAYS. The silent fallback cost www.jobhw.org six days.
     if jhw_ok:
         print("  jhw block: %s (authoritative)" % jhw_path)
+    elif os.environ.get("GITHUB_ACTIONS") == "true":      # expected there, on every run: a fact, not a warning
+        print("  jobhw.org's proxy block belongs to its own repository: left exactly as it is")
     else:
         print("  [!] jhw block: the authoritative file is NOT on this machine\n"
               "      (%s)\n"

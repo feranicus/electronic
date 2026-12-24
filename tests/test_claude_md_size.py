@@ -34,7 +34,8 @@ def _budget():
 
 def test_claude_md_stays_inside_the_per_turn_context_budget():
     assert os.path.exists(CLAUDE), "CLAUDE.md is missing"
-    size = os.path.getsize(CLAUDE)
+    with open(CLAUDE, "rb") as fh:         # as committed: Windows adds one byte per line on checkout
+        size = len(fh.read().replace(b"\r\n", b"\n"))
 
     # A check that cannot fail is not a check: an empty or truncated CLAUDE.md must not pass a
     # size test by being small.

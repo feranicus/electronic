@@ -37,6 +37,7 @@ THE REMEDIES, in the order they are tried for one container:
   Before any of these goes live it is REHEARSED (rehearse): the project's database restored from a dump of this
   minute into a closed network, the image of today and the new one started there, page by page compared. A
   database is rehearsed by restoring its own dump into the new image and counting every table.
+  Grafana's own plugins and two programs on the server (tailscale, trivy) are rebuilt the same way as in 3.
   5. RETIREMENT for a service the operator already retired (videodead-api: its domain is gone)
 
 THE SERVER ITSELF comes first (host_remedies): the scanner's own binary, the packages of kernels that
@@ -49,7 +50,7 @@ the project's own files, so the original compose files are untouched and a rever
 service from one override. Our own agents (tasks, crm) include the override when it exists; for
 stacks whose own deploys do not, critfix.timer re-applies it hourly.
 
-colt-stack is NOT handled here: colt-web, cassandra and colttechbot are built and scanned by the
+colt-stack is NOT handled here, except its log shipper (an upstream image): colt-web, cassandra and colttechbot are built and scanned by the
 pipeline (CRITICAL stops promotion), so their fix lives in their Dockerfiles, not on the box.
 """
 import importlib.util
@@ -82,6 +83,8 @@ SCAN_TIMEOUT_S = 900
 
 # Projects whose images the PIPELINE builds and gates. Never swapped here.
 PIPELINE_PROJECTS = {"colt-stack"}
+# ... except the log shipper: an upstream image the pipeline never builds, so nobody fixed it (3 HIGH, 24 Dec 2026).
+PIPELINE_UPSTREAM = {("colt-stack", "promtail")}
 
 # Newer images of the same thing, best first. Keys match the image reference exactly, then the
 # repository. SAME MAJOR ONLY: a major upgrade of a database or a log store is a migration, and
@@ -147,6 +150,38 @@ REBUILDS = {
         "ldflags": "-X github.com/grafana/loki/v3/pkg/util/build.Version=3.6.24", "check": ["--version"],
         # its vendor/ directory already carries x/net 0.64.0: only the Go version changes
         "get": [], "try": []},
+    # 24 Dec 2026: v1.23.0 is the newest release and has x/net 0.63.0; the fix is only on its main branch.
+    # Without cgo: no journal reader and no embedded web page. No config of ours uses either.
+    "alloy": {
+        "match": ["grafana/alloy"], "image": "grafana/alloy:v1.23.0",
+        "repo": "grafana/alloy", "tag": "v1.23.0", "commit": "79c9f9a8a312938a5652662fea82b92b7e69f752",
+        "dir": "collector", "files": {"usr/bin/alloy": "."}, "tags": "netgo,gore2regex",
+        "ldflags": "-X github.com/grafana/alloy/internal/build.Version=v1.23.0", "check": ["--version"],
+        "get": ["golang.org/x/net@v0.64.0"], "try": [], "big": True},
+    # The two data source plugins this Grafana uses, at the versions Grafana 13.4.1 bundles (overlay_plugins).
+    "grafana-loki-plugin": {
+        "match": [], "plugin": "loki", "version": "13.2.6",
+        "repo": "grafana/grafana-loki-datasource", "tag": "v13.2.6", "commit": "1f717058817bc8f1e959135d08980ed31540fc77",
+        "dir": ".", "files": {GRAFANA_BUNDLED + "loki/gpx_grafana-loki-datasource_linux_amd64": "./pkg"}, "tags": "",
+        "ldflags": "", "check": [], "get": ["golang.org/x/net@v0.64.0"], "try": []},
+    "grafana-prometheus-plugin": {
+        "match": [], "plugin": "prometheus", "version": "13.3.2",
+        "repo": "grafana/grafana-prometheus-datasource", "tag": "v13.3.2", "commit": "6448787d9fd564f5b8c7b257185d68b5a16bb846",
+        "dir": ".", "files": {GRAFANA_BUNDLED + "prometheus/gpx_grafana-prometheus-datasource_linux_amd64": "./pkg"}, "tags": "",
+        "ldflags": "", "check": [], "get": ["golang.org/x/net@v0.64.0"], "try": []},
+    # Programs on the server itself (host_go). Both newest releases are built with Go 1.27.4.
+    "tailscale": {
+        "match": [], "version": "1.106.8",
+        "repo": "tailscale/tailscale", "tag": "v1.106.8", "commit": "0b1472be1ee128b85c6214f3076941d7ac5f877e",
+        "dir": ".", "files": {"usr/bin/tailscale": "./cmd/tailscale", "usr/sbin/tailscaled": "./cmd/tailscaled"}, "tags": "",
+        "ldflags": "-X tailscale.com/version.longStamp=1.106.8-t0b1472be1 -X tailscale.com/version.shortStamp=1.106.8",
+        "check": ["--version"], "get": ["golang.org/x/net@v0.64.0"], "try": []},
+    "trivy": {
+        "match": [], "version": "0.77.0",
+        "repo": "aquasecurity/trivy", "tag": "v0.77.0", "commit": "4443afacf0ed5869ea54462418ba06d9aaecdc0d",
+        "dir": ".", "files": {"usr/local/bin/trivy": "./cmd/trivy"}, "tags": "",
+        "ldflags": "-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.77.0", "check": ["--version"],
+        "get": ["golang.org/x/net@v0.64.0"], "try": []},
 }
 # How long one --fix waits, in total, for a build that this same ship started on GitHub.
 REBUILD_WAIT_S = int(os.environ.get("CRITFIX_REBUILD_WAIT_S", "900"))
@@ -261,6 +296,23 @@ def _first_origin(name, ref):
     return origins().get(name, ref) if ref.startswith("critfix/") else ref
 
 
+def upstream_of(ref):
+    """The upstream image behind a critfix/ name, read from the name itself: the last resort when neither the label,
+    nor the record, nor the stack's own files know it. 23 Dec 2026: cadvisor's origin was "critfix/...", so its
+    finished rebuild (16 HIGH -> 0) was never even considered."""
+    if not ref.startswith("critfix/"):
+        return ref
+    name = repo_of(ref)[len("critfix/"):]
+    while name.startswith("critfix_"):
+        name = name[len("critfix_"):]
+    if name.startswith("go-") and REBUILDS.get(name[3:], {}).get("image"):
+        return REBUILDS[name[3:]]["image"]
+    for spec in REBUILDS.values():
+        if name in [slug(m).lower().replace(".", "-") for m in spec["match"]]:
+            return spec["image"]
+    return ref
+
+
 def containers(include_stopped=False):
     # include_stopped: `docker ps -q` lists RUNNING containers only, so an exited database was
     # invisible to databases() - the one place that exists to look at it (23 Dec 2026, crm-postgres).
@@ -302,7 +354,7 @@ def containers(include_stopped=False):
             "user": (c.get("Config") or {}).get("User", ""),
         })
         if res[-1]["origin"].startswith("critfix/") and res[-1]["project"]:
-            res[-1]["origin"] = project_image(res[-1]) or res[-1]["origin"]
+            res[-1]["origin"] = project_image(res[-1]) or upstream_of(res[-1]["origin"])
     return res
 
 
@@ -392,6 +444,23 @@ def os_family(report_or_crits):
 
 # ---------------------------------------------------------------------------- derived images
 
+# A MAJOR IS TAKEN ONLY WHEN IT WAS TRIED AGAINST ITS USERS, and then with what they still need.
+# domutils 3.2.2 (CVE-2026-145164, -145165) has no fixed 3.x. Version 4 no longer exports seven names, and cheerio,
+# css-select and htmlparser2 call them: 443 of 463 operations threw. With these two lines appended all 463 gave the
+# same bytes as version 3, on Node 22 and 26 (24 Dec 2026).
+MAJORS = {("domutils", "3"): ("4.1.2", "dist/index.js", (
+    "",        # the file ends in a comment without a line end: the first line would become part of it
+    'export { isTag, isCDATA, isText, isComment, isDocument, hasChildren } from "domhandler";',
+    'export function findOneChild(test, nodes) { return nodes.find(test); }'))}
+
+
+def major_fix(pkg, installed, fixed):
+    """The tried major release that fixes this finding, or ""."""
+    want = MAJORS.get((pkg, (installed or "").split(".")[0]), ("",))[0]
+    opts = [x.strip() for x in (fixed or "").split(",") if x.strip()]
+    return want if any(o.split(".")[0] == want.split(".")[0] and _ver(o) <= _ver(want) for o in opts) else ""
+
+
 def pick_fixed(installed, fixed):
     """'7.1.0, 6.0.7' for installed 7.0.6 -> '7.1.0' (same major; never a major jump)."""
     opts = [x.strip() for x in (fixed or "").split(",") if x.strip()]
@@ -427,7 +496,7 @@ def derive_plan(crits, npm_unused=False, unused_dirs=()):
             if "gosu" not in os_pkgs:
                 os_pkgs.append("gosu")
         elif f["type"] == "node-pkg" and f["path"].endswith("package.json"):
-            ver = pick_fixed(f["installed"], f["fixed"])
+            ver = pick_fixed(f["installed"], f["fixed"]) or major_fix(f["pkg"], f["installed"], f["fixed"])
             key = (f["pkg"], "/" + os.path.dirname(f["path"]).lstrip("/"))
             # ONE copy is installed per directory, so it must be the release that fixes EVERY finding.
             if ver and _ver(ver) > _ver(npm.get(key, "0")):
@@ -539,6 +608,8 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
         steps = ["node /tmp/critfix-npm/prove.mjs before /tmp/critfix-npm/state.json " + dirs_]
         steps += ["rm -rf '%s' && cp -a '/tmp/critfix-npm/%d/node_modules/%s' '%s'" % (d, wanted.index((n, v)), n, d)
                   for n, v, d in npm]
+        steps += ["printf '%%s\\n' %s >> '%s/%s'" % (" ".join("'%s'" % ln for ln in code), d, path)
+                  for n, v, d in npm for want, path, code in MAJORS.values() if (n, v) in {(k[0], want) for k in MAJORS}]
         steps += ["node /tmp/critfix-npm/prove.mjs after /tmp/critfix-npm/state.json"]
         lines.append("RUN set -e; " + "; ".join(steps) + "; rm -rf /tmp/critfix-npm")
     lines.append("USER %s" % (user or "root"))
@@ -921,6 +992,92 @@ def _download(url, dest, wait):
         time.sleep(30)
 
 
+def rebuilt_files(name, d, wait=True):
+    """The published binaries of one REBUILDS entry, checked, under d/root. -> "" or why not."""
+    spec = REBUILDS[name]
+    url, sha_url = rebuild_urls(name)
+    tgz, sha = os.path.join(d, name + ".tar.gz"), os.path.join(d, name + ".sha")
+    # The checksum is uploaded last, so its presence means the build is complete.
+    why = _download(sha_url, sha, wait=wait) or _download(url, tgz, wait=False)
+    if why:
+        return "the rebuilt %s is not published (%s)" % (name, why)
+    with open(sha) as fh:
+        want = fh.read().strip()
+    with open(tgz, "rb") as fh:
+        got = hashlib.sha256(fh.read()).hexdigest()
+    if got != want:
+        return "checksum mismatch on the rebuilt %s - not used" % name
+    with tarfile.open(tgz) as tf:
+        members = {m.name: m for m in tf.getmembers()}
+        if set(members) != set(spec["files"]) or not all(m.isfile() for m in members.values()):
+            return "the rebuilt %s holds unexpected files - not used" % name
+        for path, m in members.items():
+            out = os.path.join(d, "root", path)
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "wb") as fh:
+                shutil.copyfileobj(tf.extractfile(m), fh)
+            os.chmod(out, 0o755)
+    os.remove(tgz)
+    return ""
+
+
+UNSIGNED = "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS"
+
+
+def overlay_plugins(c, base, found, tried):
+    """Grafana's bundled data source plugins, the ones in use, with binaries rebuilt from the same release.
+    Grafana refuses a plugin whose files differ from its signed MANIFEST, so the manifest goes and exactly these
+    plugins are named as allowed without a signature; ours are checked by sha256 instead. -> (ref, findings)"""
+    if repo_of(c.get("origin") or c["ref"]) != "grafana/grafana":
+        return base, found
+    hit = {f["path"].lstrip("/")[len(GRAFANA_BUNDLED):].split("/")[0] for f in found
+           if f["path"].lstrip("/").startswith(GRAFANA_BUNDLED)}
+    todo = sorted(n for n, x in REBUILDS.items() if x.get("plugin") in hit)
+    if not todo:
+        return base, found
+    if _env(c, UNSIGNED):
+        tried.append("%s: the stack sets %s itself, the rebuilt plugins would not load" % (base, UNSIGNED))
+        return base, found
+    d = tempfile.mkdtemp(prefix="critfix-plug-", dir=WORK if os.path.isdir(WORK) else None)
+    try:
+        good = []
+        for n in todo:
+            spec = REBUILDS[n]
+            rc, out, _ = sh(["docker", "run", "--rm", "--network", "none", "--entrypoint", "cat", base,
+                             "/%s%s/plugin.json" % (GRAFANA_BUNDLED, spec["plugin"])], timeout=60)
+            try:
+                have = json.loads(out)["info"]["version"] if rc == 0 else "unreadable"
+            except (ValueError, KeyError, TypeError):
+                have = "unreadable"
+            why = "" if have == spec["version"] else "the image has %s, the rebuild is %s" % (have, spec["version"])
+            why = why or rebuilt_files(n, d)
+            if why:
+                tried.append("plugin %s: %s" % (spec["plugin"], why))
+            else:
+                good.append(n)
+        if not good:
+            return base, found
+        ids = sorted(REBUILDS[n]["plugin"] for n in good)
+        files = sorted(p for n in good for p in REBUILDS[n]["files"])
+        ref = "critfix/grafana_grafana:%s" % hashlib.sha256(
+            "|".join([image_id(base)] + [rebuild_key(n) for n in good]).encode()).hexdigest()[:12]
+        with open(os.path.join(d, "Dockerfile"), "w") as fh:
+            fh.write("FROM %s\nUSER root\nRUN rm -f %s\n" % (base, " ".join(
+                ["'/%s%s/MANIFEST.txt'" % (GRAFANA_BUNDLED, i) for i in ids] + ["'/%s'" % p for p in files]))
+                + "".join("COPY root/%s /%s\n" % (p, p) for p in files)
+                + "ENV %s=%s\nUSER %s\n" % (UNSIGNED, ",".join(ids), c["user"] or "root"))
+        rc, out, err = sh(_nice(["docker", "build", "--pull=false", "-t", ref, d]), timeout=600)
+        if rc != 0:
+            tried.append("plugins: build failed: %s" % (err or out).strip()[-160:])
+            return base, found
+        after, blind = scan(ref)
+        tried.append("%s: plugins %s rebuilt with Go %s: %s" % (
+            ref, ", ".join(ids), GO_VERSION, blind if after is None else "%d CRITICAL/HIGH" % len(after)))
+        return (ref, after) if after is not None and len(after) < len(found) else (base, found)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def rebuilt_image(name):
     """-> (ref, "") of the upstream image carrying our rebuilt binaries, or ("", why)."""
     spec = REBUILDS[name]
@@ -937,29 +1094,9 @@ def rebuilt_image(name):
         return "", "pull %s failed (%s)" % (spec["image"], why)
     d = tempfile.mkdtemp(prefix="critfix-go-", dir=WORK if os.path.isdir(WORK) else None)
     try:
-        url, sha_url = rebuild_urls(name)
-        tgz = os.path.join(d, "b.tar.gz")
-        # The checksum is uploaded last, so its presence means the build is complete.
-        why = _download(sha_url, os.path.join(d, "sha"), wait=True) or _download(url, tgz, wait=False)
+        why = rebuilt_files(name, d)
         if why:
-            return "", "the rebuilt %s is not published (%s)" % (name, why)
-        with open(os.path.join(d, "sha")) as fh:
-            want = fh.read().strip()
-        with open(tgz, "rb") as fh:
-            got = hashlib.sha256(fh.read()).hexdigest()
-        if got != want:
-            return "", "checksum mismatch on the rebuilt %s - not used" % name
-        root = os.path.join(d, "root")
-        with tarfile.open(tgz) as tf:
-            members = {m.name: m for m in tf.getmembers()}
-            if set(members) != set(spec["files"]) or not all(m.isfile() for m in members.values()):
-                return "", "the rebuilt %s holds unexpected files - not used" % name
-            for path, m in members.items():
-                out = os.path.join(root, path)
-                os.makedirs(os.path.dirname(out), exist_ok=True)
-                with open(out, "wb") as fh:
-                    shutil.copyfileobj(tf.extractfile(m), fh)
-                os.chmod(out, 0o755)
+            return "", why
         with open(os.path.join(d, "Dockerfile"), "w") as fh:
             fh.write("FROM %s\n" % base
                      + "".join("COPY root/%s /%s\n" % (p, p) for p in sorted(spec["files"])))
@@ -1001,7 +1138,10 @@ LAB_MEM_MB = 900                   # below this much free memory nothing is rehe
 LAB_PATHS = ("/", "/login", "/api/health", "/ready", "/metrics")
 BROKEN_CODE = re.compile(r"Cannot find module|ERR_MODULE_NOT_FOUND|does not provide an export|Failed to load external module"
                          r"|SyntaxError|ModuleNotFoundError|ImportError|undefined symbol|error while loading shared libraries"
-                         r"|Segmentation fault|exec format error|panic: ", re.I)
+                         r"|Segmentation fault|exec format error|panic: "
+                         # Grafana starts without a plugin it cannot load, and every page still answers.
+                         r"|Plugin validation failed|Skipping loading plugin due to|Could not (?:initialize|start|register) plugin", re.I)
+STAMP = re.compile(r"\bt=\S+\s*|\b\d{4}-\d\d-\d\d[T ][\d:.]+Z?\s*")   # the same line must read the same twice
 
 
 def _inspect(name):
@@ -1051,7 +1191,7 @@ def _observe(name, wait=90):
                     codes[port[:-4] + path] = int(code) if code.strip().isdigit() else 0
         rc, out, err = sh(["docker", "logs", "--tail", "400", name], timeout=30)
         seen = {"alive": alive, "pages": codes,
-                "broken": sorted({ln.strip()[:200] for ln in (out + "\n" + err).splitlines() if BROKEN_CODE.search(ln)})[:5]}
+                "broken": sorted({STAMP.sub("", ln).strip()[:200] for ln in (out + "\n" + err).splitlines() if BROKEN_CODE.search(ln)})[:5]}
         same = same + 1 if (alive, codes) == last else 0
         last = (alive, codes)
         # Three equal looks 5 s apart. A page that does not answer yet gets the whole time.
@@ -1186,8 +1326,8 @@ def best_of(c, base, found, tried):
         after, blind = scan(dref)
         tried.append("%s: %s" % (dref, blind if after is None else "%d CRITICAL/HIGH" % len(after)))
         if after is not None and len(after) < len(found):
-            return dref, after
-    return base, found
+            base, found = dref, after
+    return overlay_plugins(c, base, found, tried)
 
 
 def remedy_image(c, cur):
@@ -1451,6 +1591,7 @@ def remedy_pgmigrate(c, cur):
 TRIVY = {"version": "0.77.0", "sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
          "url": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz"}
 TRIVY_BIN = "/usr/local/bin/trivy"
+HOST_ROOT = "/"                    # the tests put a scratch directory here
 
 # (directory, a path inside it that must exist for it to be the thing described, why nothing needs it)
 STALE_DIRS = (
@@ -1497,6 +1638,86 @@ def host_trivy():
         shutil.copy2(new, TRIVY_BIN + ".new")
         os.replace(TRIVY_BIN + ".new", TRIVY_BIN)
         return "trivy: %s -> %s" % (have.group(1), TRIVY["version"])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def _tailscale_state():
+    rc, out, _ = sh(["tailscale", "status", "--json"], timeout=30)
+    try:
+        return json.loads(out).get("BackendState", "") if out.strip() else ""
+    except ValueError:
+        return ""
+
+
+def host_go(name):
+    """A program on the server replaced by the same release built with a fixed Go. The old files are kept beside the
+    new ones until the new ones have worked, and go back when they do not. A newer upstream release is left alone.
+    tailscaled is asked for its own state before and after: the tunnel must come back as it was."""
+    spec, dests = REBUILDS[name], {p: HOST_ROOT + p for p in REBUILDS[name]["files"]}
+    if not all(os.path.isfile(x) for x in dests.values()):
+        return "%s: not installed here" % name
+    rc, out, _ = sh([sorted(dests.values())[0], "--version"], timeout=60)
+    have = re.search(r"(\d+\.\d+\.\d+)", out)
+    if rc != 0 or not have or _ver(have.group(1)) > _ver(spec["version"]):
+        return "%s: %s here, the rebuild is %s - left alone" % (name, have.group(1) if have else "unreadable", spec["version"])
+
+    def digest(path):
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    done = {"key": rebuild_key(name), "sha": {p: digest(x) for p, x in dests.items()}}
+    if (load_json(STATE, {}).get("host_go") or {}).get(name) == done:
+        return "%s: %s with Go %s already" % (name, spec["version"], GO_VERSION)
+    d = tempfile.mkdtemp(prefix="critfix-host-", dir=WORK if os.path.isdir(WORK) else None)
+    try:
+        why = rebuilt_files(name, d, wait=False)
+        if why:
+            return "%s: [!!] %s" % (name, why)
+        new = {p: os.path.join(d, "root", p) for p in dests}
+        for p in dests:                         # it must run here before it replaces anything
+            rc, out, err = sh([new[p], "--version"], timeout=60)
+            if rc != 0 or spec["version"] not in out:
+                return "%s: [!!] the rebuilt %s does not run here (%s)" % (name, p, (err or out).strip()[-120:])
+        if name == "trivy":
+            rc, out, err = sh([new["usr/local/bin/trivy"], "rootfs", "--quiet", "--scanners", "vuln", "--format", "json",
+                               "--timeout", "10m", os.path.join(d, "root")], timeout=660)
+            try:
+                ok = rc == 0 and json.loads(out).get("SchemaVersion") == 2
+            except (ValueError, AttributeError):
+                ok = False
+            if not ok:
+                return "trivy: [!!] the rebuilt one does not scan here (%s) - kept" % err.strip()[-120:]
+        daemon = name == "tailscale" and sh(["systemctl", "is-active", "tailscaled"], timeout=30)[0] == 0
+        before = _tailscale_state() if daemon else ""
+
+        def put(files):
+            for p, src in files.items():
+                shutil.copy2(src, dests[p] + ".critfix-new")
+                os.chmod(dests[p] + ".critfix-new", 0o755)
+                os.replace(dests[p] + ".critfix-new", dests[p])
+            if daemon:
+                sh(["systemctl", "restart", "tailscaled"], timeout=90)
+        old = {p: os.path.join(d, "old-" + os.path.basename(p)) for p in dests}
+        for p, x in dests.items():
+            shutil.copy2(x, old[p])
+        put(new)
+        ok = True
+        if daemon:
+            for _ in range(12):
+                time.sleep(5)
+                ok = _tailscale_state() == before
+                if ok:
+                    break
+        if not ok:
+            put(old)
+            return "%s: [!!] its state was %s and did not come back - the old version is running again" % (name, before or "unknown")
+        st = load_json(STATE, {})
+        st.setdefault("host_go", {})[name] = {"key": rebuild_key(name), "sha": {p: digest(x) for p, x in dests.items()}}
+        save_json(STATE, st)
+        return "%s: %s -> %s built with Go %s%s" % (name, have.group(1), spec["version"], GO_VERSION,
+                                                     ", tunnel state %s as before" % (before or "unknown") if daemon else "")
+    except OSError as e:
+        return "%s: [!!] %s: %s" % (name, type(e).__name__, e)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -1573,7 +1794,7 @@ def host_dirs(running):
 
 
 def host_remedies():
-    lines = [host_kernels()] + host_dirs(containers()) + [host_trivy()]
+    lines = [host_kernels()] + host_dirs(containers()) + [host_trivy(), host_go("trivy"), host_go("tailscale")]
     for ln in lines:
         log("   host: %s" % ln)
     return lines
@@ -1718,7 +1939,7 @@ def lost_volume(c):
 
 
 def classify(c):
-    if c["project"] in PIPELINE_PROJECTS:
+    if c["project"] in PIPELINE_PROJECTS and (c["project"], c["service"]) not in PIPELINE_UPSTREAM:
         return "pipeline"
     if (c["project"], c["service"]) in RETIRE_SERVICES:
         return "retire"
