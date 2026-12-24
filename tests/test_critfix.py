@@ -171,6 +171,7 @@ def test_who_gets_which_remedy():
     def c(project, service, ref):
         return {"project": project, "service": service, "ref": ref}
     assert agent.classify(c("colt-stack", "web", "ghcr.io/x/colt-web:1")) == "pipeline"
+    assert agent.classify(c("colt-stack", "promtail", "grafana/alloy:v1.23.0")) == "image", "nobody builds this one"
     assert agent.classify(c("videodead", "api", "videodead-api")) == "retire"
     assert agent.classify(c("joplin", "db", "postgres:16")) == "pgmigrate"
     assert agent.classify(c("tasks", "postgres", "postgres:16.16-alpine3.25")) == "image"
@@ -529,7 +530,8 @@ def test_critfix_waits_for_builds_only_when_something_builds_them(tmp_path, monk
 def test_every_rebuild_is_pinned_to_a_commit_and_an_image():
     for n, s in agent.REBUILDS.items():
         assert re.fullmatch(r"[0-9a-f]{40}", s["commit"]) and s["tag"].startswith("v"), n
-        assert agent.tag_of(s["image"]) not in ("latest", ""), n
+        # what it is laid over: an image, or the exact version of a plugin or a program on the server
+        assert agent.tag_of(s["image"]) not in ("latest", "") if s["match"] else s["tag"] == "v" + s["version"], n
         assert all("@v" in g for g in s["get"] + s["try"]), n
     src = _read("deploy", "critfix", "rebuild.py")
     assert "refusing to build" in src and '"GOTOOLCHAIN": "local"' in src

@@ -303,3 +303,57 @@ platform restarts in every ship, production gets the file only once it ran there
 apt autoclean, snap retain and trivy's own `clean` do the rest. Images of programs that no longer run (chromium,
 stratos-app) are junk after 14 days when they can be pulled again, "you decide" when built here.
 Reports: one file per run (`history.jsonl` keeps the numbers), made again at the end of every ship and delivered.
+
+# 2026-12-24 (daily run) - what no upstream release fixes yet
+
+## Measured
+
+Report of 23 Dec 16:54 UTC (22 scans), then the critfix run of that ship (17:00 UTC): CRM 28 -> 0 in all three services.
+**75 HIGH left in containers, no CRITICAL**, plus colt-promtail 3 and the server.
+
+| Left | Where | Findings |
+|---|---|---|
+| 16 | cadvisor | Go stdlib, x/net, x/crypto, x/text, grpc, klauspost/compress |
+| 12, 9, 6, 4 | prometheus, caddy, node-exporter, loki | Go stdlib CVE-2026-97044, -97048, -97049, -97050, -97053; x/net CVE-2026-97044; caddy also go-jose/v3 CVE-2026-116587, compress CVE-2026-116591 |
+| 12 | grafana | the same Go findings, all in the bundled loki and prometheus plugins |
+| 1 x 3, 3 | alloy; colt-promtail | x/net CVE-2026-97044; login and passwd CVE-2026-150246 |
+| 10 | ever-jobs | jobhw repo, same date |
+| 2 | tasks-kaneo | domutils 3.2.2, CVE-2026-145164, -145165 |
+| 1 | jhw-web | pypdf CVE-2026-150312, fixed in jobhw 274fbe3, not deployed yet |
+| 18 | server | tailscale, tailscaled, trivy: Go 1.27.4 and x/net 0.62.0 |
+| 43 CRITICAL, 595 HIGH | server | kernel 6.8.0-155 |
+
+## Built
+
+1. **The five Go rebuilds are published** (go-rebuild.yml ran at 08:43 UTC on 3fffec7). Downloaded and read: checksums match,
+   Go 1.27.5, x/net 0.64.0 or newer, and caddy no longer contains go-jose/v3 at all.
+2. **cadvisor would not have used its own.** Its recorded origin was a `critfix/` name, which matches no rebuild.
+   `upstream_of()` reads the upstream from the name when nothing else knows it.
+3. **Five more rebuilds**: Grafana Alloy v1.23.0, the Grafana plugins loki 13.2.6 and prometheus 13.3.2, tailscale 1.106.8,
+   trivy 0.77.0. The keys of the first five did not change, so nothing is built twice.
+4. **Grafana's plugins** (`overlay_plugins`). Grafana refuses a plugin whose files differ from its signed manifest. So the
+   manifest goes and exactly those plugins are allowed without a signature. COST: Grafana no longer checks their signature; our
+   sha256 does, once, at download. The rehearsal now reads "Plugin validation failed" in the log: every page answers without
+   the plugin, so the pages alone would have passed it. Another plugin version than the rebuilt one is left alone.
+5. **colt-promtail** is patched by critfix now. It is in colt-stack, but nobody builds that image, so nobody fixed it.
+6. **tailscale and trivy on the server** (`host_go`): must run before they replace anything; tailscaled's state must be the
+   same after the restart, otherwise the old files go back. A newer upstream release is never replaced.
+7. **domutils 3 -> 4 for Kaneo.** The agent never takes a major by itself. This one was tried: version 4 dropped seven names,
+   and 443 of 463 cheerio operations threw. With two added lines all 463 results are the same bytes as with version 3. With
+   the pair Kaneo uses (htmlparser2 8, css-select 5) two things differ: entities are written `&#252;` instead of `&#xfc;`,
+   and innerText() returns text where version 3 returned nothing. `MAJORS` holds the version and the lines together.
+
+## The kernel
+
+The scanner says "no fix" for all of it. Ubuntu's own pages, read one by one for the 43 CRITICAL: **29 are fixed in or assigned
+to 6.8.0-163.163 or older**, and that kernel has begun to appear as "Fixed" since 23 Dec. patchwatch installs it and reboots on its
+own schedule (next: 25 Dec 04:17 UTC), after its backup. Nothing was added for that.
+**14 have no fixed Ubuntu kernel**: CVE-2026-139103, -139565, -143099, -143136, -143137, -143201, -143205, -143234, -143253, -143290,
+-143346, -143490, -145924, -146177. For the two looked at (-143290, -146177) the 7.0 HWE kernel is listed vulnerable as well.
+Some of those pages were copies up to two weeks old. The 595 HIGH were not read one by one.
+
+## Not proven here
+
+No docker, no Go module proxy and no server was reachable: the five new builds have not been compiled, and no new image was
+started. A build that fails publishes nothing, and critfix then leaves what runs today. The Alloy build is the least certain
+one (large, and without cgo: no journal reader, no web page). If it is not finished when critfix runs, the next daily run takes it.

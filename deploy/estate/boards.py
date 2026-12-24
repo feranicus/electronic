@@ -41,6 +41,20 @@ def sel(site, evt, fields=(), human=None, where=""):
     return q + where
 
 
+# LOKI REFUSES A QUERY WITH MORE THAN 500 DIFFERENT VALUES (24 Dec 2026, jobhw.org: scanners asked for more than 500
+# addresses that do not exist, and the panel failed the whole aftercare). A visitor chooses the address, so it is never
+# a label as it came: it becomes one of a few kinds, or the first part of something that can be a page.
+KINDS = """ | label_format page=`{{ if count "/[.]" .path }}hidden files (.env, .git)\
+{{ else if count "(?i)(/wp-|wordpress|xmlrpc)" .path }}WordPress\
+{{ else if count "(?i)[.](php|asp|aspx|jsp|cgi|do)" .path }}scripts we do not run (php, asp)\
+{{ else if count "^/api/" .path }}/api/\
+{{ else if count "(?i)[.](zip|gz|tar|rar|7z|sql|bak|old|ya?ml|json|env|ini|conf|log|txt|xml|key|pem)" .path }}configs and backups\
+{{ else if count "(?i)[.](js|css|map|png|jpe?g|svg|ico|webp|woff2?)" .path }}pictures and styles\
+{{ else }}other addresses{{ end }}`""".replace("\\\n", "")
+PAGES = (' | path=~`/([a-z][a-z-]{1,23}(/[^.]*)?)?` | path!~`/(api|assets|static)/.*`'
+         r' | label_format page=`{{ regexReplaceAll "\\b/.*" .path "" }}`')      # no "${1}": Grafana would read a variable
+
+
 def est(evt, field, by="", where="", win="15m"):
     """The latest value of one measured field, one series per `by`."""
     names = [b for b in by.split(",") if b]
@@ -290,10 +304,14 @@ def site_board(loki, site, number):
                                       ("sum(count_over_time(%s [10m]))" % http(human=False), "bots")])
     b.line("Answers by status, per 10 minutes", "sum by (status) (count_over_time(%s [10m]))" % http(fields=("status",)),
            legend="{{status}}", stack=True)
-    b.bars("Most visited pages, by people", "topk(15, sum by (path) (count_over_time(%s [$__range])))" % http(
-        human=True, fields=("path", "status"), where=' | status=~"2.."'), "path", decimals=0)
-    b.bars("Pages not found (404)", "topk(15, sum by (path) (count_over_time(%s [$__range])))" % http(
-        fields=("path", "status"), where=' | status="404"'), "path", decimals=0)
+    b.bars("Most visited pages, by people", "topk(15, sum by (page) (count_over_time(%s [$__range])))" % http(
+        human=True, fields=("path", "status"), where=' | status=~"2.."' + PAGES), "page", decimals=0, w=8,
+           note="Everything below /docs/ counts as /docs.")
+    b.bars("Pages not found (404), what was asked for", "sum by (page) (count_over_time(%s [$__range]))" % http(
+        fields=("path", "status"), where=' | status="404"' + KINDS), "page", decimals=0, w=8,
+           note="Almost all of it is scanners looking for things we do not have. The exact addresses are beside it.")
+    b.logs("Pages not found, the latest", http(human=True, fields=("path", "status", "ip"), where=' | status="404"')
+           + ' | line_format "{{.path}}   {{.ip}}"', w=8)
     if site != "s4biz.io":
         b.bars("Countries, people", "topk(12, sum by (country) (count_over_time(%s [$__range])))" % http(
             human=True, fields=("country",)), "country", decimals=0, h=8)
