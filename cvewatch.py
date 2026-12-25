@@ -566,7 +566,7 @@ def render(stamp, v, code_f, img_f, droplet, blind, roots):
         L.append("BLIND: " + host["blind"])
     else:
         pk = host.get("packages", [])
-        L.append("%d apt security update(s) pending%s" % (len(pk), ": " + ", ".join(pk[:40]) if pk else ""))
+        L.append("%d apt security or kernel update(s) pending%s" % (len(pk), ": " + ", ".join(pk[:40]) if pk else ""))
         if pk:
             L.append("patchwatch applies these on its own timer; secaudit.py shows the posture.")
     L += ["", "## COULD NOT SEE", ""]

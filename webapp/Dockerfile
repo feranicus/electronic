@@ -62,7 +62,7 @@ ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 LANG=C.UTF-8
 # OS_PATCH_LEVEL is the date the OS packages were last refreshed. It is COMMITTED on purpose: an
 # unchanged RUN line is served from the layer cache for months, and `apt-get upgrade` inside a cached
 # layer upgrades nothing. Changing the date is what makes the fixes arrive.
-ARG OS_PATCH_LEVEL=2026-12-22
+ARG OS_PATCH_LEVEL=2026-12-25
 # tzdata and the `python` name come with python:3.12-slim and not with ubuntu:24.04.
 RUN echo "OS patch level $OS_PATCH_LEVEL" && apt-get update && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 tzdata python3 python3-pip \

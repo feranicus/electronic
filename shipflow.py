@@ -379,12 +379,12 @@ def _after_notes(jobs):
 def follow(sha, sleep=time.sleep, now=time.time):
     """Print every stage of the pipeline for one commit until production answers. 0 live, 1 failed, 2 unknown,
     LIVE_NOT_CLEAN."""
-    t0, told, asked, started, queued = now(), {}, False, False, {}
+    t0, told, asked, started, queued, watched = now(), {}, False, False, {}, False
     print("\n  GitHub now deploys %s. Closing this window stops nothing; `python ship.py` picks it up again." % sha[:7])
     while now() - t0 < FOLLOW_S:
         runs = (_json(["api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=5" % (REPO, PIPELINE, sha)]) or {}).get("workflow_runs")
         run = (runs or [None])[0]
-        stale = run and run["status"] == "completed" and run["conclusion"] != "success" and not told
+        stale = run and run["status"] == "completed" and run["conclusion"] != "success" and not watched
         if (runs == [] and now() - t0 > 90 or stale) and not started:
             # Nothing ran for this commit, or it failed before: one new run, once.
             ok, words = _write("repos/%s/actions/workflows/%s/dispatches" % (REPO, PIPELINE), "POST", {"ref": BASE})
@@ -395,6 +395,7 @@ def follow(sha, sleep=time.sleep, now=time.time):
         if not run or (stale and started):
             sleep(10)
             continue
+        watched = True
         jobs = (_json(["api", "repos/%s/actions/runs/%s/jobs?per_page=50" % (REPO, run["id"])]) or {}).get("jobs") or []
         for j in jobs:
             state = j.get("conclusion") or j.get("status")

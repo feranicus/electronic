@@ -72,3 +72,11 @@ operator's next `python ship.py`. A failure before production changes nothing th
   queue. Not proven until the next run. `follow()` now says when a job waits longer than 2 minutes.
 * **The security repair ran on production with its rehearsal for the first time**: loki, prometheus, node-exporter and caddy
   went from 31 HIGH to 0, every page answered before and after. 44 HIGH and no CRITICAL were left in containers.
+
+## 24 Dec 2026, evening: one lock for the test platform
+
+jobhw.org took this road over the same day. Its migration found that our staging gate deployed to and rebooted the shared test
+platform without the lock jobhw.org takes there. `stagegate.run()` now takes `teamlock.TWIN_LOCK` first and waits for the holder: 60
+minutes on GitHub, 20 on a PC, because the ship holds production's lock meanwhile and that one goes stale after 45.
+The owner name starts with `herkos.net/`: jobhw.org takes over a lock its own PC left behind, and both ship from the same PC.
+`shipflow.follow()` started a second run when a run ended between two looks; `watched` ends that.

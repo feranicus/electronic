@@ -419,7 +419,7 @@ def render_svg(f):
         y = cv.box("sibs", xd, y, iw, "Sibling projects on the same droplet (own repos, own ship.py)", [
             "jobhw.org: jhw-web + ever-jobs (job search engine); its 24/7 apply agent runs on the twin",
             "s4biz.io: s4biz-web + s4biz-promtail; holds its own copy of the inference key (import_secrets.py)",
-            "joplin (not ours, never touched)"], C["biz"])
+            "joplin (private notes, Tailscale only)"], C["biz"])
         y = cv.box("obs", xd, y, iw, "Observability (shared, VideoDead's stack kept)", [
             "videodead-loki-1: the ONE Loki every promtail pushes to; Grafana at herkos.net/observe; Prometheus, "
             "cAdvisor, node-exporter",

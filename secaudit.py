@@ -81,10 +81,11 @@ else
 fi
 echo "#### PENDING
 "
-apt-get -s upgrade 2>/dev/null > /tmp/_up
+# dist-upgrade and any pocket for the kernel: `upgrade` never lists a new one, and it reaches noble-updates first
+apt-get -s dist-upgrade 2>/dev/null > /tmp/_up
 echo "total_upgradable: $(grep -c '^Inst' /tmp/_up)"
-echo "security: $(grep -ci '^Inst.*securit' /tmp/_up)"
-grep -i '^Inst.*securit' /tmp/_up 2>/dev/null | awk '{print "  - "$2" "$3}' | head -12
+echo "security: $(grep -ciE '^Inst (linux-image-|.*securit)' /tmp/_up)"
+grep -iE '^Inst (linux-image-|.*securit)' /tmp/_up 2>/dev/null | awk '{print "  - "$2" "$3}' | head -12
 echo "#### APPLIERS"
 echo "unattended-upgrades: $(systemctl is-enabled unattended-upgrades 2>/dev/null || echo absent)"
 echo "patchwatch_timer: $(systemctl is-enabled patchwatch.timer 2>/dev/null || echo absent)"

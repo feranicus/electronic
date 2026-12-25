@@ -111,6 +111,23 @@ rc, fw2, _ = sh(["sh", "-c", "iptables -S 2>/dev/null; iptables -t nat -S 2>/dev
 nums = [p.split("/")[0] for p in ports]
 R["firewall_mentions"] = [l for l in (fw1 + fw2).splitlines() if any(n and n in l for n in nums)][:20]
 
+# An address other containers publish on may belong to the stack's own network. Without it they run until their next
+# restart and then never again: joplin-server lost the VPN's address on 20 Dec 2026 and died on the 25th.
+import ipaddress
+subnets = []
+for net in sorted({x for c in R["containers"] for x in c["networks"] if x.startswith(PREFIX)}):
+    subnets += [s["Subnet"] for s in ((inspect(net).get("IPAM") or {}).get("Config") or []) if s.get("Subnet")]
+R["needed_by"] = []
+for n in [x for x in out.split() if x not in mine] if subnets else []:
+    for bs in ((inspect(n).get("HostConfig") or {}).get("PortBindings") or {}).values():
+        for b in bs or []:
+            ip = b.get("HostIp") or "0.0.0.0"
+            if any(ipaddress.ip_address(ip) in ipaddress.ip_network(s) for s in subnets if (":" in ip) == (":" in s)):
+                R["needed_by"].append("%s publishes on %s" % (n, ip))
+if MODE == "apply" and R["needed_by"]:
+    R["refused"] = "%s, an address of this stack: move it first. NOTHING was removed." % "; ".join(R["needed_by"])
+    print("RETIRE_JSON " + json.dumps(R)); sys.exit(0)
+
 if MODE == "apply" and mine:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     RD = os.environ.get("RETIRE_DIR", "/opt/retired")
@@ -313,6 +330,8 @@ def report(res, cfg):
         print("    host dir  %s" % d)
     for ln in res.get("steps", []):
         print("    - " + ln)
+    for ln in res.get("needed_by", []):
+        print("    [!] %s, an address that goes with this stack" % ln)
     if res.get("refused"):
         print("  [X] " + res["refused"])
         return 1

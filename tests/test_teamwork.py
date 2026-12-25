@@ -545,3 +545,32 @@ def test_the_acquire_verb_exits_non_zero_when_somebody_else_holds_it():
     assert "a.acquire" in body and "return 2" in body, (
         "--acquire must exit non-zero when the lock is held, or CI deploys straight through it")
     assert "a.release" in body
+
+
+def test_the_gate_takes_the_twins_lock_that_jobhw_takes(monkeypatch):
+    """24 Dec 2026: two repositories deploy to and reboot one test platform, and only the other one took its lock."""
+    import stagegate
+    did, held = [], [True, True, False]
+    monkeypatch.setattr(teamlock, "runner_for", lambda host: host)
+    monkeypatch.setattr(teamlock, "acquire", lambda o, r, s, lock: (did.append((r, s, lock)), (not held.pop(0), {"HOLDER": "jobhw", "RESULT": "acquired"}))[1])
+    monkeypatch.setattr(teamlock, "release", lambda o, r, lock=None: did.append("release " + lock) or {"RESULT": "released"})
+    monkeypatch.setattr(teamlock.time, "sleep", lambda s: None)
+    monkeypatch.setattr(teamlock.wait_acquire, "__defaults__", tuple((lambda s: None) if d is teamlock.wait_acquire.__defaults__[-2] else d
+                                                                   for d in teamlock.wait_acquire.__defaults__))
+    monkeypatch.setattr(stagegate, "_run", lambda *a: did.append("gate") or ("GO", ""))
+    assert stagegate.run(quiet=True) == ("GO", "")
+    want = (stagegate.STAGING, 5400, "/opt/jobhuntwow/.staging.lock")
+    assert did == [want] * 3 + ["gate", "release /opt/jobhuntwow/.staging.lock"], did
+    monkeypatch.setattr(stagegate, "_run", lambda *a: 1 / 0)
+    held[:], did[:] = [False], []
+    with pytest.raises(ZeroDivisionError):
+        stagegate.run(quiet=True)
+    assert did[-1].startswith("release"), "a gate that crashes gives the test platform back"
+
+
+def test_a_twin_that_stays_busy_is_a_no(monkeypatch):
+    import stagegate
+    monkeypatch.setattr(teamlock, "wait_acquire", lambda *a, **k: (False, {"HOLDER": "jobhw"}))
+    monkeypatch.setattr(stagegate, "_run", lambda *a: pytest.fail("touched the twin"))
+    gate, words = stagegate.run(quiet=True)
+    assert gate == "NO-GO" and "jobhw" in words

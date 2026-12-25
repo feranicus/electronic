@@ -401,12 +401,14 @@ def edge_check(hosts, ua="Mozilla/5.0"):
 
 
 def apt_security():
-    """Pending security upgrades on the HOST, from a simulation. Never installs anything."""
-    rc, out, err = sh(["apt-get", "-s", "-o", "Debug::NoLocking=1", "upgrade"], timeout=120)
+    """Pending security upgrades and the pending kernel on the HOST, from a simulation. Never installs anything.
+    25 Dec 2026: "0 pending" stood beside 313 kernel findings with a published fix. `upgrade` never lists a kernel (it is
+    a NEW package), and Ubuntu had 6.8.0-163 in noble-updates while noble-security still held -155."""
+    rc, out, err = sh(["apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade"], timeout=120)
     if rc != 0:
         return {"blind": "apt-get -s rc %d: %s" % (rc, err.strip()[-160:])}
     pk = sorted({ln.split()[1] for ln in out.splitlines()
-                 if ln.startswith("Inst ") and "-security" in ln})
+                 if ln.startswith("Inst ") and ("-security" in ln or ln.startswith("Inst linux-image-"))})
     return {"packages": pk}
 
 

@@ -457,7 +457,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-24 11:18 UTC from git `3fffec7` (2026-12-24) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-25 17:19 UTC from git `a2f62ae` (2026-12-24) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -473,16 +473,16 @@ patches. No firewall changes, ever.
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 116 | `tests/test_*.py` |
+| Test files | 117 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
-| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, logship, pipeline, stackretire, stagegate, tasks | `deploy/` |
+| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, stackretire, stagegate, tasks | `deploy/` |
 | GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
 | The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
 | Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
 | Go programs rebuilt by us |  | `deploy/critfix/agent.py` `REBUILDS` |
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; import_dashboard *:0/5; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
-| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --storage --test --web | `ship.py` argparse |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --storage --test --web | `ship.py` argparse |
 | Running on production | 21 images, 9304 SBOM components, measured 2026-12-23: colt-assessbot, colt-cassandra, colt-promtail, colt-web, crm-app, crm-garage, crm-postgres, crm-worker, crm-ws, ever-jobs, jhw-web, joplin-db, polara-promtail, s4biz-promtail, s4biz-web, tasks-kaneo, tasks-postgres, videodead-caddy-1, videodead-cadvisor-1, videodead-grafana-1, videodead-loki-1, videodead-node-exporter-1, videodead-prometheus-1, videodead-promtail-1, videodead-redis-1 | last CVE-watch scan |
 | Staging gate | 47/47 deterministic checks (2026-12-23_163615_ae59500_OK.log) | last OK release log |
 | CVE watch | CVE watch 2026-12-23_165444 - ACTION | `security-reports/latest.md` |

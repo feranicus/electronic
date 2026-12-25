@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # OS_PATCH_LEVEL is the date the OS packages were last refreshed. It is COMMITTED on purpose: an
 # unchanged RUN line is served from the layer cache for months, and `apt-get upgrade` inside a cached
 # layer upgrades nothing. Changing the date is what makes the fixes arrive.
-ARG OS_PATCH_LEVEL=2026-12-22
+ARG OS_PATCH_LEVEL=2026-12-25
 # APT MUST RETRY, AND IT MUST SAY WHAT WENT WRONG.
 #
 # Run #<pipeline 19 Nov 2026> died here: `exit code 100`, after 17m04s, on a layer that takes
