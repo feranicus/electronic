@@ -1187,6 +1187,26 @@ def deploy_to_staging(say):
 
 
 def run(reboot_test=True, quiet=False):
+    """-> (gate, digest). gate is 'GO' or 'NO-GO'. Never raises. Holds the twin's lock, which jobhw.org takes too."""
+    import teamlock
+    say = (lambda *a: None) if quiet else (lambda *a: print("  " + " ".join(str(x) for x in a), flush=True))
+    owner, runner = "herkos.net/" + teamlock.who(), teamlock.runner_for(STAGING)
+    # On a PC the ship already holds production's lock, which goes stale after 45 minutes: a shorter wait there.
+    ok, info = teamlock.wait_acquire(owner, runner, teamlock.TWIN_STALE_S, teamlock.TWIN_LOCK, 3600 if IN_ACTIONS else 1200, say=say)
+    if not ok:
+        return "NO-GO", ("The test platform is still used by %s. Nothing was deployed anywhere; run it again later." % info.get("HOLDER", "?"))
+    if info.get("RESULT") == "unknown":
+        say("the test platform's lock could not be read (%s) - going on without it" % info.get("ERROR", "?")[:80])
+    try:
+        return _run(reboot_test, quiet)
+    finally:
+        for _ in range(3):                                   # releasing twice does no harm
+            if teamlock.release(owner, runner, lock=teamlock.TWIN_LOCK).get("RESULT") in ("released", "not-mine"):
+                break
+            time.sleep(5)
+
+
+def _run(reboot_test=True, quiet=False):
     """-> (gate, digest). gate is 'GO' or 'NO-GO'. Never raises."""
     say = (lambda *a: None) if quiet else (lambda *a: print("  " + " ".join(str(x) for x in a)))
 

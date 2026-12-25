@@ -191,6 +191,8 @@ class Docker:
         self.calls.append(list(args))
         if args[:2] == ["docker", "compose"]:
             return 0, "", ""
+        if args[:2] == ["docker", "inspect"] and len(args) == 3:          # the whole container: no page to look at here
+            return 0, "[{}]", ""
         if args[:2] == ["docker", "inspect"] and "{{.State.Status}}" in args[3]:
             return (0, "running|0|healthy\n", "") if self.healthy else (0, "exited|1|\n", "")
         if args[:3] == ["docker", "image", "inspect"]:

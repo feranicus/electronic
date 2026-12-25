@@ -218,7 +218,7 @@ jobs:
     name: test platform + reboot
     needs: [gate, build, scan]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 110           # up to 60 of them waiting for a release of jobhw.org on the same test platform
     environment: droplets            # the server key; only main may use it
     concurrency: { group: production-droplet, cancel-in-progress: false }
     # packages: read so the droplet's pull token - and the GHCR diagnosis - can actually see the

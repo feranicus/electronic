@@ -13,7 +13,7 @@
 <path d='M388.0,400.0 L656.0,400.0 L656.0,422.5 L924.0,422.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M2388.0,793.6 L2555.0,793.6 L2555.0,674.0 L2722.0,674.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
-<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-24 11:18 UTC from git 3fffec7 (2026-12-24) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-25 17:19 UTC from git a2f62ae (2026-12-24) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
 <rect x='20.0' y='96.0' width='380.0' height='906.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='96.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
@@ -46,7 +46,7 @@
 <text x='41.0' y='570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>flags: --add-developer --aftercare --bots</text>
 <text x='41.0' y='585.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --break-lock --databases --decommission --direct</text>
 <text x='41.0' y='600.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --dry-run --fast-stage --fix-ci-key --fleet</text>
-<text x='41.0' y='615.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --going-back --image-owner --model-bakeoff</text>
+<text x='41.0' y='615.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --going-back --image-owner --joplin --model-bakeoff</text>
 <text x='41.0' y='630.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --new-inference-key --no-preview --no-stage</text>
 <text x='41.0' y='645.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --no-test --pr --predeploy --promote --remediate</text>
 <text x='41.0' y='660.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --retire-stack --rollback --storage --test --web</text>
@@ -187,7 +187,7 @@
 <text x='1917.0' y='435.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  runs on the twin</text>
 <text x='1917.0' y='450.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>s4biz.io: s4biz-web + s4biz-promtail; holds its own copy of the inference</text>
 <text x='1917.0' y='465.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  key (import_secrets.py)</text>
-<text x='1917.0' y='480.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>joplin (not ours, never touched)</text>
+<text x='1917.0' y='480.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>joplin (private notes, Tailscale only)</text>
 <rect x='1908.0' y='504.0' width='480.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#5d4037' stroke-width='1.5'/>
 <text x='1917.0' y='523.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Observability (shared, VideoDead&#x27;s stack kept)</text>
 <text x='1917.0' y='541.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>videodead-loki-1: the ONE Loki every promtail pushes to; Grafana at</text>

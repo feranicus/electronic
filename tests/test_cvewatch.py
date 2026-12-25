@@ -6,6 +6,7 @@ No network: OSV and the droplet are stubbed with the SHAPES they really return (
 import ast
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -461,6 +462,34 @@ def test_the_server_itself_is_scanned_not_only_its_containers():
     assert "the server itself" in md and "urllib3" in md
     src = open(os.path.join(ROOT, "deploy", "cvewatch", "remote.py"), encoding="utf-8").read()
     assert '"trivy", "rootfs"' in src and '"/var/lib/docker"' in src
+
+
+APT = """Reading package lists...
+Inst linux-modules-6.8.0-163-generic (6.8.0-163.163 Ubuntu:24.04/noble-updates [amd64])
+Inst linux-image-6.8.0-163-generic (6.8.0-163.163 Ubuntu:24.04/noble-updates [amd64])
+Inst linux-image-virtual [6.8.0-155.155] (6.8.0-163.163 Ubuntu:24.04/noble-updates [amd64])
+Inst libc6 [2.39-0ubuntu8.13] (2.39-0ubuntu8.14 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst tzdata [2026a] (2026b Ubuntu:24.04/noble-updates [all])
+Conf libc6 (2.39-0ubuntu8.14 Ubuntu:24.04/noble-security [amd64])
+"""
+
+
+def test_a_waiting_kernel_is_counted_whichever_pocket_it_is_in(monkeypatch):
+    """25 Dec 2026: 0 pending, beside 313 kernel findings whose fix Ubuntu had published in noble-updates."""
+    spec = importlib.util.spec_from_file_location("cvewatch_remote_apt", os.path.join(ROOT, "deploy", "cvewatch", "remote.py"))
+    agent = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent)
+    asked = []
+    # apt's own behaviour: `upgrade` keeps back what needs a NEW package, so the kernel is not in its answer.
+    monkeypatch.setattr(agent, "sh", lambda a, **k: asked.append(a) or (0, APT if "dist-upgrade" in a else "\n".join(
+        ln for ln in APT.splitlines() if "linux-" not in ln), ""))
+    assert agent.apt_security() == {"packages": ["libc6", "linux-image-6.8.0-163-generic", "linux-image-virtual"]}
+    assert all("-s" in a for a in asked), "a simulation, never an installation"
+    import secaudit
+    ln = next(x for x in secaudit.AUDIT.splitlines() if x.startswith("apt-get "))
+    assert ln.startswith("apt-get -s dist-upgrade")
+    rx = re.search(r"security: \$\(grep -ciE '([^']+)'", secaudit.AUDIT).group(1)
+    assert sum(bool(re.search(rx, x, re.I)) for x in APT.splitlines()) == 3
 
 
 def test_an_old_agent_without_a_host_scan_is_blind_about_the_host():

@@ -16,7 +16,7 @@ fails, with no window in between. That is the whole mechanism.
 WHAT IT DELIBERATELY DOES NOT DO:
   * It is not a mutex for correctness inside one process (in-process locks do not serialise two
     processes anyway - CLAUDE.md defect class 40).
-  * It never blocks and waits. A deploy that queues behind a 20-minute staging gate is a deploy the
+  * It never blocks and waits (production's lock; the twin's does, wait_acquire). A deploy that queues behind a 20-minute staging gate is a deploy the
     operator has stopped watching. It fails fast and names the holder.
   * It cannot be trusted to be released. A `finally` cannot survive SIGKILL, a laptop lid, or a
     cancelled Actions run (defect class 16), so STALENESS, not release, is what guarantees the lock
@@ -41,6 +41,12 @@ KEY = os.environ.get("SSH_KEY", os.path.expanduser("~/.ssh/id_ed25519"))
 
 LOCK = "/opt/colt-stack/.deploy.lock"
 
+# The staging twin is shared with jobhw.org: its staging gate and its apply agent (which works there around the clock) take this
+# lock before they deploy to or reboot the twin. Until 24 Dec 2026 our gate did not know it and rebooted the box under them. The
+# same path and the same age stand in the jobhuntwow-app repository, teamlock.py TWIN_LOCK / TWIN_STALE_S.
+TWIN_LOCK = "/opt/jobhuntwow/.staging.lock"
+TWIN_STALE_S = 5400
+
 # A full ship (tests are local; this covers gate + web + bots + verify + caddyguard) runs ~15 min on
 # a good day and ~25 when the staging gate reboots the twin. 45 minutes is comfortably past the
 # worst honest run, so anything older is a dead holder, not a slow one.
@@ -57,17 +63,22 @@ def who():
         return "unknown@unknown"
 
 
-def _ssh(script, timeout=60):
+def _ssh(script, timeout=60, host=""):
     """Run one bash script on the droplet in ONE session. Payload in argv, never on stdin."""
     b = base64.b64encode(script.encode("utf-8")).decode("ascii")
     cmd = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "LogLevel=ERROR",
            "-o", "ConnectTimeout=15", "-o", "BatchMode=yes"]
     if KEY and os.path.exists(KEY):
         cmd += ["-i", KEY]
-    cmd += ["%s@%s" % (USER, HOST), "echo %s | base64 -d | bash -s" % b]
+    cmd += ["%s@%s" % (USER, host or HOST), "echo %s | base64 -d | bash -s" % b]
     r = subprocess.run(cmd, text=True, capture_output=True, encoding="utf-8",
                        errors="replace", timeout=timeout)
     return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def runner_for(host):
+    """A runner for ONE named server (the twin)."""
+    return lambda script, timeout=60: _ssh(script, timeout, host)
 
 
 # -- the remote half -------------------------------------------------------------------------------
@@ -141,7 +152,7 @@ def _fmt_age(s):
     return "%dm%02ds" % (s // 60, s % 60) if s >= 60 else "%ds" % s
 
 
-def acquire(owner=None, runner=_ssh, stale_s=None):
+def acquire(owner=None, runner=_ssh, stale_s=None, lock=LOCK):
     """(ok, info). ok=False means somebody else is deploying RIGHT NOW; info names them.
 
     FAILS OPEN on an ssh/transport fault, deliberately. The lock exists to stop two humans colliding
@@ -149,7 +160,7 @@ def acquire(owner=None, runner=_ssh, stale_s=None):
     deploy that follows is going to fail anyway, with a better error than this one could give.
     """
     owner = owner or who()
-    script = _ACQUIRE % {"lock": LOCK, "owner": owner,
+    script = _ACQUIRE % {"lock": lock, "owner": owner,
                          "stale": int(stale_s if stale_s is not None else STALE_S)}
     try:
         rc, out = runner(script)
@@ -163,10 +174,23 @@ def acquire(owner=None, runner=_ssh, stale_s=None):
     return True, d
 
 
-def release(owner=None, runner=_ssh, force=False):
+def wait_acquire(owner=None, runner=_ssh, stale_s=None, lock=LOCK, wait_s=3600, poll_s=20, say=print, sleep=time.sleep, now=time.time):
+    """(ok, info) like acquire(), but it waits for the holder: on the twin that is another release, and it ends by itself."""
+    t0, told = now(), None
+    while True:
+        ok, info = acquire(owner, runner, stale_s, lock)
+        if ok or now() - t0 >= wait_s:
+            return ok, info
+        if told != info.get("HOLDER"):
+            told = info.get("HOLDER")
+            say("the test platform is used by %s (%s) - waiting up to %d min" % (told, _fmt_age(info.get("AGE")), wait_s // 60))
+        sleep(poll_s)
+
+
+def release(owner=None, runner=_ssh, force=False, lock=LOCK):
     owner = owner or who()
     try:
-        rc, out = runner(_RELEASE % {"lock": LOCK, "owner": owner, "force": "1" if force else "0"})
+        rc, out = runner(_RELEASE % {"lock": lock, "owner": owner, "force": "1" if force else "0"})
         return _parse(out)
     except Exception as e:
         return {"RESULT": "error", "ERROR": type(e).__name__}

@@ -357,3 +357,23 @@ Some of those pages were copies up to two weeks old. The 595 HIGH were not read 
 No docker, no Go module proxy and no server was reachable: the five new builds have not been compiled, and no new image was
 started. A build that fails publishes nothing, and critfix then leaves what runs today. The Alloy build is the least certain
 one (large, and without cgo: no journal reader, no web page). If it is not finished when critfix runs, the next daily run takes it.
+
+# 25 Dec 2026 - a security fix found a service that could not be started again
+
+cve-daily, run 51786199667, 12:43 UTC on production. joplin-server published on 172.29.172.1, the address of the Amnezia VPN's
+network, which `stackretire.py amnezia` removed on 20 Dec. critfix recreated the container for 1,228 findings. Docker said "cannot
+assign requested address" for the new image and for the old one, so the way back failed too. The rehearsal had passed: it starts
+the image without its ports, and Joplin exposes none, so "stays up" was all it could say. After it `heal_pages()` printed "every
+service on this server answers", because it only looked at running containers. Grafana's collector had it right (up=0).
+
+Changed: `lost_address()` stops a swap before the running container is touched; `heal_stopped()` starts what should run and
+reports what does not come up, hourly by Telegram through `watch()`; `web_ports()` finds the port in APP_PORT, so Joplin's page is
+rehearsed and checked; the lab sets MAX_TIME_DRIFT=0, Joplin asks a time server at the start and the lab has no way out;
+`stackretire` refuses while another container publishes on an address of the stack.
+
+Joplin itself: `ship.py --joplin`, `deploy/joplin/`, guide in `docs/JOPLIN.md`. The operator wants to move from Evernote. 127.0.0.1 plus
+`tailscale serve`, not the server's Tailscale address: at boot Docker starts before Tailscale has one, and it would be the same
+fault again. The server was in an older Tailscale network; it gets a second profile, the old one stays known.
+
+Not proven here: no server, Docker or Tailscale was reachable. The first `--joplin` run is the operator's.
+How many findings Joplin 3.8.1 has is measured by the ship after it; today's `latest` had 351, patched 216.

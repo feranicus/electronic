@@ -2301,6 +2301,13 @@ def do_databases():
 FLEET_ENV = "SHIP_FLEET_CHILD"
 
 
+def do_joplin():
+    """The operator's notes server: a repair only he can start, because Tailscale asks him in his browser."""
+    sys.path.insert(0, os.path.join(HERE, "deploy", "joplin"))
+    import run as joplin
+    return joplin.go()
+
+
 DIRECT_MARK = "[direct]"            # pipeline.yml does not deploy a commit that carries it
 
 
@@ -2956,6 +2963,8 @@ def main():
     ap.add_argument("--new-inference-key", action="store_true",
                     help="ask once (hidden) for a new DigitalOcean inference key, prove it against every "
                          "model the estate calls, write every home, then ship")
+    ap.add_argument("--joplin", action="store_true",
+                    help="install or repair your private notes server (your Tailscale devices only), then ship as usual")
     ap.add_argument("--storage", action="store_true",
                     help="only clean both droplets of old versions and write the storage report, then stop")
     ap.add_argument("--databases", action="store_true",
@@ -3120,6 +3129,10 @@ def main():
             sys.exit(2)
     if a.fleet:
         sys.exit(do_fleet())
+    if a.joplin and not (a.test or DRY or GATES_OFFLINE):
+        if do_joplin() != 0:
+            print("\n  [X] Joplin is not finished - nothing shipped. The line above names the reason.")
+            sys.exit(2)
 
     web = a.web or not (a.web or a.bots)
     bots = a.bots or not (a.web or a.bots)

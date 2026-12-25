@@ -41,8 +41,11 @@ if a[:2] == ["network", "rm"]:
     st["nets"].remove(a[2]); save(); sys.exit(0)
 if a[:1] == ["inspect"]:
     c = st["c"].get(a[1])
+    if a[1] in st.get("subnets", {}):
+        print(json.dumps([{"IPAM": {"Config": [{"Subnet": st["subnets"][a[1]]}]}}])); sys.exit(0)
     if not c: print("[]"); sys.exit(1)
     print(json.dumps([{"Config": {"Image": c["image"]}, "Image": c["iid"], "State": {"Status": "running"},
+        "HostConfig": {"PortBindings": {"1/tcp": [{"HostIp": c.get("ip", "")}]}},
         "Mounts": [{"Source": m} for m in c["mounts"]],
         "NetworkSettings": {"Networks": {n: {} for n in c["nets"]}, "Ports": {p: [] for p in c["ports"]}}}]))
     sys.exit(0)
@@ -94,6 +97,20 @@ def _run(d, mode):
     line = [l for l in r.stdout.decode().splitlines() if l.startswith("RETIRE_JSON ")]
     assert line, r.stderr.decode()[-500:]
     return json.loads(line[0][len("RETIRE_JSON "):])
+
+
+@posix
+@pytest.mark.parametrize("ip, refused", [("172.29.172.1", True), ("127.0.0.1", False)])
+def test_a_stack_whose_address_another_service_uses_stays(droplet, ip, refused):
+    """20 Dec 2026: the VPN went, its network with it, and joplin-server could never start again."""
+    st = json.loads(droplet["state"].read_bytes())
+    st["subnets"] = {"amnezia-dns-net": "172.29.172.0/24"}
+    st["c"]["joplin-server"]["ip"] = ip
+    droplet["state"].write_bytes(json.dumps(st).encode())
+    res = _run(droplet, "apply")
+    left = json.loads(droplet["state"].read_bytes())["c"]
+    assert ("amnezia-awg2" in left) == refused
+    assert ("joplin-server publishes on 172.29.172.1" in res.get("refused", "")) == refused
 
 
 @posix

@@ -90,6 +90,8 @@ PIPELINE_UPSTREAM = {("colt-stack", "promtail")}
 # repository. SAME MAJOR ONLY: a major upgrade of a database or a log store is a migration, and
 # the two that need one (Debian postgres, promtail) are named in SPECIAL instead.
 CANDIDATES = {
+    # Patch releases only: a new minor changes the notes' database, and ship.py --joplin does that after a backup.
+    "joplin/server": ["joplin/server:3.8"],
     "postgres:16-alpine": ["postgres:16.16-alpine3.25"],
     # 3.7.11 dropped docker/docker (3 HIGH with no fixed release), 3.6.24 has the newer x/net: both
     # are scanned and the one with fewer findings is used.
@@ -351,6 +353,9 @@ def containers(include_stopped=False):
             "status": (c.get("State") or {}).get("Status", ""),
             "health": ((c.get("State") or {}).get("Health") or {}).get("Status", ""),
             "restarts": c.get("RestartCount") or 0,
+            "bindings": (c.get("HostConfig") or {}).get("PortBindings") or {},
+            "restart": ((c.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name") or "no",
+            "error": (c.get("State") or {}).get("Error") or "",
             "user": (c.get("Config") or {}).get("User", ""),
         })
         if res[-1]["origin"].startswith("critfix/") and res[-1]["project"]:
@@ -792,20 +797,42 @@ def last_words(name, n=4):
     return "; its log: " + " | ".join(lines) if rc == 0 and lines else ""
 
 
+def web_ports(cfg):
+    """The TCP ports a service answers on. Joplin's image exposes none and names its port in the environment, so nothing
+    looked at its page (25 Dec 2026)."""
+    ports = [p[:-4] for p in cfg.get("ExposedPorts") or {} if p.endswith("/tcp")]
+    return ports or [e.split("=", 1)[1] for e in cfg.get("Env") or [] if re.fullmatch(r"APP_PORT=\d+", e)]
+
+
+def lost_address(bindings, listen=None):
+    """The address a container publishes on that this server no longer has, or "". It runs until it is recreated, and
+    then neither the new image nor the old one can start: joplin-server, 25 Dec 2026, on the address of the VPN that was
+    removed five days before."""
+    import socket
+
+    def free(ip):
+        s = socket.socket(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.bind((ip, 0))
+            return True
+        except OSError:
+            return False
+        finally:
+            s.close()
+    ips = {b.get("HostIp") or "" for bs in (bindings or {}).values() for b in bs or []}
+    return next((ip for ip in sorted(ips - {"", "0.0.0.0", "::"}) if not (listen or free)(ip)), "")
+
+
 def pages(name):
     """{port: HTTP code of the front page}, asked from the server itself, past every login gate. A healthcheck
     route can answer while every page is broken: crm-app was "healthy" for a day and served only errors."""
-    rc, out, _ = sh(["docker", "inspect", "-f", "{{range $p, $_ := .Config.ExposedPorts}}{{$p}} {{end}}|"
-                     "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", name])
-    ports, _, ips = out.partition("|")
-    if rc != 0 or not ips.split():
-        return {}
+    c = _inspect(name) or {}
+    ips = [n.get("IPAddress") for n in ((c.get("NetworkSettings") or {}).get("Networks") or {}).values() if n.get("IPAddress")]
     res = {}
-    for p in ports.split():
-        if p.endswith("/tcp"):
-            rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
-                              "http://%s:%s/" % (ips.split()[0], p[:-4])], timeout=30)
-            res[p[:-4]] = int(code) if code.strip().isdigit() else 0
+    for p in web_ports(c.get("Config") or {}) if ips else []:
+        rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
+                          "http://%s:%s/" % (ips[0], p)], timeout=30)
+        res[p] = int(code) if code.strip().isdigit() else 0
     return res
 
 
@@ -904,6 +931,9 @@ def swap(c, svc_patch, volumes=None, reason=""):
     if not c["project"] or not c["service"]:
         return False, "not a compose container - nothing safe to swap"
     # A patch that carries volumes is remedy_pgmigrate's: it made and proved its own dump.
+    gone = lost_address(c.get("bindings"))
+    if gone:
+        return False, "not touched: it publishes on %s, which this server no longer has, so it could not start again" % gone
     database = repo_of(c.get("origin") or c["ref"]) == "postgres" and not svc_patch.get("volumes")
     if database:
         ok, proof = backup_first(c, svc_patch.get("image", ""))
@@ -1183,12 +1213,11 @@ def _observe(name, wait=90):
         alive = (d.get("State") or {}).get("Status") == "running"
         ips = [n.get("IPAddress") for n in ((d.get("NetworkSettings") or {}).get("Networks") or {}).values() if n.get("IPAddress")]
         codes = {}
-        for port in sorted(((d.get("Config") or {}).get("ExposedPorts") or {})):
-            if alive and ips and port.endswith("/tcp"):
-                for path in LAB_PATHS:
-                    rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
-                                      "http://%s:%s%s" % (ips[0], port[:-4], path)], timeout=30)
-                    codes[port[:-4] + path] = int(code) if code.strip().isdigit() else 0
+        for port in sorted(web_ports(d.get("Config") or {})) if alive and ips else []:
+            for path in LAB_PATHS:
+                rc, code, _ = sh(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "15",
+                                  "http://%s:%s%s" % (ips[0], port, path)], timeout=30)
+                codes[port + path] = int(code) if code.strip().isdigit() else 0
         rc, out, err = sh(["docker", "logs", "--tail", "400", name], timeout=30)
         seen = {"alive": alive, "pages": codes,
                 "broken": sorted({STAMP.sub("", ln).strip()[:200] for ln in (out + "\n" + err).splitlines() if BROKEN_CODE.search(ln)})[:5]}
@@ -1280,7 +1309,8 @@ def rehearse(c, image):
     rc, _, err = sh(["docker", "network", "create", "--internal", "--label", "critfix.lab=1", net], timeout=60)
     if rc != 0:
         return False, "not rehearsed: no closed network (%s)" % err.strip()[-120:]
-    envfile = _envfile(((like.get("Config") or {}).get("Env")) or [])
+    # No way out means no time server either, and Joplin does not start without one.
+    envfile = _envfile((((like.get("Config") or {}).get("Env")) or []) + ["MAX_TIME_DRIFT=0"])
     try:
         for db in [x for x in containers() if x["project"] == c["project"] and repo_of(x.get("origin") or x["ref"]) == "postgres"]:
             why = _lab_database(net, "%s-db" % net, db)
@@ -2203,12 +2233,33 @@ def heal_databases():
     return out
 
 
+def heal_stopped():
+    """Services that should run and do not, while the rest of their project does. Started once; what does not come up is
+    reported with Docker's own reason. Until 25 Dec 2026 only running containers were looked at, so "every service answers"
+    was printed over a dead one. -> {name: {ok, detail}}"""
+    res, all_ = {}, containers(include_stopped=True)
+    alive = {c["project"] for c in all_ if c["status"] == "running"}
+    for c in all_:
+        if (not c["project"] or c["project"] not in alive or c["status"] in ("running", "restarting", "paused")
+                or repo_of(c.get("origin") or c["ref"]) == "postgres" or (c["project"], c["service"]) in RETIRE_SERVICES):
+            continue
+        if c.get("restart", "no") == "no":
+            continue
+        rc, _, err = sh(["docker", "start", c["name"]], timeout=120)
+        ok = rc == 0 and healthy(c["name"], c["has_health"])[0]
+        why = "it was %s" % c["status"] if ok else "it is not running (%s): %s" % (
+            c["status"], (err or c.get("error") or "").strip()[-220:] or last_words(c["name"])[2:] or "no reason given")
+        log("   %s %s" % (c["name"], "STARTED, " + why if ok else "is DOWN: " + why))
+        res[c["name"]] = {"ok": ok, "detail": ("started again, " if ok else "") + why}
+    return res
+
+
 def heal_pages(down=()):
     """Every running compose service whose front page answers with a server error. When the image is one of ours,
     the stack's own image is started instead; if that repairs the page, ours is banned and every service of the
     project that ran it goes back too. If it does not, the image was not the reason and is put back. `down`:
     projects without a database, whose pages cannot work. -> {name: {ok, detail}} of the broken ones."""
-    res = {}
+    res = heal_stopped()
     st = load_json(STATE, {})
     for c in containers():
         if not c["project"] or c["project"] in down or repo_of(c.get("origin") or c["ref"]) == "postgres":
