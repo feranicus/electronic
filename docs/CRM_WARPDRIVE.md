@@ -85,9 +85,21 @@ Admin -> CRM shows each person's mailbox (connected, disconnected, not connected
 many mailboxes are connected and how many email threads sit on deals. `crm.py` prints
 `gmail: ON` or `gmail: OFF` on every ship.
 
+**When mail sync stops** for two hours, colt-web sends one mail and one Telegram message, and one
+more when it is back (`crmboard.watch_mail`). Google allows 6,000 units a minute per mailbox and a
+full message costs 60, so a big catch-up runs at about 60 messages a minute.
+
+## Our patch on warpdrive
+
+`deploy/crm/patches/gmail-quota.patch`, applied by CI on the pinned commit. Upstream waits only on
+HTTP 429; Google answers an exceeded quota with 403, so the sync retried for days. The patch waits on
+both, keeps every request under the quota, saves its place every 10 changes, downloads nothing
+twice, and always plans the next run even when one is cut off. Still needed in v2.46.0. On an
+upgrade: re-apply it, update `PATCH_SHA256`, and set `TAG` to `<SOURCE_TAG>-<first 7 of the sha>`.
+
 ## Upgrading warpdrive
 
-Change `TAG` and `COMMIT` in `deploy/crm/VERSION` (read the upstream CHANGELOG first) and ship. CI
+Change `SOURCE_TAG`, `COMMIT` and `TAG` in `deploy/crm/VERSION` (read the upstream CHANGELOG first) and ship. CI
 builds the new image, and the next ship loads it, runs the migrations and restarts the stack.
 
 ## The one console job

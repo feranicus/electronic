@@ -1,0 +1,579 @@
+diff --git a/src/features/email/gmailPace.test.ts b/src/features/email/gmailPace.test.ts
+new file mode 100644
+index 0000000..a27a780
+--- /dev/null
++++ b/src/features/email/gmailPace.test.ts
+@@ -0,0 +1,61 @@
++import { expect, test } from "vitest";
++import { FakeGmailClient } from "./gmailFake";
++import { pacedGmailClient } from "./gmailPace";
++
++const GOOGLE_UNITS_PER_MINUTE = 6_000;
++const UNITS_PER_MESSAGE = 60;
++const MINUTE_MS = 60_000;
++const signal = new AbortController().signal;
++
++function fakeClock() {
++  let time = 0;
++  return {
++    now: () => time,
++    wait: (ms: number) => {
++      time += ms;
++      return Promise.resolve();
++    },
++  };
++}
++
++test("no minute of a long download uses more than Google's quota", async () => {
++  const clock = fakeClock();
++  const gmail = pacedGmailClient(new FakeGmailClient(), "pace-long", clock);
++  const at: number[] = [];
++  for (let i = 0; i < 600; i++) {
++    await gmail.getMessage({ id: String(i), signal });
++    at.push(clock.now());
++  }
++  const busiest = Math.max(
++    ...at.map((start) => at.filter((t) => t >= start && t < start + MINUTE_MS).length),
++  );
++  expect(busiest * UNITS_PER_MESSAGE).toBeLessThan(GOOGLE_UNITS_PER_MINUTE);
++  expect(busiest).toBeGreaterThan(50);
++});
++
++test("a handful of new messages is not slowed down", async () => {
++  const clock = fakeClock();
++  const gmail = pacedGmailClient(new FakeGmailClient(), "pace-short", clock);
++  for (let i = 0; i < 20; i++) await gmail.getMessage({ id: String(i), signal });
++  expect(clock.now()).toBe(0);
++});
++
++test("the budget belongs to the mailbox, not to one client object", async () => {
++  const clock = fakeClock();
++  for (let i = 0; i < 40; i++) {
++    await pacedGmailClient(new FakeGmailClient(), "pace-shared", clock).getMessage({
++      id: String(i),
++      signal,
++    });
++  }
++  expect(clock.now()).toBeGreaterThan(0);
++});
++
++test("sending is never held back by a running download", async () => {
++  const clock = fakeClock();
++  const gmail = pacedGmailClient(new FakeGmailClient(), "pace-send", clock);
++  for (let i = 0; i < 60; i++) await gmail.getMessage({ id: String(i), signal });
++  const before = clock.now();
++  await gmail.sendRaw({ rawBase64: "x", signal });
++  expect(clock.now()).toBe(before);
++});
+diff --git a/src/features/email/gmailPace.ts b/src/features/email/gmailPace.ts
+new file mode 100644
+index 0000000..741478b
+--- /dev/null
++++ b/src/features/email/gmailPace.ts
+@@ -0,0 +1,70 @@
++import { setTimeout as sleep } from "node:timers/promises";
++import type { GmailClient } from "./gmailClient";
++
++const REFILL_UNITS_PER_SECOND = 60;
++const BURST_UNITS = 1_500;
++const UNITS = { history: 2, list: 5, message: 60, thread: 60, attachment: 20 } as const;
++const MS_PER_SECOND = 1_000;
++
++export interface PaceClock {
++  now: () => number;
++  wait: (ms: number, signal: AbortSignal) => Promise<void>;
++}
++
++const realClock: PaceClock = {
++  now: () => Date.now(),
++  wait: (ms, signal) => sleep(ms, undefined, { signal }),
++};
++
++interface Bucket {
++  units: number;
++  at: number;
++}
++
++const buckets = new Map<string, Bucket>();
++
++function spendVia(accountId: string, clock: PaceClock) {
++  return async (cost: number, signal: AbortSignal): Promise<void> => {
++    signal.throwIfAborted();
++    const now = clock.now();
++    const bucket = buckets.get(accountId) ?? { units: BURST_UNITS, at: now };
++    const refilled = ((now - bucket.at) / MS_PER_SECOND) * REFILL_UNITS_PER_SECOND;
++    const units = Math.min(BURST_UNITS, bucket.units + refilled) - cost;
++    buckets.set(accountId, { units, at: now });
++    if (units < 0) await clock.wait((-units / REFILL_UNITS_PER_SECOND) * MS_PER_SECOND, signal);
++  };
++}
++
++export function pacedGmailClient(
++  client: GmailClient,
++  accountId: string,
++  clock: PaceClock = realClock,
++): GmailClient {
++  const spend = spendVia(accountId, clock);
++  return {
++    sendRaw: (a) => client.sendRaw(a),
++    searchByRfc822: (a) => client.searchByRfc822(a),
++    getProfile: (a) => client.getProfile(a),
++    trashThread: (a) => client.trashThread(a),
++    async historyList(a) {
++      await spend(UNITS.history, a.signal);
++      return client.historyList(a);
++    },
++    async getMessage(a) {
++      await spend(UNITS.message, a.signal);
++      return client.getMessage(a);
++    },
++    async getThread(a) {
++      await spend(UNITS.thread, a.signal);
++      return client.getThread(a);
++    },
++    async getAttachment(a) {
++      await spend(UNITS.attachment, a.signal);
++      return client.getAttachment(a);
++    },
++    async listMessages(a) {
++      await spend(UNITS.list, a.signal);
++      return client.listMessages(a);
++    },
++  };
++}
+diff --git a/src/features/email/gmailSchemas.ts b/src/features/email/gmailSchemas.ts
+index da23174..8920766 100644
+--- a/src/features/email/gmailSchemas.ts
++++ b/src/features/email/gmailSchemas.ts
+@@ -8,6 +8,7 @@ export const historyListSchema = z.object({
+   history: z
+     .array(
+       z.object({
++        id: z.string().optional(),
+         messagesAdded: z.array(z.object({ message: messageRefSchema })).optional(),
+         messagesDeleted: z.array(z.object({ message: messageRefSchema })).optional(),
+         labelsAdded: z
+diff --git a/src/features/email/provider/resolveProvider.ts b/src/features/email/provider/resolveProvider.ts
+index 15f9174..4b840c5 100644
+--- a/src/features/email/provider/resolveProvider.ts
++++ b/src/features/email/provider/resolveProvider.ts
+@@ -4,6 +4,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
+ import type { Db } from "@/db/client";
+ import { err, ok, type Result } from "@/types/result";
+ import { createGmailClient } from "../gmailClient";
++import { pacedGmailClient } from "../gmailPace";
+ import { makeRefresh } from "../gmailRefresh";
+ import { ensureAccessToken } from "../tokens";
+ import { createAgenticClient } from "./agenticClient";
+@@ -39,7 +40,9 @@ function resolveGmail(
+ ): Promise<Result<MailProvider, AppError>> {
+   return ensureAccessToken(db, { accountId: row.id, deps: { refresh: makeRefresh(signal) } }).then(
+     (token) =>
+-      token.ok ? ok(gmailProvider(createGmailClient(token.value.token))) : err(token.error),
++      token.ok
++        ? ok(gmailProvider(pacedGmailClient(createGmailClient(token.value.token), row.id)))
++        : err(token.error),
+   );
+ }
+ 
+diff --git a/src/features/email/resync.ts b/src/features/email/resync.ts
+index 59b6029..e280c11 100644
+--- a/src/features/email/resync.ts
++++ b/src/features/email/resync.ts
+@@ -9,6 +9,16 @@ import { gmailProvider } from "./provider/gmailProvider";
+ 
+ import { reconcileThreadTrash } from "./trashReconcile";
+ 
++async function notYetStored(db: Db, accountId: string, ids: Set<string>): Promise<string[]> {
++  const rows = await db.execute(
++    sql`SELECT provider_message_id FROM email_messages WHERE account_id=${accountId}`,
++  );
++  const stored = new Set(
++    (rows.rows as { provider_message_id: string }[]).map((row) => row.provider_message_id),
++  );
++  return [...ids].filter((id) => !stored.has(id));
++}
++
+ export async function recoverFrom404(
+   db: Db,
+   args: { accountId: string; gmail: GmailClient; signal: AbortSignal },
+@@ -78,9 +88,11 @@ export async function recoverFrom404(
+     args.signal.throwIfAborted();
+   }
+ 
++  const missing = await notYetStored(db, args.accountId, ids);
++  args.signal.throwIfAborted();
+   const ap = await applyMessageIds(
+     { db, accountId: args.accountId, provider: gmailProvider(args.gmail), signal: args.signal },
+-    [...ids],
++    missing,
+   );
+   if (!ap.ok) return ap;
+ 
+diff --git a/src/features/email/sync.ts b/src/features/email/sync.ts
+index 1162290..0cea08c 100644
+--- a/src/features/email/sync.ts
++++ b/src/features/email/sync.ts
+@@ -37,6 +37,30 @@ function threadsWithTrashSignal(page: HistoryList): string[] {
+   return [...ids];
+ }
+ 
++const RECORDS_PER_CHECKPOINT = 10;
++
++function historyChunks(page: HistoryList): HistoryList[] {
++  const chunks: HistoryList[] = [];
++  for (let i = 0; i < page.history.length; i += RECORDS_PER_CHECKPOINT) {
++    chunks.push({ ...page, history: page.history.slice(i, i + RECORDS_PER_CHECKPOINT) });
++  }
++  return chunks;
++}
++
++async function saveCheckpoint(
++  db: Db,
++  accountId: string,
++  chunk: HistoryList,
++  signal: AbortSignal,
++): Promise<void> {
++  const lastRecordId = chunk.history.at(-1)?.id;
++  if (lastRecordId === undefined) return;
++  await db.execute(
++    sql`UPDATE email_accounts SET last_history_id=${lastRecordId} WHERE id=${accountId}`,
++  );
++  signal.throwIfAborted();
++}
++
+ async function applyTrashTransitions(
+   db: Db,
+   accountId: string,
+@@ -134,16 +158,19 @@ export async function syncMailbox(
+       return page;
+     }
+ 
+-    const ap = await applyHistoryPage({
+-      db,
+-      accountId: args.accountId,
+-      page: page.value,
+-      gmail: args.gmail,
+-      provider: args.provider,
+-      signal: args.signal,
+-    });
+-    if (!ap.ok) return ap;
+-    applied += ap.value;
++    for (const chunk of historyChunks(page.value)) {
++      const ap = await applyHistoryPage({
++        db,
++        accountId: args.accountId,
++        page: chunk,
++        gmail: args.gmail,
++        provider: args.provider,
++        signal: args.signal,
++      });
++      if (!ap.ok) return ap;
++      applied += ap.value;
++      await saveCheckpoint(db, args.accountId, chunk, args.signal);
++    }
+     newHistoryId = page.value.historyId;
+     pageToken = page.value.nextPageToken;
+   } while (pageToken !== undefined);
+diff --git a/src/features/email/syncBacklog.test.ts b/src/features/email/syncBacklog.test.ts
+new file mode 100644
+index 0000000..3d648a2
+--- /dev/null
++++ b/src/features/email/syncBacklog.test.ts
+@@ -0,0 +1,133 @@
++import { sql } from "drizzle-orm";
++import { expect, it } from "vitest";
++import { AppError } from "@/constants/errorIds";
++import { withTestDb } from "@/db/testing";
++import { err, ok } from "@/types/result";
++import { FakeGmailClient } from "./gmailFake";
++import type { HistoryList } from "./gmailSchemas";
++import { gmailProvider } from "./provider/gmailProvider";
++import { countMessages, msg, newSignal, seedAccount } from "./resyncTestHarness";
++import { syncMailbox } from "./sync";
++
++const BACKLOG = 250;
++const PAGE = 100;
++const CALLS_PER_RUN = 100;
++const START = 1_000;
++const HEAD = "9999";
++
++class QuotaGmail extends FakeGmailClient {
++  left = CALLS_PER_RUN;
++  fetched = 0;
++
++  private readonly refusal = () =>
++    Promise.resolve(
++      err(new AppError("E_GMAIL_001", "quota", { status: 403, reason: "rateLimitExceeded" })),
++    );
++
++  override historyList(
++    a: Parameters<FakeGmailClient["historyList"]>[0],
++  ): ReturnType<FakeGmailClient["historyList"]> {
++    const from = Number(a.startHistoryId) - START;
++    const page = Number(a.pageToken ?? 0);
++    const ids = Array.from({ length: BACKLOG }, (_, i) => i + 1).filter((i) => i > from);
++    const slice = ids.slice(page * PAGE, (page + 1) * PAGE);
++    const value: HistoryList = {
++      historyId: HEAD,
++      nextPageToken: (page + 1) * PAGE < ids.length ? String(page + 1) : undefined,
++      history: slice.map((i) => ({
++        id: String(START + i),
++        messagesAdded: [{ message: { id: `m${i}`, threadId: `t${i}` } }],
++      })),
++    };
++    return Promise.resolve(ok(value));
++  }
++
++  override getMessage(a: Parameters<FakeGmailClient["getMessage"]>[0]) {
++    if (this.left-- <= 0) return this.refusal();
++    this.fetched += 1;
++    return super.getMessage(a);
++  }
++
++  override getThread(a: Parameters<FakeGmailClient["getThread"]>[0]) {
++    if (this.left-- <= 0) return this.refusal();
++    return super.getThread(a);
++  }
++}
++
++function mailbox(): QuotaGmail {
++  const gmail = new QuotaGmail();
++  for (let i = 1; i <= BACKLOG; i++)
++    gmail.messages.set(`m${i}`, msg(`m${i}`, `t${i}`, "someone@acme.com"));
++  return gmail;
++}
++
++it("a backlog larger than one quota window is finished in several runs, not started over", async () => {
++  await withTestDb(async (db) => {
++    const { acctId } = await seedAccount(db, {
++      startHistoryId: String(START),
++      lastSyncAt: new Date(),
++    });
++    const gmail = mailbox();
++    let runs = 0;
++    let done = false;
++    while (!done && runs < 12) {
++      runs += 1;
++      gmail.left = CALLS_PER_RUN;
++      const before = await countMessages(db, acctId);
++      const r = await syncMailbox(db, {
++        accountId: acctId,
++        gmail,
++        provider: gmailProvider(gmail),
++        signal: newSignal(),
++      });
++      done = r.ok;
++      if (!done) expect(await countMessages(db, acctId)).toBeGreaterThan(before);
++    }
++    expect(done).toBe(true);
++    expect(await countMessages(db, acctId)).toBe(BACKLOG);
++    expect(gmail.fetched).toBeLessThan(BACKLOG * 1.3);
++    const row = (
++      await db.execute(sql`SELECT last_history_id FROM email_accounts WHERE id=${acctId}`)
++    ).rows[0] as { last_history_id: string };
++    expect(row.last_history_id).toBe(HEAD);
++  });
++});
++
++it("rebuilding after an expired cursor downloads only what is not stored yet", async () => {
++  await withTestDb(async (db) => {
++    const { acctId } = await seedAccount(db, {
++      startHistoryId: String(START),
++      lastSyncAt: new Date(),
++    });
++    const gmail = mailbox();
++    gmail.historyList = () =>
++      Promise.resolve(err(new AppError("E_GMAIL_001", "history not found", { status: 404 })));
++    gmail.listResults = [
++      {
++        messages: Array.from({ length: BACKLOG }, (_, i) => ({
++          id: `m${i + 1}`,
++          threadId: `t${i + 1}`,
++        })),
++      },
++    ];
++    gmail.profileHistoryId = HEAD;
++    let runs = 0;
++    let done = false;
++    while (!done && runs < 12) {
++      runs += 1;
++      gmail.left = CALLS_PER_RUN;
++      done = (
++        await syncMailbox(db, {
++          accountId: acctId,
++          gmail,
++          provider: gmailProvider(gmail),
++          signal: newSignal(),
++        })
++      ).ok;
++    }
++    expect(done).toBe(true);
++    expect(runs).toBe(3);
++    expect(gmail.fetched).toBe(BACKLOG);
++    expect(await countMessages(db, acctId)).toBe(BACKLOG);
++  });
++});
+diff --git a/src/features/email/teamBackfillJobs.ts b/src/features/email/teamBackfillJobs.ts
+index 6f09ed1..4945a5d 100644
+--- a/src/features/email/teamBackfillJobs.ts
++++ b/src/features/email/teamBackfillJobs.ts
+@@ -14,6 +14,7 @@ import { ok, type Result } from "@/types/result";
+ import { recordBackfillFailure } from "./backfillFailure";
+ import { createBackfillThreadLister } from "./gmailBackfill";
+ import { createGmailClient } from "./gmailClient";
++import { pacedGmailClient } from "./gmailPace";
+ import { makeRefresh } from "./gmailRefresh";
+ import { gmailProvider } from "./provider/gmailProvider";
+ import { resolveProvider } from "./provider/resolveProvider";
+@@ -73,7 +74,7 @@ export async function backfillSource(
+   if (!token.ok) return token;
+   return ok({
+     provider: gmailProvider(
+-      createGmailClient(token.value.token),
++      pacedGmailClient(createGmailClient(token.value.token), accountId),
+       createBackfillThreadLister(token.value.token),
+     ),
+   });
+diff --git a/src/features/email/workerJobs.rateLimit.test.ts b/src/features/email/workerJobs.rateLimit.test.ts
+index dc96359..6b47803 100644
+--- a/src/features/email/workerJobs.rateLimit.test.ts
++++ b/src/features/email/workerJobs.rateLimit.test.ts
+@@ -3,7 +3,7 @@ import { RATE_LIMITED_SYNC_DELAY_SECONDS, SYNC_CADENCE_SECONDS } from "@/constan
+ import { AppError } from "@/constants/errorIds";
+ import { PGBOSS_QUEUE_EMAIL_SYNC } from "@/constants/jobNames";
+ import { err, ok } from "@/types/result";
+-import { finishSyncTick } from "./workerJobs";
++import { finishSyncTick, syncOrFailure } from "./workerJobs";
+ 
+ type Send = (
+   queue: string,
+@@ -91,3 +91,42 @@ test("a 429 from something other than Gmail still throws", async () => {
+     finishSyncTick(boss(), "acc-1", gmail({ status: 429 }, "E_SYNC_001"), noPending),
+   ).rejects.toMatchObject({ id: "E_SYNC_001" });
+ });
++
++test.each([
++  "rateLimitExceeded",
++  "userRateLimitExceeded",
++  "dailyLimitExceeded",
++  "quotaExceeded",
++])("Gmail answers its per-minute quota with 403 %s: wait, do not retry at once", async (reason) => {
++  vi.spyOn(console, "error").mockImplementation(() => {});
++  const b = boss();
++  expect(await finishSyncTick(b, "acc-1", gmail({ status: 403, reason }), noPending)).toBe(false);
++  expect(b.send.mock.calls[0]?.[2]).toEqual(
++    expect.objectContaining({ startAfter: RATE_LIMITED_SYNC_DELAY_SECONDS }),
++  );
++});
++
++test("a 403 that is about permission still throws", async () => {
++  vi.spyOn(console, "error").mockImplementation(() => {});
++  await expect(
++    finishSyncTick(
++      boss(),
++      "acc-1",
++      gmail({ status: 403, reason: "insufficientPermissions" }),
++      noPending,
++    ),
++  ).rejects.toMatchObject({ id: "E_GMAIL_001" });
++});
++
++test("a run cut off by its timeout becomes a failure that schedules the next tick", async () => {
++  vi.spyOn(console, "error").mockImplementation(() => {});
++  const b = boss();
++  const cut = await syncOrFailure("acc-1", () =>
++    Promise.reject(new DOMException("timed out", "TimeoutError")),
++  );
++  expect(cut.ok).toBe(false);
++  await expect(finishSyncTick(b, "acc-1", cut, noPending)).rejects.toMatchObject({
++    id: "E_GMAIL_001",
++  });
++  expect(b.send).toHaveBeenCalledTimes(1);
++});
+diff --git a/src/features/email/workerJobs.ts b/src/features/email/workerJobs.ts
+index f0c09bd..f81c306 100644
+--- a/src/features/email/workerJobs.ts
++++ b/src/features/email/workerJobs.ts
+@@ -5,14 +5,14 @@ import {
+   RATE_LIMITED_SYNC_DELAY_SECONDS,
+   SYNC_CADENCE_SECONDS,
+ } from "@/constants/email";
+-import { AppError } from "@/constants/errorIds";
++import { AppError, ERROR_IDS } from "@/constants/errorIds";
+ import {
+   EMAIL_JOB_RETRY_LIMIT,
+   PGBOSS_QUEUE_EMAIL_SEND,
+   PGBOSS_QUEUE_EMAIL_SYNC,
+ } from "@/constants/jobNames";
+ import { db } from "@/db/client";
+-import type { Result } from "@/types/result";
++import { err, type Result } from "@/types/result";
+ import { HTTP_TOO_MANY_REQUESTS } from "./provider/agenticHttp";
+ import { syncFailureDetail } from "./syncFailureDetail";
+ import { type PendingTickCount, pendingTicksVia, reEnqueueSync } from "./syncReEnqueue";
+@@ -32,7 +32,7 @@ interface SendJobData {
+ }
+ 
+ const RETRY_DELAY_SECONDS = Math.ceil(BACKOFF_START_MS / 1000);
+-const SYNC_JOB_TIMEOUT_MS = 60_000;
++const SYNC_JOB_TIMEOUT_MS = 10 * 60_000;
+ const SEND_JOB_TIMEOUT_MS = 30_000;
+ 
+ export function syncJobError(accountId: string, cause: AppError): AppError {
+@@ -41,8 +41,26 @@ export function syncJobError(accountId: string, cause: AppError): AppError {
+   return new AppError(cause.id, "email sync job failed", { accountId, ...detail });
+ }
+ 
++const HTTP_FORBIDDEN = 403;
++const QUOTA_REASONS = [
++  "rateLimitExceeded",
++  "userRateLimitExceeded",
++  "dailyLimitExceeded",
++  "quotaExceeded",
++];
++
++function isQuotaRefusal(context: Record<string, unknown>): boolean {
++  if (context.status === HTTP_TOO_MANY_REQUESTS) return true;
++  return (
++    context.status === HTTP_FORBIDDEN &&
++    typeof context.reason === "string" &&
++    QUOTA_REASONS.includes(context.reason)
++  );
++}
++
+ function rateLimitedDelaySeconds(cause: AppError): number | null {
+-  if (cause.id !== "E_GMAIL_001" || cause.context?.status !== HTTP_TOO_MANY_REQUESTS) return null;
++  if (cause.id !== "E_GMAIL_001" || cause.context === undefined) return null;
++  if (!isQuotaRefusal(cause.context)) return null;
+   const retryAfter = cause.context.retryAfterSeconds;
+   const requested = typeof retryAfter === "number" ? retryAfter : RATE_LIMITED_SYNC_DELAY_SECONDS;
+   return Math.max(SYNC_CADENCE_SECONDS, Math.ceil(requested));
+@@ -65,6 +83,18 @@ export async function finishSyncTick(
+   return false;
+ }
+ 
++export async function syncOrFailure(
++  accountId: string,
++  run: () => Promise<Result<unknown, AppError>>,
++): Promise<Result<unknown, AppError>> {
++  try {
++    return await run();
++  } catch (error) {
++    if (error instanceof AppError) return err(error);
++    return err(new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, String(error), { accountId }));
++  }
++}
++
+ export async function registerEmailJobs(boss: PgBoss): Promise<void> {
+   await registerTeamBackfillWorker(db, boss, new AbortController().signal);
+   await boss.createQueue(PGBOSS_QUEUE_EMAIL_SYNC);
+@@ -75,7 +105,7 @@ export async function registerEmailJobs(boss: PgBoss): Promise<void> {
+     if (job === undefined) return;
+     const accountId = job.data.accountId;
+     const signal = AbortSignal.timeout(SYNC_JOB_TIMEOUT_MS);
+-    const r = await runSyncJob(db, { accountId, signal });
++    const r = await syncOrFailure(accountId, () => runSyncJob(db, { accountId, signal }));
+     if (!(await finishSyncTick(boss, accountId, r, pendingTicks))) return;
+     await enqueuePendingBackfill(
+       db,

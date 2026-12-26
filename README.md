@@ -138,6 +138,7 @@ every release. Nothing goes live that did not first work in a closed copy with r
 measured by trivy, newer image or derived patch or replacement, health-checked, rolled back on failure,
 re-asserted hourly. The server itself comes first: old kernels, kernel headers and tools, leftover
 directories, and the pinned Trivy binary. `docs/decisions/2026-12-critfix.md`.
+An application whose own base image will not be fixed moves to another one (`REBASE` in the agent; today: Joplin).
 Go services whose upstream image is still built with a vulnerable Go can be rebuilt from their release source
 on GitHub (needs `.github/workflows/go-rebuild.yml`, versions in `deploy/critfix/agent.py` `REBUILDS`). To pull in
 new OS fixes for the images we build, move the `OS_PATCH_LEVEL` date in their Dockerfiles.

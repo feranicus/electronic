@@ -122,6 +122,9 @@ def test_a_fixed_version_is_never_a_major_jump():
     assert agent.pick_fixed("7.0.6", "7.1.0, 6.0.7") == "7.1.0"
     assert agent.pick_fixed("6.0.5", "7.1.0, 6.0.7") == "6.0.7"
     assert agent.pick_fixed("7.5.22", "8.0.2") == "", "tar 7 -> 8 is a major: not patched in place"
+    # 25 Dec 2026: xmldom 0.8.13 got 0.9.11, and samlify no longer loaded. Below 1.0 the minor is the major.
+    assert agent.pick_fixed("0.8.13", "0.9.11, 0.8.14") == "0.8.14" and agent.pick_fixed("0.8.10", "0.8.15, 0.9.12") == "0.8.15"
+    assert agent.pick_fixed("0.2.2", "0.5.1") == "0.5.1", "the only fix there is; the build still proves that it loads"
 
 
 TRIVY = {"Results": [

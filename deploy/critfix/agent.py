@@ -19,7 +19,7 @@ back to the exact previous image (re-tagged before any pull) when it does not co
 
 THE REMEDIES, in the order they are tried for one container:
   1. a newer image of the same thing (CANDIDATES; same major version only)
-  2. a DERIVED image on top of the best candidate: OS packages upgraded (apk / apt) and Node
+  2. a DERIVED image on top of the best candidate (or, for REBASE, the application moved to another base image): OS packages upgraded (apk / apt) and Node
      packages replaced in place with the fixed release from npm (same major), exactly the
      packages trivy named (each with its own dependencies) and nothing else, and every package that
      loaded before must still load. Two things are REMOVED instead of patched: the npm the
@@ -90,8 +90,9 @@ PIPELINE_UPSTREAM = {("colt-stack", "promtail")}
 # repository. SAME MAJOR ONLY: a major upgrade of a database or a log store is a migration, and
 # the two that need one (Debian postgres, promtail) are named in SPECIAL instead.
 CANDIDATES = {
-    # Patch releases only: a new minor changes the notes' database, and ship.py --joplin does that after a backup.
-    "joplin/server": ["joplin/server:3.8"],
+    # The version ship.py --joplin installs, never a newer one by itself: a new minor changes the notes' database, and
+    # that is done there, after a backup. The full tag: Docker Hub has no "3.8" (25 Dec 2026, "manifest unknown").
+    "joplin/server": ["joplin/server:3.8.1"],
     "postgres:16-alpine": ["postgres:16.16-alpine3.25"],
     # 3.7.11 dropped docker/docker (3 HIGH with no fixed release), 3.6.24 has the newer x/net: both
     # are scanned and the one with fewer findings is used.
@@ -184,6 +185,33 @@ REBUILDS = {
         "dir": ".", "files": {"usr/local/bin/trivy": "./cmd/trivy"}, "tags": "",
         "ldflags": "-X github.com/aquasecurity/trivy/pkg/version/app.ver=0.77.0", "check": ["--version"],
         "get": ["golang.org/x/net@v0.64.0"], "try": []},
+}
+# AN APPLICATION MOVED ONTO ANOTHER BASE IMAGE, when its own has CVEs its vendor will not fix. Joplin 3.8.1 is the newest
+# release and stands on Debian 12: 14 findings there have no fixed package (zlib CVE-2023-45853 is CRITICAL and
+# "will_not_fix"), and 199 of the 216 left after the first patch needed a new major or sat in tools that only install
+# things. 26 Dec 2026: Joplin's own server-v3.8.1 source was built, this recipe run on it word for word, and the result
+# compared with the original (docs/decisions/2026-12-critfix.md has what was compared).
+#   keep    directories that move to the new base; everything else of the old one stays behind
+#   drop    what the running server never loads: npm, pm2 (Docker restarts the container instead, dist/index.js passes
+#           signals and the exit code on), the compile tools of sqlite3 (its binary is already built), pacote (only the
+#           licence checker of Joplin's developers uses it), html-minifier (only the desktop's web clipper; CVE-2022-37620
+#           has no fix) and image-size (only the desktop's HTML export)
+#   majors  like MAJORS, but tried against this application only
+#   prove   run as the application's own user on the new base; the rehearsal comes after it
+_JOPLIN, _JSERVER = "home/joplin/node_modules/", "home/joplin/packages/server/node_modules/"
+REBASE = {
+    "joplin/server": {
+        "base": "ubuntu:24.04", "apt": ["ca-certificates", "tzdata"], "keep": ["home/joplin", "opt", "usr/local"],
+        "drop": ["usr/local/lib/node_modules/npm", "usr/local/lib/node_modules/pm2", "opt/pm2",
+                 _JOPLIN + "@mapbox/node-pre-gyp/node_modules/tar", _JOPLIN + "html-minifier", _JOPLIN + "image-size",
+                 _JOPLIN + "node-gyp", _JOPLIN + "pacote", _JOPLIN + "sqlite3/node_modules/tar",
+                 _JSERVER + "node-gyp", _JSERVER + "tar"],
+        "run": """sed -i 's#"start-prod": "[^"]*"#"start-prod": "exec node dist/index.js"#' /home/joplin/packages/server/package.json"""
+               """ && grep -q '"start-prod": "exec node dist/index.js"' /home/joplin/packages/server/package.json""",
+        "majors": {("nodemailer", "6"): "10.6.7", ("markdown-it", "13"): "14.3.4", ("linkify-it", "4"): "5.0.4",
+                   ("tar", "7"): "8.1.9"},
+        "prove": "node -e \"for (const m of ['sqlite3', 'pg', 'nodemailer', 'markdown-it', 'samlify', '@joplin/lib/shim-init-node', "
+                 "'@joplin/renderer']) require(m)\" && yarn --version"},
 }
 # How long one --fix waits, in total, for a build that this same ship started on GitHub.
 REBUILD_WAIT_S = int(os.environ.get("CRITFIX_REBUILD_WAIT_S", "900"))
@@ -459,18 +487,22 @@ MAJORS = {("domutils", "3"): ("4.1.2", "dist/index.js", (
     'export function findOneChild(test, nodes) { return nodes.find(test); }'))}
 
 
-def major_fix(pkg, installed, fixed):
-    """The tried major release that fixes this finding, or ""."""
-    want = MAJORS.get((pkg, (installed or "").split(".")[0]), ("",))[0]
+def major_fix(pkg, installed, fixed, tried=None):
+    """The tried major release that fixes this finding, or "". `tried`: {(package, major): version} of one application."""
+    key = (pkg, (installed or "").split(".")[0])
+    want = (tried or {}).get(key) or MAJORS.get(key, ("",))[0]
     opts = [x.strip() for x in (fixed or "").split(",") if x.strip()]
     return want if any(o.split(".")[0] == want.split(".")[0] and _ver(o) <= _ver(want) for o in opts) else ""
 
 
 def pick_fixed(installed, fixed):
-    """'7.1.0, 6.0.7' for installed 7.0.6 -> '7.1.0' (same major; never a major jump)."""
+    """'7.1.0, 6.0.7' for installed 7.0.6 -> '7.1.0' (same major; never a major jump). Below 1.0 the minor is the major:
+    @xmldom/xmldom 0.8.13 was given 0.9.11 instead of 0.8.15 and samlify no longer loaded (25 Dec 2026)."""
     opts = [x.strip() for x in (fixed or "").split(",") if x.strip()]
     major = (installed or "").split(".")[0]
     same = [o for o in opts if o.split(".")[0] == major]
+    if major == "0":
+        same = [o for o in same if o.split(".")[1:2] == installed.split(".")[1:2]] or same
     return same[0] if same else ""
 
 
@@ -478,7 +510,7 @@ def _ver(v):
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0].split("+")[0]))
 
 
-def derive_plan(crits, npm_unused=False, unused_dirs=()):
+def derive_plan(crits, npm_unused=False, unused_dirs=(), majors=None):
     """-> (os_family, [os packages], [(name, version, dir)], [unpatchable findings]).
     "gosu", NO_NPM and "rm:<dir>" among the OS packages are not packages: they say what the image loses."""
     fam, os_pkgs, npm, rest = "", [], {}, []
@@ -501,7 +533,7 @@ def derive_plan(crits, npm_unused=False, unused_dirs=()):
             if "gosu" not in os_pkgs:
                 os_pkgs.append("gosu")
         elif f["type"] == "node-pkg" and f["path"].endswith("package.json"):
-            ver = pick_fixed(f["installed"], f["fixed"]) or major_fix(f["pkg"], f["installed"], f["fixed"])
+            ver = pick_fixed(f["installed"], f["fixed"]) or major_fix(f["pkg"], f["installed"], f["fixed"], majors)
             key = (f["pkg"], "/" + os.path.dirname(f["path"]).lstrip("/"))
             # ONE copy is installed per directory, so it must be the release that fixes EVERY finding.
             if ver and _ver(ver) > _ver(npm.get(key, "0")):
@@ -577,7 +609,27 @@ def old_npm_patch(ref):
     return rc == 0 and OLD_PATCH in out
 
 
-def dockerfile_for(base, fam, os_pkgs, npm, user):
+def rebase_stage(cfg, spec):
+    """The second half of a REBASE image: the application on its new base, started exactly as before."""
+    q = lambda v: '"%s"' % re.sub(r'([\\"$])', r"\\\1", v)       # noqa: E731 - Dockerfile quoting
+    user = cfg.get("User") or "root"
+    lines = ["FROM %s" % spec["base"],
+             "RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends "
+             + " ".join(spec["apt"]) + " && rm -rf /var/lib/apt/lists/*",
+             # Same users, same numbers: the files keep their owner.
+             "COPY --from=app /etc/passwd /etc/group /etc/"]
+    for d in spec["keep"]:
+        own = "--chown=%s " % user if d.startswith("home/") else ""
+        lines.append("COPY --from=app %s/%s /%s" % (own, d, d))
+    lines += ["ENV %s=%s" % (k, q(v)) for k, _, v in (e.partition("=") for e in cfg.get("Env") or [])]
+    lines += ["EXPOSE %s" % p for p in sorted(cfg.get("ExposedPorts") or {})]
+    lines += ["WORKDIR %s" % (cfg.get("WorkingDir") or "/"), "USER %s" % user, "RUN " + spec["prove"]]
+    lines += ["%s %s" % (w, json.dumps(cfg[k])) for w, k in (("ENTRYPOINT", "Entrypoint"), ("CMD", "Cmd")) if cfg.get(k)]
+    return lines
+
+
+def dockerfile_for(base, fam, os_pkgs, npm, user, rebase=None):
+    """`rebase`: (the image's own configuration, its REBASE entry)."""
     lines = []
     wanted = sorted({(n, v) for n, v, _ in npm})
     if npm:
@@ -587,7 +639,7 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
                   "--omit=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund %s@%s" % (i, i, n, v)
                   for i, (n, v) in enumerate(wanted)]
         lines += ["COPY prove.mjs /p/prove.mjs"]
-    lines += ["FROM %s" % base, "USER root"]
+    lines += ["FROM %s%s" % (base, " AS app" if rebase else ""), "USER root"]
     swap_gosu = "gosu" in os_pkgs
     drop_npm = NO_NPM in os_pkgs
     dirs = sorted(p[len(RM):] for p in os_pkgs if p.startswith(RM))
@@ -617,7 +669,10 @@ def dockerfile_for(base, fam, os_pkgs, npm, user):
                   for n, v, d in npm for want, path, code in MAJORS.values() if (n, v) in {(k[0], want) for k in MAJORS}]
         steps += ["node /tmp/critfix-npm/prove.mjs after /tmp/critfix-npm/state.json"]
         lines.append("RUN set -e; " + "; ".join(steps) + "; rm -rf /tmp/critfix-npm")
-    lines.append("USER %s" % (user or "root"))
+    if rebase:
+        lines += ["RUN " + rebase[1]["run"]] + rebase_stage(*rebase)
+    else:
+        lines.append("USER %s" % (user or "root"))
     return "\n".join(lines) + "\n"
 
 
@@ -691,13 +746,19 @@ def _build(tag, df):
 
 def derive(base, crits, user, argv=(), unused_dirs=()):
     """Build critfix/<repo>:<hash> on top of base. -> (ref, note) or ("", why)."""
-    unused = (any(f["path"].lstrip("/").startswith(BUNDLED_NPM) for f in crits) and npm_unused(base, argv))
-    fam, os_pkgs, npm, _ = derive_plan(crits, unused, unused_dirs)
+    spec = REBASE.get(repo_of(base))
+    cfg = (_inspect(base).get("Config") or {}) if spec else {}
+    if spec and not cfg.get("Cmd"):
+        return "", "its start command cannot be read, so it is not moved to another base"
+    unused = (any(f["path"].lstrip("/").startswith(BUNDLED_NPM) for f in crits) and npm_unused(base, argv)) if not spec else False
+    fam, os_pkgs, npm, _ = derive_plan(crits, unused, spec["drop"] if spec else unused_dirs, spec["majors"] if spec else None)
+    if spec:                          # the old base stays behind, and what nothing uses goes with or without a finding
+        os_pkgs = [RM + d for d in spec["drop"]]
     dropped, tag = [], ""
     while not tag:
         if not os_pkgs and not npm:
             return "", "; ".join(dropped) or "nothing patchable in place (Go binaries or unfixed packages)"
-        df = dockerfile_for(base, fam, os_pkgs, npm, user)
+        df = dockerfile_for(base, fam, os_pkgs, npm, user, (cfg, spec) if spec else None)
         name = "critfix/%s:%s" % (slug(repo_of(base)).lower().replace(".", "-")[:60],
                                   hashlib.sha256((image_id(base) + df + (PROVE if npm else "")).encode()).hexdigest()[:12])
         if name in (load_json(STATE, {}).get("banned") or {}):
@@ -718,7 +779,7 @@ def derive(base, crits, user, argv=(), unused_dirs=()):
                     for d in sorted(hit)] or ["npm packages left as they are: %s" % (lines[-1][:160] if lines else "rc %d" % rc)]
         npm = [x for x in npm if hit and x[2] not in hit]
     gone = [p for p in os_pkgs if p in ("gosu", NO_NPM) or p.startswith(RM)]
-    return tag, "derived: %d OS package(s), %d npm package(s)%s" % (
+    return tag, ("moved to %s, " % spec["base"] if spec else "") + "derived: %d OS package(s), %d npm package(s)%s" % (
         len(os_pkgs) - len(gone), len(npm), "".join(", %s removed" % (os.path.basename(p) if p.startswith(RM) else p) for p in gone)
         + "".join("; " + d for d in dropped))
 
