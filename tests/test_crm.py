@@ -76,7 +76,7 @@ def test_sign_in_calls_are_pinned_to_the_shared_proxy_not_hairpin_nat():
 # ---- the pin: one home, read by CI and by the droplet --------------------------------------------
 def test_the_workflow_and_the_agent_read_the_same_pin():
     p = crm.pin()
-    assert re.fullmatch(r"v\d+\.\d+\.\d+", p["TAG"]) and re.fullmatch(r"[0-9a-f]{40}", p["COMMIT"])
+    assert re.fullmatch(r"v\d+\.\d+\.\d+", p["SOURCE_TAG"]) and re.fullmatch(r"[0-9a-f]{40}", p["COMMIT"])
     assert agent.pin(os.path.join(ROOT, "deploy", "crm", "VERSION")) == p
     wf = _read(".github", "workflows", "crm-image.yml")
     assert "deploy/crm/VERSION" in wf
@@ -85,6 +85,32 @@ def test_the_workflow_and_the_agent_read_the_same_pin():
     assert "crm-warpdrive-$TAG" in wf
     url, sha = agent.asset_urls(p["TAG"])
     assert url.endswith("/crm-warpdrive-%s/warpdrive-%s.tar.gz" % (p["TAG"], p["TAG"]))
+
+
+def test_a_changed_patch_is_always_a_new_image():
+    """CI never rebuilds a published tag, so a patch edited under an old tag would never ship."""
+    p = crm.pin()
+    body = _read("deploy", "crm", "patches", p["PATCH"]).replace("\r\n", "\n").encode("utf-8")
+    assert hashlib.sha256(body).hexdigest() == p["PATCH_SHA256"]
+    assert p["TAG"] == "%s-%s" % (p["SOURCE_TAG"], p["PATCH_SHA256"][:7])
+    wf = yaml.safe_load(_read(".github", "workflows", "crm-image.yml"))
+    steps = [s.get("run", "") for s in wf["jobs"]["build"]["steps"]]
+    at = {k: [i for i, r in enumerate(steps) if k in r]
+          for k in ("sha256sum -c -", "git -C wd apply", "vitest run", "--target runtime")}
+    order = [at[k][0] for k in ("sha256sum -c -", "git -C wd apply", "vitest run", "--target runtime")]
+    assert order == sorted(set(order)), "checksum, patch, its tests, then the image: %s" % at
+    assert "deploy/crm/patches/**" in wf[True]["push"]["paths"]
+
+
+def test_the_mail_patch_waits_on_googles_403_and_keeps_its_progress():
+    """25 Dec 2026: ~300 refused calls an hour for days, because only 429 meant 'wait'."""
+    added = "\n".join(ln[1:] for ln in _read("deploy", "crm", "patches", crm.pin()["PATCH"])
+                      .splitlines() if ln.startswith("+") and not ln.startswith("+++"))
+    for reason in ("rateLimitExceeded", "userRateLimitExceeded"):
+        assert '"%s"' % reason in added
+    for call in ("await saveCheckpoint(", "await notYetStored(", "syncOrFailure(accountId",
+                 "pacedGmailClient(createGmailClient("):
+        assert call in added, call
 
 
 def test_the_checksum_is_uploaded_last():

@@ -271,7 +271,7 @@ def test_no_personal_address_is_in_the_public_files():
 
 def test_critfix_follows_the_same_version():
     v = jop.IMAGE.split(":")[1]
-    assert crit.CANDIDATES["joplin/server"] == ["joplin/server:" + v.rsplit(".", 1)[0]]
+    assert crit.CANDIDATES["joplin/server"] == ["joplin/server:" + v], "the full tag: Docker Hub has no 3.8"
     assert "--joplin" in open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
 
 

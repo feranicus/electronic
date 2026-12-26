@@ -254,3 +254,39 @@ def test_set_secret_proves_the_shape_and_hands_the_value_to_the_crm_in_one_comma
     ok, lines = S.prove("CRM_GOOGLE_OAUTH", "only-a-secret")
     assert not ok
     assert "agent.py install" in S.AFTER_WRITE["CRM_GOOGLE_OAUTH"]
+
+
+# ---------------------------------------------------------------- mail sync watch (26 Dec 2026)
+def _mail_doc(ts, state="connected"):
+    return {"users": [{"email": "Ann@s4biz.io", "is_active": True, "mailbox": state,
+                       "mailbox_sync_ts": ts}]}
+
+
+def test_a_stopped_mail_sync_is_told_once_and_so_is_the_recovery(board):
+    sent, now = [], 1_800_000_000
+
+    def go(ts, state="connected", at=now):
+        CB.watch_mail(_mail_doc(ts, state), send=lambda s, b: sent.append((s, b)), now=at)
+    go(now - 60)
+    assert sent == []
+    go(now - 3 * 3600)
+    go(now - 3 * 3600, "error", now + 300)
+    assert len(sent) == 1 and "stopped" in sent[0][0] and "ann@s4biz.io" in sent[0][1]
+    go(now + 500, at=now + 600)
+    go(now + 800, at=now + 900)
+    assert len(sent) == 2 and "working again" in sent[1][0]
+
+
+def test_a_disconnected_mailbox_is_a_choice_not_an_alarm(board):
+    sent = []
+    for state in (None, "disconnected"):
+        CB.watch_mail(_mail_doc(0, state), send=lambda *a: sent.append(a), now=1_800_000_000)
+    assert sent == []
+
+
+def test_a_failing_alert_never_costs_the_snapshot(board, monkeypatch):
+    def boom(doc):
+        raise OSError("no network")
+    monkeypatch.setattr(CB, "watch_mail", boom)
+    assert CB.write_snapshot(json.dumps(_mail_doc(1)).encode()) == 1
+    assert os.path.exists(CB.SNAPSHOT)

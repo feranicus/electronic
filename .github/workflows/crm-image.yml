@@ -11,7 +11,7 @@ name: crm-image
 on:
   push:
     branches: [main]
-    paths: ["deploy/crm/VERSION", ".github/workflows/crm-image.yml"]
+    paths: ["deploy/crm/VERSION", "deploy/crm/patches/**", ".github/workflows/crm-image.yml"]
   workflow_dispatch: {}
 
 concurrency:
@@ -24,7 +24,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -34,7 +34,13 @@ jobs:
           set -euo pipefail
           TAG=$(sed -n 's/^TAG=//p' deploy/crm/VERSION)
           COMMIT=$(sed -n 's/^COMMIT=//p' deploy/crm/VERSION)
-          test -n "$TAG" && test -n "$COMMIT"
+          SOURCE=$(sed -n 's/^SOURCE_TAG=//p' deploy/crm/VERSION)
+          PATCH=$(sed -n 's/^PATCH=//p' deploy/crm/VERSION)
+          WANT=$(sed -n 's/^PATCH_SHA256=//p' deploy/crm/VERSION)
+          test -n "$TAG" && test -n "$COMMIT" && test -n "$SOURCE" && test -n "$PATCH"
+          echo "$WANT  deploy/crm/patches/$PATCH" | sha256sum -c -
+          echo "source=$SOURCE" >> "$GITHUB_OUTPUT"
+          echo "patch=$PATCH" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
           echo "release=crm-warpdrive-$TAG" >> "$GITHUB_OUTPUT"
@@ -55,19 +61,39 @@ jobs:
         if: steps.have.outputs.skip == '0'
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch "${{ steps.pin.outputs.tag }}" https://github.com/sneg55/warpdrive.git wd
+          git clone --depth 1 --branch "${{ steps.pin.outputs.source }}" https://github.com/sneg55/warpdrive.git wd
           GOT=$(git -C wd rev-parse HEAD)
           if [ "$GOT" != "${{ steps.pin.outputs.commit }}" ]; then
-            echo "::error::tag ${{ steps.pin.outputs.tag }} now points at $GOT, not the pinned ${{ steps.pin.outputs.commit }} - refusing to build"
+            echo "::error::tag ${{ steps.pin.outputs.source }} now points at $GOT, not the pinned ${{ steps.pin.outputs.commit }} - refusing to build"
             exit 1
           fi
+          git -C wd apply --verbose "$GITHUB_WORKSPACE/deploy/crm/patches/${{ steps.pin.outputs.patch }}"
+
+      # The patch's own tests, on a real postgres, BEFORE there is an image. Upstream's .dockerignore
+      # leaves test files out of the build stage, so the source tree is mounted over it.
+      - name: Prove the mail sync finishes a backlog that is larger than Google's quota
+        if: steps.have.outputs.skip == '0'
+        run: |
+          set -euo pipefail
+          docker build wd --target build -t crm-src
+          docker run -d --name crm-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:5544:5432 postgres:16.16-alpine3.25
+          for _ in $(seq 60); do
+            docker exec crm-test-db psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker run --rm --network host -v "$PWD/wd/src:/app/src:ro" \
+            -e WD_TEST_PG_URL=postgres://postgres:test@127.0.0.1:5544/postgres \
+            crm-src node_modules/.bin/vitest run \
+              src/features/email/syncBacklog.test.ts src/features/email/gmailPace.test.ts \
+              src/features/email/workerJobs src/features/email/sync.test.ts src/features/email/resync
+          docker rm -f crm-test-db >/dev/null
 
       - name: Build
         if: steps.have.outputs.skip == '0'
         run: |
           set -euo pipefail
           docker build wd --target runtime \
-            --build-arg APP_VERSION="${{ steps.pin.outputs.tag }}" \
+            --build-arg APP_VERSION="${{ steps.pin.outputs.source }}" \
             --build-arg APP_COMMIT="${{ steps.pin.outputs.commit }}" \
             -t "crm-warpdrive:${{ steps.pin.outputs.tag }}"
           docker image inspect "crm-warpdrive:${{ steps.pin.outputs.tag }}" --format '{{.Size}}'
@@ -85,7 +111,7 @@ jobs:
           gh release view "${{ steps.pin.outputs.release }}" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
             gh release create "${{ steps.pin.outputs.release }}" --repo "${{ github.repository }}" \
               --title "CRM image: warpdrive ${{ steps.pin.outputs.tag }}" \
-              --notes "warpdrive ${{ steps.pin.outputs.tag }} (commit ${{ steps.pin.outputs.commit }}), built by crm-image.yml for crm.herkos.net. MIT licence, upstream https://github.com/sneg55/warpdrive." \
+              --notes "warpdrive ${{ steps.pin.outputs.tag }} (commit ${{ steps.pin.outputs.commit }}), with deploy/crm/patches/${{ steps.pin.outputs.patch }}, built by crm-image.yml for crm.herkos.net. MIT licence, upstream https://github.com/sneg55/warpdrive." \
               --latest=false
           # The checksum is uploaded LAST: its presence is what the droplet treats as "complete".
           gh release upload "${{ steps.pin.outputs.release }}" "$F" --clobber --repo "${{ github.repository }}"

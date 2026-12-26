@@ -2,5 +2,12 @@
 # agent loads exactly this, and tests/test_crm.py asserts the two agree.
 # A tag is a name that can move; the commit is what was reviewed. The workflow refuses a tag whose
 # commit is not the one written here.
-TAG=v2.31.1
+# TAG is OUR image's name: the upstream release plus the first 7 characters of the patch's sha256, so
+# a changed patch is always a new image (CI never rebuilds a tag it has already published).
+# Why a patch: Gmail refuses over-quota calls with 403, warpdrive only waits on 429, so mail sync
+# never recovered (rca-reports/2026-12-26_crm-mail-sync.html). Newest upstream, v2.46.0, has it too.
+SOURCE_TAG=v2.31.1
 COMMIT=6711d569d2b4ffebec85181e505fcdf3c3121aeb
+PATCH=gmail-quota.patch
+PATCH_SHA256=39521761fc2c5695b8e28854cb99592f3491f39e35412be54d80aab505b0c103
+TAG=v2.31.1-3952176

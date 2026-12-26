@@ -377,3 +377,60 @@ fault again. The server was in an older Tailscale network; it gets a second prof
 
 Not proven here: no server, Docker or Tailscale was reachable. The first `--joplin` run is the operator's.
 How many findings Joplin 3.8.1 has is measured by the ship after it; today's `latest` had 351, patched 216.
+
+# 26 Dec 2026 (daily run) - Joplin moves to Ubuntu 24.04, because its own base will not be fixed
+
+## Measured
+
+Report of 25 Dec 17:44 UTC (21 images and the server), then the repair of the same ship (17:46 to 17:52 UTC, commit e18f8fe). The report
+is made BEFORE the repair, so it shows more than what runs: 351 in joplin-server and 3 in colt-promtail.
+
+| After that repair | CRITICAL | HIGH | Cause |
+|---|---|---|---|
+| joplin-server 3.8.1, the newest release | 4 | 212 | below |
+| every other container | 0 | 0 | colt-promtail 3 -> 0 (CVE-2026-150246 login and passwd, CVE-2026-97044 x/net) |
+| committed code, three repos | 0 | 0 | 5 npm lockfiles, every Python pin, read again today |
+| the server's kernel 6.8.0-163 | 18 | 351 | no fixed kernel, see the end |
+
+Joplin's four CRITICAL: CVE-2023-45853 (zlib1g, Debian says "will not fix") and CVE-2026-59873 (tar, three copies). The HIGH ones:
+- **tar 6 and 7**, seven copies: CVE-2026-140118, -140119, -140229, -140230, -140231, -140234, -140235, -140236, -140238, -140239 and others.
+  Fixed in tar 8 only.
+- **nodemailer 6.10.1**: CVE-2025-14874, CVE-2026-82659, CVE-2026-82662, GHSA-2x7j-588g-ccc2, GHSA-v53p-9fqp-m79j. Fixed in 10.0.6.
+- **markdown-it 13** CVE-2026-111759, **linkify-it 4** CVE-2026-48801 and -59887, **html-minifier** CVE-2022-37620 (no fix at all) and
+  CVE-2026-140010, **image-size** CVE-2025-71330.
+- **@xmldom/xmldom 0.8.13** CVE-2026-83605, -83607, -83608, -83613 to -83616, -83619: our own mistake, see 2.
+- **pm2**: basic-ftp CVE-2026-102990, js-yaml CVE-2026-59869 and -84375. **npm**: tar, undici, promzard CVE-2026-127109 (no fix).
+- **Debian 12**, no fixed package: CVE-2026-91094 dpkg, -41992 gzip, -54369 libacl1, -146838 libc, -16742 systemd, -9538 perl,
+  CVE-2025-69720 ncurses.
+
+## Built
+
+1. **`REBASE`**: Joplin's own files, users, environment and start command on ubuntu:24.04, the base our three websites use with 0
+   CRITICAL and 0 HIGH. What the running server never loads stays behind: npm, pm2, sqlite3's compile tools, pacote, html-minifier (only the
+   desktop's web clipper) and image-size (only the desktop's HTML export). `start-prod` runs `node dist/index.js` directly; that
+   file passes signals and the exit code on, and Docker restarts the container (`restart: unless-stopped`) as pm2 did.
+2. **Below 1.0 the minor is the major.** `pick_fixed` gave xmldom 0.8.13 the release 0.9.11; samlify refused it and 8 findings stayed. Now 0.8.15.
+3. **The candidate is the full tag.** `joplin/server:3.8` does not exist on Docker Hub ("manifest unknown" in the ship of 25 Dec).
+4. New majors for Joplin only: nodemailer 10.6.7, markdown-it 14.3.4, linkify-it 5.0.4, tar 8.1.9.
+
+## Tried against the real application
+
+Joplin's source at tag server-v3.8.1 was built the way its Dockerfile does it (Node 24.22.1), and the package versions matched the
+image's findings. The recipe's own lines ran on that tree: all 52 replacements went in, all 116 packages that loaded before still load.
+Old and new then ran on empty PostgreSQL 16 databases:
+- 10 public pages, sign-in, saving and reading a note, a 300 KB attachment, the change list, a published note, a new user, 12
+  signed-in pages: same answers. The published note is the same file, byte for byte. SIGTERM ends both the same way.
+- The mail for a new user, received by a test mail server: same but for its random parts.
+- 655 of Joplin's own Markdown files, each rendered twice: 1,298 of 1,310 identical; 12 differ only in invisible spaces.
+- npm's advisory list for the whole tree: 8 CRITICAL and 277 HIGH before, 0 and 0 after.
+
+NOT done here: no docker image was built and trivy did not run (no registry is reachable). SAML sign-in was only loaded, not used;
+this server does not use it. On the server the usual order holds: build, scan, rehearsal on a copy of the notes, page by page against
+today's image, only then the swap. If any step fails, what runs today stays.
+
+## The kernel
+
+Ubuntu's archive on 26 Dec: 6.8.0-163 is the newest 6.8 kernel, 7.0.0-56 the newest 7.0 one, nothing newer in "proposed". Ubuntu's page of
+each of the 18 CRITICAL says "Vulnerable" for 6.8, with no fixed version. For 12 of them a fix is being prepared in 7.0.0-60, not
+published. For the other six (CVE-2026-143290, -143346, -146271, -146371, -157425, -157469) not even that. The 351 HIGH were not read one by one.
+Tests: `tests/test_critfix_rebase.py`, `tests/test_critfix.py`, `tests/test_joplin.py`.

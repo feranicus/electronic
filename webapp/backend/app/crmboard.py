@@ -16,6 +16,7 @@ the two boards cannot drift apart on the rules they have in common.
 """
 import json
 import os
+import sys
 import time
 
 from .settings import DATA_DIR
@@ -26,6 +27,8 @@ DIR = os.path.join(str(DATA_DIR), "crm")
 ROSTER = os.path.join(DIR, "roster.json")
 SNAPSHOT = os.path.join(DIR, "snapshot.json")
 DOMAIN = "s4biz.io"
+MAIL_STATE = "mail_alert.json"
+MAIL_STALE_S = 2 * 3600        # warpdrive syncs every 90 seconds
 
 
 def in_domain(email):
@@ -98,7 +101,54 @@ def write_snapshot(data_bytes):
         raise ValueError("not a CRM snapshot")
     doc["received_ts"] = int(time.time())
     _atomic_write(SNAPSHOT, json.dumps(doc).encode("utf-8"))
+    try:
+        watch_mail(doc)
+    except Exception as exc:            # an alert must never cost the Admin tab its data
+        print(json.dumps({"evt": "crm_mail_watch_error", "err": repr(exc)[:160]}),
+              file=sys.stderr, flush=True)
     return len(doc.get("users") or [])
+
+
+def stale_mailboxes(doc, now=None):
+    """{address: last good sync} for every mailbox that should be syncing and is not. 'error' counts:
+    warpdrive sets it while it rebuilds, which is where a sync can hang for days."""
+    now = now or time.time()
+    out = {}
+    for u in doc.get("users") or []:
+        if u.get("mailbox") in (None, "", "disconnected") or u.get("is_active") is False:
+            continue
+        ts = int(u.get("mailbox_sync_ts") or 0)
+        if now - ts > MAIL_STALE_S:
+            out[str(u.get("email") or "").lower()] = ts
+    return out
+
+
+def watch_mail(doc, send=None, now=None):
+    """One message when a mailbox stops syncing, one when it is back. 23-26 Dec 2026 the CRM read no
+    mail for days and only the log knew. The state is written BEFORE sending: never twice."""
+    if send is None:
+        from .notify import both as send
+    path = os.path.join(DIR, MAIL_STATE)
+    before = _read_json(path) if os.path.exists(path) else {}
+    stale = stale_mailboxes(doc, now)
+    known = {str(u.get("email") or "").lower(): u for u in doc.get("users") or []}
+    new = sorted(set(stale) - set(before))
+    back = sorted(e for e in set(before) - set(stale)
+                  if (known.get(e) or {}).get("mailbox") not in (None, "", "disconnected"))
+    if set(stale) == set(before):
+        return new, back
+    _atomic_write(path, json.dumps({e: before.get(e, stale[e]) for e in stale}).encode("utf-8"))
+
+    def when(ts):
+        return time.strftime("%d %b %H:%M UTC", time.gmtime(ts)) if ts else "never"
+    if new:
+        send("CRM: mail sync has stopped", "\n".join(
+            "%s: last good sync %s" % (e, when(stale[e])) for e in new)
+            + "\nNew mail does not reach crm.herkos.net until this is fixed.")
+    if back:
+        send("CRM: mail sync is working again", "\n".join(
+            "%s: synced %s" % (e, when(int(known[e].get("mailbox_sync_ts") or 0))) for e in back))
+    return new, back
 
 
 def read_snapshot():
