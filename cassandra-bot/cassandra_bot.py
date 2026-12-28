@@ -144,7 +144,7 @@ to run an assessment, or is using it wrong, explain the exact commands:
   • Behind a CDN or spread across ASNs, add scope:
       /assess <company> --asn AS1234 --asn AS5678 --net 1.2.3.0/24 \
               --org "Name" --org "Subsidiary" --brand shortname --domain example.com --favicon <mmh3>
-  • It returns 4 decks: Shodan Findings, C-BIQ (business impact in €), GEOPOL (threat actors),
+  • It returns 4 decks: Herkos Findings, C-BIQ (business impact in €), GEOPOL (threat actors),
     and a DELTAS deck showing what the AI improved.
 Common fixes: if results are thin/empty, the target is behind a CDN or spread across multiple
 ASNs/subsidiaries — tell them to add --asn/--org/--brand/--domain variants (find ASNs on
@@ -345,7 +345,7 @@ async def helpcmd(update, ctx):
         "2) /assess <company | domain | ASN>\n"
         "   behind a CDN / many ASNs:\n"
         "   /assess <company> --asn AS1234 --org \"Name\" --brand short --domain example.com\n"
-        "   → returns 4 decks: Shodan Findings, C-BIQ, GEOPOL, DELTAS.\n\n"
+        "   → returns 4 decks: Herkos Findings, C-BIQ, GEOPOL, DELTAS.\n\n"
         "My own commands:\n"
         "• /research <company or domain> — live OSINT briefing\n"
         "• or just chat: MEDDPICC coaching, outreach drafting, tech-stack discovery.")

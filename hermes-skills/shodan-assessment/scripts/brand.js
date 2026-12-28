@@ -178,7 +178,9 @@ function mark(slide, opts) {
 const poweredBy = () => {
   const t = theme();
   if (!t) return "";
-  const s = String(t.powered_by === undefined ? "Powered by herkos.net" : t.powered_by).trim();
+  // A theme saved before 13 Dec 2026 still carries the old domain, which is no longer ours.
+  const s = String(t.powered_by === undefined ? "Powered by herkos.net" : t.powered_by)
+    .replace(/cybergod\.ai/gi, "herkos.net").trim();
   return s;
 };
 

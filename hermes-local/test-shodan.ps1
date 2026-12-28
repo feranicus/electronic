@@ -24,6 +24,6 @@ if ([string]::IsNullOrWhiteSpace($ShodanKey)) {
 } else {
   Write-Host "==> recon + deck for '$Seed' ..." -ForegroundColor Cyan
   docker run --rm -e SHODAN_API_KEY=$ShodanKey -v "${Skill}:/skill" -v "${Out}:/out" -w /skill hermes-local `
-    sh -c "python3 scripts/shodan_recon.py --seed '$Seed' --outdir /out && node scripts/build_findings_deck.js /out/findings.json '/out/${safe}_Shodan_Findings.pptx'"
+    sh -c "python3 scripts/shodan_recon.py --seed '$Seed' --outdir /out && node scripts/build_findings_deck.js /out/findings.json '/out/${safe}_Herkos_Findings.pptx'"
 }
 Write-Host "==> done. Open the outputs here: $Out" -ForegroundColor Green

@@ -49,7 +49,7 @@ remains of VideoDead (the shared proxy, Loki and Grafana).
 
 | Where | What runs there | How it is released |
 |---|---|---|
-| **Developers' PCs** (one today, three planned) | `python ship.py`, `preview.py`. Only the owner's has a server key, for emergencies | - |
+| **Developers' PCs** (one today, three planned) | `python ship.py`, `preview.py`. Only the owner's has a server key, for emergencies. The owner's PC also runs two Windows scheduled tasks registered by `pctask.py` (CVE watch, MOM to tasks) | - |
 | **GitHub** `feranicus/electronic` (public) | the gate of record, the artifact pipeline, daily and weekly off-box checks | merge to `main` |
 | **Production droplet 64.225.108.200** (FRA1, 4 GB / 2 vCPU / 80 GB) | every public site, the engine, the bots, CRM, tasks, Perseus, the shared proxy, Loki | `pipeline.yml`, started by the merge that `python ship.py` makes |
 | **Staging twin 165.245.244.174** (same size, image, region) | the release gate's copy of colt-web; jobhw.org's 24/7 apply agent | `pipeline.yml` deploys and reboots every release here first |
@@ -58,6 +58,7 @@ remains of VideoDead (the shared proxy, Loki and Grafana).
 | **Google Workspace (s4biz.io)** | Gmail API: OTP, alerts, release notes, ship logs, CVE plans, deal mail, CRM mail sync | - |
 | **Telegram** | the assessment bot, Cassandra, operator alerts | with the bots |
 | **Squarespace** | DNS for herkos.net (console only, no API) | the one irreducible human input |
+| **Tailscale** (the operator's own network) | the only way to reach the private Joplin server | `python ship.py --joplin` |
 
 The droplet's name (`ubuntu-s-1vcpu-1gb-fra1-01`) is the size it was created at; read the spec,
 never the name.
@@ -119,7 +120,7 @@ bound to `127.0.0.1:8090` only; Caddy is its only client.
 | Pipeline | `Pipeline`, `pipeline.py`, `dealmatch.py`, `gmail_read.py` | channel deal board, three tracks from the commercial process map; mail sweep every 15 min files deal mail |
 | Deal registration | `DealReg`, `dealreg.py`, `dealreg_panel.py` | an incentive, never a ban; code decides duplicates, models only flag |
 | CRM | `Crm`, `crmgate.py`, `crmboard.py` | herkos.net is the OIDC provider for warpdrive at crm.herkos.net |
-| Tasks | `Tasks`, `taskgate.py`, `taskboard.py` | the code gate in front of Kaneo at tasks.herkos.net |
+| Tasks | `Tasks`, `taskgate.py`, `taskboard.py`, `mom_tasks.py` | the code gate in front of Kaneo at tasks.herkos.net; MOM action items arrive through `mom_tasks.py` (section 9) |
 | Fleet | `Fleet`, `fleet.py` | is the security sidecar wired, beating and watched in every project |
 | Admin | `Admin` (users, roles, Kaneo, CRM tabs) | every route behind `_require_admin` |
 | Public site | `Landing`, `Demo`, `Partners`, `Experience`, `Contact`, `Privacy`, `Impressum` | six UI languages at 100 %, enforced by the frontend gates |
@@ -257,8 +258,27 @@ gate checks text fit, overlaps and placeholder leakage on every ship.
   (`crmgate.py`, RS256 ID token). Gmail sync for @s4biz.io mailboxes; replies auto-link to the deal
   when the person has exactly one open deal. A sync timer pushes the roster in and a snapshot out
   every 5 minutes; a nightly dump is restored as a test and copied to Spaces.
+- **The CRM image carries one patch of ours.** Gmail answers a used-up quota with 403 and warpdrive
+  only waits on 429, so mail sync never recovered (26 Dec 2026). `deploy/crm/patches/gmail-quota.patch`
+  makes the 403 a wait, saves the sync cursor as it goes and plans the next run after a timeout.
+  `deploy/crm/VERSION` is the one home for the upstream release, its commit and the patch; `crm-image.yml`
+  builds exactly that, and the image tag carries the patch hash so a changed patch is always a new image.
+  `crmboard.watch_mail` tells once when a mailbox stops syncing for 2 hours and once when it is back.
 - **Tasks, tasks.herkos.net** (`deploy/tasks/agent.py`): Kaneo 2.53.0 with Postgres, behind
   `taskgate.py`; the same sync, backup and restore-test pattern.
+- **MOM to tasks** (`momtasks.py`, `webapp/backend/app/mom_tasks.py`, `pctask.py`): every action item
+  in the S4biz MOM decks becomes a task in the Kaneo project MOM, assigned to the first administrator.
+  An hourly Windows task on the operator's PC reads the decks from its Tactiq downloads folder and
+  sends the items over one ssh session to `mom_tasks.py` inside colt-web, which calls Kaneo inside the
+  docker network, never through the public gate. A ledger beside the roster records only what Kaneo
+  confirmed, so each item becomes a task once. No model is involved.
+- **Joplin, private notes** (`deploy/joplin/agent.py`, `deploy/joplin/run.py`, guide `docs/JOPLIN.md`):
+  Joplin Server 3.8.1 on production, listening on 127.0.0.1:22300 only; `tailscale serve` makes it
+  reachable inside the operator's Tailscale network and nowhere else. `python ship.py --joplin` installs
+  or repairs it: an empty database starts fresh, existing notes are backed up and the new version is
+  tried on a copy first. `joplin-nightly` (02:50 UTC) backs up, restores and counts, copies off the
+  server, checks that it answers and warns three weeks before the Tailscale key expires. The stack in
+  `/opt/joplin` is older than this repository; only an override file of ours sits beside it.
 - **Pipeline and deal registration** live inside colt-web (section 4.2). The board's columns are
   verbatim from the commercial process map (partner R1-R6, Herkos H0-H9, Perseus P0-P10); a mail
   label never moves a card, signature events do.
@@ -315,7 +335,7 @@ run and only where GitHub differs from them.
 | A developer's branch reads the server key | The key lives in the environment `droplets`, which only main may use. The repository-wide copy is deleted after the first run that deployed without it |
 | Unreviewed code reaches production | main takes only a pull request with a green gate, and a review from two people on |
 | A change to the pipeline itself | `CODEOWNERS`: the owner's review for workflows, deploy code, identity and rules |
-| Two people deploy at once | `teamlock.py` on the droplet, plus one queue on GitHub |
+| Two people deploy at once | `teamlock.py` on the droplet, plus one queue on GitHub. `stagegate.run()` takes `teamlock.TWIN_LOCK` before it touches the shared test platform, the same lock jobhw.org's releases take there |
 | An old approval | `promote.newest()` and `supersede` |
 | A foreign GitHub action is taken over | every action is pinned to a commit |
 | The scanner is taken over | one pinned version and checksum for the droplet and all workflows |
@@ -331,8 +351,11 @@ What it does not stop: a developer with write access can read the few secrets th
 
 - **Pins:** every image installs a committed, exact-pinned manifest; npm installs with `npm ci`. A floor is not a pin.
 - **Code:** OSV advisories for every pinned package in all three repositories.
-- **Images:** one CycloneDX SBOM per running image, scanned by Trivy against each day's advisories. Every run writes its
-  own report, so there is a history.
+- **Images:** one CycloneDX SBOM per running image, scanned by Trivy against each day's advisories (`cvewatch.py`,
+  `deploy/cvewatch/remote.py`). Every run writes its own report, so there is a history.
+- **The server:** pending patches are counted with a simulated `apt-get dist-upgrade`, and a kernel counts from any
+  pocket (`cvewatch.py`, `secaudit.py`). The plain upgrade never lists a kernel, so it once reported 0 pending while
+  313 kernel findings had a published fix.
 - **Repository:** gitleaks, CodeQL, Trivy, Hadolint, pip-audit, and a public SBOM at `/.well-known/sbom.cdx.json`.
 
 ### 11.2 Repairing, without breaking
@@ -354,11 +377,32 @@ full disk stopped the CRM's database; no data was lost. Since then a repair pass
 
 Every change is recorded with its time, both images and the outcome (`state.json`, `swaps`).
 
+Added after the Joplin outage of 25 December (a repair recreated a container whose published address had gone with
+the retired Amnezia VPN, and neither the new image nor the old one could start):
+
+- `lost_address()` stops a swap before the running container is touched when an address it publishes on no longer exists.
+- `heal_stopped()` starts what should run and reports what does not come up, hourly by Telegram through `watch()`.
+- `web_ports()` finds a service's page port, so a service without exposed ports still gets its page rehearsed and checked.
+
+What the agent may change (all in `deploy/critfix/agent.py`):
+
+- **Rebase** (`REBASE`): when an image's own base will not be fixed, its application is moved onto ubuntu:24.04, the base
+  our websites use. Joplin was the first (26 Dec): its files, users, environment and start command, without what the
+  running server never loads. It passes the same rehearsal as any other repair.
+- **Majors** (`MAJORS`): a new major version is never taken by itself. The few that were tried are held together with
+  the lines that keep the callers working (domutils 4 for Kaneo).
+- **Grafana plugins** (`overlay_plugins`): the rebuilt loki and prometheus plugins are allowed without Grafana's signature
+  check; our sha256 is checked once, at download.
+- **The server's own Go programs** (`host_go`): tailscale and trivy are replaced only after the new files run, and tailscaled's
+  state must be the same after the restart, otherwise the old files go back.
+- colt-promtail is patched here too, because no workflow builds that image.
+
 It runs by itself every morning at 05:40 UTC on GitHub (`cve-daily.yml`) and after every release. The run is red only
 when a person is needed: a CRITICAL is left, a page is broken, or something could not be measured.
 
-**Go programs** (Caddy, Prometheus, node-exporter, cAdvisor, Loki) carry the standard library they were compiled with.
-`go-rebuild.yml` compiles the same release from its pinned commit with a fixed Go. On 23 December those five held 47 of
+**Go programs** carry the standard library they were compiled with. `go-rebuild.yml` compiles the same release from its
+pinned commit with a fixed Go (`REBUILDS`, listed in Facts): Caddy, Prometheus, node-exporter, cAdvisor and Loki first,
+then Grafana Alloy, Grafana's loki and prometheus plugins, tailscale and trivy. On 23 December the first five held 47 of
 the 75 open HIGH findings.
 
 ---
@@ -370,8 +414,17 @@ the 75 open HIGH findings.
   names with the project, so tools ask docker where a volume is (`deploy/hostpath.py`) and never
   assume a path.
 - **Backups:** `dbbackup` (03:17 UTC) dumps, checks integrity, restores into a scratch copy and
-  uploads to DigitalOcean Spaces; CRM and Kaneo do the same at 03:52 and 03:37. `logship` archives
-  the security log to Spaces every hour and verifies a sample.
+  uploads to DigitalOcean Spaces; CRM and Kaneo do the same at 03:52 and 03:37, Joplin at 02:50. `logship`
+  archives the security log to Spaces every hour and verifies a sample.
+- **Estate measurements** (`deploy/estate/agent.py`, installed by `import_dashboard.py`): every 5 minutes the
+  agent measures containers, disk, the sites and the backups and sends one JSON line per subject straight to
+  Loki (`job="estate"`). A field it could not measure is left out, never written as 0. From every ship
+  `--grafana` installs the dashboards defined in `deploy/estate/boards.py`, archives the old ones and proves
+  each panel. Every traffic panel names its site and counts from that site's own container output.
+- **Disk** (`deploy/estate/storage.py`, `deploy/estate/report.py`): ship.py removes junk and writes a storage
+  report of both droplets before and after the ship (`python ship.py --storage` does only this);
+  `estate-storage` (02:20 UTC) removes old image versions and build cache every night, never during a
+  deploy. Volumes nothing uses and folders of retired projects are only reported, never removed.
 - **The past lives in Loki** (`videodead-loki-1`), fed by every promtail; Grafana is at
   herkos.net/observe. A snapshot (open sockets, container start times) cannot answer a question
   about yesterday.
@@ -385,10 +438,11 @@ the 75 open HIGH findings.
 | jobhw.org | `jhw-web`, `ever-jobs` (production); the apply agent on the twin | `jobhuntwow-app/ship.py` |
 | s4biz.io | `s4biz-web`, `s4biz-promtail` | `S4biz new website/ship.py` |
 | VideoDead (kept parts) | caddy, loki, grafana, prometheus, cadvisor, node-exporter, promtail, api + redis | not ours to change |
-| joplin | `joplin-server`, `joplin-db` | not ours, never touched |
+| joplin | `joplin-server`, `joplin-db` (private notes, Tailscale only) | `python ship.py --joplin` (section 9) |
 
-Patch automation refreshes only colt-stack images; other stacks receive only shared OS and kernel
-patches. No firewall changes, ever.
+critfix repairs the images that run here, including the CRM, Kaneo, Joplin and VideoDead's kept parts,
+and only through its rehearsal (section 11.2). The sibling projects fix their own images in their own
+releases. No firewall changes, ever.
 
 ---
 
@@ -399,7 +453,8 @@ patches. No firewall changes, ever.
 - **Stacks** are retired with `ship.py --retire-stack <name>` (`stackretire.py`). Whole stacks are
   backed up first (archive listed back before anything is removed). Partial stacks pass four measured
   gates per container: no kept container depends on it in compose, none names it as a host, nobody
-  outside the group is connected to it, and it is not in use. Only containers are removed;
+  outside the group is connected to it, and it is not in use. It also refuses while another container
+  publishes on an address of the stack. Only containers are removed;
   volumes, images and the compose file stay, so any of them can be restored.
 - Retired so far: see Facts (hosts) and the decision log (Amnezia VPN, VideoDead's app half,
   jev.best's container).
@@ -418,7 +473,9 @@ patches. No firewall changes, ever.
   (Dependency-Track) would need its own box.
 - A rehearsal cannot show what only real users or the outside world trigger: mail, payment, single sign-on. The live check and the way back cover that.
 - The rehearsal needs free memory on the 4 GB server. When it is missing, the repair waits.
-- jobhw.org and s4biz.io still deploy from their own `ship.py`, from a PC.
+- s4biz.io still deploys from its own `ship.py`, from a PC. jobhw.org took the same road on 24 December, in its own repository.
+- The Joplin server leaves the Tailscale network when its key expires, unless key expiry is switched off once in the
+  Tailscale console; `joplin-nightly` warns three weeks ahead.
 
 ---
 
@@ -431,7 +488,10 @@ patches. No firewall changes, ever.
 | `webapp/backend/app/`, `webapp/frontend/` | colt-web |
 | `assess-bot/`, `cassandra-bot/` | the Telegram bots |
 | `perseus/`, `perseus.py` | the defence hub and its installer |
-| `deploy/` | droplet agents: caddyguard, dbbackup, logship, crm, tasks, cvewatch, stackretire, stagegate |
+| `deploy/` | droplet agents: caddyguard, dbbackup, logship, crm, tasks, cvewatch, stackretire, stagegate, estate, joplin (full list in Facts) |
+| `deploy/estate/` | estate measurements for Grafana, the dashboards as code, disk cleaning and the storage report |
+| `deploy/joplin/`, `docs/JOPLIN.md` | the private notes server and its guide |
+| `momtasks.py`, `pctask.py` | MOM action items to Kaneo; the Windows scheduled tasks on the owner's PC |
 | `estate.py`, `colt_auth.py`, `roles.py`, `user_store.py` | the estate, identity, roles, accounts |
 | `shipflow.py`, `deploy/pipeline/promote.py` | the road and the repository's rules; production with the way back |
 | `stagegate.py`, `teamlock.py` | test platform gate, deploy lock |
@@ -440,6 +500,7 @@ patches. No firewall changes, ever.
 | `cvewatch.py`, `shiplog.py`, `stackretire.py` | CVE + SBOM, ship log, retirements |
 | `cost_report.py`, `model_watch.py`, `modelcheck.py` | cost, model health |
 | `docs/decisions/` | why every rule exists |
+| `docs/RCA_PLAYBOOK.md` | how every break is analysed and reported |
 | `CLAUDE.md` | the rules that hold on every change |
 
 ---
@@ -457,7 +518,7 @@ patches. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-26 10:07 UTC from git `e18f8fe` (2026-12-25) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-28 05:24 UTC from git `88d653c` (2026-12-26) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -480,8 +541,8 @@ patches. No firewall changes, ever.
 | GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
 | The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
 | Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
-| Go programs rebuilt by us |  | `deploy/critfix/agent.py` `REBUILDS` |
-| Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; import_dashboard *:0/5; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
+| Go programs rebuilt by us | alloy, caddy, cadvisor, grafana-loki-plugin, grafana-prometheus-plugin, loki, node-exporter, prometheus, tailscale, trivy | `deploy/critfix/agent.py` `REBUILDS` |
+| Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; estate-storage *-*-* 02:20:00; import_dashboard *:0/5; joplin-nightly *-*-* 02:50:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
 | ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --storage --test --web | `ship.py` argparse |
 | Running on production | 21 images, 9304 SBOM components, measured 2026-12-23: colt-assessbot, colt-cassandra, colt-promtail, colt-web, crm-app, crm-garage, crm-postgres, crm-worker, crm-ws, ever-jobs, jhw-web, joplin-db, polara-promtail, s4biz-promtail, s4biz-web, tasks-kaneo, tasks-postgres, videodead-caddy-1, videodead-cadvisor-1, videodead-grafana-1, videodead-loki-1, videodead-node-exporter-1, videodead-prometheus-1, videodead-promtail-1, videodead-redis-1 | last CVE-watch scan |
 | Staging gate | 47/47 deterministic checks (2026-12-23_163615_ae59500_OK.log) | last OK release log |

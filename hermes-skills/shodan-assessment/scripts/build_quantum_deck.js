@@ -8,6 +8,7 @@
 const fs = require("fs");
 const pptxgen = require("pptxgenjs");
 const BRAND = require("./brand.js");
+const CREED = require("./creed.js");
 const I18N = require("./i18n/deck_i18n");
 
 const IN = process.argv[2] || "quantum.json";
@@ -20,11 +21,11 @@ const company = String((Q.target || {}).company || "Target");
 const EMDASH = "\u2014", MIDDOT = "\u00b7", RAQUO = "\u00bb";
 const C = BRAND.palette({
   teal: "22D3EE", tealMid: "7C3AED", tealDark: "4F46E5",
-  ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF", light: "F3F4F8",
+  ink: "1A1A1A", inkMuted: "5B6470", divider: "D8D6CF", light: "ECECED",
   white: "FFFFFF", black: "121212",
   crit: "F20C36", high: "FF7900", med: "FFC33C", low: "474946", green: "10B981",
 });
-const { FH, FB, FM, FA } = BRAND.fonts({ FH: "Georgia", FB: "Calibri", FM: "Consolas", FD: "Arial Black", FA: "Arial" });
+const { FH, FB, FD, FA } = BRAND.fonts({ FH: "Georgia", FB: "Calibri", FM: "Consolas", FD: "Arial Black", FA: "Arial" });
 const SEV = { critical: [C.crit, C.white], high: [C.high, C.white], medium: [C.med, C.black], low: [C.low, C.white] };
 const RAG = { red: C.crit, amber: C.med, green: C.green };
 
@@ -38,24 +39,31 @@ let page = 0;
 const s = (v) => (v == null ? "" : String(v));
 const cut = (v, n) => { const t = s(v); return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; };
 
-function chrome(slide, eyebrow, title, dark) {
-  slide.addText(s(eyebrow).toUpperCase(), { x: 0.4, y: 0.22, w: 7.3, h: 0.22, fontSize: 9, fontFace: FB,
-    color: C.teal, bold: true, charSpacing: 3, margin: 0 });
-  slide.addText(s(title), { x: 0.4, y: 0.44, w: 8.6, h: 0.62, fontSize: 18, fontFace: FH,
-    color: dark ? C.white : C.tealDark, bold: true, valign: "top", margin: 0 });
-  BRAND.mark(slide, { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA,
-    color: dark ? C.white : C.tealDark });
-  slide.addText("CONFIDENTIAL " + MIDDOT + " " + (Q.mode === "passive" ? "PASSIVE: PUBLIC SOURCES ONLY, NO PACKET SENT"
-    : "PASSIVE + VERIFIED"), { x: 0.4, y: 5.32, w: 6.6, h: 0.22, fontSize: 7.5, fontFace: FB,
-    color: dark ? C.light : C.inkMuted, charSpacing: 2, margin: 0 });
-  slide.addText(RAQUO + RAQUO + " " + page + "/" + TOTAL, { x: 8.6, y: 5.28, w: 1.25, h: 0.28, fontSize: 9,
-    fontFace: FB, color: dark ? C.white : C.tealDark, bold: true, align: "right", margin: 0 });
+// THE SAME FURNITURE AS THE OTHER REPORTS (operator, 28 Dec 2026: "the colors are not S4biz like the
+// rest of the presentations"). This deck had its own dark cover, its own footer, no chevrons, and
+// painted every bar in the theme's SECOND colour, so a partner's violet led where cyan leads in the
+// findings, C-BIQ and GEOPOL decks. brand.js had mapped every colour correctly; the ROLES were wrong.
+// The first brand colour leads, the dark one carries headers and cards, and nothing here uses the
+// middle one. Geometry below is the findings deck's.
+function chevrons(slide, color, y) {
+  for (let i = 0; i < 3; i++) slide.addShape(pres.shapes.RIGHT_TRIANGLE, { x: 8.30 + i * 0.14, y, w: 0.11,
+    h: 0.16, fill: { color }, line: { type: "none" }, rotate: 90 });
 }
-function slideOf(eyebrow, title, dark) {
+function slideOf(eyebrow, title) {
   page++;
   const sl = pres.addSlide();
-  sl.background = { color: dark ? C.tealDark : C.white };
-  chrome(sl, eyebrow, title, dark);
+  sl.background = { color: C.white };
+  sl.addText(s(eyebrow).toUpperCase(), { x: 0.4, y: 0.22, w: 7.3, h: 0.22, fontSize: 9, fontFace: FB,
+    color: C.teal, bold: true, charSpacing: 3, margin: 0 });
+  sl.addText(s(title), { x: 0.4, y: 0.44, w: 8.5, h: 0.8, fontSize: 18, fontFace: FH,
+    color: C.tealDark, bold: true, valign: "top", margin: 0 });
+  BRAND.mark(sl, { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA, color: C.tealDark });
+  sl.addText("CONFIDENTIAL " + MIDDOT + " " + (Q.mode === "passive" ? "PASSIVE: PUBLIC SOURCES ONLY, NO PACKET SENT"
+    : "PASSIVE + VERIFIED"), { x: 0.4, y: 5.32, w: 6.4, h: 0.22, fontSize: 7.5, fontFace: FB,
+    color: C.inkMuted, charSpacing: 2, valign: "middle", margin: 0 });
+  chevrons(sl, C.tealDark, 5.34);
+  sl.addText(RAQUO + RAQUO + " " + page + "/" + TOTAL, { x: 8.62, y: 5.28, w: 1.23, h: 0.28, fontSize: 9,
+    fontFace: FB, color: C.tealDark, bold: true, align: "right", valign: "middle", margin: 0 });
   return sl;
 }
 function badge(sl, sev, x, y, w) {
@@ -75,26 +83,50 @@ const cover = Q.cover || {};
 
 // 1. Cover
 (() => {
-  const sl = slideOf("Report 5 " + MIDDOT + " " + s(Q.generated), "Crypto Exposure and Quantum Readiness", true);
-  sl.addText(company, { x: 0.4, y: 1.1, w: 9.2, h: 0.5, fontSize: 24, fontFace: FH, color: C.white, bold: true, margin: 0 });
+  page++;
+  const sl = pres.addSlide();
+  sl.background = { color: C.teal };
+  for (let i = 0; i < 3; i++) sl.addShape(pres.shapes.ISOSCELES_TRIANGLE, { x: 5.95, y: 0.05 + i * 2.01,
+    w: 5.0, h: 1.95, fill: { color: C.white }, line: { type: "none" } });
+  BRAND.mark(sl, { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA, color: C.black });
+  sl.addText("CRYPTO EXPOSURE", { x: 0.5, y: 0.72, w: 7.5, h: 0.3, fontSize: 11, fontFace: FA,
+    color: C.black, bold: true, charSpacing: 3, margin: 0 });
+  const name = cut(company, 60);
+  sl.addText(name, { x: 0.46, y: 1.02, w: 8, h: 0.9, valign: "middle", fontFace: FD, color: C.black, bold: true,
+    fontSize: name.length <= 22 ? 36 : name.length <= 34 ? 28 : 22, margin: 0 });
+  sl.addShape(pres.shapes.RECTANGLE, { x: 0.54, y: 2.09, w: 0.22, h: 0.22, fill: { color: C.med }, line: { type: "none" } });
+  sl.addText("Crypto Exposure and Quantum Readiness", { x: 0.9, y: 2.05, w: 8.2, h: 0.3, fontSize: 13,
+    fontFace: FA, color: C.black, bold: true, margin: 0 });
+  const breaking = Number(cover.certs_breaking) || 0, open = Number(cover.hndl_sensitive_services) || 0;
   const boxes = [
-    [Q.score == null ? "n/a" : (Q.score + " / " + Q.grade), "Quantum Readiness Score"],
-    [s(cover.certs_breaking), "certificates break or get distrusted before " + s(cover.certs_break_before)],
-    [s(cover.hndl_sensitive_services), "sensitive services open to harvest now, decrypt later"],
+    [Q.score == null ? "n/a" : (Q.score + " / " + Q.grade), "Quantum Readiness Score", C.teal],
+    [s(cover.certs_breaking), "certificates break or get distrusted before " + s(cover.certs_break_before),
+      breaking ? C.crit : C.green],
+    [s(cover.hndl_sensitive_services), "sensitive services open to harvest now, decrypt later",
+      open ? C.high : C.green],
   ];
-  boxes.forEach(([big, small], i) => {
-    const x = 0.4 + i * 3.1;
-    sl.addShape(pres.shapes.RECTANGLE, { x, y: 2.0, w: 2.9, h: 2.1, fill: { color: C.white, transparency: 88 },
-      line: { color: C.white, width: 1 } });
-    sl.addText(big, { x, y: 2.15, w: 2.9, h: 0.95, fontSize: 36, fontFace: FH, color: C.white, bold: true,
-      align: "center", margin: 0 });
-    sl.addText(small, { x: x + 0.15, y: 3.15, w: 2.6, h: 0.8, fontSize: 11, fontFace: FB, color: C.white,
+  boxes.forEach(([big, small, col], i) => {
+    const x = 0.5 + i * 3.05;
+    sl.addShape(pres.shapes.RECTANGLE, { x, y: 2.55, w: 2.9, h: 1.2, fill: { color: C.tealDark }, line: { type: "none" } });
+    sl.addShape(pres.shapes.RECTANGLE, { x, y: 2.55, w: 2.9, h: 0.08, fill: { color: col }, line: { type: "none" } });
+    sl.addText(big, { x, y: 2.66, w: 2.9, h: 0.6, fontSize: 30, fontFace: FH, color: C.white, bold: true,
+      align: "center", valign: "middle", margin: 0 });
+    sl.addText(small, { x: x + 0.12, y: 3.26, w: 2.66, h: 0.44, fontSize: 9, fontFace: FB, color: C.white,
       align: "center", valign: "top", margin: 0 });
   });
-  sl.addText(s(Q.services) + " TLS/SSH services observed on the owned estate " + MIDDOT + " mode: " +
-    (Q.mode === "passive" ? "Passive" : "Passive + verified") +
-    ((Q.pillars_not_measured || []).length ? " " + MIDDOT + " not yet measured: " + Q.pillars_not_measured.join(", ") : ""),
-    { x: 0.4, y: 4.4, w: 9.2, h: 0.5, fontSize: 10, fontFace: FB, color: C.light, margin: 0 });
+  CREED.draw(pres, sl, { y: 3.88, color: C.black, accent: C.white, fontFace: FB });
+  sl.addShape(pres.shapes.RECTANGLE, { x: 0, y: 4.75, w: 10, h: 0.875, fill: { color: C.black }, line: { type: "none" } });
+  const observed = s(Q.services) + " TLS/SSH services observed on the owned estate";
+  const missing = (Q.pillars_not_measured || []).join(", ");
+  let mx = 0.5;
+  [["PREPARED", "S4Biz Group", 1.6], ["DATE", s(Q.generated), 1.2], ["DATA SOURCE", observed, 2.9],
+    ["MODE", Q.mode === "passive" ? "Passive" : "Passive + verified", 1.3],
+    ["NOT YET MEASURED", missing || EMDASH, 1.9]].forEach(([k, v, w]) => {
+    sl.addText([{ text: k + "\n", options: { fontSize: 8, color: C.teal, bold: true, charSpacing: 2 } },
+      { text: v, options: { fontSize: 8.5, color: C.white } }],
+      { x: mx, y: 4.83, w, h: 0.72, fontFace: FB, valign: "middle", margin: 0 });
+    mx += w + 0.05;
+  });
 })();
 
 // 2. The clock
@@ -108,7 +140,7 @@ const cover = Q.cover || {};
     const x = x0 + (i + 0.5) * (x1 - x0) / n;
     const hit = Number(r.findings) > 0;
     sl.addShape(pres.shapes.OVAL, { x: x - 0.09, y: y - 0.09, w: 0.18, h: 0.18,
-      fill: { color: hit ? C.crit : C.tealMid }, line: { type: "none" } });
+      fill: { color: hit ? C.crit : C.teal }, line: { type: "none" } });
     const up = i % 2 === 0;
     sl.addText(s(r.date), { x: x - 0.45, y: up ? y - 0.75 : y + 0.2, w: 0.9, h: 0.22, fontSize: 8, fontFace: FB,
       color: C.tealDark, bold: true, align: "center", margin: 0 });
@@ -135,7 +167,7 @@ const cover = Q.cover || {};
   });
   if (!rows.length) rows.push([{ text: "none" }, "No critical, high or medium finding on the observed estate.", "", "", "", "", ""]);
   table(sl, ["Severity", "Finding", "Asset", "Evidence", "Deadline", "Fix", "Effort"], rows,
-    { y: 1.15, colW: [0.7, 1.7, 1.6, 1.7, 0.75, 2.1, 0.45], fontSize: 7, rowH: 0.34 });
+    { y: 1.3, colW: [0.7, 1.7, 1.6, 1.7, 0.75, 2.1, 0.45], fontSize: 7, rowH: 0.34 });
 })();
 
 // 4. Certificate estate
@@ -149,7 +181,7 @@ const cover = Q.cover || {};
       const y = 1.5 + k * 0.42;
       sl.addText(cut(it.name, 30), { x, y, w: 2.95, h: 0.18, fontSize: 7.5, fontFace: FB, color: C.ink, margin: 0 });
       sl.addShape(pres.shapes.RECTANGLE, { x, y: y + 0.19, w: Math.max(0.05, 2.4 * it.count / max), h: 0.16,
-        fill: { color: C.tealMid }, line: { type: "none" } });
+        fill: { color: C.teal }, line: { type: "none" } });
       sl.addText(s(it.count), { x: x + 2.45, y: y + 0.15, w: 0.5, h: 0.22, fontSize: 8, fontFace: FB,
         color: C.ink, bold: true, margin: 0 });
     });
@@ -172,7 +204,7 @@ const cover = Q.cover || {};
       color: r[k] && k !== "not tested" ? C.white : C.ink } }))));
   if (!rows.length) rows.push(["no TLS or SSH service observed", "", "", "", ""]);
   table(sl, ["Service", "Hybrid PQ", "Classical only", "No TLS 1.3", "Not tested"], rows,
-    { y: 1.2, colW: [2.4, 1.7, 1.7, 1.7, 1.7], fontSize: 10, rowH: 0.42 });
+    { y: 1.36, colW: [2.4, 1.7, 1.7, 1.7, 1.7], fontSize: 10, rowH: 0.42 });
   sl.addText("Hybrid PQ = X25519MLKEM768 or another ML-KEM hybrid accepted (Shodan's own TLS 1.3 test). " +
     "Quick fix where 'classical only': a TLS library upgrade or one setting on modern stacks. " +
     "'Not tested' is not a gap; verification mode confirms it.",
@@ -183,8 +215,8 @@ const cover = Q.cover || {};
 (() => {
   const sl = slideOf("Outside-in only", "What we cannot see from outside: five questions for the workshop");
   (Q.not_visible || []).forEach((n, i) => {
-    const y = 1.2 + i * 0.72;
-    sl.addShape(pres.shapes.RECTANGLE, { x: 0.4, y, w: 0.08, h: 0.58, fill: { color: C.tealMid }, line: { type: "none" } });
+    const y = 1.36 + i * 0.72;
+    sl.addShape(pres.shapes.RECTANGLE, { x: 0.4, y, w: 0.08, h: 0.58, fill: { color: C.teal }, line: { type: "none" } });
     sl.addText(s(n.area), { x: 0.6, y, w: 3.0, h: 0.58, fontSize: 11, fontFace: FB, color: C.tealDark, bold: true,
       valign: "middle", margin: 0 });
     sl.addText(s(n.question), { x: 3.7, y, w: 5.9, h: 0.58, fontSize: 10, fontFace: FB, color: C.ink,
@@ -200,9 +232,9 @@ const cover = Q.cover || {};
       fill: { color: RAG[r.rag] || C.green } } }, { text: s(r.findings), options: { align: "center" } },
     s(r.worst || "no finding")]);
   table(sl, ["Framework / clause", "Status", "Findings", "Worst severity"], rows,
-    { y: 1.15, colW: [4.6, 1.3, 1.3, 2.0], fontSize: 9, rowH: 0.36 });
+    { y: 1.3, colW: [4.6, 1.3, 1.3, 2.0], fontSize: 9, rowH: 0.34 });
   sl.addText("Not legal advice. Status reflects only what is observable from outside.",
-    { x: 0.4, y: 4.85, w: 9.2, h: 0.25, fontSize: 8.5, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
+    { x: 0.4, y: 4.95, w: 9.2, h: 0.25, fontSize: 8.5, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
 })();
 
 // 8. Roadmap
@@ -224,7 +256,7 @@ const cover = Q.cover || {};
     sl.addText(when, { x, y: 1.2, w: 2.2, h: 0.4, fontSize: 11, fontFace: FB, color: C.white, bold: true,
       align: "center", valign: "middle", margin: 0 });
     sl.addText(what, { x, y: 1.7, w: 2.2, h: 2.1, fontSize: 9, fontFace: FB, color: C.ink, valign: "top", margin: 0.04 });
-    sl.addText("Partner service: " + svc, { x, y: 3.85, w: 2.2, h: 0.55, fontSize: 8, fontFace: FB, color: C.tealMid,
+    sl.addText("Partner service: " + svc, { x, y: 3.85, w: 2.2, h: 0.55, fontSize: 8, fontFace: FB, color: C.tealDark,
       bold: true, valign: "top", margin: 0.04 });
   });
   sl.addText("First sizing: " + s(eff.S || 0) + " small, " + s(eff.M || 0) + " medium, " + s(eff.L || 0) +
@@ -239,7 +271,7 @@ const cover = Q.cover || {};
     { text: s(c.worst).toUpperCase(), options: { bold: true, color: (SEV[c.worst] || SEV.low)[1], fill: { color: (SEV[c.worst] || SEV.low)[0] } } }]);
   if (!rows.length) rows.push(["", "No finding.", "", ""]);
   table(sl, ["Check", "What it tests", "Findings", "Worst"], rows.slice(0, 11),
-    { x: 0.4, y: 1.1, w: 5.6, colW: [0.55, 3.35, 0.8, 0.9], fontSize: 7.5, rowH: 0.27 });
+    { x: 0.4, y: 1.3, w: 5.6, colW: [0.55, 3.35, 0.8, 0.9], fontSize: 7.5, rowH: 0.27 });
   const notYet = Object.keys(Q.not_yet_checked || {}).sort().join(", ");
   const unknowns = (Q.unknowns || []).length;
   sl.addText([
@@ -248,7 +280,7 @@ const cover = Q.cover || {};
     { text: "Not verifiable from outside: ", options: { bold: true } }, { text: unknowns + " service(s), listed in the CSV.\n\n" },
     { text: "Not yet checked in this release: ", options: { bold: true } }, { text: notYet + ".\n\n" },
     { text: "Machine-readable inventory: ", options: { bold: true } }, { text: "CycloneDX 1.6 CBOM and findings CSV delivered with this deck." },
-  ], { x: 6.2, y: 1.1, w: 3.45, h: 3.9, fontSize: 8, fontFace: FB, color: C.ink, valign: "top", margin: 0 });
+  ], { x: 6.2, y: 1.3, w: 3.45, h: 3.7, fontSize: 8, fontFace: FB, color: C.ink, valign: "top", margin: 0 });
 })();
 
 pres.writeFile({ fileName: OUT }).then(() => console.log("OK " + OUT)).catch((e) => {

@@ -461,7 +461,7 @@ add(
   SPACER(120),
 
   H2("5.1 Findings — \"what is exposed\""),
-  RP([{ t: "File: " }, { t: "<Company>_Shodan_Findings.pptx", mono: true }]),
+  RP([{ t: "File: " }, { t: "<Company>_Herkos_Findings.pptx", mono: true }]),
   P("The factual inventory. Every internet-facing system found, each rated Critical / High / Medium / Low, each with the evidence behind it."),
   BULLET("An executive summary with counts at each severity."),
   BULLET("A findings index, then one card per finding: what it is, the evidence, why it matters, and how to fix it."),

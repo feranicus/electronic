@@ -324,7 +324,7 @@ def build(outdir):
 
     env = {**os.environ, "DECK_LANG": os.environ.get("DECK_LANG", "en")}
     jobs = [
-        ("build_findings_deck.js", [fp], "%s_Shodan_Findings.pptx" % SAFE),
+        ("build_findings_deck.js", [fp], "%s_Herkos_Findings.pptx" % SAFE),
         ("build_cbiq_deck.js", [os.path.join(outdir, "cbiq.json")], "%s_C-BIQ.pptx" % SAFE),
         ("build_geopol_deck.js", [os.path.join(outdir, "geopol.json")], "%s_GEOPOL.pptx" % SAFE),
     ]

@@ -3953,7 +3953,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
 
 def findings_md(o):
     t = o["target"]; s = o["summary"]
-    L = [f"# {t['company']} — Shodan findings", "", f"- Scope: {t['scope']}",
+    L = [f"# {t['company']} — Herkos findings", "", f"- Scope: {t['scope']}",
          f"- Records: {s['records']} · IPs: {s['unique_ips']} · dropped FPs: {s['dropped_false_positives']} · behind CDN: {s['behind_cdn']}",
          f"- Severity: CRIT {s['critical']} · HIGH {s['high']} · MED {s['medium']} · LOW {s['low']}", ""]
     if s.get("partial_estate"):

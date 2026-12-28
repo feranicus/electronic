@@ -317,6 +317,67 @@ def test_the_sample_report_renders_into_a_nine_slide_deck(tmp_path):
     assert "Crypto Exposure and Quantum Readiness" in text and "Trojan Empire" in text
 
 
+def _fills(path):
+    import collections
+    import re
+    import zipfile
+    z = zipfile.ZipFile(str(path))
+    n = collections.Counter()
+    for name in z.namelist():
+        if name.startswith("ppt/slides/slide") and name.endswith(".xml"):
+            n.update(re.findall(r'srgbClr val="(\w{6})"', z.read(name).decode("utf-8")))
+    cover = z.read("ppt/slides/slide1.xml").decode("utf-8")
+    return n, re.search(r"<p:bg>.*?srgbClr val=\"(\w{6})\"", cover, re.S).group(1)
+
+
+def test_the_quantum_deck_wears_the_same_colours_as_the_findings_deck(tmp_path):
+    """28 Dec 2026, the operator: "the colors are not S4biz like the rest of the presentations".
+    Every colour was mapped; the deck led with the theme's SECOND one. Built with a partner theme
+    whose three stops are unmistakable, both covers and both leading colours must agree."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node not on PATH")
+    theme = tmp_path / "theme.json"
+    theme.write_text(json.dumps({"name": "P", "wordmark": "P", "powered_by": "Powered by cybergod.ai",
+                                 "palette": {"brandLight": "11AA22", "brandMid": "BB00BB",
+                                             "brandDark": "223344"}}), encoding="utf-8")
+    seen = {}
+    for script, sample in (("build_quantum_deck.js", "quantum.sample.json"),
+                           ("build_findings_deck.js", "findings.sample.json")):
+        out = tmp_path / (script + ".pptx")
+        r = subprocess.run(["node", os.path.join(SCRIPTS, script),
+                            os.path.join(SCRIPTS, "..", "sample", sample), str(out)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=120, env=dict(os.environ, BRAND_THEME=str(theme)))
+        if "Cannot find module 'pptxgenjs'" in (r.stderr or ""):
+            pytest.skip("pptxgenjs not resolvable here (the gate image sets NODE_PATH)")
+        assert r.returncode == 0, r.stderr[-600:]
+        seen[script] = _fills(out)
+        import zipfile
+        text = "".join(zipfile.ZipFile(str(out)).read(n).decode("utf-8")
+                       for n in zipfile.ZipFile(str(out)).namelist() if n.startswith("ppt/slides/slide"))
+        assert "cybergod" not in text.lower() and "Powered by herkos.net" in text, script
+    (q, q_bg), (f, f_bg) = seen["build_quantum_deck.js"], seen["build_findings_deck.js"]
+    assert q_bg == f_bg == "11AA22", (q_bg, f_bg)
+    assert q["BB00BB"] == 0 and q["11AA22"] > 10 and q["223344"] > 10, dict(q)
+
+
+def test_the_main_report_is_herkos_findings_in_name_and_inside():
+    run, deck = _src("run_assessment.py"), _src("build_findings_deck.js")
+    assert '_Herkos_Findings{_L}.pptx' in run and "Shodan_Findings" not in run + deck + _src("demo_build.py")
+    assert 's.addText("HERKOS FINDINGS"' in deck and '" Herkos Findings"' in deck
+    for gone in ("Shodan external", "via Shodan", "Shodan host-record", "Shodan matches"):
+        assert gone not in deck, gone
+
+
+def test_prose_written_by_the_shards_is_not_reported_as_not_used():
+    """microsoft.com: 16 of 16 findings written by four models, and the run ended "not used"."""
+    run = _src("run_assessment.py")
+    assert 'qwen_used=bool(q.get("status") == "ok" or _authors)' in run
+    assert run.index("_authors = [") < run.index('evt="assess_done"') < run.index('_pg("AI enrichment: "')
+
+
 def test_the_assessment_builds_the_deck_and_lists_every_file():
     src = _src("run_assessment.py")
     assert '"build_quantum_deck.js", os.path.join(a.outdir,"quantum.json"), d6' in src

@@ -15,7 +15,7 @@ Runs recon + deck straight inside the container. Outputs land in `..\shodan-out`
     # full run with your Shodan key — writes filters.md, findings.json/md, and the .pptx
     .\test-shodan.ps1 -Seed "keb.de" -ShodanKey "YOUR_SHODAN_KEY"
 
-Check `..\shodan-out\filters.md` (the Super-Filters artifact) and the `*_Shodan_Findings.pptx`.
+Check `..\shodan-out\filters.md` (the Super-Filters artifact) and the `*_Herkos_Findings.pptx`.
 
 ## Stage 2 — from the Hermes chat
     .\run-hermes-shodan.ps1 -OpenAIKey "doo_v1_..." -ShodanKey "YOUR_SHODAN_KEY"

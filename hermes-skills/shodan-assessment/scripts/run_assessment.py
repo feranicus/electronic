@@ -795,7 +795,7 @@ def main():
     co = a.company or fj["target"]["company"]
     safe = "".join(c if c.isalnum() or c in ".-" else "_" for c in co)
 
-    _pg("Building 3 VIP decks (Shodan / C-BIQ / GEOPOL)", 91)
+    _pg("Building the decks (Herkos Findings / C-BIQ / GEOPOL / Quantum Readiness)", 91)
     # 2) DERIVE cbiq + geopol (deterministic — no LLM)
     cj = derive_cbiq(fj); gj = derive_geopol(fj, ident, cj)
     json.dump(cj, open(os.path.join(a.outdir,"cbiq.json"),"w"), indent=2, ensure_ascii=False)
@@ -814,7 +814,7 @@ def main():
 
     # 3) build all 3 decks
     _L = _suffix(a.lang)
-    d1=os.path.join(a.outdir,f"{safe}_Shodan_Findings{_L}.pptx")
+    d1=os.path.join(a.outdir,f"{safe}_Herkos_Findings{_L}.pptx")
     d2=os.path.join(a.outdir,f"{safe}_C-BIQ{_L}.pptx")
     d3=os.path.join(a.outdir,f"{safe}_GEOPOL{_L}.pptx")
     # DE: translate the engine's own deterministic English (finding titles, controls, bucket
@@ -949,10 +949,13 @@ def main():
     s=fj["summary"]
     if fj.get("target",{}).get("qa_note"): print(fj["target"]["qa_note"])
     q = fj.get("target", {}).get("qwen", {}) or {}
+    # On a large estate the whole-estate call is skipped and parallel shards write the prose
+    # (microsoft.com, 28 Dec 2026: 16 of 16 findings written by four models, reported "not used").
+    _authors = [str(m) for m in fj.get("target", {}).get("enrich_authors") or []]
     _ms = int((_t.time()-_t0)*1000)
     _ev(evt="assess_done", company=co, lang=a.lang, crit=s["critical"], high=s["high"], med=s["medium"], low=s["low"],
-        decks=sum(1 for x in (ok1, ok2, ok3, ok6) if x), qwen_used=(q.get("status") == "ok"),
-        qwen_model=q.get("model"), qwen_cost_usd=q.get("cost_usd", 0), total_ms=_ms)
+        decks=sum(1 for x in (ok1, ok2, ok3, ok6) if x), qwen_used=bool(q.get("status") == "ok" or _authors),
+        qwen_model=q.get("model") or (", ".join(_authors) or None), qwen_cost_usd=q.get("cost_usd", 0), total_ms=_ms)
     # --- persistent cost ledger (survives Loki retention) + lifetime snapshot for Grafana ---
     try:
         import cost_ledger as _CL
@@ -967,7 +970,8 @@ def main():
             _ev(evt="cost_snapshot", ledger=_CL.LEDGER, **_tot)
     except Exception as _e:
         print(f"[warn] cost ledger: {_e}", file=sys.stderr)
-    _pg("AI enrichment: " + (f"{q.get('status')} - {q.get('model')} - {q.get('tokens_in',0)+q.get('tokens_out',0)} tok - ~${q.get('cost_usd',0):.4f}" if q else "not used"), 99)
+    _pg("AI enrichment: " + (f"{q.get('status')} - {q.get('model')} - {q.get('tokens_in',0)+q.get('tokens_out',0)} tok - ~${q.get('cost_usd',0):.4f}" if q.get("status") == "ok"
+                              else "used - " + ", ".join(_authors) if _authors else "not used"), 99)
     print("==== ASSESSMENT COMPLETE ====")
     print(f"Company: {co}   scope: {fj['target']['scope']}")
     print(f"Findings: CRIT {s['critical']} · HIGH {s['high']} · MED {s['medium']} · LOW {s['low']}  (IPs {s['unique_ips']}, dropped {s.get('dropped_false_positives',0)} FP)")

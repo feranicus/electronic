@@ -429,13 +429,13 @@ node build_deck.js
 
 # Render to PDF then to JPGs for visual QA
 python3 /mnt/skills/public/pptx/scripts/office/soffice.py \
-  --headless --convert-to pdf <Customer>_Shodan_Findings_Internal.pptx
+  --headless --convert-to pdf <Customer>_Herkos_Findings_Internal.pptx
 rm -f slide-*.jpg
-pdftoppm -jpeg -r 100 <Customer>_Shodan_Findings_Internal.pdf slide
+pdftoppm -jpeg -r 100 <Customer>_Herkos_Findings_Internal.pdf slide
 
 # Or get a thumbnail grid (3 cols x 4 rows per grid)
 python3 /mnt/skills/public/pptx/scripts/thumbnail.py \
-  <Customer>_Shodan_Findings_Internal.pptx
+  <Customer>_Herkos_Findings_Internal.pptx
 ```
 
 ### QA checklist — look for these in the rendered slides
@@ -511,7 +511,7 @@ const TOTAL = /* fill in based on §7 */;
 // ... low findings (combined 2x2)
 // Mitigation mapping · Caveats · Next Steps
 
-pres.writeFile({ fileName: `/home/claude/${customer}/${customer}_Shodan_Findings_Internal.pptx` });
+pres.writeFile({ fileName: `/home/claude/${customer}/${customer}_Herkos_Findings_Internal.pptx` });
 ```
 
 ---
