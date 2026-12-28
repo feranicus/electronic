@@ -518,7 +518,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-28 05:24 UTC from git `88d653c` (2026-12-26) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-28 15:26 UTC from git `01329d7` (2026-12-28) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -534,7 +534,7 @@ releases. No firewall changes, ever.
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 118 | `tests/test_*.py` |
+| Test files | 119 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, stackretire, stagegate, tasks | `deploy/` |

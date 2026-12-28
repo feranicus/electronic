@@ -29,11 +29,14 @@ no telemetry copies. It builds its own state from the committed demo fixtures (R
 That keeps the /privacy claim true without adding a second location to disclose, and means a
 staging compromise leaks nothing about anyone.
 """
+import hashlib
+import io
 import json
 import re
 import os
 import subprocess
 import sys
+import tarfile
 import time
 
 from recover import SSH, USER, sections
@@ -491,13 +494,19 @@ fi
 # Correct. Hash the engine files INSIDE the container and compare to what was just shipped.
 # This is the same doctrine as the production engine_is_current() verify: a container that
 # started is not the code that shipped.
-docker exec "$C" sh -c 'cd /opt/shodan-skill && sha256sum scripts/shodan_recon.py scripts/enrich.py \
-  scripts/run_assessment.py 2>/dev/null | md5sum | cut -c1-12' > /tmp/eh 2>/dev/null
-EH=$(cat /tmp/eh 2>/dev/null)
-LH=$(cd /opt/colt-stack/hermes-skills/shodan-assessment && sha256sum scripts/shodan_recon.py \
-  scripts/enrich.py scripts/run_assessment.py 2>/dev/null | md5sum | cut -c1-12)
-[ -n "$EH" ] && [ "$EH" = "$LH" ] && chk engine_fresh yes "container engine == shipped sources ($EH)" \
-  || chk engine_fresh no "container=$EH shipped=$LH — the container is NOT running what we sent"
+#
+# COMPARED TO THE COMMIT, NEVER TO A FOLDER ON THIS BOX (28 Dec 2026). It used to hash the sources in
+# /opt/colt-stack. Since the twin PULLS the CI image nobody uploads those any more, so the first release
+# that changed the engine was refused for being newer than the leftovers. engine.want comes from git.
+WANT=/opt/stagegate/engine.want
+WN=$(grep -c . "$WANT" 2>/dev/null); WN=${WN:-0}
+if [ "$WN" -lt 20 ]; then
+  chk engine_fresh no "no list of the commit's engine files to compare with ($WN lines in $WANT) - nothing was measured"
+elif DIFF=$(docker exec -i "$C" sh -c 'cd /opt/shodan-skill && sha256sum -c --quiet -' < "$WANT" 2>/dev/null); then
+  chk engine_fresh yes "all $WN engine files in the container are the ones of this commit"
+else
+  chk engine_fresh no "the container is NOT running this commit's engine: $(printf '%s' "$DIFF" | head -5 | tr '\n' ' ')($(printf '%s\n' "$DIFF" | grep -c .) of $WN; none named = the container could not be read)"
+fi
 
 # WHICH container, and which image? engine_fresh says the bytes differ; it cannot say WHY, and the
 # two causes have opposite repairs: a stale build (rebuild) versus a DIFFERENT container answering
@@ -977,6 +986,32 @@ fi
 '''
 
 
+ENGINE_DIR = "hermes-skills/shodan-assessment"
+
+
+def engine_manifest():
+    """`sha256  path` for every engine file of the COMMIT being released, in sha256sum's own format.
+
+    From `git archive`, with line endings pinned to LF: that is what CI builds the image from and what a laptop
+    packs, so a Windows working tree cannot change the answer. "" when git cannot say, and then
+    engine_fresh FAILS rather than passing on nothing."""
+    try:
+        r = subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive",
+                            "--format=tar", "HEAD", ENGINE_DIR], cwd=HERE, capture_output=True, timeout=180)
+        if r.returncode != 0:
+            return ""
+        out = []
+        with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
+            for m in tar.getmembers():
+                rel = m.name[len(ENGINE_DIR) + 1:]
+                code = rel.startswith("scripts/") and (rel.endswith((".py", ".js")) or rel.startswith("scripts/i18n/"))
+                if m.isfile() and (code or rel in ("package.json", "package-lock.json", "requirements.txt")):
+                    out.append("%s  %s" % (hashlib.sha256(tar.extractfile(m).read()).hexdigest(), rel))
+        return "\n".join(sorted(out)) + "\n"
+    except (OSError, subprocess.SubprocessError, tarfile.TarError):
+        return ""
+
+
 def health_script(wait_for_app=False):
     """The health run, optionally preceded by the readiness wait. ONE HOME for assembling it.
 
@@ -1226,7 +1261,8 @@ def _run(reboot_test=True, quiet=False):
     ship_q = ("mkdir -p /opt/stagegate\ncat >/opt/stagegate/quorum.py <<'PYEOF'\n%s\nPYEOF\n"
               "docker exec colt-web mkdir -p /opt/stagegate 2>/dev/null || true\n"
               "docker cp /opt/stagegate/quorum.py colt-web:/opt/stagegate/quorum.py "
-              "2>/dev/null || true\n" % q)
+              "2>/dev/null || true\n"
+              "cat >/opt/stagegate/engine.want <<'WANTEOF'\n%sWANTEOF\n" % (q, engine_manifest()))
     out, _err, _rc = ssh_script(ship_q + HEALTH, timeout=600)
     checks = parse_checks(out)
     if "#### HEALTH_END" not in out:
