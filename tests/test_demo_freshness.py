@@ -47,6 +47,7 @@ def test_the_stamp_covers_the_fixture_the_builders_and_the_brand_layer():
 
 def test_a_rebuild_replaces_the_stale_files_and_stamps_them(demo, monkeypatch):
     (demo / "Trojan_Empire_GEOPOL.pptx").write_bytes(b"old colt deck")
+    (demo / "Trojan_Empire_Shodan_Findings.pptx").write_bytes(b"renamed 28 Dec 2026")
 
     def fake_run(cmd, **kw):
         out = cmd[cmd.index("--out") + 1]
@@ -58,6 +59,7 @@ def test_a_rebuild_replaces_the_stale_files_and_stamps_them(demo, monkeypatch):
     monkeypatch.setattr(M.subprocess, "run", fake_run)
     assert M._ensure_demo()
     assert (demo / "Trojan_Empire_GEOPOL.pptx").read_bytes() == b"new s4biz deck"
+    assert not (demo / "Trojan_Empire_Shodan_Findings.pptx").exists(), "both names on the demo page"
     assert (demo / M._DEMO_STAMP).read_text() == M._demo_inputs_hash()
     assert not [p for p in demo.iterdir() if p.name.startswith(".build-")], "temp dir left behind"
 

@@ -577,6 +577,10 @@ def _ensure_demo() -> bool:
             if r.returncode == 0 and built:
                 for f in built:
                     os.replace(f, DEMO_DIR / f.name)
+                # A renamed artifact must not stay on the page beside its successor.
+                for old in list(DEMO_DIR.glob("*.pptx")) + list(DEMO_DIR.glob("*.html")):
+                    if old.name not in {f.name for f in built}:
+                        old.unlink(missing_ok=True)
                 (DEMO_DIR / _DEMO_STAMP).write_text(want)
                 _log(evt="demo_build", result="ok", stamp=want, files=len(built))
             shutil.rmtree(tmp, ignore_errors=True)

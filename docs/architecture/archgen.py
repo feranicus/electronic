@@ -48,8 +48,10 @@ FE = os.path.join(ROOT, "webapp", "frontend")
 # ====================================================================== measuring
 
 def _read(p):
+    # LINE ENDINGS ARE THE PLATFORM'S BUSINESS: a Windows checkout has CRLF, and a regex written with \n
+    # then measured nothing (REBUILDS read as empty on the owner's PC, 26 Dec 2026).
     with open(p, "rb") as fh:
-        return fh.read().decode("utf-8", "replace")
+        return fh.read().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def _git(*a):
@@ -159,7 +161,28 @@ def measure():
             timers.setdefault(name, [])
             if m.group(2).strip() not in timers[name]:
                 timers[name].append(m.group(2).strip())
+    # agents that write their own unit text: named by the .timer they install, never by the file
+    for p in glob.glob(os.path.join(ROOT, "deploy", "*", "*.py")):
+        txt = _read(p)
+        unit = re.search(r"/etc/systemd/system/([a-z0-9-]+)\.timer", txt)
+        if not unit:
+            continue
+        for m in re.finditer(r"(OnCalendar|OnUnitActiveSec)=([^\"'\n\\]+)", txt):
+            timers.setdefault(unit.group(1), [])
+            if m.group(2).strip() not in timers[unit.group(1)]:
+                timers[unit.group(1)].append(m.group(2).strip())
     f["timers"] = dict(sorted(timers.items()))
+
+    def const(path, name):
+        m = re.search(r'(?m)^%s\s*=\s*"?([^"\n#]+?)"?\s*(#.*)?$' % name, _read(path)) if os.path.exists(path) else None
+        return m.group(1).strip() if m else "n/a"
+    jop = os.path.join(ROOT, "deploy", "joplin", "agent.py")
+    f["joplin"] = {"image": const(jop, "IMAGE"), "port": const(jop, "PORT"), "machine": const(jop, "MACHINE")}
+    ver = os.path.join(ROOT, "deploy", "crm", "VERSION")
+    f["crm_release"] = {"tag": const(ver, "SOURCE_TAG"), "patch": const(ver, "PATCH")}
+    boards = os.path.join(ROOT, "deploy", "estate", "boards.py")
+    f["estate_sites"] = re.findall(r'(?m)^    "([a-z0-9.-]+)": \{"uid"', _read(boards)) if os.path.exists(boards) else []
+    f["mom_project"] = const(os.path.join(APP, "mom_tasks.py"), "PROJECT_NAME")
 
     ship = _read(os.path.join(ROOT, "ship.py"))
     f["engine_files_verified"] = len(_list_literal(os.path.join(ROOT, "ship.py"), "ENGINE_FILES") or [])
@@ -410,20 +433,35 @@ def render_svg(f):
         xd = xc + iw + 12
         y = y0
         y = cv.box("crm", xd, y, iw, "CRM - crm.herkos.net (deploy/crm)", [
-            "warpdrive v2.31.1: crm-app, crm-ws, crm-worker, crm-postgres, crm-garage (S3)",
+            "warpdrive %s + %s (deploy/crm/VERSION): crm-app, crm-ws, crm-worker, crm-postgres, crm-garage (S3)"
+            % (f["crm_release"]["tag"], f["crm_release"]["patch"]),
             "sign-in: herkos.net code via crmgate OIDC (RS256 id_token); Gmail sync for @s4biz.io mailboxes",
-            "crm-sync every 5 min (roster in, snapshot out to Admin -> CRM), crm-backup 03:52 UTC"], C["biz"])
+            "crm-sync every 5 min (roster in, snapshot out to Admin -> CRM), crm-backup 03:52 UTC; crmboard.watch_mail "
+            "tells once when a mailbox stops syncing"], C["biz"])
         y = cv.box("tasks", xd, y, iw, "Tasks - tasks.herkos.net (Kaneo, deploy/tasks)", [
             "tasks-kaneo 2.53.0 + tasks-postgres; sign-in through taskgate (herkos.net code)",
-            "tasks-sync every 5 min, tasks-backup 03:37 UTC; Admin -> Kaneo tab"], C["biz"])
+            "tasks-sync every 5 min, tasks-backup 03:37 UTC; Admin -> Kaneo tab",
+            "momtasks.py (operator's PC, hourly Windows task via pctask.py): MOM deck action items -> app/mom_tasks.py "
+            "in colt-web -> Kaneo project %s, each once (no model)" % f["mom_project"]], C["biz"])
+        jt = f["timers"].get("joplin-nightly") or ["n/a"]
+        y = cv.box("joplin", xd, y, iw, "Joplin - private notes (deploy/joplin)", [
+            "%s on 127.0.0.1:%s only; tailscale serve publishes it inside the operator's Tailscale network as %s, "
+            "nothing on the internet" % (f["joplin"]["image"], f["joplin"]["port"], f["joplin"]["machine"]),
+            "python ship.py --joplin installs or repairs; joplin-nightly %s: backup, restore test, off-box copy, health, "
+            "Tailscale key expiry" % ", ".join(jt)], C["biz"])
         y = cv.box("sibs", xd, y, iw, "Sibling projects on the same droplet (own repos, own ship.py)", [
             "jobhw.org: jhw-web + ever-jobs (job search engine); its 24/7 apply agent runs on the twin",
-            "s4biz.io: s4biz-web + s4biz-promtail; holds its own copy of the inference key (import_secrets.py)",
-            "joplin (private notes, Tailscale only)"], C["biz"])
+            "s4biz.io: s4biz-web + s4biz-promtail; holds its own copy of the inference key (import_secrets.py)"],
+            C["biz"])
         y = cv.box("obs", xd, y, iw, "Observability (shared, VideoDead's stack kept)", [
             "videodead-loki-1: the ONE Loki every promtail pushes to; Grafana at herkos.net/observe; Prometheus, "
             "cAdvisor, node-exporter",
-            "VideoDead app half removed 20 Dec 2026 except api + redis (its caddy declares depends_on api)"], C["obs"])
+            "VideoDead app half removed 20 Dec 2026 except api + redis (its caddy declares depends_on api)",
+            "deploy/estate/agent.py: --collect measures containers, disk, sites and backups into Loki (job=estate); "
+            "--grafana installs the boards of deploy/estate/boards.py (%s) and proves each panel"
+            % ", ".join(f["estate_sites"]),
+            "deploy/estate/storage.py: needed / way back / junk / you decide; ship.py cleans junk and reports both "
+            "droplets (deploy/estate/report.py)"], C["obs"])
         tl = ["%s: %s" % (k, ", ".join(v)) for k, v in f["timers"].items()]
         y = cv.box("host", xd, y, iw, "Host systemd timers (installed by ship.py)", tl + [
             "cvewatch: CycloneDX SBOM per image id in /var/lib/cvewatch/sbom, re-scanned daily by Trivy"], C["host"])

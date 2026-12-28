@@ -359,7 +359,7 @@ pageNum++;
   s.addShape(R(), { x: 0.4, y: 4.62, w: 9.3, h: 0.6, fill: { color: C.light }, line: { type: "none" } });
   s.addShape(R(), { x: 0.4, y: 4.62, w: 0.07, h: 0.6, fill: { color: C.teal }, line: { type: "none" } });
   s.addText([{ text: "Three layers:  ", options: { bold: true, color: C.tealDark } },
-    { text: "Shodan says what's open " + MIDDOT + " C-BIQ says what it costs " + MIDDOT + " ", options: { color: C.ink } },
+    { text: "Herkos Findings says what's open " + MIDDOT + " C-BIQ says what it costs " + MIDDOT + " ", options: { color: C.ink } },
     { text: "GEOPOL says who's coming and why.", options: { bold: true, color: C.tealDark } }],
     { x: 0.6, y: 4.62, w: 9.0, h: 0.6, fontSize: 9.5, fontFace: FB, valign: "middle", margin: 0 });
 })();

@@ -116,7 +116,7 @@ export default function Landing() {
       { s: "me", t: "/assess Volkswagen AG", cmd: "/assess" },
       { s: "them", typ: 1000, t: tx("Assessing Volkswagen AG ...") },
       { s: "them", typ: 1600, t: tx("[auto] 9 ASNs / 41 domains / internal-CA VW-CA-PROC-09 / sweeping Shodan...") },
-      { s: "file", fn: "VW_Shodan_Findings.pptx", fs: tx("2 CRIT / 4 HIGH / evidence + fixes"), typ: 900 },
+      { s: "file", fn: "VW_Herkos_Findings.pptx", fs: tx("2 CRIT / 4 HIGH / evidence + fixes"), typ: 900 },
       { s: "file", fn: "VW_C-BIQ.pptx", fs: tx("portfolio ALE EUR 11M-29M") },
       { s: "file", fn: "VW_GEOPOL.pptx", fs: tx("APT41/Winnti +4 adversaries") },
       { s: "file", fn: "VW_DELTAS.pptx", fs: tx("value the fix buys back") },

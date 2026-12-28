@@ -86,7 +86,7 @@ real ASN.
 ### 2e. Build the deck
 ```
 node /root/.hermes/skills/shodan-assessment/scripts/build_findings_deck.js \
-    /root/work/findings.json "/root/work/<Company>_Shodan_Findings.pptx"
+    /root/work/findings.json "/root/work/<Company>_Herkos_Findings.pptx"
 ```
 
 ### findings.json schema

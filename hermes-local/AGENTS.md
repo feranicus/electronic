@@ -14,7 +14,7 @@ Example: `shodan-assessment keb.de`
 - Do NOT search for skills, do NOT list skills, do NOT install whois/dig/tools, do NOT
   browse shodan.io. The command already exists on PATH and does everything.
 - It prints `ASSESSMENT COMPLETE` and writes THREE files to `/root/work`:
-  `<Company>_Shodan_Findings.pptx`, `<Company>_C-BIQ.pptx`, `<Company>_GEOPOL.pptx`.
+  `<Company>_Herkos_Findings.pptx`, `<Company>_C-BIQ.pptx`, `<Company>_GEOPOL.pptx`.
 - After it finishes: **attach those three .pptx files** in the chat and post the printed
   summary (Critical/High/Medium/Low counts + portfolio ALE + actor count).
 - If it's behind a CDN / very few IPs, re-run with the real network:

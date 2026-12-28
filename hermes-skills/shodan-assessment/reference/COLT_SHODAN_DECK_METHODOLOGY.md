@@ -463,13 +463,13 @@ node build_deck.js
 
 # Render to PDF + JPGs
 python3 /mnt/skills/public/pptx/scripts/office/soffice.py \
-  --headless --convert-to pdf <Customer>_Shodan_Findings_Internal.pptx
+  --headless --convert-to pdf <Customer>_Herkos_Findings_Internal.pptx
 rm -f slide-*.jpg
-pdftoppm -jpeg -r 100 <Customer>_Shodan_Findings_Internal.pdf slide
+pdftoppm -jpeg -r 100 <Customer>_Herkos_Findings_Internal.pdf slide
 
 # Visual check via thumbnail grid (3 grids of 12 slides each)
 python3 /mnt/skills/public/pptx/scripts/thumbnail.py \
-  <Customer>_Shodan_Findings_Internal.pptx
+  <Customer>_Herkos_Findings_Internal.pptx
 ```
 
 View the three `thumbnails-*.jpg` files. Look for:
@@ -493,17 +493,17 @@ Do not iterate more than once on cosmetic fixes. The first pass + one targeted f
 ## 8. Output & Hand-off
 
 ```bash
-cp /home/claude/<customer>/<Customer>_Shodan_Findings_Internal.pptx \
+cp /home/claude/<customer>/<Customer>_Herkos_Findings_Internal.pptx \
    /mnt/user-data/outputs/
 ```
 
 Then call `present_files` with the absolute outputs path. File naming convention:
 
 ```
-<Customer>_Shodan_Findings_Internal.pptx
+<Customer>_Herkos_Findings_Internal.pptx
 ```
 
-Examples: `Commerzbank_Shodan_Findings_Internal.pptx`, `SGS_Shodan_Findings_Internal.pptx`, `Innopolis_Shodan_Findings_Internal.pptx`.
+Examples: `Commerzbank_Herkos_Findings_Internal.pptx`, `SGS_Herkos_Findings_Internal.pptx`, `Innopolis_Herkos_Findings_Internal.pptx`.
 
 ---
 

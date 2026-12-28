@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Cybergod-branded Shodan Findings deck generator (data-driven).
+/* Herkos Findings deck generator (data-driven).
    Layout ported verbatim from the hand-authored VIP builder (build_ubs_findings.js):
    palette C{}, fonts FH/FB/FM/FD/FA, corner()/bigChevrons()/tracer()/footer()/pageHeader(),
    sevBadge()/pill()/evidenceBlock()/content()/drawTable(), the title slide,
@@ -37,7 +37,7 @@ const findings = Array.isArray(d.findings) ? d.findings : [];
 const strengths = Array.isArray(t.strengths) ? t.strengths.filter(x => x != null).map(String).filter(x => x.trim()) : [];
 const mitigation = Array.isArray(t.colt_mitigation) ? t.colt_mitigation.filter(x => x && typeof x === "object") : [];
 const OUT = process.argv[3] ||
-  "./" + (t.company || "Target").replace(/[^A-Za-z0-9]+/g, "_") + "_Shodan_Findings.pptx";
+  "./" + (t.company || "Target").replace(/[^A-Za-z0-9]+/g, "_") + "_Herkos_Findings.pptx";
 
 // loose-JSON coercion helpers
 const asLines = v => Array.isArray(v) ? v.filter(x => x != null).map(String)
@@ -107,7 +107,7 @@ const I18N = require("./i18n/deck_i18n");   // EN by default; DECK_LANG=de -> Ho
 const pres = I18N.install(new pptxgen());   // translates every string at the pptxgenjs boundary
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625"
 pres.author = "S4Biz Group";
-pres.title = (t.company || "Target") + " " + EMDASH + " External Attack Surface Assessment";
+pres.title = (t.company || "Target") + " " + EMDASH + " Herkos Findings";
 
 // ---- Palette (COLT_DESIGN_SYSTEM.md 1.4) -- copied verbatim from VIP builder ----
 const C = BRAND.palette({
@@ -289,7 +289,7 @@ function drawTable(slide, rows, opts) {
   s.background = { color: C.teal };
   bigChevrons(s, { x: 5.95, w: 5.0, yStart: 0.05, triH: 1.95, gap: 0.06, color: C.white });
   corner(s, C.black, 22);
-  s.addText("EXTERNAL ATTACK SURFACE ASSESSMENT", { x: 0.5, y: 1.20, w: 7.5, h: 0.3,
+  s.addText("HERKOS FINDINGS", { x: 0.5, y: 1.20, w: 7.5, h: 0.3,
     fontSize: 11, fontFace: FA, color: C.black, bold: true, charSpacing: 3, margin: 0 });
   // COVER TITLE SIZE IS ARITHMETIC (defect class 45). It was a flat 70pt: "Angola Cables - Angola
   // Cables" (29 chars) wrapped onto three lines and ran through the eyebrow, the subtitle and the
@@ -303,7 +303,7 @@ function drawTable(slide, rows, opts) {
     fontSize: _coSize, fontFace: FD, color: C.black, bold: true, margin: 0 });
   s.addShape(pres.shapes.RECTANGLE, { x: 0.54, y: 2.78, w: 0.22, h: 0.22,
     fill: { color: C.med }, line: { type: "none" } });
-  s.addText("Shodan external reconnaissance " + MIDDOT + " Critical " + MIDDOT + " High " + MIDDOT + " Medium " + MIDDOT + " Low",
+  s.addText("External attack surface assessment " + MIDDOT + " Critical " + MIDDOT + " High " + MIDDOT + " Medium " + MIDDOT + " Low",
     { x: 0.9, y: 2.74, w: 8.2, h: 0.3, fontSize: 13, fontFace: FA, color: C.black, bold: true, margin: 0 });
   s.addText(t.date || new Date().toISOString().slice(0, 10), { x: 0.5, y: 3.95, w: 4, h: 0.3,
     fontSize: 14, fontFace: FA, color: C.black, bold: true, margin: 0 });
@@ -320,7 +320,7 @@ function drawTable(slide, rows, opts) {
   const meta = [
     ["PREPARED", "S4Biz Group"],
     ["FOR", clamp(t.audience || "Internal " + EMDASH + " S4Biz Group", 110)],
-    ["DATA SOURCE", clamp(t.scope || "Shodan host-record export", 190)],
+    ["DATA SOURCE", clamp(t.scope || "Public scan data, certificates, DNS, BGP", 190)],
     ["STATUS", "INTERNAL " + EMDASH + " CONFIDENTIAL"],
   ];
   let mx = 0.5;
@@ -348,7 +348,7 @@ function drawTable(slide, rows, opts) {
 
   const paraFallback = "Passive external reconnaissance of " + (t.company || "the target") + " surfaced "
       + totalFindings + " finding" + (totalFindings === 1 ? "" : "s")
-      + " across the internet-facing estate. All items are observed via Shodan (no active scanning); each is mapped to remediation and the relevant managed service.";
+      + " across the internet-facing estate. All items are observed from public sources (no active scanning); each is mapped to remediation and the relevant managed service.";
   // On a truncated recon the deterministic fallback must not describe the estate as complete;
   // the model gets the same fact through enrich.py and is instructed to state it.
   const partialLead = (sum.partial_estate && sum.partial_estate.statement)
@@ -405,11 +405,11 @@ function drawTable(slide, rows, opts) {
   if (partial && partialSentences.length) {
     const runs = [{ text: "Partial estate.  ", options: { bold: true, color: C.high } }];
     partialSentences.forEach((x, i) => runs.push({ text: (i ? " " : "") + x, options: { color: C.ink } }));
-    runs.push({ text: "  Passive only: every finding is observed from public data via Shodan.", options: { color: C.ink } });
+    runs.push({ text: "  Passive only: every finding is observed from public sources.", options: { color: C.ink } });
     s.addText(runs, { x: 0.58, y: 4.70, w: 9.0, h: 0.44, fontSize: 8.2, fontFace: FB, valign: "middle", margin: 0 });
   } else {
     s.addText([{ text: "Passive only.  ", options: { bold: true, color: C.tealDark } },
-      { text: "Every finding is observed from public data via Shodan " + EMDASH + " visible is not vulnerable. Each maps to a remediation and the relevant managed service.", options: { color: C.ink } }],
+      { text: "Every finding is observed from public sources (scan data, certificates, DNS, BGP) " + EMDASH + " visible is not vulnerable. Each maps to a remediation and the relevant managed service.", options: { color: C.ink } }],
       { x: 0.58, y: 4.70, w: 9.0, h: 0.44, fontSize: 8.6, fontFace: FB, valign: "middle", margin: 0 });
   }
   footer(s); tracer(s);
@@ -482,7 +482,7 @@ function drawTable(slide, rows, opts) {
   // funnel stat tiles: raw host-records -> filtered unique IPs -> findings
   const nF = findings.length;
   const tiles = [
-    [raw ? String(raw) : EMDASH, "RAW HOST RECORDS", "Shodan matches before filtering", C.inkMuted],
+    [raw ? String(raw) : EMDASH, "RAW HOST RECORDS", "scan records before filtering", C.inkMuted],
     (sum.scanner_blind
       ? [String(sum.dns_hosts || 0), "HOSTS FROM DNS + CT",
          "scanner saw none: SNI-only / filtered", C.tealDark]
@@ -508,7 +508,7 @@ function drawTable(slide, rows, opts) {
     "CDN + carrier ASNs excluded (shared infra, not target)",
     "CRITICAL-severity elevation on KEV / exposed data-tier",
     "dedup by IP:port; false-positive banners dropped",
-    "passive only " + EMDASH + " Shodan host-records, no active scanning",
+    "passive only " + EMDASH + " public sources, no active scanning",
   ];
   s.addText(filters.map((x, i) => ({ text: x, options: { breakLine: i < filters.length - 1, fontSize: 8.4, fontFace: FB, color: C.ink, bullet: { code: "2022", indent: 10 } } })),
     { x: 0.4, y: 2.92, w: 4.6, h: 1.9, valign: "top", margin: 0, paraSpaceAfter: 3 });
@@ -571,7 +571,7 @@ function drawTable(slide, rows, opts) {
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 9.3, h: 0.42, fill: { color: C.light }, line: { type: "none" } });
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 0.07, h: 0.42, fill: { color: C.teal }, line: { type: "none" } });
   s.addText([{ text: "Passive, non-intrusive.  ", options: { bold: true, color: C.tealDark } },
-    { text: "Every finding derives from public Shodan host-records " + EMDASH + " no packets sent to the target. Visible is not the same as vulnerable.", options: { color: C.ink } }],
+    { text: "Every finding derives from public sources (scan data, certificates, DNS, BGP) " + EMDASH + " no packets sent to the target. Visible is not the same as vulnerable.", options: { color: C.ink } }],
     { x: 0.58, y: 4.86, w: 9.0, h: 0.42, fontSize: 8.4, fontFace: FB, valign: "middle", margin: 0 });
   footer(s); tracer(s);
 })();
@@ -667,7 +667,7 @@ function ccCell(v) {
     s.addText("KNOWN ADDRESSES WITH NO SCAN RECORD", { x: 0.4, y: y0, w: 9.3, h: 0.2,
       fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, charSpacing: 1.4, margin: 0 });
     s.addText(unscanned.length + " address(es) resolved from the customer's own DNS and attributed "
-      + "to them, which Shodan has not indexed. No service is claimed for these and no finding is "
+      + "to them, for which we hold no scan record. No service is claimed for these and no finding is "
       + "raised: a missing scan record says nothing about what runs there. They are listed because "
       + "they are part of the estate.",
       { x: 0.4, y: y0 + 0.2, w: 9.3, h: 0.42, fontSize: 7.6, fontFace: FB, color: C.inkMuted,
@@ -898,7 +898,7 @@ function caveatsSlide() {
   const hopt = { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 };
   const rows = [[{ text: "TOPIC", options: hopt }, { text: "POSITION", options: hopt }]];
   const items = [
-    ["Passive, point-in-time", "Public Shodan host-records only; no active scanning. A snapshot that decays " + EMDASH + " re-scan for drift."],
+    ["Passive, point-in-time", "Public sources only; no active scanning. A snapshot that decays " + EMDASH + " re-scan for drift."],
     ["Visible \u2260 vulnerable", "An exposed service is an attack-surface observation, not proof of a working exploit path."],
     ["Severity is triage", "CRITICAL/HIGH/MED/LOW reflect exposure + exploitability signals (KEV/EPSS), not a penetration test."],
     ["No credentials used", "Findings are external-perspective only; internal/enterprise risk is out of scope here."],
