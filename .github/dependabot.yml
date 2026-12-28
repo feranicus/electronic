@@ -28,3 +28,7 @@ updates:
   - package-ecosystem: "docker"
     directories: ["/assess-bot", "/cassandra-bot"]
     schedule: { interval: "weekly" }
+  # The signing service (deploy/sign) faces the internet and runs other people's images: a new version opens a pull request.
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy/sign"
+    schedule: { interval: "daily" }

@@ -2308,6 +2308,15 @@ def do_joplin():
     return joplin.go()
 
 
+def do_sign(verb):
+    """Document signing on the test platform. 3 = the sign-in on production does not know it yet: ship first."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sign_run", os.path.join(HERE, "deploy", "sign", "run.py"))
+    sign = importlib.util.module_from_spec(spec)          # not `import run`: deploy/joplin has a module of that name too
+    spec.loader.exec_module(sign)
+    return sign.go(verb)
+
+
 DIRECT_MARK = "[direct]"            # pipeline.yml does not deploy a commit that carries it
 
 
@@ -2965,6 +2974,8 @@ def main():
                          "model the estate calls, write every home, then ship")
     ap.add_argument("--joplin", action="store_true",
                     help="install or repair your private notes server (your Tailscale devices only), then ship as usual")
+    ap.add_argument("--sign", nargs="?", const="on", default="", choices=["on", "status", "off", "restore"],
+                    help="document signing (sign.herkos.net) on the test platform: install or repair it; status, off, restore")
     ap.add_argument("--storage", action="store_true",
                     help="only clean both droplets of old versions and write the storage report, then stop")
     ap.add_argument("--databases", action="store_true",
@@ -3133,6 +3144,18 @@ def main():
         if do_joplin() != 0:
             print("\n  [X] Joplin is not finished - nothing shipped. The line above names the reason.")
             sys.exit(2)
+
+    if a.sign and not (a.test or DRY or GATES_OFFLINE):
+        _sg = do_sign(a.sign)
+        if _sg == 3:
+            print("  production does not know this service yet, so this ships first and then installs it.")
+            _road = do_road(a.message or "ship: document signing")
+            import shipflow
+            if _road not in (0, shipflow.LIVE_NOT_CLEAN):
+                print("\n  [X] the release did not finish, so the signing service was not installed. Then: python ship.py --sign")
+                sys.exit(_road)
+            _sg = do_sign(a.sign) or _road
+        sys.exit(_sg)
 
     web = a.web or not (a.web or a.bots)
     bots = a.bots or not (a.web or a.bots)

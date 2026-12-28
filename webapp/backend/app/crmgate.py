@@ -44,6 +44,13 @@ PREFIX = "/api/crmgate"
 ISSUER = "https://%s%s/oidc" % (CRM_HOST, PREFIX)
 CLIENT_ID = "warpdrive"
 REDIRECT_URI = "https://%s/auth/callback/oidc" % CRM_HOST
+SIGN_HOST = os.environ.get("SIGN_HOST", "sign.herkos.net").lower()
+# Who may sign people in through this provider: client id -> (its one callback address, the label its secret is derived
+# from). The second one is the document signing service on the test platform (deploy/sign, 28 Dec 2026).
+CLIENTS = {
+    CLIENT_ID: (REDIRECT_URI, b"crm-warpdrive-oidc-client"),
+    "documenso": ("https://%s/api/auth/callback/oidc" % SIGN_HOST, b"sign-documenso-oidc-client"),
+}
 GROUP = "herkos-crm"                     # the CRM's OIDC_ALLOWED_GROUPS; the gate already decided
 COOKIE = "crm_gate"
 GATE_MAX_AGE = 12 * 3600
@@ -62,10 +69,16 @@ def _ser(salt):
     return URLSafeTimedSerializer(SESSION_SECRET, salt="crm-gate-" + salt)
 
 
-def client_secret():
-    """Warpdrive's OIDC client secret, derived so it has exactly one home (colt-web's key).
-    crm.py reads it from the running container into the CRM's .env."""
-    return hmac.new(SESSION_SECRET.encode(), b"crm-warpdrive-oidc-client", hashlib.sha256).hexdigest()
+def client_secret(client_id=CLIENT_ID):
+    """A client's OIDC secret, derived so it has exactly one home (colt-web's key).
+    crm.py and deploy/sign read it from the running container into the client's own .env."""
+    return hmac.new(SESSION_SECRET.encode(), CLIENTS[client_id][1], hashlib.sha256).hexdigest()
+
+
+def sign_backup_key():
+    """What the signing service's backups are encrypted with. Derived here, so the key does not die with the server
+    the backups are for."""
+    return hmac.new(SESSION_SECRET.encode(), b"sign-backup", hashlib.sha256).hexdigest()
 
 
 def allowed(email):
@@ -170,9 +183,9 @@ def _display_name(email):
     return " ".join(p.capitalize() for p in local.replace("_", ".").split(".") if p) or local
 
 
-def id_token(email, nonce, now=None):
+def id_token(email, nonce, now=None, aud=CLIENT_ID):
     now = int(now or time.time())
-    return sign_jwt({"iss": ISSUER, "sub": email, "aud": CLIENT_ID, "iat": now, "auth_time": now,
+    return sign_jwt({"iss": ISSUER, "sub": email, "aud": aud, "iat": now, "auth_time": now,
                      "exp": now + TOKEN_MAX_AGE, "nonce": nonce or "", "email": email,
                      "email_verified": True, "name": _display_name(email),
                      "preferred_username": email.split("@", 1)[0], "groups": [GROUP]})
@@ -197,7 +210,8 @@ def discovery():
     }
 
 
-def _client_ok(request, form_id, form_secret):
+def _client(request, form_id, form_secret):
+    """The id of the client that proved itself, or None."""
     cid, sec = form_id, form_secret
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("basic "):
@@ -205,8 +219,9 @@ def _client_ok(request, form_id, form_secret):
             cid, sec = base64.b64decode(auth[6:]).decode().split(":", 1)
             cid, sec = urllib.parse.unquote_plus(cid), urllib.parse.unquote_plus(sec)
         except Exception:
-            return False
-    return cid == CLIENT_ID and hmac.compare_digest(sec or "", client_secret())
+            return None
+    ok = cid in CLIENTS and hmac.compare_digest((sec or "").encode(), client_secret(cid).encode())
+    return cid if ok else None
 
 
 # ------------------------------------------------------------------------------------------ pages
@@ -320,7 +335,7 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
         resp.delete_cookie(COOKIE, path="/")
         return resp
 
-    # ---- the OpenID Connect provider warpdrive signs in through ------------------------------
+    # ---- the OpenID Connect provider warpdrive and the signing service sign in through ------------------------------
     # Discovery and keys are public by nature, but only on the CRM host: anywhere else this app
     # serves nothing for these paths (and authz_audit's anonymous sweep sees a 404, not metadata).
     @r.get(PREFIX + "/oidc/.well-known/openid-configuration")
@@ -341,7 +356,7 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
                   code_challenge: str = "", code_challenge_method: str = ""):
         if not _on_crm_host(request):
             return not_here()
-        if client_id != CLIENT_ID or redirect_uri != REDIRECT_URI or response_type != "code":
+        if client_id not in CLIENTS or redirect_uri != CLIENTS[client_id][0] or response_type != "code":
             return JSONResponse({"error": "invalid_request"}, status_code=400)
         if not code_challenge or (code_challenge_method or "").upper() != "S256":
             return JSONResponse({"error": "invalid_request",
@@ -352,7 +367,7 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
             return RedirectResponse(PREFIX + "/login?next=" + urllib.parse.quote(here),
                                     status_code=302)
         code = _ser("code").dumps({"email": e, "cc": code_challenge, "ccm": "S256",
-                                   "ru": redirect_uri, "nonce": nonce,
+                                   "ru": redirect_uri, "nonce": nonce, "cid": client_id,
                                    "n": base64.urlsafe_b64encode(os.urandom(9)).decode()})
         q = {"code": code}
         if state:
@@ -363,7 +378,8 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
     async def token(request: Request):
         form = await request.form()
         f = {k: str(v) for k, v in form.items()}
-        if not _client_ok(request, f.get("client_id", ""), f.get("client_secret", "")):
+        cid = _client(request, f.get("client_id", ""), f.get("client_secret", ""))
+        if not cid:
             return JSONResponse({"error": "invalid_client"}, status_code=401)
         if f.get("grant_type") != "authorization_code":
             return JSONResponse({"error": "unsupported_grant_type"}, status_code=400)
@@ -377,7 +393,8 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
             used_codes.pop(k, None)
         if code in used_codes:
             return JSONResponse({"error": "invalid_grant"}, status_code=400)
-        if f.get("redirect_uri") != data.get("ru"):
+        # A code belongs to the client it was given to: one client's secret never opens another one's sign-in.
+        if data.get("cid") != cid or f.get("redirect_uri") != data.get("ru"):
             return JSONResponse({"error": "invalid_grant"}, status_code=400)
         if not pkce_ok(f.get("code_verifier", ""), data.get("cc"), data.get("ccm")) \
                 or not f.get("code_verifier"):
@@ -388,7 +405,7 @@ def build_router(auth, log=lambda **k: None, notify_login=None):
         e = data["email"]
         return JSONResponse({"access_token": _ser("token").dumps({"email": e}),
                              "token_type": "Bearer", "expires_in": TOKEN_MAX_AGE,
-                             "id_token": id_token(e, data.get("nonce")),
+                             "id_token": id_token(e, data.get("nonce"), aud=cid),
                              "scope": "openid email profile groups"},
                             headers={"Cache-Control": "no-store"})
 
