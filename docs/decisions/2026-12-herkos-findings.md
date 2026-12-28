@@ -12,3 +12,8 @@ on every bar and dot. It now uses the findings deck's cover, footer and chevrons
 
 **Also seen in the same run.** 16 of 16 findings were written by the shards and the log ended "AI
 enrichment: not used"; it now names the authors. A saved partner theme still printed the old domain.
+
+**The first ship was refused by the test platform, wrongly.** `engine_fresh` compared the container with the
+sources in `/opt/colt-stack` on the twin. Since the twin pulls the image from GitHub, nobody uploads those, so
+they stayed at an older release (container `f3b720a4cf24` = this commit, leftovers `04223327f31b` = the commits
+before it). The gate now compares every engine file with a list made from the commit (`stagegate.engine_manifest`).
