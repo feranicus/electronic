@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { delJSON, getJSON, postForm, postJSON } from "../api.js";
 import { useT } from "../i18n";
 
@@ -98,7 +99,7 @@ function Num({ v, label }) {
 export function Today({ t, b, act, busy, may, go }) {
   const n = b.numbers, me = b.me;
   const steps = [
-    [me.contacts > 0, t("camp.s1"), "people"], [me.ok, t("camp.s2"), "rules"], [!!b.settings.address, t("camp.s3"), "rules"],
+    [me.contacts > 0, t("camp.s1"), "people"], [me.readable, t("camp.s0"), "/app/admin"], [me.ok, t("camp.s2"), "rules"], [!!b.settings.address, t("camp.s3"), "rules"],
     [b.campaigns.length > 0, t("camp.s4"), "camps"], [b.campaigns.some((c) => c.state === "running"), t("camp.s5"), "camps"],
   ];
   const open = steps.filter((s) => !s[0]);
@@ -111,7 +112,8 @@ export function Today({ t, b, act, busy, may, go }) {
             {steps.map(([done, label, to]) => (
               <li key={label} className={done ? "done" : ""}>
                 <span aria-hidden="true">{done ? "✓" : "○"}</span>
-                {done ? label : <button type="button" className="linkish" onClick={() => go(to)}>{label}</button>}
+                {done ? label : to[0] === "/" ? <Link to={to}>{label}</Link>
+                  : <button type="button" className="linkish" onClick={() => go(to)}>{label}</button>}
               </li>
             ))}
           </ol>

@@ -25,6 +25,9 @@ REMOTE = "/opt/sign"
 HOST = "sign.herkos.net"
 VERBS = ("on", "status", "off", "restore")
 FILES = ("agent.py", "compose.yml", "Caddyfile", "mail.js")
+# Mounted into a container, so a user who is not root reads them (Documenso's is uid 1001). Nothing secret stands in them.
+# 30 Dec 2026: umask 077 made mail.js root's own, node could not open it, and the mail container ended at once.
+SHARED = ("Caddyfile", "mail.js")
 DNS_PAGE = "https://account.squarespace.com/domains/managed/herkos.net/dns/dns-settings"
 SERVICE = """[Unit]
 Description=Herkos Sign: starts Documenso when somebody comes, stops it after an hour without use
@@ -60,7 +63,9 @@ def files():
 def put():
     out = ["set -eu", "umask 077", "mkdir -p " + REMOTE]
     for path, data in files().items():
-        out.append("echo '%s' | base64 -d > %s.new && mv %s.new %s" % (base64.b64encode(data).decode(), path, path, path))
+        mode = "644" if path.startswith(REMOTE + "/") and path.rsplit("/", 1)[1] in SHARED else "600"
+        out.append("echo '%s' | base64 -d > %s.new && chmod %s %s.new && mv %s.new %s" % (
+            base64.b64encode(data).decode(), path, mode, path, path, path))
     out.append("chmod 644 /etc/systemd/system/sign-waker.service")
     return "\n".join(out) + "\n"
 

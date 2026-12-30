@@ -18,3 +18,9 @@ message unchanged to the Gmail API.
 the queries on a real Postgres, the mail part against a small Google, the Spaces signature against botocore. Documenso itself has not run
 with it before the first `ship.py --sign`; the install proves health, certificate, mail access and a restored backup before it opens.
 `tests/test_sign.py`
+
+**First installation, 30 Dec 2026: "mail: container ... is not running".** The files were put on the server with `umask 077`, so `mail.js`
+belonged to root alone. Documenso's image runs as uid 1001 (its Dockerfile, `USER nodejs`), node could not open the file and ended at once.
+The certificate had been thought of, the script had not. No test saw it, because each one started node as the owner of the file. Now the two
+mounted files are 644 (nothing secret stands in them), a test compares that list with the mounts in `compose.yml` and runs the real script,
+and a mail container that ends is quoted with its own log. Production and the release tests were not touched.

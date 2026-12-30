@@ -790,6 +790,7 @@ export const keyed = {
   "camp.tab.replies": "Answers",
   "camp.tab.rules": "Rules",
   "camp.first": "Before the first email",
+  "camp.s0": "Allow reading of your mailbox on the page Admin, so that a no is heard",
   "camp.s1": "Load your LinkedIn contacts",
   "camp.s2": "Allow sending from your mailbox",
   "camp.s3": "Write the postal address that stands below every email",

@@ -221,7 +221,10 @@ def install(lent):
         return 1
     rc, out, err = sh(["docker", "exec", "sign-mail", "node", "/mail/mail.js", "--check"])
     if rc != 0:
-        log("   [X] mail: " + (err or out).strip()[-300:])
+        # The words of the container itself. "is not running" names no reason (30 Dec 2026).
+        _, o2, e2 = sh(["docker", "logs", "--tail", "15", "sign-mail"])
+        said = (o2 + e2).strip()
+        log("   [X] mail: " + (err or out).strip()[-300:] + ("\n       its own log: " + said[-700:].replace("\n", "\n       ") if said else ""))
         return 1
     log("   signing certificate and mail are ready")
     return backup()

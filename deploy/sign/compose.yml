@@ -94,7 +94,7 @@ services:
     image: documenso/documenso:v2.23.1@sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2
     container_name: sign-mail
     restart: "no"
-    mem_limit: 128m
+    mem_limit: 192m          # the check runs a second Node beside the first
     command: ["node", "/mail/mail.js"]
     env_file: [mail.env]
     volumes: ["./mail.js:/mail/mail.js:ro"]

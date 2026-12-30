@@ -27,3 +27,7 @@ Each model got its own name as the question, so the panel could never flag a dou
 
 **Not seen live yet:** the web search with the key of Herkos, and sending in the name of a colleague's mailbox. The page has a
 button for the first; the second says by itself when Google refuses it.
+
+**Seen live, 30 Dec 2026.** The web search works with the key of Herkos (2.7 s, 0.013 dollars), the page and its loop run. Three things a
+look at the real page showed: the row of tabs had a scroll bar, the list "Before the first email" left out the permission to read the
+mailbox, and `sign.herkos.net` asked people to sign in to "Herkos CRM". All three repaired.
