@@ -826,7 +826,89 @@
   "Shared vendors and internet providers": "Общие поставщики и интернет-провайдеры",
   "Supply-chain and access-broker crime": "Преступность через поставщиков и продавцов доступов",
   "Access to one provider or one old VPN is sold and reused across borders": "Доступ к одному поставщику или старому VPN продают и используют повторно в разных странах",
-  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Открытый удалённый доступ и необновлённые устройства на границе сети чаще всего служат путём внутрь в любой стране и отрасли."
+  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Открытый удалённый доступ и необновлённые устройства на границе сети чаще всего служат путём внутрь в любой стране и отрасли.",
+  "Yours because of:": "Ваш сервер, потому что:",
+  "certificate or host name": "сертификат или имя хоста",
+  "their own DNS": "собственный DNS",
+  "tested by the scanner, open": "проверено сканером, открыто",
+  "affected version shown, not tested": "видна уязвимая версия, не проверено",
+  "seen directly": "видно напрямую",
+  "visible, no flaw proven": "видно, уязвимость не доказана",
+  "public DNS": "публичный DNS",
+  "certificate logs": "журналы сертификатов",
+  "COUNTRY BY COUNTRY": "СТРАНА ЗА СТРАНОЙ",
+  "Where your servers stand and what we found there": "Где стоят ваши серверы и что мы там нашли",
+  "SERVERS": "СЕРВЕРЫ",
+  "LAST SEEN": "ПОСЛЕДНИЙ РАЗ",
+  "The whole group": "Вся группа",
+  "Is it yours?": "Это ваше?",
+  "A finding that shows in two countries is counted in both. A server belongs to the country its own name says, otherwise to the country of its address.": "Находка в двух странах считается в обеих. Сервер относится к стране, которую называет его имя, иначе к стране его адреса.",
+  "If it is yours. The owner is not proven yet, so it is not counted.": "Если это ваше. Владелец пока не доказан, поэтому не учитывается.",
+  "servers": "серверов",
+  "critical": "критических",
+  "high": "высоких",
+  "medium": "средних",
+  "low": "низких",
+  "owner to confirm": "владелец не подтверждён",
+  "DOORS TO CHECK FIRST": "ЧТО ПРОВЕРИТЬ ПЕРВЫМ",
+  "Where an attacker would try first": "Где злоумышленник попробует сначала",
+  "An order of work, not a verdict. Nothing here shows a break-in. Each door has a reason, what speaks against it, and one test that settles it.": "Это порядок работы, а не приговор. Ничто здесь не говорит о взломе. У каждой двери есть причина, довод против и одна проверка, которая всё решает.",
+  "DOOR": "ДВЕРЬ",
+  "WHY EARLY": "ПОЧЕМУ СНАЧАЛА",
+  "WHAT SPEAKS AGAINST IT": "ЧТО ГОВОРИТ ПРОТИВ",
+  "WHO CHECKS, AND WHAT PROVES IT": "КТО ПРОВЕРЯЕТ И ЧТО ДОКАЖЕТ",
+  "check first": "проверить первым",
+  "check next": "проверить затем",
+  "always check": "проверять всегда",
+  "the version it showed is affected": "показанная версия уязвима",
+  "version not visible: this is the first question to the company": "версия не видна: это первый вопрос",
+  "the version it showed is not one of the affected versions": "показанная версия не входит в уязвимые",
+  "the gateway still answers the old IKEv1; whether people or only sites use it is not visible": "шлюз ещё отвечает по старому IKEv1; кто им пользуется, люди или филиалы, не видно",
+  "being visible is normal for this kind of service, and nothing here shows a break-in": "быть видимым для такой службы нормально, и признаков взлома нет",
+  "nothing in this data speaks for it": "в этих данных ничто на это не указывает",
+  "can not be seen from outside, so it can not be ruled out here": "снаружи не видно, поэтому исключить нельзя",
+  "Stolen, valid accounts": "Украденные действующие учётные записи",
+  "A supplier or subsidiary with access": "Поставщик или дочерняя компания с доступом",
+  "A login from a new country or device before the first damage": "Вход из новой страны или с нового устройства до первого ущерба",
+  "Traffic from a supplier's connection to systems it never used": "Трафик из канала поставщика к системам, которыми он не пользовался",
+  "identity team": "команда учётных записей",
+  "purchasing and network team": "закупки и сетевая команда",
+  "network team": "сетевая команда",
+  "platform team": "команда платформы",
+  "messaging team": "команда почты",
+  "backup team": "команда резервного копирования",
+  "server team": "серверная команда",
+  "owner of the application": "владелец приложения",
+  "Remote Desktop": "Удалённый рабочий стол",
+  "Windows remote management": "Удалённое управление Windows",
+  "Windows file sharing": "Общий доступ к файлам Windows",
+  "THE LAST MONTHS": "ПОСЛЕДНИЕ МЕСЯЦЫ",
+  "What changed on your servers, seen from outside": "Что изменилось на ваших серверах, взгляд снаружи",
+  "servers read, oldest record:": "серверов прочитано, самая старая запись:",
+  "WHAT WE SAW": "ЧТО МЫ УВИДЕЛИ",
+  "ASK YOURSELF": "СПРОСИТЕ СЕБЯ",
+  "Who closed it, why, and is the old server still there?": "Кто закрыл, почему, и цел ли старый сервер?",
+  "Was it switched off on purpose? Keep its disk and its log.": "Выключили намеренно? Сохраните диск и журнал.",
+  "Who opened it, and is it meant to be public?": "Кто открыл, и должен ли он быть публичным?",
+  "Good sign. Was the log before that day checked too?": "Хороший знак. А журнал до этого дня проверили?",
+  "Nothing unusual in the stored records": "Ничего необычного в сохранённых данных",
+  "A change is a question, not a finding. A planned change looks the same from outside.": "Изменение это вопрос, а не находка. Плановое изменение снаружи выглядит так же.",
+  "YOUR NAME OUT THERE": "ВАШЕ ИМЯ В СЕТИ",
+  "Claims of criminals, known breaches, fake sites": "Заявления преступников, известные утечки, поддельные сайты",
+  "QUESTION": "ВОПРОС",
+  "ANSWER": "ОТВЕТ",
+  "SOURCE, AS OF": "ИСТОЧНИК, ДАТА",
+  "Did a ransomware group name you?": "Называла ли вас группа вымогателей?",
+  "Is one of your services on the list of known breaches?": "Есть ли ваш сервис в списке известных утечек?",
+  "Are fake sites using your name?": "Используют ли поддельные сайты ваше имя?",
+  "Not checked, the source did not answer": "Не проверено, источник не ответил",
+  "Nothing found in this list": "В этом списке ничего не найдено",
+  "same name, please check whether it is you": "то же имя, проверьте, о вас ли речь",
+  "NAMES THAT LOOK LIKE YOURS AND ARE ALIVE": "ПОХОЖИЕ НА ВАШЕ ИМЕНА, КОТОРЫЕ РАБОТАЮТ",
+  "Can receive and send mail:": "Может принимать и отправлять почту:",
+  "Website only:": "Только сайт:",
+  "Some of them may be your own. A name with mail that is not yours can write invoices to your customers: block it in your mail filter and ask the registrar to close it.": "Некоторые могут быть вашими. Чужое имя с почтой может слать счета вашим клиентам: заблокируйте его в почтовом фильтре и попросите регистратора закрыть.",
+  "Closed forums and private channels are not covered, so nothing found is not the same as nothing leaked. A claim is what criminals say, not proof.": "Закрытые форумы и частные каналы не охвачены: не найдено не значит не утекло. Заявление преступников это не доказательство."
  },
  "patterns": [
   [
@@ -1040,6 +1122,66 @@
   [
    "^(\\d+) of (\\d+) recon steps completed\\.$",
    "Выполнено $1 из $2 шагов разведки."
+  ],
+  [
+   "^The owner is not proven\\. It stands beside your servers (.+)\\.$",
+   "Владелец не доказан. Стоит рядом с вашими серверами $1."
+  ],
+  [
+   "^Shodan saw it open on (.+)$",
+   "Shodan видел открытым $1"
+  ],
+  [
+   "^(CVE-\\S+) in this product was on CISA's list of attacked flaws since (\\S+)$",
+   "$1 в этом продукте с $2 в списке CISA атакуемых уязвимостей"
+  ],
+  [
+   "^the repair has been public for (\\d+) days, it may be installed$",
+   "исправление доступно уже $1 дней, возможно, оно установлено"
+  ],
+  [
+   "^VPN sessions or administrator logins without a known user since (\\S+), and changes of its configuration$",
+   "Сеансы VPN или входы администратора без известного пользователя с $1 и изменения настроек"
+  ],
+  [
+   "^New administrators, tasks or virtual machines nobody asked for since (\\S+)$",
+   "Новые администраторы, задачи или виртуальные машины, которых никто не заказывал, с $1"
+  ],
+  [
+   "^New files in the web folders of the server and unusual child processes of the web service since (\\S+)$",
+   "Новые файлы в веб-папках и необычные дочерние процессы веб-службы с $1"
+  ],
+  [
+   "^Deleted or encrypted backups, new administrators, logins at unusual hours since (\\S+)$",
+   "Удалённые или зашифрованные копии, новые администраторы, входы в необычное время с $1"
+  ],
+  [
+   "^Logins from unknown addresses and many failed logins before one that worked, since (\\S+)$",
+   "Входы с неизвестных адресов и много неудачных попыток перед удачной с $1"
+  ],
+  [
+   "^Requests to unusual paths and new files on the server since (\\S+)$",
+   "Запросы к необычным путям и новые файлы на сервере с $1"
+  ],
+  [
+   "^This port was not seen before (\\S+), the server itself was$",
+   "До $1 этот порт не был виден, а сервер был"
+  ],
+  [
+   "^It stopped answering after (\\S+), longer than ever before$",
+   "Не отвечает после $1, дольше чем когда-либо"
+  ],
+  [
+   "^Its page became a maintenance page between (\\S+) and (\\S+)$",
+   "Между $1 и $2 страница стала страницей обслуживания"
+  ],
+  [
+   "^It was probably updated between (\\S+) and (\\S+)$",
+   "Вероятно, обновлён между $1 и $2"
+  ],
+  [
+   "^(\\S+): the page (loads|allows) scripts from (\\S+), a domain that served bad code\\. It endangers visitors, it is no way into the server$",
+   "$1: страница загружает или разрешает скрипты с $3, домена, раздававшего вредоносный код. Опасно для посетителей, это не путь на сервер"
   ]
  ],
  "sizes": {},

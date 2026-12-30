@@ -17,6 +17,7 @@
   "hermes-skills/shodan-assessment/scripts/eol.py": "none",
   "hermes-skills/shodan-assessment/scripts/group_discovery.py": "none",
   "hermes-skills/shodan-assessment/scripts/i18n/": "none",
+  "hermes-skills/shodan-assessment/scripts/leakwatch.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/llm_meter.py": "none",
   "hermes-skills/shodan-assessment/scripts/model_probe.py": "none",
   "hermes-skills/shodan-assessment/scripts/model_watch.py": "none",
@@ -70,10 +71,13 @@
    "mark": "3d9135003de9"
   },
   "assessment: 2 DISCOVER": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "d4d923ca53b5",
-   "lines": [],
-   "mark": "1fd06cad2494"
+   "lines": [
+    "We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.",
+    "We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists."
+   ],
+   "mark": "6aa450cd0939"
   },
   "assessment: 3 WHOSE IS IT?": {
    "by": "person",
@@ -83,7 +87,7 @@
   },
   "assessment: 4 HOW BAD?": {
    "by": "person",
-   "hand": "98441e9b120f",
+   "hand": "b46353f38652",
    "lines": [],
    "mark": "e8624ca52537"
   },
@@ -101,15 +105,15 @@
   },
   "assessment: 7 VERSION 1": {
    "by": "person",
-   "hand": "6591cf4f1ea4",
+   "hand": "5d1d923ad94f",
    "lines": [],
-   "mark": "3ae0a75e2188"
+   "mark": "7866549067be"
   },
   "assessment: 8 DEEP PASS": {
    "by": "person",
-   "hand": "561fdb96d733",
+   "hand": "66a2b46bc929",
    "lines": [],
-   "mark": "331bec5d68df"
+   "mark": "ddeb494d1c17"
   },
   "assessment: 9 VERSION 2": {
    "by": "person",
@@ -164,10 +168,14 @@
    "mark": "1b57113c11b9"
   },
   "customer: 7 PROVE IT": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "1e8bf5e97be7",
-   "lines": [],
-   "mark": "8fe5385146ca"
+   "lines": [
+    "Herkos: proof of concept, then a pilot.",
+    "Perseus: 30 days, it only watches; report of attacks.",
+    "Before a ready rule blocks, a person gets a message with two buttons; it blocks only after an administrator's tap and a second check."
+   ],
+   "mark": "a17d08175c7a"
   },
   "customer: 8 CONTRACT + MONEY": {
    "by": "person",

@@ -29,6 +29,7 @@ no telemetry copies. It builds its own state from the committed demo fixtures (R
 That keeps the /privacy claim true without adding a second location to disclose, and means a
 staging compromise leaks nothing about anyone.
 """
+import base64
 import hashlib
 import io
 import json
@@ -1223,6 +1224,119 @@ def deploy_to_staging(say):
     return True
 
 
+# ----------------------------------------------------------- the system updates, tried here before production
+# 30 Dec 2026, the operator: "first testing everything on the digital twin and only if it works then update it". Images
+# went that way, Ubuntu's own updates did not: patchwatch installed them straight on production, and the twin still ran
+# kernel -155 when production ran -163. Now the twin takes every pending update BEFORE the checks and the reboot, and a
+# GO writes the exact versions it ran with to production. patchwatch installs those versions there and nothing else.
+OS_UPDATE = r"""
+set +e
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+echo '#### OSUPDATE'
+A="-y -q -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef"
+mkdir -p /opt/stagegate
+if ! apt-get $A -o APT::Update::Error-Mode=any update >/tmp/osup.log 2>&1; then
+  echo "INDEX $(tail -1 /tmp/osup.log | cut -c1-1000)"
+else
+  apt-get -s $A full-upgrade 2>/dev/null | awk '/^Inst /{print $2}' > /tmp/osup.lst
+  N=$(grep -c . /tmp/osup.lst)
+  if [ "$N" -gt 0 ]; then
+    touch /opt/stagegate/os_unproven
+    apt-get $A full-upgrade >/tmp/osup.log 2>&1; echo "UPGRADED $N rc $?"
+    head -30 /tmp/osup.lst | sed 's/^/PKG /'
+  fi
+fi
+[ -f /run/reboot-required ] && touch /opt/stagegate/os_unproven
+[ -f /opt/stagegate/os_unproven ] && echo UNPROVEN
+echo '#### OSUPDATE_END'
+"""
+OS_PROOF = ("set +e\necho '#### PROOF'\necho \"kernel $(uname -r)\"\n"
+            "dpkg-query -W -f '${db:Status-Abbrev}|${Package}|${Version}\\n' | awk -F'|' '$1 ~ /^ii/{print \"pkg \" $2 \" \" $3}'\n"
+            "echo '#### PROOF_END'\n")
+TWIN_PROOF = "/opt/patchwatch/twin.json"       # on production, read by patchwatch.py
+
+
+def update_os(say):
+    """Install the twin's pending Ubuntu updates. -> True when something here still has to be proven by a reboot."""
+    out, err, rc = ssh_script(OS_UPDATE, timeout=2400, retries=0)      # never repeated: it installs
+    if "#### OSUPDATE_END" not in out:
+        say("[!] system updates on the test platform: no complete answer (ssh rc=%s) %s" % (rc, err.strip()[-120:]))
+        return False
+    for ln in out.splitlines():
+        if ln.startswith("INDEX "):
+            say("[!] system updates: Ubuntu's package list could not be read, nothing installed (%s)" % ln[6:])
+        elif ln.startswith("UPGRADED "):
+            say("system updates installed on the test platform first: %s package(s), apt rc %s" % (ln.split()[1], ln.split()[3]))
+        elif ln.startswith("PKG "):
+            say("   " + ln[4:])
+    return "UNPROVEN" in out.splitlines()
+
+
+def prove_os(say):
+    """After a GO with a reboot: tell production which versions the twin ran with. Never raises, never changes the verdict."""
+    try:
+        out, _, _ = ssh_script(OS_PROOF, timeout=90)
+        kernel, pkgs = "", {}
+        for ln in out.splitlines():
+            w = ln.split()
+            if len(w) == 2 and w[0] == "kernel":
+                kernel = w[1]
+            elif len(w) == 3 and w[0] == "pkg":
+                pkgs[w[1]] = w[2]
+        if "#### PROOF_END" not in out or not kernel or len(pkgs) < 50:
+            say("[!] the test platform's package list is incomplete: production keeps the versions it may install")
+            return False
+        blob = base64.b64encode(json.dumps({"ts": int(time.time()), "kernel": kernel, "packages": pkgs}).encode()).decode()
+        out, _, _ = ssh_script("set -e\nmkdir -p /opt/patchwatch\necho '%s' | base64 -d > %s.tmp\n"
+                               "python3 -c \"import json;json.load(open('%s.tmp'))\"\nmv %s.tmp %s\necho PROOF_STORED\n"
+                               % (blob, TWIN_PROOF, TWIN_PROOF, TWIN_PROOF, TWIN_PROOF), host=PROD, timeout=90)
+        if "PROOF_STORED" not in out:
+            say("[!] production did not take the list of tested versions: it installs nothing new until the next GO")
+            return False
+        ssh_script("rm -f /opt/stagegate/os_unproven\n", timeout=60)
+        say("system updates proven here: kernel %s and %d packages may now be installed on production" % (kernel, len(pkgs)))
+        return True
+    except Exception as e:
+        say("[!] the list of tested versions was not passed on (%s)" % type(e).__name__)
+        return False
+
+
+def os_only(say=None):
+    """The daily run, without a release: updates on the twin, reboot, every check, proof. -> (state, words)
+    state: nothing | proven | unknown (could not look) | broken (the twin does not work with these updates)."""
+    import teamlock
+    say = say or (lambda *a: print("  " + " ".join(str(x) for x in a), flush=True))
+    owner, runner = "herkos.net/" + teamlock.who(), teamlock.runner_for(STAGING)
+    ok, info = teamlock.wait_acquire(owner, runner, teamlock.TWIN_STALE_S, teamlock.TWIN_LOCK, 900, say=say)
+    if not ok:
+        return "unknown", "the test platform is used by %s, tried again tomorrow" % info.get("HOLDER", "?")
+    try:
+        if not update_os(say):
+            return "nothing", "no new system update waits on the test platform"
+        was = boot_id(STAGING)
+        if not was:
+            return "unknown", "the test platform did not answer before its restart"
+        ssh_script(REBOOT, timeout=60)
+        waited, now = wait_for_reboot(STAGING, was, timeout=420)
+        if waited is None:
+            return "broken", "the test platform did not come back after the updates. Production was not touched"
+        out, _err, rc = ssh_script(health_script(wait_for_app=True), timeout=900)
+        checks = parse_checks(out)
+        if "#### HEALTH_END" not in out:
+            return "unknown", "the checks after the restart were cut short (ssh rc=%s, %d received)" % (rc, len(checks))
+        bad = [c["name"] for c in checks if not c["ok"]]
+        if bad:
+            return "broken", "after the updates these checks fail on the test platform: %s. Production was not touched" % ", ".join(bad[:8])
+        if not prove_os(say):
+            return "unknown", "tested, but production was not told"
+        return "proven", "kernel %s, restart in %ds, %d checks passed" % (now[1], waited, len(checks))
+    finally:
+        for _ in range(3):
+            if teamlock.release(owner, runner, lock=teamlock.TWIN_LOCK).get("RESULT") in ("released", "not-mine"):
+                break
+            time.sleep(5)
+
+
 def run(reboot_test=True, quiet=False):
     """-> (gate, digest). gate is 'GO' or 'NO-GO'. Never raises. Holds the twin's lock, which jobhw.org takes too."""
     import teamlock
@@ -1253,6 +1367,8 @@ def _run(reboot_test=True, quiet=False):
     # The first version of this gate provisioned Docker and then health-checked a colt-web that
     # had never been put there — 14 checks failed and it correctly refused to promote, for entirely
     # the wrong reason. A gate that fails because the gate is incomplete teaches you to ignore it.
+    if reboot_test:                     # without the restart a new kernel proves nothing
+        update_os(say)
     if not deploy_to_staging(say):
         return "NO-GO", ("Could not deploy the stack to staging (%s). Nothing was changed on "
                          "production." % STAGING)
@@ -1373,7 +1489,10 @@ def _run(reboot_test=True, quiet=False):
     except Exception:
         # The gate must never depend on the panel answering. Fall back to the deterministic rule.
         verdict = fallback_verdict(checks, out3)
-    return _decide_from_verdict(verdict)
+    gate, digest = _decide_from_verdict(verdict)
+    if gate == "GO" and reboot.get("came_back"):
+        prove_os(say)
+    return gate, digest
 
 
 def main():

@@ -434,3 +434,46 @@ Ubuntu's archive on 26 Dec: 6.8.0-163 is the newest 6.8 kernel, 7.0.0-56 the new
 each of the 18 CRITICAL says "Vulnerable" for 6.8, with no fixed version. For 12 of them a fix is being prepared in 7.0.0-60, not
 published. For the other six (CVE-2026-143290, -143346, -146271, -146371, -157425, -157469) not even that. The 351 HIGH were not read one by one.
 Tests: `tests/test_critfix_rebase.py`, `tests/test_critfix.py`, `tests/test_joplin.py`.
+
+# 30 Dec 2026 (evening) - "I do not see that the amount of high and critical is getting any lower"
+
+## Measured: report herkos_sbom_2026-12-30_191136, 22 images and the server
+
+| Where | CRITICAL | HIGH | Why |
+|---|---|---|---|
+| colt-promtail, grafana/alloy:v1.23.0 | 0 | 3 | CVE-2026-150246 (login, passwd), CVE-2026-97044 (golang.org/x/net). Repaired seven minutes later, every time |
+| the other 21 images | 0 | 0 | |
+| server, kernel 6.8.0-163 | 18 | 383 | no released fix: Ubuntu's archive had 6.8.0-166 only in noble-proposed at 16:47 UTC |
+
+404 findings, 401 of them one package. Three faults of our own made it look worse, or were not the operator's method:
+
+1. **Every release put the unpatched collector back.** The compose file names the upstream image, `up -d` recreated it, critfix
+   patched it again at the end. patchwatch's own `compose up` did the same. Now `deploy.start_ghcr()` starts it with critfix's override
+   when that patch was made for exactly the image this release names (`KEEP_PATCH`); if anything does not fit, all is as before.
+   A container that is not recreated keeps reading its old config file (the mount follows the inode), so the two are compared.
+2. **The report was made before the repair.** `ship.run_critfix()` makes it again when a container was changed.
+3. **Ubuntu's updates went to production first.** patchwatch ran `full-upgrade` on production every third day; the test platform had
+   kernel -155 while production had -163, so its restart test proved a kernel nobody runs. Now:
+   - `stagegate.update_os()` installs all pending updates on the test platform before the checks and the restart of every release;
+   - after a GO `prove_os()` writes the kernel that ran and every package version to production, `/opt/patchwatch/twin.json`;
+   - patchwatch installs those versions only. Anything else waits and is named in its message. No proof: no install, no snapshot;
+   - `ship.py --remediate` (05:40 UTC) does the same without a release (`stagegate.os_only()`), so a fix waits for a day, not a ship.
+   caddyguard compares patchwatch.py by content now. It looked for one word, so an installed copy was never refreshed.
+
+COST: a security update reaches production up to three days after the test. A package that only production has (the test platform
+may run another Docker package) waits until a person decides; the message names it every time.
+
+What did not change: critfix still rehearses patched container images in a closed copy ON production, not on the test platform, because
+the rehearsal needs the restored customer data and that does not leave production (docs/decisions/2026-12-one-road.md).
+
+## What others report about these updates
+
+- Grafana Alloy 1.23.0: a crash in `loki.source.journal` is reported (grafana/alloy#8046, named in a third party's notes; not read at the
+  source). Our config reads one file and no journal. The breaking changes of the release are in the OpenTelemetry parts, not used here.
+- Kernel 6.8.0-163 and -166: a search found no report of a fault on a virtual server like ours. That is a search, not a proof;
+  the proof is the restart on the test platform.
+
+## Not proven here
+
+No server, Docker or GitHub was reachable. apt, docker and ssh were stand-ins (`tests/test_twin_first.py`, 13 of 13 deliberate breaks caught).
+The first real run is the operator's next `python ship.py`: the test platform moves to kernel -163 there.

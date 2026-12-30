@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Routes, Route, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar.jsx";
+import FreshPage from "../components/FreshPage.jsx";
 import NewAssessment from "./NewAssessment.jsx";
 import Compliance from "./Compliance.jsx";
 import Assistant from "./Assistant.jsx";
@@ -69,6 +70,7 @@ export default function Cabinet() {
     <div className="cab">
       <Sidebar email={me?.email} isAdmin={!!(me && me.is_admin)} perms={(me && me.perms) || []} />
       <main className="main">
+        <FreshPage />
         <Routes>
           <Route path="/" element={<NewAssessment />} />
           <Route path="compliance" element={<Compliance />} />

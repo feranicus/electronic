@@ -103,6 +103,9 @@ function CrmTab() {
 // THE SALES CAMPAIGN loads its data after the first render, so the page alone would show the audit a
 // heading and a spinner. Its ten tabs are rendered here with invented data in every state they know.
 import CAMP from "./campaign_fixture.json";
+import DeckList from "../src/components/DeckList.jsx";
+import FreshPage from "../src/components/FreshPage.jsx";
+import Connect from "../src/components/Connect.jsx";
 const campProps = (t, d) => ({ t, b: CAMP.board, d, act: () => Promise.resolve(null), busy: "", may: () => true,
   setErr() {}, setOk() {}, load() {}, go() {}, state: "draft", setState() {} });
 function CampToday() { const [, , t] = useT(); return <Today {...campProps(t)} />; }
@@ -110,6 +113,11 @@ function CampCamps() { const [, , t] = useT(); return <Camps {...campProps(t, CA
 function CampRadar() { const [, , t] = useT(); return <Radar {...campProps(t, CAMP.radar)} />; }
 function CampLeaks() { const [, , t] = useT(); return <Leaks {...campProps(t, CAMP.leaks)} />; }
 function CampRed() { const [, , t] = useT(); return <Red {...campProps(t, null)} first={CAMP.red} />; }
+const FILES = ["_Herkos_Findings.pptx", "_C-BIQ.pptx", "_GEOPOL.pptx", "_GEOPOL_Animated.html", "_Quantum_Readiness.pptx", "_DELTAS.pptx", "_Herkos_Findings.csv", "_Herkos_Findings.json",
+  "_Quantum_Findings.csv", "_Quantum_CBOM.json", "_Run_Log_EN.txt"];
+function RunFiles() { return <><FreshPage old /><DeckList decks={FILES.flatMap((f) => [{ name: "zeta" + f, url: "#" }, { name: "v2_zeta" + f, url: "#" }])} /></>; }
+function ConnectPanel() { return <Connect first={{ keys: [{ id: "k1", name: "SIEM", tail: "ab12", used: 0 }, { id: "k2", name: "SOC", tail: "cd34", used: 1798600000 }],
+  hooks: [{ id: "w1", url: "https://hooks.example", state: "", at: 0 }, { id: "w2", url: "https://b.example", state: "ok", at: 1798600000 }] }} />; }
 function CampCompanies() { const [, , t] = useT(); return <Companies {...campProps(t, CAMP.companies)} />; }
 function CampPeople() { const [, , t] = useT(); return <People {...campProps(t, CAMP.people)} />; }
 function CampTexts() { const [, , t] = useT(); return <Texts {...campProps(t, CAMP.messages)} />; }
@@ -120,7 +128,7 @@ function CampRules() { const [, , t] = useT(); return <Rules {...campProps(t, CA
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
                 WhiteLabel, KaneoTab, CrmTab, Perseus,
-                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed };
+                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed, ConnectPanel, RunFiles };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -141,7 +149,7 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus|camp|leak)\.(?!herkos\.net)[a-z0-9]+\b/i;
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus|camp|leak|file|fresh|conn|deep)\.(?!herkos\.net)[a-z0-9]+\b/i;
 // "tasks.herkos.net" and "crm.herkos.net" are real hostnames on the admin tabs, not keys.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",

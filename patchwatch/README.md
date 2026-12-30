@@ -11,9 +11,10 @@ which needs a kernel update **and a reboot** to take effect).
 2. **Backup first** — tars `/etc` + the colt-stack compose/`.env` + the colt-stack Docker volumes and
    uploads to **DO Spaces**; optionally takes a **full droplet snapshot** via the DO API. If the backup
    fails and `REQUIRE_BACKUP=1`, the run **aborts before touching any package**.
-3. **Upgrade** — `apt-get full-upgrade` (non-interactive, keeps your existing config files), then
-   refreshes **only the colt-stack** container images. Amnezia VPN / VideoDead / joplin images are never
-   pulled or recreated — they only get the shared OS/engine patch.
+3. **Upgrade**: only the package versions the **test platform** already ran with, restart and all checks included.
+   `stagegate.py` writes them to `/opt/patchwatch/twin.json` after every GO and once a day (`ship.py --remediate`).
+   Everything else waits and is named in the message; without that file nothing is installed. Container images are
+   not touched: they come through the pipeline.
 4. **Digest** — DeepSeek summarises what changed, flags kernel/CVE-class fixes, and says whether a reboot
    is needed.
 5. **Notify** — Telegram message + a JSON line to `events.log` (promtail → Loki → Grafana, `bot=patchwatch`).

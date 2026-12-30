@@ -134,7 +134,7 @@ def sound(text, source, files):
     if re.search(r"[<>|`\u2014]|https?://|@|\b\d{1,3}(?:\.\d{1,3}){3}\b", t):
         return "characters or an address"
     for f in re.findall(r"\b[\w-]+\.(?:py|js|jsx|yml|sh|json)\b", t):
-        if f not in files:
+        if f not in files and f not in source:          # a file the part makes while it runs is named in its own source
             return "names %s, which does not exist" % f
     for n in re.findall(r"\d[\d.,]*\d|\d{2,}", t):
         if n not in source:

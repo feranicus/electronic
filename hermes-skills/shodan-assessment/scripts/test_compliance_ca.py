@@ -159,12 +159,18 @@ print("\n[6] every advertised deck actually renders")
 tmp = tempfile.mkdtemp(prefix="ca_compliance_")
 cpath = os.path.join(tmp, "compliance.json")
 json.dump(CA, open(cpath, "w", encoding="utf-8"), ensure_ascii=False)
+def slides(path):
+    import zipfile
+    with zipfile.ZipFile(path) as z:
+        return sum(1 for n in z.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
+
+
 built = 0
 for key in list(CA["decks"]) + ["roadmap"]:
     outp = os.path.join(tmp, "%s.pptx" % key)
     r = subprocess.run(["node", os.path.join(HERE, "build_compliance_deck.js"), cpath, outp, key],
                        capture_output=True, text=True)
-    ok = r.returncode == 0 and os.path.exists(outp) and os.path.getsize(outp) > 40000
+    ok = r.returncode == 0 and os.path.exists(outp) and slides(outp) >= 3      # slides, not bytes: the files are compressed since 30 Dec 2026
     if not ok:
         print("        %s: %s" % (key, (r.stderr or "").strip()[:160]))
     built += 1 if ok else 0

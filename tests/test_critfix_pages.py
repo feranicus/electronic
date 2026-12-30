@@ -254,7 +254,7 @@ def test_ship_and_the_crm_check_look_at_the_page():
     def read(*p):
         with open(os.path.join(ROOT, *p), encoding="utf-8") as fh:
             return fh.read()
-    assert "critfix.PAGE_BROKEN" in read("ship.py") and "if _cf.returncode == 5" in read("ship.py")
+    assert "critfix.PAGE_BROKEN" in read("ship.py") and "if _cf == 5:" in read("ship.py")
     import critfix
     assert critfix.PAGE_BROKEN == 5
     assert critfix.print_pages({"pages": {"a": {"ok": False, "detail": "d"}, "b": {"ok": True, "detail": "d"}}}) == ["a"]

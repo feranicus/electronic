@@ -19,9 +19,9 @@ SITE = "https://herkos.net"
 WALL_S = int(os.environ.get("DEEP_WALL_S") or 5400)
 DAY = int(os.environ.get("DEEP_PER_DAY") or 25)
 # The first result: 3 to 7 minutes. The sum of the phases is the promise, tests/test_deep.py adds it up.
-QUICK = {"RECON_BUDGET_S": "150", "ENRICH_BUDGET_S": "120", "ENRICH_WALL_S": "150", "ENRICH_SHARD_TIMEOUT": "70",
+QUICK = {"RECON_BUDGET_S": "180", "ENRICH_BUDGET_S": "110", "ENRICH_WALL_S": "120", "ENRICH_SHARD_TIMEOUT": "70",
          "FP_AUDIT_TIMEOUT": "30", "GEOPOL_HTML_TIMEOUT": "40", "CERTSPOTTER_PAGES": "8"}
-LONG = {"RECON_BUDGET_S": "1500", "CERTSPOTTER_PAGES": "200", "CT_NAME_CAP": "10000", "CT_RESOLVE_CAP": "5000",
+LONG = {"RECON_BUDGET_S": "1500", "CERTSPOTTER_PAGES": "200", "CRTSH_WAIT_S": "120", "HISTORY_CAP": "80", "LOOKALIKE_CAP": "3000", "CT_NAME_CAP": "10000", "CT_RESOLVE_CAP": "5000",
         "NAMING_CAP": "600", "PIN_LOOKUP_CAP": "120", "NEIGHBOUR_MAX_BLOCKS": "64", "ENRICH_WALL_S": "900"}
 _state = {"beat": 0.0, "fault": "", "proc": None, "job": ""}
 _stop = set()
@@ -114,6 +114,18 @@ def _write(p, v):
     os.replace(t, p)
 
 
+def tail(jobdir, n=40):
+    """The last lines of the long run, for the page. The lines for machines stay out."""
+    try:
+        with open(Path(jobdir) / "deep" / "run.log", "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - 40000))
+            ls = fh.read().decode("utf-8", "replace").splitlines()[1:]
+    except OSError:
+        return []
+    return [x[:300] for x in ls if x.strip() and not x.lstrip().startswith('{"evt"')][-n:]
+
+
 def engine_run(row, out, flags, env, say):
     """The engine once more, with time. Lower priority than a first result that somebody waits for."""
     from ..settings import ENGINE
@@ -164,10 +176,12 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
         old = _load(jobdir.parent / str(ref.get("parent") or "-") / "deep" / "state.json") if ref else {}
         if old.get("web") and old.get("domain") == s["domain"]:
             s["web"] = old["web"]                        # the same company was looked up for the run before this one
+        # names of others that stand beside their servers: the web is asked about exactly these
+        s["beside"] = [str(c.get("domain")) for c in (t.get("owned") or {}).get("domain_candidates") or [] if isinstance(c, dict)][:12]
         s["hint"] = str((ref.get("answers") or {}).get("notes") or "")[:300]
 
     def web(s):
-        todo = [(k, q) for k, q in research.questions(s["company"], s["domain"], s["country"], s["hint"]) if k not in s["web"]]
+        todo = [(k, q) for k, q in research.questions(s["company"], s["domain"], s["country"], s["hint"], s.get("beside") or ()) if k not in s["web"]]
         if not todo or not s["domain"]:
             s["asked"] = True
             return
@@ -189,6 +203,7 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
         import jev
         say("judge")
         s["proof"]["ask"] = research.judge(s["proof"]["ask"], s["company"], yes or jev.yes)
+        s["proof"]["flags"] += research.two_proofs(s["proof"]["ask"], s.get("beside") or ())
 
     def scan(s):
         say("scan", "")
@@ -216,8 +231,13 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
             q["sources"] = [{"domain": a["domain"], "name": a["name"], "kind": a["kind"], "url": a["source"], "quote": a["quote"]} for a in web_ask]
         _write(jobdir / "clarify.json", cl)
         _write(jobdir / "findings_v2.json", new)
+        try:
+            import run_log
+            run_log.write((out / "run.log").read_text(encoding="utf-8", errors="replace"), row["company"], row["lang"], str(out))
+        except Exception as e:                           # a missing log never costs the reports
+            print(json.dumps({"evt": "run_log_error", "err": type(e).__name__}), flush=True)
         for p in sorted(out.iterdir()):
-            if p.suffix in (".pptx", ".html") or p.name.endswith(("_Quantum_CBOM.json", "_Quantum_Findings.csv")):
+            if p.suffix in (".pptx", ".html") or p.name.endswith(("_Quantum_CBOM.json", "_Quantum_Findings.csv", "_Herkos_Findings.json", "_Herkos_Findings.csv")) or "_Run_Log_" in p.name:
                 shutil.copyfile(p, jobdir / ("v2_" + p.name))
         s["result"] = dict(diff, facts=[{k: f[k] for k in ("kind", "name", "domain", "year", "source")} for f in s["proof"]["facts"]][:20],
                            summary={k: (new.get("summary") or {}).get(k) for k in ("critical", "high", "medium", "low")},
@@ -317,6 +337,17 @@ def start(dir_of, collect):
                 _state["fault"] = "%s: %s" % (type(e).__name__, str(e)[:160])
                 print(json.dumps({"evt": "deep_fault", "err": _state["fault"]}), flush=True)
             time.sleep(1 if did else 10)
+    def lists():                                   # the public lists are ready before somebody starts a report
+        from ..campaign import door
+        door.path()
+        while True:
+            try:
+                import leakwatch
+                leakwatch.renew()
+            except Exception as e:
+                print(json.dumps({"evt": "leak_list", "err": type(e).__name__}), flush=True)
+            time.sleep(6 * 3600)
+    threading.Thread(target=lists, name="leaklists", daemon=True).start()
     t = threading.Thread(target=loop, name="deep", daemon=True)
     t.start()
     print('{"evt":"deep_worker","state":"on"}', flush=True)

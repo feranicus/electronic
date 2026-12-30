@@ -651,6 +651,23 @@ def _apply_fleet(item, action, choice, now):
                name, os.path.basename(HOLDS))), ""
 
 
+def _answer_rule(rule_id, action, choice, now):
+    """A yes or no to a rule Perseus advised (perseus/advice.py). Only written down here: the hub owns the ruleset, asks its gate
+    again and acts in its next pass. Two processes that write one ruleset would lose each other's work."""
+    asked = (_read(os.path.join(STATE_DIR, "perseus_advice.json"), {}) or {}).get(rule_id)
+    if not asked or action not in ("yes", "no"):
+        return "", "rule %s: this question is not open any more" % str(rule_id)[:20]
+    ok, why = authorised(choice)
+    if not ok:
+        return "", "rule %s: %s" % (rule_id, why)
+    p = os.path.join(STATE_DIR, "perseus_answers.json")
+    cur = _read(p, {}) or {}
+    cur[rule_id] = {"answer": action, "by": str((choice or {}).get("by") or "the operator chat"), "ts": now, "pattern": asked.get("pattern")}
+    if not _write(p, cur):
+        return "", "rule %s: your answer could not be written, please tap again" % rule_id
+    return "rule %s: your %s is written down. Perseus acts within 10 minutes and tells you" % (rule_id, action), ""
+
+
 def apply_decisions(shield):
     """Read what the operator tapped and carry it out. Returns a list of applied descriptions.
 
@@ -674,6 +691,12 @@ def apply_decisions(shield):
             item = pend.get(incident_id)
             action = (choice or {}).get("action")
             who = (choice or {}).get("by", "?")
+            if str(incident_id).startswith("rule-"):
+                good, bad = _answer_rule(str(incident_id)[5:], action, choice, now)
+                done += [good] if good else []
+                failed += [bad] if bad else []
+                dec.pop(incident_id, None)
+                continue
             # WHICH MENU THIS INCIDENT CAME FROM, read off the PENDING RECORD, never guessed from
             # the shape of the id. The two action tables are disjoint, so cybergod's `strict` can
             # never be applied to a sibling and a sibling's `fhold24` can never reach this shield.

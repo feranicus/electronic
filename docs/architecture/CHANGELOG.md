@@ -2,6 +2,197 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v015 - 2026-12-30 21:40 UTC (git `4191e96`)
+
+Files: [`versions/v015_2026-12-30/`](versions/v015_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+Compared with v014_2026-12-30.
+
+**White paper**
+
+- **1.2 The business process**: 2 lines added, 2 removed
+  - added: | **7 PROVE IT** | Herkos: proof of concept, then a pilot.. Perseus: 30 days, it only watches; report of attacks.. Before a ready rule blocks, a person gets a message with two buttons; it blocks only after an administ...
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **7 PROVE IT** | Herkos: proof of concept, then a pilot. Perseus: 30 days, it only watches; report of attacks | 4 models propose a protection rule | code: 24 h of watching and no harm; then a person says yes in Tele...
+  - removed: | **2 DISCOVER** | Shodan, certificates, DNS, network registries: public sources only | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py` |
+- **19.2 Every part**: 8 lines added, 8 removed
+  - added: | `brand.py` | Stores one partner brand per user in theme.json and logo.png on the shared colt_events volume, read by the web app and the bots. |
+  - added: | `connect.py` **new 2026-12-30** | Gives a customer's own tools a key for four assessment calls and a signed webhook when a run is finished. |
+  - added: | `compliance_assess.py` | Orchestrates the Compliance module from one company name, building compliance.json, four decks, an HTML report and clarify.json, and streams progress to stdout and events.log. |
+  - added: | `compliance_enrich.py` | Produces compliance.json for a company across NIS2, CRA and the EU AI Act, grounded only in the committed reference, with a deterministic fallback. |
+  - added: | `findings_export.py` **new 2026-12-30** | Exports one run's findings as JSON and CSV for a security team's own tools, with only the listed fields leaving. |
+  - added: | `leakwatch.py` **new 2026-12-30** | Checks whether a company's name appears on public lists of ransomware, breaches and fake sites, collecting whole lists and comparing locally. |
+  - added: | `outlook.py` **new 2026-12-30** | Adds a forensic look to every report: doors, script pages, three months of stored records and lookalikes, using stored data except lookalikes. |
+  - added: | `perseus/advice.py` **new 2026-12-30** | Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator's tap and a second gate check. |
+  - removed: | `brand.py` | White Label storage: one partner brand per user, shared by the web app and the bots. |
+  - removed: | `connect.py` **new 2026-12-30** | Herkos for machines: a key for the customer's own tools, and a message when a report is ready. |
+  - removed: | `compliance_assess.py` | the Compliance module orchestrator (parallel to run_assessment.py). |
+  - removed: | `compliance_enrich.py` | produce compliance.json for a company across NIS2, CRA and the EU AI Act. |
+  - removed: | `findings_export.py` **new 2026-12-30** | the findings of one run for machines: JSON and CSV, for a security team's own tools. |
+  - removed: | `leakwatch.py` **new 2026-12-30** | is this company's name on the public lists of criminals, breaches and fake sites? |
+  - removed: | `outlook.py` **new 2026-12-30** | what a forensic look adds to EVERY report, not only after an attack. |
+  - removed: | `perseus/advice.py` **new 2026-12-30** | perseus.advice -- Perseus advises, a person says yes. |
+
+**Diagrams**
+
+- **architecture diagram**: 44 text lines changed
+
+## v014 - 2026-12-30 21:34 UTC (git `4191e96`)
+
+Files: [`versions/v014_2026-12-30/`](versions/v014_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Forensic look in every report: doors, claims, history, look-alike names
+
+Compared with v013_2026-12-30.
+
+**White paper**
+
+- **5.8 The forensic look in every report**: new section
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+  - removed: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+
+## v013 - 2026-12-30 21:30 UTC (git `4191e96`)
+
+Files: [`versions/v013_2026-12-30/`](versions/v013_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Forensic look in every report: doors, claims, history, look-alike names
+
+Compared with v012_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Engine modules | 53 (+22 self-tests) | 55 (+22 self-tests) |
+| Engine files hash-verified per deploy | 35 | 37 |
+| Test files | 133 | 134 |
+
+**White paper**
+
+- **1.2 The business process**: 2 lines added, 2 removed
+  - added: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first; doors to check first; claims, breaches and fake sites. the findings a...
+  - added: | **8 DEEP PASS** | starts by itself: the web, then ten times the time for the sources. three months of stored history, names that look like theirs. steps: read, web, prove, judge, scan, deliver | DeepSeek + Exa ask t...
+  - removed: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first. the findings as JSON and CSV, by key for the customer's own tools | n...
+  - removed: | **8 DEEP PASS** | starts by itself: the web, then ten times the time for the sources. steps: read, web, prove, judge, scan, deliver | DeepSeek + Exa ask the web, Jev reads doubts | code proves every quote | `graph.p...
+- **19.1 What changed, release by release**: 1 lines added, 0 removed
+  - added: - New: leakwatch.py, outlook.py
+- **19.2 Every part**: 3 lines added, 1 removed
+  - added: **ENGINE (shodan-assessment/scripts): 46**
+  - added: | `leakwatch.py` **new 2026-12-30** | is this company's name on the public lists of criminals, breaches and fake sites? |
+  - added: | `outlook.py` **new 2026-12-30** | what a forensic look adds to EVERY report, not only after an attack. |
+  - removed: **ENGINE (shodan-assessment/scripts): 44**
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+  - removed: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+
+**Diagrams**
+
+- **architecture diagram**: 20 text lines changed
+
+## v012 - 2026-12-30 21:18 UTC (git `4191e96`)
+
+Files: [`versions/v012_2026-12-30/`](versions/v012_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Findings country by country, the chosen country first; questions with what to do
+
+Compared with v011_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 132 | 133 |
+
+**White paper**
+
+- **1.2 The business process**: 1 lines added, 1 removed
+  - added: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first. the findings as JSON and CSV, by key for the customer's own tools | n...
+  - removed: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `fin...
+- **5.7 Proof, files for machines, homepage names**: 2 lines added, 0 removed
+  - added: The findings deck goes **country by country**: the country chosen at the start first and in full, then one list for each other one
+  - added: (`shodan_recon.country_of`, `build_findings_deck.js`). Servers whose owner is open stand there as "Is it yours?" (`owner_cards`), never counted.
+
+**Diagrams**
+
+- **architecture diagram**: 2 text lines changed
+
+## v011 - 2026-12-30 21:01 UTC (git `4191e96`)
+
+Files: [`versions/v011_2026-12-30/`](versions/v011_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The first look always asks Shodan; live deep pass; page tells when it is old; Ubuntu updates on the test platform first
+
+Compared with v010_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 131 | 132 |
+
+**White paper**
+
+- **5.6 The deep pass**: 1 lines added, 1 removed
+  - added: The first result comes in 3 to 7 minutes; finding names may use 45 percent of the search time, the rest belongs to Shodan. Then `deep` (package in `webapp/backend/app`) goes on by itself, one company at
+  - removed: The first result comes in 3 to 7 minutes. Then `deep` (package in `webapp/backend/app`) goes on by itself, one company at
+- **11.2 Repairing, without breaking**: 2 lines added, 0 removed
+  - added: **Ubuntu's own updates go to the test platform first** (`stagegate.update_os`), with a restart and all checks, on every release and
+  - added: every morning. Then `prove_os` tells production which versions worked, and patchwatch installs those and nothing else.
+
+## v010 - 2026-12-30 20:45 UTC (git `4191e96`)
+
+Files: [`versions/v010_2026-12-30/`](versions/v010_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Proof for each finding, API and webhook, homepage names, Perseus asks first, clean PowerPoint files
+
+Compared with v009_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 122 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 131 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| Backend modules | 43, and the packages campaign, deep | 44, and the packages campaign, deep |
+| Engine modules | 51 (+22 self-tests) | 53 (+22 self-tests) |
+| Engine files hash-verified per deploy | 33 | 35 |
+| Test files | 127 | 131 |
+| Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | abuse.py, advice.py, client.py, hub.py, incident.py, ruleset.py, vet.py |
+
+**White paper**
+
+- **1.2 The business process**: 4 lines added, 4 removed
+  - added: | **7 PROVE IT** | Herkos: proof of concept, then a pilot. Perseus: 30 days, it only watches; report of attacks | 4 models propose a protection rule | code: 24 h of watching and no harm; then a person says yes in Tele...
+  - added: | **9 RUN + GROW** | Perseus learns every day, watches every 10 minutes and warns by Telegram and email. a new assessment shows what changed; renewal or more | models explain an attack | a person allows each new rule ...
+  - added: | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | n...
+  - added: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `fin...
+  - removed: | **7 PROVE IT** | Herkos: proof of concept, then a pilot. Perseus: 30 days, it only watches; report of attacks | 4 models propose a protection rule | code: 24 h of watching and no harm to real visitors before a rule ...
+  - removed: | **9 RUN + GROW** | Perseus learns every day, watches every 10 minutes and warns by Telegram and email. a new assessment shows what changed; renewal or more | models explain an attack | code blocks; a person renews |...
+  - removed: | **4 HOW BAD?** | severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py` |
+  - removed: | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page | no AI | code builds | `build_findings_deck.js`, `build_compliance_deck.js`, `build_quantum_deck.js` |
+- **5.7 Proof, files for machines, homepage names**: new section
+- **8. Defence: Perseus and the shield**: 2 lines added, 1 removed
+  - added: hostile match, zero clean hits) decide when a rule is ready. Then `advice.py` asks a person in Telegram: what happened, what
+  - added: changes, what could go wrong. No yes, no block (`PERSEUS_AUTO=1` skips the question). `review()` demotes a rule that refused a person.
+  - removed: hostile match, zero clean hits) decide, and `review()` demotes a rule that refused a person.
+- **19.1 What changed, release by release**: 2 lines added, 0 removed
+  - added: **2026-12-30** (after `4191e96`)
+  - added: - New: connect.py, findings_export.py, perseus/advice.py
+- **19.2 Every part**: 6 lines added, 3 removed
+  - added: **APPLICATION (webapp/backend/app): 46**
+  - added: | `connect.py` **new 2026-12-30** | Herkos for machines: a key for the customer's own tools, and a message when a report is ready. |
+  - added: **ENGINE (shodan-assessment/scripts): 44**
+  - added: | `findings_export.py` **new 2026-12-30** | the findings of one run for machines: JSON and CSV, for a security team's own tools. |
+  - added: **SERVER AGENTS AND DEFENCE (deploy, perseus): 20**
+  - added: | `perseus/advice.py` **new 2026-12-30** | perseus.advice -- Perseus advises, a person says yes. |
+  - removed: **APPLICATION (webapp/backend/app): 45**
+  - removed: **ENGINE (shodan-assessment/scripts): 43**
+  - removed: **SERVER AGENTS AND DEFENCE (deploy, perseus): 19**
+
+**Diagrams**
+
+- **architecture diagram**: 44 text lines changed
+
 ## v009 - 2026-12-30 19:55 UTC (git `dc86edc`)
 
 Files: [`versions/v009_2026-12-30/`](versions/v009_2026-12-30/HERKOS_ARCHITECTURE.md)

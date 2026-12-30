@@ -107,11 +107,12 @@ def test_the_question_is_asked_before_every_run():
     import ast
     src = open(os.path.join(ROOT, "webapp", "backend", "app", "main.py"), encoding="utf-8").read()
     fn = {n.name: ast.get_source_segment(src, n) for n in ast.walk(ast.parse(src)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    for f in ("assess", "assess_refine", "deep_start", "compliance", "compliance_refine"):
+    for f in ("_start_assessment", "assess_refine", "deep_start", "compliance", "compliance_refine"):
         assert "_no_incident(" in fn[f], f
-        if f in ("assess", "compliance"):
+        if f in ("_start_assessment", "compliance"):
             assert fn[f].index("_no_incident(") < fn[f].index("create_job("), f
-    assert "_no_incident(company, req.incident)" in fn["assess"]
+    assert "_no_incident(company, req.incident)" in fn["_start_assessment"]
+    assert "_start_assessment(" in fn["assess"] and "_start_assessment(" in fn["_start_by_key"], "the page and a key start through the same door"
     assert "stop_reason" in open(os.path.join(ROOT, "webapp", "backend", "app", "deep", "runner.py"), encoding="utf-8").read()
 
 

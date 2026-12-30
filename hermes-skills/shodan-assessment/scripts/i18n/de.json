@@ -826,7 +826,89 @@
   "Shared vendors and internet providers": "Gemeinsame Dienstleister und Internetanbieter",
   "Supply-chain and access-broker crime": "Kriminalität über Lieferketten und Zugangshändler",
   "Access to one provider or one old VPN is sold and reused across borders": "Der Zugang zu einem Anbieter oder einem alten VPN wird über Grenzen hinweg verkauft und wiederverwendet",
-  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Offene Fernzugänge und ungepatchte Geräte am Netzrand sind in jedem Land und jeder Branche der häufigste Weg hinein."
+  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Offene Fernzugänge und ungepatchte Geräte am Netzrand sind in jedem Land und jeder Branche der häufigste Weg hinein.",
+  "Yours because of:": "Ihr Server wegen:",
+  "certificate or host name": "Zertifikat oder Hostname",
+  "their own DNS": "eigenes DNS",
+  "tested by the scanner, open": "vom Scanner getestet, offen",
+  "affected version shown, not tested": "betroffene Version sichtbar, nicht getestet",
+  "seen directly": "direkt gesehen",
+  "visible, no flaw proven": "sichtbar, keine Lücke bewiesen",
+  "public DNS": "öffentliches DNS",
+  "certificate logs": "Zertifikatslogs",
+  "COUNTRY BY COUNTRY": "LAND FÜR LAND",
+  "Where your servers stand and what we found there": "Wo Ihre Server stehen und was wir dort gefunden haben",
+  "SERVERS": "SERVER",
+  "LAST SEEN": "ZULETZT GESEHEN",
+  "The whole group": "Die ganze Gruppe",
+  "Is it yours?": "Gehört es Ihnen?",
+  "A finding that shows in two countries is counted in both. A server belongs to the country its own name says, otherwise to the country of its address.": "Ein Befund in zwei Ländern zählt in beiden. Ein Server gehört zu dem Land, das sein Name nennt, sonst zum Land seiner Adresse.",
+  "If it is yours. The owner is not proven yet, so it is not counted.": "Falls es Ihnen gehört. Der Eigentümer ist nicht bewiesen, daher zählt es nicht mit.",
+  "servers": "Server",
+  "critical": "kritisch",
+  "high": "hoch",
+  "medium": "mittel",
+  "low": "niedrig",
+  "owner to confirm": "Eigentümer offen",
+  "DOORS TO CHECK FIRST": "ZUERST PRÜFEN",
+  "Where an attacker would try first": "Wo ein Angreifer zuerst probieren würde",
+  "An order of work, not a verdict. Nothing here shows a break-in. Each door has a reason, what speaks against it, and one test that settles it.": "Eine Reihenfolge, kein Urteil. Nichts hier zeigt einen Einbruch. Zu jeder Tür gibt es einen Grund, ein Gegenargument und einen Test, der es klärt.",
+  "DOOR": "TÜR",
+  "WHY EARLY": "WARUM FRÜH",
+  "WHAT SPEAKS AGAINST IT": "WAS DAGEGEN SPRICHT",
+  "WHO CHECKS, AND WHAT PROVES IT": "WER PRÜFT, UND WAS ES BEWEIST",
+  "check first": "zuerst prüfen",
+  "check next": "danach prüfen",
+  "always check": "immer prüfen",
+  "the version it showed is affected": "die gezeigte Version ist betroffen",
+  "version not visible: this is the first question to the company": "Version nicht sichtbar: das ist die erste Frage",
+  "the version it showed is not one of the affected versions": "die gezeigte Version ist nicht betroffen",
+  "the gateway still answers the old IKEv1; whether people or only sites use it is not visible": "das Gateway antwortet noch auf das alte IKEv1; ob Personen oder nur Standorte es nutzen, ist nicht sichtbar",
+  "being visible is normal for this kind of service, and nothing here shows a break-in": "sichtbar zu sein ist für diesen Dienst normal, und nichts zeigt einen Einbruch",
+  "nothing in this data speaks for it": "nichts in diesen Daten spricht dafür",
+  "can not be seen from outside, so it can not be ruled out here": "von außen nicht sichtbar, daher hier nicht auszuschließen",
+  "Stolen, valid accounts": "Gestohlene, gültige Konten",
+  "A supplier or subsidiary with access": "Ein Lieferant oder eine Tochter mit Zugang",
+  "A login from a new country or device before the first damage": "Eine Anmeldung aus einem neuen Land oder von einem neuen Gerät vor dem ersten Schaden",
+  "Traffic from a supplier's connection to systems it never used": "Verkehr aus der Verbindung eines Lieferanten zu Systemen, die er nie nutzte",
+  "identity team": "Team für Benutzerkonten",
+  "purchasing and network team": "Einkauf und Netzwerkteam",
+  "network team": "Netzwerkteam",
+  "platform team": "Plattformteam",
+  "messaging team": "Team für E-Mail",
+  "backup team": "Team für Datensicherung",
+  "server team": "Serverteam",
+  "owner of the application": "Verantwortliche der Anwendung",
+  "Remote Desktop": "Remote Desktop",
+  "Windows remote management": "Windows-Fernverwaltung",
+  "Windows file sharing": "Windows-Dateifreigabe",
+  "THE LAST MONTHS": "DIE LETZTEN MONATE",
+  "What changed on your servers, seen from outside": "Was sich an Ihren Servern geändert hat, von außen gesehen",
+  "servers read, oldest record:": "Server gelesen, ältester Eintrag:",
+  "WHAT WE SAW": "WAS WIR SAHEN",
+  "ASK YOURSELF": "FRAGEN SIE SICH",
+  "Who closed it, why, and is the old server still there?": "Wer hat es geschlossen, warum, und gibt es den alten Server noch?",
+  "Was it switched off on purpose? Keep its disk and its log.": "Wurde es absichtlich abgeschaltet? Platte und Protokoll aufheben.",
+  "Who opened it, and is it meant to be public?": "Wer hat es geöffnet, und soll es öffentlich sein?",
+  "Good sign. Was the log before that day checked too?": "Gutes Zeichen. Wurde auch das Protokoll davor geprüft?",
+  "Nothing unusual in the stored records": "Nichts Ungewöhnliches in den gespeicherten Daten",
+  "A change is a question, not a finding. A planned change looks the same from outside.": "Eine Änderung ist eine Frage, kein Befund. Eine geplante Änderung sieht von außen gleich aus.",
+  "YOUR NAME OUT THERE": "IHR NAME DA DRAUSSEN",
+  "Claims of criminals, known breaches, fake sites": "Behauptungen von Kriminellen, bekannte Datenlecks, gefälschte Seiten",
+  "QUESTION": "FRAGE",
+  "ANSWER": "ANTWORT",
+  "SOURCE, AS OF": "QUELLE, STAND",
+  "Did a ransomware group name you?": "Hat eine Erpressergruppe Sie genannt?",
+  "Is one of your services on the list of known breaches?": "Steht einer Ihrer Dienste auf der Liste bekannter Datenlecks?",
+  "Are fake sites using your name?": "Nutzen gefälschte Seiten Ihren Namen?",
+  "Not checked, the source did not answer": "Nicht geprüft, die Quelle hat nicht geantwortet",
+  "Nothing found in this list": "Nichts in dieser Liste gefunden",
+  "same name, please check whether it is you": "gleicher Name, bitte prüfen Sie, ob Sie gemeint sind",
+  "NAMES THAT LOOK LIKE YOURS AND ARE ALIVE": "NAMEN, DIE IHREM ÄHNELN UND AKTIV SIND",
+  "Can receive and send mail:": "Kann E-Mails empfangen und senden:",
+  "Website only:": "Nur Webseite:",
+  "Some of them may be your own. A name with mail that is not yours can write invoices to your customers: block it in your mail filter and ask the registrar to close it.": "Manche gehören vielleicht Ihnen. Ein fremder Name mit E-Mail kann Ihren Kunden Rechnungen schreiben: im E-Mail-Filter sperren und beim Registrar schließen lassen.",
+  "Closed forums and private channels are not covered, so nothing found is not the same as nothing leaked. A claim is what criminals say, not proof.": "Geschlossene Foren und private Kanäle sind nicht abgedeckt: nichts gefunden heißt nicht nichts geleakt. Eine Behauptung ist kein Beweis."
  },
  "patterns": [
   [
@@ -1040,6 +1122,66 @@
   [
    "^(\\d+) of (\\d+) recon steps completed\\.$",
    "$1 von $2 Aufklärungsschritten abgeschlossen."
+  ],
+  [
+   "^The owner is not proven\\. It stands beside your servers (.+)\\.$",
+   "Der Eigentümer ist nicht bewiesen. Es steht neben Ihren Servern $1."
+  ],
+  [
+   "^Shodan saw it open on (.+)$",
+   "Shodan sah es offen am $1"
+  ],
+  [
+   "^(CVE-\\S+) in this product was on CISA's list of attacked flaws since (\\S+)$",
+   "$1 in diesem Produkt steht seit $2 auf CISAs Liste angegriffener Lücken"
+  ],
+  [
+   "^the repair has been public for (\\d+) days, it may be installed$",
+   "die Korrektur ist seit $1 Tagen öffentlich, sie ist vielleicht installiert"
+  ],
+  [
+   "^VPN sessions or administrator logins without a known user since (\\S+), and changes of its configuration$",
+   "VPN-Sitzungen oder Administrator-Anmeldungen ohne bekannten Benutzer seit $1 und Änderungen der Konfiguration"
+  ],
+  [
+   "^New administrators, tasks or virtual machines nobody asked for since (\\S+)$",
+   "Neue Administratoren, Aufgaben oder virtuelle Maschinen, die niemand wollte, seit $1"
+  ],
+  [
+   "^New files in the web folders of the server and unusual child processes of the web service since (\\S+)$",
+   "Neue Dateien in den Web-Ordnern und ungewöhnliche Kindprozesse des Webdienstes seit $1"
+  ],
+  [
+   "^Deleted or encrypted backups, new administrators, logins at unusual hours since (\\S+)$",
+   "Gelöschte oder verschlüsselte Sicherungen, neue Administratoren, Anmeldungen zu ungewöhnlichen Zeiten seit $1"
+  ],
+  [
+   "^Logins from unknown addresses and many failed logins before one that worked, since (\\S+)$",
+   "Anmeldungen von unbekannten Adressen und viele Fehlversuche vor einem Erfolg, seit $1"
+  ],
+  [
+   "^Requests to unusual paths and new files on the server since (\\S+)$",
+   "Anfragen an ungewöhnliche Pfade und neue Dateien auf dem Server seit $1"
+  ],
+  [
+   "^This port was not seen before (\\S+), the server itself was$",
+   "Dieser Port war vor dem $1 nicht zu sehen, der Server schon"
+  ],
+  [
+   "^It stopped answering after (\\S+), longer than ever before$",
+   "Es antwortet seit dem $1 nicht mehr, länger als je zuvor"
+  ],
+  [
+   "^Its page became a maintenance page between (\\S+) and (\\S+)$",
+   "Die Seite wurde zwischen $1 und $2 zur Wartungsseite"
+  ],
+  [
+   "^It was probably updated between (\\S+) and (\\S+)$",
+   "Es wurde wahrscheinlich zwischen $1 und $2 aktualisiert"
+  ],
+  [
+   "^(\\S+): the page (loads|allows) scripts from (\\S+), a domain that served bad code\\. It endangers visitors, it is no way into the server$",
+   "$1: Die Seite holt oder erlaubt Skripte von $3, einer Domain, die Schadcode lieferte. Das gefährdet Besucher, es ist kein Weg in den Server"
   ]
  ],
  "sizes": {

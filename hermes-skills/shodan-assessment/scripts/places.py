@@ -38,6 +38,10 @@ _NOT_IN_A_NAME = {"id", "in", "is", "it", "no", "so", "do", "be", "by", "me", "m
 EU = set("AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split())
 
 
+# Alone between two dots these are test systems and gateways, not Qatar, Ivory Coast, Congo or Guinea-Bissau.
+_NOT_ALONE = _NOT_IN_A_NAME | {"qa", "ci", "cd", "gw", "pe", "ae", "st", "sd", "mx"}
+
+
 def of(seed):
     """ISO code of the country a host name or company name carries, or ''."""
     s = str(seed or "").strip().lower()
@@ -51,6 +55,9 @@ def of(seed):
         for lab in labels[:-1]:
             if lab in WORDS:
                 return WORDS[lab]
+        for lab in labels[1:-2]:                 # grafana.ao.example.com
+            if len(lab) == 2 and lab not in _NOT_ALONE and lab.upper() in NAMES:
+                return lab.upper()
         for lab in labels[:-1]:
             for part in lab.split("-"):
                 if part in WORDS:

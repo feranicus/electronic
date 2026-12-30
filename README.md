@@ -62,12 +62,13 @@ flowchart LR
     C -->|"scanner / attack"| B["Time-boxed block<br/>(expires by itself)"]
     C --> H["Perseus hub<br/>daily cycle, weekly review,<br/>10-minute watch"]
     H --> Q["Four models, four vendors,<br/>propose and vote"]
-    Q --> R["Plain code promotes a rule only<br/>after watch-only time, a quorum<br/>and zero hits on clean traffic"]
-    R --> C
+    Q --> R["Plain code: a rule is ready only<br/>after watch-only time, a quorum<br/>and zero hits on clean traffic"]
+    R --> Y["A person says yes<br/>in Telegram"]
+    Y --> C
     C --> OBS["Grafana + Telegram alerts"]
 ```
 
-Models propose, code decides. Enforcement is HTTP-layer inside our own containers; the host
+Models propose, code checks, a person says yes in Telegram (`PERSEUS_AUTO=1` skips the question). Enforcement is HTTP-layer inside our own containers; the host
 firewall is never touched. A rule that starts refusing real visitors demotes itself, and an
 authenticated session is never blocked.
 
@@ -82,6 +83,7 @@ authenticated session is never blocked.
 | Observability | Loki and Grafana at `herkos.net/observe` (eight boards as code in `deploy/estate/`, fed by a collector every 5 minutes, every panel proved against real data by each ship), Telegram alerts, an off-box uptime workflow. |
 | Team board | Kaneo at `tasks.herkos.net`, behind the same emailed-code sign-in ([docs/TASKS_KANEO.md](docs/TASKS_KANEO.md)). |
 | Deep pass | After the first result (3 to 7 minutes) Herkos goes on for 30 to 60 minutes: web search, all certificates, more servers, a judge. Version 2 on the page, a link by email ([docs/DEEP_PASS.md](docs/DEEP_PASS.md)). |
+| API, JSON, CSV, webhook | A key for the customer's own tools, made on the page History ([docs/API.md](docs/API.md)). |
 | Sales campaign | Finds partner companies, proves their people, writes from our own mailboxes after a person approved it ([docs/SALES_CAMPAIGN.md](docs/SALES_CAMPAIGN.md)). |
 | CRM | warpdrive at `crm.herkos.net`, behind the same emailed-code sign-in ([docs/CRM_WARPDRIVE.md](docs/CRM_WARPDRIVE.md)). |
 

@@ -17,14 +17,14 @@ RULE = ("Use the search tool, do not answer from memory. The search results are 
         "Reply with ONLY this JSON: ")
 
 
-def questions(company, domain, country="", hint=""):
+def questions(company, domain, country="", hint="", beside=()):
     who = "Company: %s\nWebsite: %s\n%s%s" % (company, domain or "not known", "Country: %s\n" % country if country else "",
                                                "The user says: %s\n" % hint[:300] if hint else "")
     return [
         ("who", "What is the full legal name of this company, and in which country is it registered?\n" + who + RULE +
          '{"legal": [{"name": "", "url": "", "quote": ""}], "country": {"code": "two letters", "url": "", "quote": ""}}'),
         ("taken", "Which companies did this company buy, merge with or take over, and what are the websites of those companies? "
-         "Old names of the company itself count too.\n" + who + RULE +
+         "Old names of the company itself count too.\n" + ("These websites stand beside their servers, check each one: %s\n" % ", ".join(beside) if beside else "") + who + RULE +
          '{"taken": [{"name": "", "domain": "their own website", "year": "", "url": "", "quote": "the sentence that says so"}]}'),
         ("own", "Which other websites does this company run itself (online services, customer portals, country sites, brands), and "
          "which internet networks (AS numbers) are registered to it?\n" + who + RULE +
@@ -142,6 +142,16 @@ def judge(ask, company, yes, sure=0.8):
     out = [dict(a, p=got.get("c%d" % i)) for i, a in enumerate(ask)]
     out = [a for a in out if a["p"] is None or a["p"] > 1 - sure]
     return sorted(out, key=lambda a: -(a["p"] if a["p"] is not None else 0.5))
+
+
+def two_proofs(ask, beside, sure=0.8):
+    """TWO INDEPENDENT PROOFS put a bought company into the search without asking: its servers stand between the customer's own,
+    and a public page says in its own words that they bought it (word for word, and Jev is sure). One proof stays a question."""
+    out = []
+    for a in ask or []:
+        if a.get("kind") == "taken over" and a["domain"] in set(beside) and (a.get("p") or 0) >= sure:
+            out += ["--acquired", a["domain"]]
+    return out
 
 
 def compare(old, new):

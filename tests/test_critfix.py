@@ -33,6 +33,12 @@ def _code(src):
 
 # ------------------------------------------------------------------ the images we build
 
+@pytest.fixture(autouse=True)
+def _a_disk_with_room(monkeypatch):
+    """These tests are about the repair, not about how full this machine is. A test about a full disk says so itself."""
+    monkeypatch.setattr(agent.shutil, "disk_usage", lambda p: __import__("collections").namedtuple("U", "total used free")(10**11, 10**10, 9 * 10**10))
+
+
 def test_colt_web_has_no_debian_node_and_no_pip():
     """Pipeline run #81: Debian node-undici/node-postcss (no fix) and pip's vendored certifi."""
     df = _code(_read("webapp", "Dockerfile"))
@@ -655,7 +661,9 @@ def test_no_answer_is_never_read_as_clean():
 def test_ship_runs_critfix_after_the_cve_watch():
     s = _read("ship.py")
     care = s[s.index("def aftercare("):]
-    assert care.index('"cvewatch.py"), "--send"]') < care.index('"critfix.py")], timeout=5700)')
+    assert care.index('"cvewatch.py"), "--send"]') < care.index("run_critfix()")
+    run = s[s.index("def run_critfix("):s.index("def do_twin_os(")]
+    assert '"critfix.py")], timeout=5700' in run and '"--send"' in run, "the repair, then the report again"
 
 
 def test_a_dockerfile_change_reaches_the_bots(tmp_path):

@@ -1044,7 +1044,8 @@ def test_a_truncated_health_run_fails_instead_of_counting_a_smaller_denominator(
 
     # 2. BOTH call sites must require it. Requiring it only pre-reboot leaves the post-reboot run -
     #    the one that actually lost six checks - unguarded.
-    assert body.count('"#### HEALTH_END" not in') == 2, (
+    #    30 Dec 2026: three. os_only() runs the same checks every morning after Ubuntu's updates.
+    assert body.count('"#### HEALTH_END" not in') == body.count("ssh_script(health_script(") + 1 == 3, (
         "the sentinel is not enforced at both health-run call sites (found %d)"
         % body.count('"#### HEALTH_END" not in'))
 

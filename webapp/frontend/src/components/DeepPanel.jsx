@@ -47,6 +47,10 @@ export default function DeepPanel({ jobId, onDone }) {
     setBusy(false);                                        // the effect above looks again
   }
   if (!d || !d.state || d.state === "off") return null;
+  // How far: the short steps are worth 2 percent each, the long search says its own number.
+  const own = Number((/\[(\d+)%\]/.exec(text(d.note)) || [])[1]) || 0, k = STEPS.indexOf(d.step);
+  const pct = d.state === "waiting" || k < 0 ? 1 : k < 4 ? 2 + k * 2 : k === 4 ? 10 + Math.round(own * 0.86) : 98;
+  const log = Array.isArray(d.log) ? d.log : [];
   const r = d.result || {}, at = STEPS.indexOf(d.step), running = d.state === "waiting" || d.state === "running";
   const fresh = Array.isArray(r.new) ? r.new : [], facts = Array.isArray(r.facts) ? r.facts : [], srv = Array.isArray(r.servers) ? r.servers : [0, 0];
   return (
@@ -58,6 +62,8 @@ export default function DeepPanel({ jobId, onDone }) {
           <button className="btn btn-sm" type="button" disabled={busy} onClick={() => press(assessDeepStart)}>{t(d.state === "none" ? "deep.start" : "deep.again")}</button>}
       </div>
       {running && <p className="page-sub">{t("deep.sub")}</p>}
+      {running && <div className="prog"><div className="prog-top"><span className="prog-phase">{d.step ? t("deep.s." + d.step) : ""}</span><span className="prog-meta">{pct}%</span></div>
+        <div className="prog-track"><div className="prog-fill" style={{ width: pct + "%" }} /></div></div>}
       {d.state === "waiting" && <div className="status-row"><span className="spinner" /> {fill(t("deep.waiting"), { n: Number(d.ahead) || 0 })}</div>}
       {d.state === "running" && (
         <ol className="deep-steps">
@@ -67,6 +73,7 @@ export default function DeepPanel({ jobId, onDone }) {
               {i === at && text(d.note) && <small>{text(d.note)}</small>}
             </li>))}
         </ol>)}
+      {running && log.length > 0 && <div className="loglist deep-log">{log.map((l, i) => <div key={i} className="ln">{text(l)}</div>)}</div>}
       {d.state === "none" && <p className="page-sub">{t("deep.none")}</p>}
       {d.state === "failed" && <div className="err">{t("deep.failed")} {text(d.note)}</div>}
       {d.state === "stopped" && <p className="page-sub">{t("deep.stopped")}</p>}

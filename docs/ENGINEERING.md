@@ -139,7 +139,7 @@ sent by Gmail API and Telegram.
 | (none) | branch, PR, gate, merge, then follow `pipeline.yml` to production. The merge is the deploy. |
 | `--direct` | EMERGENCY: test here and deploy from this PC over SSH. Owner only, needs the server key. |
 | `--add-developer NAME` | invite a developer and switch reviews on |
-| `--remediate` | what GitHub runs every morning: databases, pages, security repairs |
+| `--remediate` | what GitHub runs every morning: databases, pages, security repairs, Ubuntu's updates on the test platform |
 | `--no-stage` | skip the twin |
 | `--fast-stage` | validate on the twin but skip the reboot, which is the weaker half |
 | `--dry-run` | print every command, touch nothing |

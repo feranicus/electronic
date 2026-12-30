@@ -118,7 +118,7 @@ def windows(key, at):
     return sorted(out, key=lambda x: x["since"], reverse=True)
 
 
-def door(key3, ms, at, as_of, quiet_day):
+def door(key3, ms, at, as_of, quiet_day, today=False):
     """One service -> one door, or None. The points are simple and visible."""
     import products
     import radar
@@ -139,7 +139,7 @@ def door(key3, ms, at, as_of, quiet_day):
     owner, reach, proves, clears = KINDS.get(group) or KINDS[""]
     if p and p.key in WIDE:
         reach = 3
-    pts, ev = {"exposed": 3 if age <= max(14, gap) else 1, "reach": reach}, ["Shodan saw it open on %s, %d day(s) before the incident" % (last["_at"].strftime("%Y-%m-%d %H:%M UTC"), age)]
+    pts, ev = {"exposed": 3 if age <= max(14, gap) else 1, "reach": reach}, ["Shodan saw it open on %s" % last["_at"].date() if today else "Shodan saw it open on %s, %d day(s) before the incident" % (last["_at"].strftime("%Y-%m-%d %H:%M UTC"), age)]
     against, since = [], str((at - datetime.timedelta(days=30)).date())
     ws, out_of = [], []
     for w in windows(p.key, at) if p else []:
@@ -156,7 +156,7 @@ def door(key3, ms, at, as_of, quiet_day):
         ev.append("the version it showed is affected" if best["seen"] != "product" else "version not visible: this is the first question to the company")
         days = (at - when(best["since"])).days
         if days > 60:
-            against.append("the repair was public %d days before the incident, it may have been installed" % days)
+            against.append("the repair has been public for %d days, it may be installed" % days if today else "the repair was public %d days before the incident, it may have been installed" % days)
             pts["against"] = -1
     import shodan_recon
     if shodan_recon._ike_v1(last):

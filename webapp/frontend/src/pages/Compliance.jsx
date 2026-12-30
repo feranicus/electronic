@@ -1,3 +1,4 @@
+import DeckList from "../components/DeckList.jsx";
 import { useEffect, useRef, useState } from "react";
 import { startCompliance, complianceRefine, assessEventsUrl, assessStatus, assessClarify,
   assessCancel, getJurisdictions } from "../api.js";
@@ -277,19 +278,7 @@ export default function Compliance() {
         {status === "done" && (
           <>
             <div className="ok">{t("comp.done")}</div>
-            <div className="decks">
-              {decks.map((d) => {
-                const html = /\.html$/i.test(d.name);
-                return (
-                  <a key={d.name} className="deck" href={d.url} target={html ? "_blank" : undefined}
-                    rel={html ? "noreferrer" : undefined} download={html ? undefined : true}>
-                    <div className="doc">{html ? "HTML" : "PPTX"}</div>
-                    <div><div className="fn">{d.name}</div>
-                      <div className="muted" style={{ fontSize: 12 }}>{html ? t("comp.openReport") : t("comp.download")}</div></div>
-                  </a>
-                );
-              })}
-            </div>
+            <DeckList decks={decks} />
           </>
         )}
       </div>

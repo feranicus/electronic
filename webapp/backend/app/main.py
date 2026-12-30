@@ -266,6 +266,7 @@ class AssessReq(BaseModel):
     # Companies they took over, as the person knows them: "oldbank.com, Old Bank SA". A domain is
     # searched at once (a person said so), a name goes to the research of the deep pass.
     acquired: str = ""
+    country: str = ""         # the country that matters most to the reader: searched first, and its own chapter in the report
     # "Is this company under attack right now?" A normal run opens its website; then it must not start (leaks.py).
     incident: bool = False
 
@@ -1676,7 +1677,11 @@ def _enforce_quota(email: str) -> None:
 
 @app.post("/api/assess")
 async def assess(req: AssessReq, request: Request):
-    email = _require_ready(request)
+    return await _start_assessment(_require_ready(request), req, request)
+
+
+async def _start_assessment(email: str, req: AssessReq, request: Request):
+    """ONE way to start a run, for the page and for a key (connect.py): the same stops, the same limits, the same notices."""
     company = (req.company or "").strip()
     if not company:
         raise HTTPException(status_code=400, detail="company required")
@@ -1704,15 +1709,35 @@ async def assess(req: AssessReq, request: Request):
     # owned by the server; the stream is just a viewer.
     _taken = req.acquired.strip()[:300]
     _ov = (["--allow-public-suffix"] if req.zone_survey else []) + _refine_flags(
-        {"acquired_domains": _taken, "notes": "Taken over: " + _taken if _taken else ""})
-    if _taken:
+        {"acquired_domains": _taken, "notes": "Taken over: " + _taken if _taken else "", "focus_country": req.country})
+    if _ov:                                       # a second round (refine) keeps what the person said at the start, the country too
         try:
             (_job_dir(email, job_id) / "refine_request.json").write_text(json.dumps(
-                {"parent": "", "answers": {"notes": "Taken over: " + _taken}, "flags": _ov}, ensure_ascii=False), encoding="utf-8")
+                {"parent": "", "answers": {"notes": "Taken over: " + _taken} if _taken else {}, "flags": _ov}, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
     asyncio.create_task(_run_job(job_id, email, company, lang, overrides=_ov))
     return {"job_id": job_id}
+
+
+from . import connect  # noqa: E402
+
+
+def _key_allowed(email: str) -> bool:
+    """May this account still work? Asked at every call with a key, so a blocked account blocks its keys at once."""
+    try:
+        rec = user_store.get(email)
+        return bool(colt_auth.email_allowed(email)) and not (rec and rec.get("disabled")) and not _must_change(email)
+    except Exception:
+        return False                                  # a store that can not be read refuses
+
+
+async def _start_by_key(email, company, lang, request):
+    return await _start_assessment(email, AssessReq(company=company, lang=lang), request)
+
+
+app.include_router(connect.build_router(signed_in=_require_ready, allowed=_key_allowed, runs=lambda e: store.history(e), run_of=store.get_job, folder=_job_dir,
+                                        start=_start_by_key, log=_log))
 
 
 def _deck_entry(job_id: str, path: Path) -> dict:
@@ -1736,6 +1761,8 @@ def _collect_decks(job_id: str, jobdir: Path) -> list:
     # for ticketing. Names come from report5.build.names() (`<company>_Quantum_CBOM.json`, ...).
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_CBOM.json"))]
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_Findings.csv"))]
+    # The findings for the customer's own tools (findings_export.py): documented fields only.
+    out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Herkos_Findings.json")) + sorted(jobdir.glob("*_Herkos_Findings.csv"))]
     return sorted(out, key=lambda d: -d["v"])         # version 2 of the deep pass stands first
 
 
@@ -1962,6 +1989,7 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
             except Exception as _e:
                 _w(json.dumps({"evt": "warn", "message": "the deep pass was not queued: %s" % type(_e).__name__}))
         store.finish_job(job_id, decks, summary, status="done")
+        connect.finished(email, job_id, company, "done", summary)
         try:
             from . import notify as _n3
             _kind = "compliance assessment" if engine != ENGINE else "security assessment"
@@ -2130,6 +2158,8 @@ def deep_state(job_id: str, request: Request):
     if not d:
         return {"state": "none" if deep.on() else "off"}
     out = {k: d[k] for k in ("state", "step", "note", "ahead", "began", "ended", "result")}
+    if d["state"] == "running":
+        out["log"] = deep.tail(_job_dir(job["email"], job_id))
     return dict(out, decks=job.get("decks") or []) if d["state"] == "done" else out
 
 
@@ -2191,7 +2221,8 @@ def assess_deck(job_id: str, name: str, request: Request):
     if ("/" in name or "\\" in name or ".." in name
             or not (low.endswith(".pptx") or low.endswith(".html")
                     or (low.endswith(".txt") and "_run_log_" in low)
-                    or low.endswith("_quantum_cbom.json") or low.endswith("_quantum_findings.csv"))):
+                    or low.endswith("_quantum_cbom.json") or low.endswith("_quantum_findings.csv")
+                    or low.endswith("_herkos_findings.json") or low.endswith("_herkos_findings.csv"))):
         raise HTTPException(status_code=400, detail="bad filename")
     jobdir = _job_dir(email, job_id)
     path = jobdir / name
@@ -2244,6 +2275,11 @@ def _refine_flags(answers: dict) -> list:
     for tok in _split_tokens(a.get("acquired_domains")):
         if re.match(r"^(https?://)?([a-z0-9-]+\.)+[a-z]{2,24}(/|$)", tok, re.I):
             flags += ["--acquired", re.sub(r"^https?://", "", tok.lower()).split("/")[0]]
+    if re.fullmatch(r"[A-Za-z]{2}", str(a.get("focus_country") or "")):
+        flags += ["--country", str(a["focus_country"]).upper()]
+    for tok in _split_tokens(a.get("service_hosts")):
+        if re.fullmatch(r"([a-z0-9-]+\.){1,8}[a-z]{2,24}", tok.lower()):
+            flags += ["--service-host", tok.lower()]
     for tok in _split_tokens(a.get("include_nets")):
         flags += ["--net", tok]
     for tok in _split_tokens(a.get("include_asns")):
@@ -2543,7 +2579,8 @@ def spa(full_path: str):
         raise HTTPException(status_code=404, detail="not found")
     index = _DIST / "index.html"
     if index.is_file():
-        return FileResponse(str(index))
+        # Never from a cache: this small file names the scripts of the current release.
+        return FileResponse(str(index), headers={"Cache-Control": "no-cache"})
     # tolerate dist/ being absent during dev
     return HTMLResponse(
         "<h1>cybergod.ai</h1>"
