@@ -21,16 +21,14 @@ import subprocess
 import sys
 import threading
 import time
-import unicodedata
 
-from .campaign import store as db
+from .campaign import door, store as db
 
-POSTS = "https://www.ransomlook.io/api/posts?days=7"
-BREACHES = "https://haveibeenpwned.com/api/v3/breaches"
-FAKES = "https://hole.cert.pl/domains/v2/domains.json"
-UA = {"User-Agent": "Herkos-LeakWatch/1.0 (+https://herkos.net)"}
+door.path()
+from leakwatch import (  # noqa: E402,F401  the match and the lists live in the engine: the report uses them too
+    BREACHES, FAKES, LEGAL, POSTS, SOURCES, UA, _get, _ts, _words, breaches, fake, fakes, match, posts)
+
 EVERY_S, OLD_S, INCIDENT_DAYS = 86400, 3 * 86400, 90
-SOURCES = {"RansomLook": "https://www.ransomlook.io", "Have I Been Pwned": "https://haveibeenpwned.com", "CERT Polska": "https://cert.pl/en/warning-list/"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS lw_watch(id TEXT PRIMARY KEY, org TEXT, company TEXT, names TEXT, domains TEXT, supplier_of TEXT NOT NULL DEFAULT '',
     by TEXT, created REAL);
@@ -39,7 +37,6 @@ CREATE TABLE IF NOT EXISTS lw_hits(id TEXT PRIMARY KEY, org TEXT, watch TEXT, ki
 CREATE TABLE IF NOT EXISTS lw_sources(name TEXT PRIMARY KEY, ok INTEGER, asked REAL, newest REAL, n INTEGER, why TEXT);
 CREATE TABLE IF NOT EXISTS lw_incident(id TEXT PRIMARY KEY, org TEXT, company TEXT, domains TEXT, why TEXT, by TEXT, since REAL, closed REAL NOT NULL DEFAULT 0);
 """
-LEGAL = {"sa", "ag", "gmbh", "ltd", "inc", "plc", "spa", "as", "sro", "spzoo", "group", "holding", "limited", "lda", "se", "kg"}
 _ready = set()
 
 
@@ -49,87 +46,6 @@ def _db():
             c.executescript(SCHEMA)
         _ready.add(db.path())
     return db
-
-
-# ---------------------------------------------------------------- the match. PURE, on our side only.
-def _words(text):
-    t = unicodedata.normalize("NFKD", str(text or "").replace("ł", "l").replace("Ł", "L").replace("ß", "ss")).encode("ascii", "ignore").decode().lower()
-    return re.findall(r"[a-z0-9]+", re.sub(r"(?<=\b[a-z])\.(?=[a-z]\b)", "", t))
-
-
-def match(post_text, names, domains):
-    """'domain' = strong, 'name' = many companies share a name, None = no match."""
-    text = str(post_text or "").lower()
-    for d in domains:
-        if d and re.search(r"(?<![a-z0-9-])(?:[a-z0-9-]+\.)*%s(?![a-z0-9-]|\.[a-z0-9])" % re.escape(d.lower()), text):
-            return "domain"
-    hay = _words(post_text)
-    for n in names:
-        w = [x for x in _words(n) if x not in LEGAL]
-        if w and len("".join(w)) >= 4 and any(hay[i:i + len(w)] == w for i in range(len(hay))):
-            return "name"
-    return None
-
-
-def fake(host, names, domains):
-    """A foreign name that carries the brand as its own word: acme-login.shop, acme.random.cfd. Not acmeville.com."""
-    host = str(host or "").lower().strip(".")
-    if any(host == d or host.endswith("." + d) for d in domains):
-        return False
-    parts = re.split(r"[.-]", host)
-    for n in names:
-        w = [x for x in _words(n) if x not in LEGAL]
-        if w and len("".join(w)) >= 5 and any(parts[i:i + len(w)] == w or p == "".join(w) for i, p in enumerate(parts)):
-            return True
-    return False
-
-
-# ---------------------------------------------------------------- the sources, whole lists
-def _get(url, stream=False):
-    import requests
-    r = requests.get(url, headers=UA, timeout=90, stream=stream)
-    if r.status_code != 200:
-        raise RuntimeError("HTTP %d" % r.status_code)
-    return r.iter_lines(decode_unicode=True) if stream else r.json()
-
-
-def _ts(text):
-    m = re.match(r"(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d))?", str(text or ""))
-    if not m:
-        return 0.0
-    import calendar
-    y, mo, d, h, mi = (int(x or 0) for x in m.groups())
-    try:
-        return float(calendar.timegm((y, mo, d, h, mi, 0)))
-    except (ValueError, OverflowError):
-        return 0.0
-
-
-def posts(get):
-    d = get(POSTS)
-    return [{"title": str(p.get("post_title") or "")[:200], "by": str(p.get("group_name") or "")[:60], "seen": _ts(p.get("discovered")), "url": SOURCES["RansomLook"]}
-            for p in (d.get("posts") if isinstance(d, dict) else d) or [] if isinstance(p, dict)]
-
-
-def breaches(get):
-    return [{"title": str(b.get("Title") or "")[:200], "domain": str(b.get("Domain") or "").lower(), "seen": _ts(b.get("AddedDate")),
-             "url": SOURCES["Have I Been Pwned"] + "/Breach/" + re.sub(r"[^\w.-]", "", str(b.get("Name") or ""))}
-            for b in get(BREACHES) if isinstance(b, dict) and not b.get("IsFabricated") and not b.get("IsSpamList") and not b.get("IsSensitive")]
-
-
-def fakes(get):
-    """The list has hundreds of thousands of names, one value in a line. It is read as it comes and never held whole."""
-    host = ""
-    for ln in get(FAKES, True):
-        m = re.search(r'"(DomainAddress|InsertDate|DeleteDate)":\s*(?:"([^"]*)"|null)', str(ln or ""))
-        if not m:
-            continue
-        if m.group(1) == "DomainAddress":
-            host, day = m.group(2) or "", 0.0
-        elif m.group(1) == "InsertDate":
-            day = _ts(m.group(2))
-        elif host and not m.group(2):
-            yield {"title": host[:200], "seen": day, "url": SOURCES["CERT Polska"]}
 
 
 # ---------------------------------------------------------------- once a day

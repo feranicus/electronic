@@ -12,7 +12,7 @@ Usage:
     python3 run_assessment.py --seed "Company" --asn AS123 --net 1.2.3.0/24 --outdir /root/work
     python3 run_assessment.py --from-findings /root/work/findings.json --company keb.de --outdir /root/work
 """
-import os, sys, json, argparse, subprocess, datetime, time
+import os, re, sys, json, argparse, subprocess, datetime, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # THE DOCUMENT LANGUAGE, resolved in ONE place. `"de" if lang.startswith("de") else "en"` was
@@ -537,6 +537,8 @@ def main():
     ap.add_argument("--domain", action="append", default=[])
     ap.add_argument("--acquired", action="append", default=[],
                     help="domain of a company they took over: searched like --domain, and its old devices weigh more")
+    ap.add_argument("--service-host", dest="service_host", action="append", default=[],
+                    help="a service of theirs on somebody else's domain, confirmed by a person: exactly this name, nothing above it")
     ap.add_argument("--country", default="", help="ISO code, when the seed itself does not say it")
     ap.add_argument("--favicon", action="append", default=[])
     ap.add_argument("--issuer", "--internal-ca", dest="issuer", action="append", default=[])
@@ -615,12 +617,15 @@ def main():
         # THE RECON WALL-CLOCK BUDGET (caixabank.es, 22 minutes at 55%). Started before identity
         # resolution so the whole recon phase is one bounded interval; shodan_recon checks it at
         # every loop boundary and records exhaustion on ident["recon_truncated"].
+        import leakwatch
+        _leaks = leakwatch.Ahead()                   # beside the search: the report never waits long for a list
         _rb = R.recon_budget(reset=True).start()
         _pg("Identity + certificate discovery (recon budget %ds)" % int(_rb.budget_s), 3)
         ident = R.resolve_identity(a.seed, allow_public_suffix=a.allow_public_suffix)
         if places.name(a.country):
             ident["seed_country"] = R._SEED_CC[0] = a.country.upper()
         ident["acquired"] = [d.lower().strip() for d in a.acquired]
+        ident["service_hosts"] = sorted({d.lower().strip(". ") for d in a.service_host if re.fullmatch(r"([a-z0-9-]+\.){1,8}[a-z]{2,24}", d.lower().strip(". "))})
         a.domain += [d for d in ident["acquired"] if d not in a.domain]
         for asn in a.asn:
             asn = "AS"+asn.lstrip("ASas")
@@ -678,6 +683,12 @@ def main():
                   file=sys.stderr)
             _pg("FAILED — scope blow-out: estate could not be verified", 100)
             sys.exit(3)
+        try:                                         # names only our own side ever sees: whole lists are compared here
+            _doms = sorted({R._apex(x) for x in ident.get("domains") or []} - {""})
+            _nm = [x for x in {(fj.get("target") or {}).get("company"), ident.get("cert_org_seen"), ident.get("org")} | {d.split(".")[0] for d in _doms} if x and len(re.sub(r"[^a-z0-9]", "", x.lower())) >= 6]
+            fj["leaks"] = _leaks.result(_nm, _doms)
+        except Exception as e:
+            print("[warn] leak lists not compared (%s)" % type(e).__name__, file=sys.stderr)
         # Persist the OWNED-ESTATE set so the FP auditor can corroborate its flags against real
         # ownership data (the skon.de deck went empty because the auditor had none and blindly
         # rejected the legitimate S-KON hosts on Google/M365 shared IPs).
@@ -706,7 +717,9 @@ def main():
             # one the operator can act on: confirm the address and it becomes a finding.
             "resolved_unattributable": list(ident.get("resolved_unattributable") or []),
             "owner_to_confirm": list(ident.get("owner_to_confirm") or []),
+            "owner_cards": list(ident.get("owner_cards") or []),
             "domain_candidates": list(ident.get("domain_candidates") or []),
+            "site_links": list(ident.get("site_links") or []),
             "records_unattributable": list(ident.get("records_unattributable") or []),
             "cert_siblings": list(ident.get("cert_sibling_apexes") or []),
             "excluded": (list(ident.get("exclude_apexes") or []) + list(ident.get("exclude_ips") or [])),
@@ -941,6 +954,14 @@ def main():
             json.dump(_fj, open(_fpath, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     except Exception as _e:
         print("[warn] deck fit skipped: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
+
+    # The same findings for machines: JSON and CSV. Read from disk: this is the text the slides show.
+    try:
+        import findings_export as _FE
+        with open(_fpath, encoding="utf-8") as _fh:
+            _FE.write(a.outdir, safe + "_Herkos", json.load(_fh))
+    except Exception as _e:
+        print("[warn] findings export: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
 
     ok1=_node_build("build_findings_deck.js", os.path.join(a.outdir,"findings.json"), d1, a.lang)
     ok2=_node_build("build_cbiq_deck.js",     os.path.join(a.outdir,"cbiq.json"),     d2, a.lang)

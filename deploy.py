@@ -353,6 +353,39 @@ def deploy_full(grafana_port, assume_yes):
     ssh("cd %s && docker compose -p %s ps" % (REMOTE, PROJECT), check=False)
     print("\nGrafana on 127.0.0.1:%d — tunnel:  ssh %s@%s -L %d:localhost:%d" % (grafana_port, USER, HOST, grafana_port, grafana_port))
 
+# THE LOG COLLECTOR KEEPS ITS REPAIR (30 Dec 2026). colt-promtail is grafana/alloy, an upstream image critfix patches. The
+# plain compose file names the unpatched one, so every release put 3 HIGH back, and the report made between the deploy and
+# the repair showed them each time. When the patch was made for exactly the image this release names, it stays in place.
+# Printed: the extra compose arguments, or an empty line = start what the file names, critfix measures it afterwards.
+KEEP_PATCH = r"""
+import json, os, re, subprocess
+ov = os.environ.get("CRITFIX_OVR", "/opt/critfix/overrides/colt-stack.yml")
+try:
+    services = json.load(open(ov))["services"]
+    p = services["promtail"]
+    names = re.search(r"^  promtail:\s*$.*?^    image: (\S+)", open("docker-compose.ghcr.yml").read(), re.S | re.M).group(1)
+    ok = (set(services) == {"promtail"} and not p.get("volumes") and p["labels"]["critfix.for"] == names
+          and subprocess.run(["docker", "image", "inspect", p["image"]], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL).returncode == 0)
+    print("-f " + ov if ok else "")
+except Exception:
+    print("")
+"""
+
+
+def start_ghcr():
+    """The shell that starts the bots and the collector from docker-compose.ghcr.yml."""
+    import base64
+    code = base64.b64encode(KEEP_PATCH.encode()).decode()
+    dc = "docker compose -f docker-compose.ghcr.yml"
+    return ("cd %s && %s -p %s pull && X=$(echo %s | base64 -d | python3 -) && %s $X -p %s up -d && "
+            "{ [ -z \"$X\" ] || echo \"  the log collector keeps its security repair\"; } && "
+            # A container that is not recreated still reads the OLD config: a single-file mount follows the inode.
+            "{ [ \"$(sha256sum < obs/alloy-reuse.alloy)\" = \"$(docker exec colt-promtail cat /etc/alloy/config.alloy 2>/dev/null | sha256sum)\" ]"
+            " || %s $X -p %s up -d --no-deps --force-recreate promtail; }"
+            % (REMOTE, dc, PROJECT, code, dc, PROJECT, dc, PROJECT))
+
+
 def deploy_ghcr(tag, owner, assume_yes):
     """Deploy pre-built, scanned GHCR images (no build on the droplet). Rollback = pass an older tag."""
     if not owner:
@@ -373,8 +406,7 @@ def deploy_ghcr(tag, owner, assume_yes):
         ssh("echo '%s' | docker login ghcr.io -u '%s' --password-stdin" % (tok, usr))
     ssh("cd %s && printf 'LOKI_URL=%s\\nLOKI_NETWORK=%s\\nIMAGE_OWNER=%s\\nIMAGE_TAG=%s\\n' > .env && cat .env"
         % (REMOTE, loki_url, loki_net, owner, tag))
-    ssh("cd %s && docker compose -f docker-compose.ghcr.yml -p %s pull && docker compose -f docker-compose.ghcr.yml -p %s up -d"
-        % (REMOTE, PROJECT, PROJECT), timeout=600)
+    ssh(start_ghcr(), timeout=600)
     ssh("cd %s && docker compose -f docker-compose.ghcr.yml -p %s ps" % (REMOTE, PROJECT), check=False)
     print("\nDeployed tag %s. Rollback: python deploy.py --ghcr <older-sha> --image-owner %s" % (tag, owner))
 

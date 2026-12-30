@@ -15,13 +15,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _org = threading.local()
 
 
-def engine():
-    """The assessment engine's module that owns the model chain, the key and the prices."""
+def path():
+    """The engine's folder on the path, without loading a model chain."""
     for p in ("/opt/shodan-skill/scripts",
               os.path.join(HERE, "..", "..", "..", "..", "hermes-skills", "shodan-assessment", "scripts")):
         p = os.path.abspath(p)
         if os.path.isdir(p) and p not in sys.path:
             sys.path.insert(0, p)
+
+
+def engine():
+    """The assessment engine's module that owns the model chain, the key and the prices."""
+    path()
     import enrich
     return enrich
 

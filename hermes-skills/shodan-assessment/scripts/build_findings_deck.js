@@ -200,10 +200,54 @@ if (hasAsk) TOTAL += 1;
 const RADAR = ((d.radar && Array.isArray(d.radar.rows)) ? d.radar.rows : []).filter(r => r && r.cve && Array.isArray(r.hosts) && r.hosts.length);
 if (RADAR.length) TOTAL += 1;
 if (hasInventory) TOTAL += 1; // asset inventory
+// THE FORENSIC LOOK (outlook.py, leakwatch.py): doors to check first, the last months, what criminals and fake sites do with the name.
+const LOOK = (d.outlook && typeof d.outlook === "object") ? d.outlook : {}, arr = x => Array.isArray(x) ? x.filter(Boolean) : [];
+const DOORS = arr(LOOK.doors), PAST = (LOOK.history && LOOK.history.checked) ? LOOK.history : null, SCRIPTS = arr(LOOK.scripts);
+const LEAKS = (d.leaks && arr(d.leaks.sources).length) ? d.leaks : null, TWINS = (LOOK.lookalikes && LOOK.lookalikes.asked) ? LOOK.lookalikes : null;
+const hasDoors = DOORS.some(x => arr(x.hosts).length);
+TOTAL += (hasDoors ? 1 : 0) + (PAST ? 1 : 0) + (LEAKS || TWINS ? 1 : 0);
+// ONE CHAPTER PER COUNTRY (owner, 30 Dec 2026: a bank in 16 countries, and the reader cares about one). The country somebody
+// asked for comes first, with its findings AND its open questions in full; every other country follows with its list.
+const FOCUS = String((d.identity && d.identity.seed_country) || "").toUpperCase();
+const CARDS = (Array.isArray(OWNED.owner_cards) ? OWNED.owner_cards : []).filter(a => a && a.id);
+const COUNTRIES = (() => {
+  const by = new Map(), rank = s => Math.max(0, order.indexOf(String(s || "LOW").toUpperCase()));
+  const at = cc => { if (!by.has(cc)) by.set(cc, { cc, rows: [], servers: new Set(), sev: [0, 0, 0, 0], ask: 0 }); return by.get(cc); };
+  for (const f of findings.concat(CARDS)) {
+    const part = new Map();
+    for (const o of (Array.isArray(f.observed) ? f.observed : [])) if (o && o.address) {
+      const cc = String(o.cc || ""); if (!part.has(cc)) part.set(cc, []); part.get(cc).push(o);
+    }
+    if (!part.size) part.set("", []);
+    for (const [cc, obs] of part) {
+      const c = at(cc), hosts = [...new Set(obs.map(o => String(o.address)))];
+      if (!f.ask) hosts.filter(h => /^[\d.:a-f]+$/i.test(h)).forEach(h => c.servers.add(h));
+      if (f.ask) c.ask += hosts.length; else c.sev[rank(f.sev)] += 1;
+      c.rows.push({ f, sev: String(f.sev || "LOW").toUpperCase(), obs, hosts, last: obs.map(o => String(o.last_seen || "")).sort().pop() || "" });
+    }
+  }
+  const out = [...by.values()];
+  out.forEach(c => c.rows.sort((a, b) => rank(a.sev) - rank(b.sev) || (a.f.ask ? 1 : 0) - (b.f.ask ? 1 : 0)));
+  const worst = c => c.sev.findIndex(n => n > 0) < 0 ? 9 : c.sev.findIndex(n => n > 0);
+  return out.sort((a, b) => (b.cc === FOCUS) - (a.cc === FOCUS) || !a.cc - !b.cc || worst(a) - worst(b) || b.servers.size - a.servers.size || (a.cc < b.cc ? -1 : 1));
+})();
+const NAMED = COUNTRIES.filter(c => c.cc);
+const byCountry = NAMED.length > 1 || (FOCUS && NAMED.length > 0);
+const PER = 10, countryPages = c => Math.max(1, Math.ceil(c.rows.length / PER));
+const inFocus = FOCUS ? (COUNTRIES.find(c => c.cc === FOCUS) || null) : null;
+const focusFindings = inFocus ? findings.filter(f => f.country === FOCUS) : [];
+const focusAsk = inFocus ? CARDS.filter(a => a.country === FOCUS && ["CRITICAL", "HIGH"].includes(a.sev)).slice(0, 6) : [];
+if (byCountry) {
+  TOTAL += Math.ceil(COUNTRIES.length / 16);                           // the overview
+  TOTAL += COUNTRIES.reduce((n, c) => n + countryPages(c), 0);         // the lists
+  if (inFocus) TOTAL += 1 + focusFindings.length + focusAsk.length;    // divider + its cards
+}
+// A finding of the chosen country has its card in that chapter. The rest keeps the order by severity.
+const restBySev = Object.fromEntries(order.map(sev => [sev, bySev[sev].filter(f => !(byCountry && inFocus && f.country === FOCUS))]));
 for (const sev of order) {
-  if (!bySev[sev].length) continue;
+  if (!restBySev[sev].length) continue;
   if (sev === "LOW") TOTAL += 2;                 // divider + ONE combined LOW slide
-  else TOTAL += 1 + bySev[sev].length;           // divider + N cards
+  else TOTAL += 1 + restBySev[sev].length;           // divider + N cards
 }
 if (strengths.length) TOTAL += 1;
 if (mitigation.length) TOTAL += 1;
@@ -737,21 +781,22 @@ function ccCell(v) {
     { x: 0.4, y: 1.24, w: 9.3, h: 0.36, fontSize: 9, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
   const hopt = { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 };
   const rows = [["SERVER", "PORTS", "IF IT IS YOURS", "WHY WE ASK"].map(x => ({ text: x, options: hopt }))];
-  ASK.slice(0, 9).forEach((a, i) => {
+  ASK.slice(0, 7).forEach((a, i) => {
     const z = i % 2 ? C.light : C.white, w = a.why;
+    const card = CARDS.find(q => asLines(q.hosts).includes(a.ip));
     const why = w.old_name ? "Old name in scan data: " + w.old_name
       : "Same block as " + (Array.isArray(w.confirmed_neighbours) ? w.confirmed_neighbours : []).slice(0, 2).join(", ")
         + (w.cn ? "; certificate " + String(w.cn).slice(0, 28) : "");
     rows.push([{ text: a.ip, options: { fill: z, fontFace: FM, fontSize: 7.8, bold: true } },
       { text: a.ports.slice(0, 8).join(", "), options: { fill: z, fontFace: FM, fontSize: 7.6 } },
       { text: String(a.sev), options: { fill: z, fontSize: 7.8, bold: true, color: a.sev === "CRITICAL" ? C.crit : C.ink } },
-      { text: why, options: { fill: z, fontSize: 7.6 } }]);
+      { text: (card ? [{ text: String(card.title).replace(/ \(\d+ hosts?\)$/, ""), options: { bold: true } }, { text: ". " }] : []).concat([{ text: why }]), options: { fill: z, fontSize: 7.4 } }]);
   });
   let y = 1.68;
   if (ASK.length) {
     drawTable(s, rows, { x: 0.4, y, w: 9.3, colW: [1.5, 1.9, 1.3, 4.6], rowH: 0.24 });
-    y += rows.length * 0.26 + 0.1;
-    if (ASK.length > 9) { s.addText("+" + (ASK.length - 9) + " more in the data file", { x: 0.4, y, w: 9.3, h: 0.18, fontSize: 7.4, fontFace: FB, color: C.inkMuted, margin: 0 }); y += 0.22; }
+    y += rows.length * 0.36 + 0.1;
+    if (ASK.length > 7) { s.addText("+" + (ASK.length - 7) + " more in the data file", { x: 0.4, y, w: 9.3, h: 0.18, fontSize: 7.4, fontFace: FB, color: C.inkMuted, margin: 0 }); y += 0.22; }
   }
   if (CANDS.length) {
     s.addText("DOMAINS THAT MAY BELONG TO YOU", { x: 0.4, y, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, charSpacing: 1.4, margin: 0 });
@@ -797,12 +842,12 @@ function ccCell(v) {
 // ===================================================================
 // SECTION DIVIDER  (big Arial-Black label + white chevrons)
 // ===================================================================
-function sectionDivider(label, bgColor) {
+function sectionDivider(label, bgColor, size = 88) {
   pageNum++;
   const s = pres.addSlide();
   s.background = { color: bgColor };
   bigChevrons(s, { x: 0.5, w: 9.0, yStart: 0.10, triH: 1.55, gap: 0.30, color: C.white });
-  s.addText(label + ".", { x: 0, y: 1.85, w: 10, h: 1.80, fontSize: 88, fontFace: FD,
+  s.addText(label + ".", { x: 0, y: 1.85, w: 10, h: 1.80, fontSize: size, fontFace: FD,
     color: C.black, bold: true, align: "center", valign: "middle", margin: 0 });
   corner(s, C.black, 18);
   for (let i = 0; i < 3; i++) s.addShape(pres.shapes.RIGHT_TRIANGLE,
@@ -814,15 +859,28 @@ function sectionDivider(label, bgColor) {
 // ===================================================================
 // FINDING CARD  (WHAT / EVIDENCE dark panel / WHY / REMEDIATION)
 // ===================================================================
+const REGION = (() => { try { return new Intl.DisplayNames([process.env.DECK_LANG || "en"], { type: "region" }); } catch (e) { return null; } })();
+function countryName(cc) {
+  try { return String((REGION && REGION.of(cc)) || cc); } catch (e) { return String(cc); }
+}
+const PROOF = { tested: "tested by the scanner, open", version: "affected version shown, not tested",
+  observed: "seen directly", visible: "visible, no flaw proven" };
+
 function findingCard(f) {
   const sev = (f.sev || "LOW").toUpperCase();
   const accent = { CRITICAL: C.crit, HIGH: C.high, MEDIUM: C.med, LOW: C.low }[sev] || C.low;
-  const eyebrow = (sev + "  " + MIDDOT + "  FINDING " + (f.id || "")).trim();
+  const eyebrow = f.ask ? "OWNER TO CONFIRM" : (sev + "  " + MIDDOT + "  FINDING " + (f.id || "")).trim();
   const s = content(eyebrow, f.title || "Finding");
 
   sevBadge(s, sev, 0.4, 1.28);
-  s.addText(String(f.id || "").toUpperCase(), { x: 1.55, y: 1.28, w: 4.4, h: 0.28,
+  s.addText(String(f.id || "").toUpperCase(), { x: 1.55, y: 1.28, w: 0.55, h: 0.28,
     fontSize: 8.5, fontFace: FB, color: C.inkMuted, charSpacing: 2, bold: true, valign: "middle", margin: 0 });
+  if (f.country) s.addText(countryName(f.country), { x: 6.6, y: 0.22, w: 1.2, h: 0.22, fontSize: 9, fontFace: FB, color: C.tealDark, bold: true, align: "right", margin: 0 });
+  if (f.ask) s.addText("If it is yours. The owner is not proven yet, so it is not counted.", { x: 2.1, y: 1.28, w: 4.3, h: 0.28, fontSize: 8, fontFace: FB, bold: true, color: C.crit, valign: "middle", margin: 0 });
+  const proof = f.proof || {}, owner = asLines(proof.owner).map(String);
+  if (owner.length) s.addText([{ text: "Yours because of:", options: { bold: true } }, { text: "  " }].concat(
+    owner.flatMap((o, i) => i ? [{ text: ", " }, { text: o }] : [{ text: o }])),
+    { x: 2.1, y: 1.28, w: 4.3, h: 0.28, fontSize: 7.6, fontFace: FB, color: C.inkMuted, valign: "middle", margin: 0 });
 
   const refs = asLines(f.refs).slice(0, 2);
   let px = 9.7;
@@ -842,6 +900,11 @@ function findingCard(f) {
 
   s.addText("EVIDENCE", { x: 0.4, y: 3.26, w: 4.5, h: 0.18, fontSize: 8.5, fontFace: FB,
     color: C.tealDark, bold: true, charSpacing: 2, margin: 0 });
+  // THE PROOF: who saw it, on which day, and how much it proves. "Visible" must never read as "vulnerable".
+  if (PROOF[proof.state]) s.addText([
+    { text: asLines(proof.sources).join(", ") }, { text: proof.last ? "  " + MIDDOT + "  " + proof.last + "  " + MIDDOT + "  " : "  " + MIDDOT + "  " },
+    { text: PROOF[proof.state], options: { bold: true, color: proof.state === "tested" || proof.state === "observed" ? C.crit : C.ink } }],
+    { x: 1.3, y: 3.26, w: 3.65, h: 0.18, fontSize: 7.2, fontFace: FB, color: C.inkMuted, align: "right", valign: "middle", margin: 0 });
   // SAY HOW MANY THERE ARE. Eight lines used to stand here whatever the finding held.
   const evAll = dedupEvidence(asLines(f.evidence_all && f.evidence_all.length ? f.evidence_all : f.evidence)).length;
   const evs = dedupEvidence(asLines(f.evidence)).map(l => l.length > 92 ? l.slice(0, 91) + "\u2026" : l);
@@ -911,9 +974,148 @@ function lowCombinedSlide(items) {
   footer(s); tracer(s);
 }
 
+// ===================================================================
+// COUNTRY BY COUNTRY  (overview, then the chosen country in full, then a list for each other one)
+// ===================================================================
+const SEVC = { CRITICAL: [C.crit, C.white], HIGH: [C.high, C.white], MEDIUM: [C.med, C.black], LOW: [C.low, C.white] };
+const headRow = xs => xs.map(x => ({ text: x, options: { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 } }));
+
+function countriesOverview() {
+  for (let p = 0; p * 16 < COUNTRIES.length; p++) {
+    const s = content("COUNTRY BY COUNTRY", "Where your servers stand and what we found there");
+    const rows = [headRow(["COUNTRY", "SERVERS", "CRITICAL", "HIGH", "MEDIUM", "LOW", "OWNER TO CONFIRM"])];
+    COUNTRIES.slice(p * 16, p * 16 + 16).forEach((c, i) => {
+      const z = c.cc && c.cc === FOCUS ? C.light : C.white, first = c.cc && c.cc === FOCUS;
+      const n = (v, col) => ({ text: v ? String(v) : EMDASH, options: { fill: z, fontSize: 8.4, align: "center", bold: !!v, color: v ? col : C.inkMuted } });
+      rows.push([{ text: c.cc ? countryName(c.cc) : "The whole group", options: { fill: z, fontSize: 8.6, bold: !!first, color: C.tealDark } },
+        n(c.servers.size, C.ink), n(c.sev[0], C.crit), n(c.sev[1], C.high), n(c.sev[2], C.ink), n(c.sev[3], C.ink), n(c.ask, C.tealDark)]);
+    });
+    drawTable(s, rows, { x: 0.4, y: 1.3, w: 9.3, colW: [2.7, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1], rowH: 0.21 });
+    s.addText("A finding that shows in two countries is counted in both. A server belongs to the country its own name says, otherwise to the country of its address.",
+      { x: 0.4, y: 5.02, w: 9.3, h: 0.24, fontSize: 7.8, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
+    footer(s); tracer(s);
+  }
+}
+
+function countryList(c) {
+  const pages = countryPages(c);
+  for (let p = 0; p < pages; p++) {
+    const s = content("COUNTRY BY COUNTRY", c.cc ? countryName(c.cc) : "The whole group");
+    const k = [[c.servers.size, "servers"], [c.sev[0], "critical"], [c.sev[1], "high"], [c.sev[2], "medium"], [c.sev[3], "low"], [c.ask, "owner to confirm"]].filter((x, i) => i === 0 || x[0]);
+    s.addText(k.flatMap(([n, l], i) => [{ text: (i ? "   " : "") + n + " ", options: { bold: true, color: C.tealDark } }, { text: l }]), { x: 0.4, y: 1.0, w: 8.0, h: 0.24, fontSize: 10, fontFace: FB, color: C.ink, margin: 0 });
+    if (pages > 1) s.addText((p + 1) + " / " + pages, { x: 8.5, y: 1.04, w: 1.2, h: 0.2, fontSize: 9, fontFace: FB, color: C.teal, bold: true, align: "right", margin: 0 });
+    const rows = [headRow(["SEV", "ID", "FINDING", "WHERE", "LAST SEEN"])];
+    c.rows.slice(p * PER, p * PER + PER).forEach((x, i) => {
+      const z = i % 2 ? C.light : C.white, [bg, fg] = x.f.ask ? [C.white, C.ink] : (SEVC[x.sev] || SEVC.LOW);
+      const at = [...new Set(x.obs.map(o => String(o.address) + (o.port ? ":" + o.port : "")))];
+      const where = at.length ? at.slice(0, 3).join(", ") + (at.length > 3 ? "  +" + (at.length - 3) : "") : String(asLines(x.f.evidence)[0] || EMDASH).slice(0, 70);
+      const title = String(x.f.title || "Finding").replace(/ \(\d+ (hosts?|names?)\)$/, "");
+      rows.push([{ text: x.sev, options: { fill: bg, color: x.f.ask && x.sev === "CRITICAL" ? C.crit : fg, bold: true, fontSize: 7, align: "center" } },
+        { text: String(x.f.id || ""), options: { fill: z, bold: true, fontSize: 7.6 } },
+        { text: (x.f.ask ? [{ text: "Is it yours?", options: { bold: true, color: C.crit } }, { text: "  " }] : []).concat([{ text: title.length > 92 ? title.slice(0, 91) + "\u2026" : title }]), options: { fill: z, fontSize: 7.8 } },
+        { text: where, options: { fill: z, fontSize: 7, fontFace: FM } },
+        { text: x.last || EMDASH, options: { fill: z, fontSize: 7.4, align: "center", color: C.inkMuted } }]);
+    });
+    drawTable(s, rows, { x: 0.4, y: 1.32, w: 9.3, colW: [0.8, 0.45, 3.85, 3.3, 0.9], rowH: [0.22].concat(rows.slice(1).map(() => 0.31)) });
+    footer(s); tracer(s);
+  }
+}
+
+// ===================================================================
+// THE FORENSIC LOOK  (doors, the last months, leaks and fake names)
+// ===================================================================
+const lines = (xs, o = {}) => xs.map((t, i) => ({ text: String(t), options: Object.assign({ breakLine: i < xs.length - 1 }, o) }));
+
+(function doorsSlide() {
+  if (!hasDoors) return;
+  const s = content("DOORS TO CHECK FIRST", "Where an attacker would try first");
+  s.addText("An order of work, not a verdict. Nothing here shows a break-in. Each door has a reason, what speaks against it, and one test that settles it.",
+    { x: 0.4, y: 1.0, w: 9.3, h: 0.24, fontSize: 8.6, fontFace: FB, color: C.inkMuted, margin: 0 });
+  const rows = [headRow(["DOOR", "WHERE", "WHY EARLY", "WHAT SPEAKS AGAINST IT", "WHO CHECKS, AND WHAT PROVES IT"])];
+  const seen = DOORS.filter(x => arr(x.hosts).length).slice(0, 5), always = DOORS.filter(x => !arr(x.hosts).length).slice(0, 2);
+  const TIER = { "check first": C.crit, "check next": C.high };
+  seen.concat(always).forEach((x, i) => {
+    const z = i % 2 ? C.light : C.white, hs = arr(x.hosts), cc = arr(x.countries);
+    rows.push([
+      { text: [{ text: String(x.product), options: { bold: true, breakLine: true } }, { text: String(x.tier), options: { bold: true, color: TIER[x.tier] || C.inkMuted } }], options: { fill: z, fontSize: 7.8 } },
+      { text: hs.length ? lines(hs.slice(0, 3).concat(hs.length > 3 ? ["+" + (hs.length - 3)] : [])).concat(cc.length ? [{ text: "", options: { breakLine: true } }, { text: cc.slice(0, 3).map(countryName).join(", "), options: { fontFace: FB, color: C.inkMuted } }] : []) : EMDASH, options: { fill: z, fontSize: 6.8, fontFace: FM } },
+      { text: lines(arr(x.evidence).slice(0, 3)), options: { fill: z, fontSize: 7 } },
+      { text: lines(String(x.against || "").split("; ").slice(0, 2)), options: { fill: z, fontSize: 7 } },
+      { text: [{ text: String(x.owner), options: { bold: true, breakLine: true } }, { text: String(x.proves) }], options: { fill: z, fontSize: 7 } }]);
+  });
+  drawTable(s, rows, { x: 0.4, y: 1.28, w: 9.3, colW: [1.5, 1.45, 2.2, 1.75, 2.4], rowH: [0.22].concat(rows.slice(1).map(() => 0.5)) });
+  footer(s); tracer(s);
+})();
+
+(function pastSlide() {
+  if (!PAST) return;
+  const s = content("THE LAST MONTHS", "What changed on your servers, seen from outside");
+  s.addText([{ text: PAST.checked + " / " + PAST.of, options: { bold: true, color: C.tealDark } }, { text: "  " }, { text: "servers read, oldest record:" }, { text: " " + (PAST.oldest || EMDASH) }],
+    { x: 0.4, y: 1.0, w: 9.3, h: 0.22, fontSize: 9, fontFace: FB, color: C.ink, margin: 0 });
+  const ps = arr(PAST.rows).slice().sort((a, b) => (b.cc === FOCUS) - (a.cc === FOCUS)).slice(0, 12);
+  const rows = [headRow(["SERVER", "COUNTRY", "WHAT WE SAW", "ASK YOURSELF"])];
+  const Q = { maintenance: "Who closed it, why, and is the old server still there?", silent: "Was it switched off on purpose? Keep its disk and its log.", new: "Who opened it, and is it meant to be public?", updated: "Good sign. Was the log before that day checked too?" };
+  ps.forEach((x, i) => {
+    const z = i % 2 ? C.light : C.white;
+    rows.push([{ text: String(x.host), options: { fill: z, fontFace: FM, fontSize: 7.4 } }, { text: x.cc ? countryName(x.cc) : EMDASH, options: { fill: z, fontSize: 7.6 } },
+      { text: String(x.what), options: { fill: z, fontSize: 7.8 } }, { text: Q[x.kind] || EMDASH, options: { fill: z, fontSize: 7.8, color: C.tealDark } }]);
+  });
+  if (!ps.length) rows.push([{ text: EMDASH }, { text: EMDASH }, { text: "Nothing unusual in the stored records", options: { fontSize: 7.8 } }, { text: EMDASH }]);
+  drawTable(s, rows, { x: 0.4, y: 1.3, w: 9.3, colW: [1.7, 1.2, 3.3, 3.1], rowH: [0.22].concat(rows.slice(1).map(() => 0.28)) });
+  s.addText("A change is a question, not a finding. A planned change looks the same from outside.", { x: 0.4, y: 5.02, w: 9.3, h: 0.24, fontSize: 7.8, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
+  footer(s); tracer(s);
+})();
+
+(function nameSlide() {
+  if (!LEAKS && !TWINS) return;
+  const s = content("YOUR NAME OUT THERE", "Claims of criminals, known breaches, fake sites");
+  let y = 1.3;
+  if (LEAKS) {
+    const KIND = { claim: "Did a ransomware group name you?", breach: "Is one of your services on the list of known breaches?", fake: "Are fake sites using your name?" };
+    const rows = [headRow(["QUESTION", "ANSWER", "SOURCE, AS OF"])];
+    arr(LEAKS.sources).forEach((q, i) => {
+      const z = i % 2 ? C.light : C.white, hs = arr(LEAKS.hits).filter(h => h.source === q.name);
+      const ans = !q.asof ? [{ text: "Not checked, the source did not answer", options: { bold: true } }]
+        : !hs.length ? [{ text: "Nothing found in this list" }]
+        : hs.slice(0, 3).flatMap((h, k) => [{ text: (h.day ? h.day + "  " : "") + String(h.title).slice(0, 60) + (h.by ? "  (" + h.by + ")" : ""), options: { bold: true, color: C.crit } },
+            { text: h.how === "name" && q.kind === "claim" ? "  " : "", options: {} }, { text: h.how === "name" && q.kind === "claim" ? "same name, please check whether it is you" : "", options: { breakLine: k < Math.min(hs.length, 3) - 1 } }]).concat(hs.length > 3 ? [{ text: "  +" + (hs.length - 3) }] : []);
+      rows.push([{ text: KIND[q.kind] || q.kind, options: { fill: z, fontSize: 8 } }, { text: ans, options: { fill: z, fontSize: 7.8 } }, { text: [{ text: q.name, options: /^https:\/\//.test(String(q.url || "")) ? { hyperlink: { url: String(q.url) } } : {} }, { text: q.asof ? ", " + q.asof : "" }], options: { fill: z, fontSize: 7.6, color: C.inkMuted } }]);
+    });
+    drawTable(s, rows, { x: 0.4, y, w: 9.3, colW: [3.0, 4.3, 2.0], rowH: [0.22].concat(rows.slice(1).map(() => 0.36)) });
+    y += 0.3 + (rows.length - 1) * 0.42 + 0.12;
+  }
+  if (TWINS) {
+    const tw = arr(TWINS.rows);
+    s.addText([{ text: "NAMES THAT LOOK LIKE YOURS AND ARE ALIVE" }, { text: "   " + TWINS.alive + " / " + TWINS.asked, options: { color: C.inkMuted } }], { x: 0.4, y, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, charSpacing: 1.2, margin: 0 });
+    const mail = tw.filter(x => x.mail && !x.parked), rest = tw.filter(x => !x.mail && !x.parked);
+    s.addText([{ text: "Can receive and send mail:", options: { bold: true } }, { text: "  " + (mail.slice(0, 14).map(x => x.name).join(",  ") || EMDASH), options: { fontFace: FM, fontSize: 7.4, breakLine: true } },
+      { text: "Website only:", options: { bold: true } }, { text: "  " + (rest.slice(0, 14).map(x => x.name).join(",  ") || EMDASH), options: { fontFace: FM, fontSize: 7.4 } }],
+      { x: 0.4, y: y + 0.22, w: 9.3, h: 0.9, fontSize: 8, fontFace: FB, color: C.ink, valign: "top", margin: 0 });
+    s.addText("Some of them may be your own. A name with mail that is not yours can write invoices to your customers: block it in your mail filter and ask the registrar to close it.",
+      { x: 0.4, y: y + 1.14, w: 9.3, h: 0.3, fontSize: 7.8, fontFace: FB, color: C.tealDark, margin: 0, valign: "top" });
+    y += 1.5;
+  }
+  if (SCRIPTS.length && y < 4.5) s.addText(lines(SCRIPTS.slice(0, 2)), { x: 0.4, y, w: 9.3, h: 0.4, fontSize: 7.8, fontFace: FB, color: C.crit, margin: 0, valign: "top" });
+  s.addText("Closed forums and private channels are not covered, so nothing found is not the same as nothing leaked. A claim is what criminals say, not proof.",
+    { x: 0.4, y: 5.02, w: 9.3, h: 0.24, fontSize: 7.8, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
+  footer(s); tracer(s);
+})();
+
+if (byCountry) {
+  countriesOverview();
+  if (inFocus) {
+    const nm = countryName(FOCUS);
+    sectionDivider(nm, C.teal, nm.length <= 8 ? 80 : nm.length <= 13 ? 54 : 34);
+    countryList(inFocus);
+    focusFindings.forEach(f => findingCard(f));
+    focusAsk.forEach(f => findingCard(f));
+  }
+  COUNTRIES.filter(c => c !== inFocus).forEach(countryList);
+}
+
 // ---------- emit section dividers + finding cards ----------
 for (const sev of order) {
-  const items = bySev[sev];
+  const items = restBySev[sev];
   if (!items.length) continue;
   const bg = { CRITICAL: C.crit, HIGH: C.high, MEDIUM: C.med, LOW: C.low }[sev];
   sectionDivider(sev, bg);

@@ -60,7 +60,9 @@ def run(index, domains=(), operator_pins=(), more=None):
         return R.run(i, R.build_filters(i), "test"), i
 
 K8S = [rec("192.0.2.232", 10250, cn="some-prod-5", issuer="rke2-server-ca"), rec("192.0.2.232", 2379),
-       rec("192.0.2.232", 111)]
+       rec("192.0.2.232", 111),
+       # As the real server shows it: a factory certificate with a name of nobody. This line was missing, so the test was green and the real cluster was lost.
+       rec("192.0.2.232", 443, names=["ingress.local"], cn="Kubernetes Ingress Controller Fake Certificate", issuer="Kubernetes Ingress Controller Fake Certificate")]
 NG = [rec("192.0.2.%d" % n, 443, names=[h + ".examplebank.example"], cn=h + ".examplebank.example", expired=True)
       for n, h in ((228, "new-angola"), (230, "newprod-angola"))]
 OLDB = [rec("192.0.2.231", 443, names=["net.oldbank.example"]),
@@ -102,6 +104,14 @@ ck("G9 after a yes: Kubernetes is CRITICAL", lambda: on(o2, "192.0.2.232", "CRIT
 ck("G10 after a yes: the old VPN is CRITICAL", lambda: on(o2, "198.51.100.33", "CRITICAL", "Cisco ASA"))
 ck("G11 after a yes: the open file listing is found", lambda: on(o2, "198.51.100.230", None, "file listing"))
 # what must NEVER happen
+R._SEED_CC[0] = "AO"
+KE = rec("203.0.113.60", 443, org="EXAMPLE BANK", asn="AS64501", names=["x.examplebank.example"], cn="x.examplebank.example", expired=True, location={"country_code": "KE"})
+o6, i6 = run(WORLD + [KE], domains=["grafana.ao.examplebank.example", "longhorn.ao.examplebank.example"], more={"seed_country": "AO"})
+_ex = [f for f in o6["findings"] if f["ft"] == "expired_tls"]
+ck("G12 the chosen country has its own finding, the rest another one", lambda: [f["country"] for f in _ex] == ["AO", ""] and _ex[1]["hosts"] == ["203.0.113.60"] and "203.0.113.60" not in _ex[0]["hosts"])
+ck("G13 console names are found although no certificate service answered", lambda: [(f["country"], len(f["observed"])) for f in o6["findings"] if f["ft"] == "console_names"] == [("AO", 2)])
+ck("G14 the question says Kubernetes", lambda: any("Kubernetes" in c["title"] and c["country"] == "AO" for c in i6["owner_cards"]))
+R._SEED_CC[0] = ""
 o3, i3 = run([rec("203.0.113.214", 541, org="Stranger llc", asn="AS64504", product="Fortinet")])
 ck("N1 a stranger's firewall is neither a finding nor a question", lambda: not on(o3, "203.0.113.214") and not i3["owner_to_confirm"])
 o4, i4 = run([NG[0]] + K8S)
@@ -157,8 +167,9 @@ _real, R._resolve = R._resolve, _slow
 got = R._resolve_many(["n%d" % i for i in range(200)])
 ck("D1 names are looked up side by side", lambda: len(got) == 20 and peak[0] >= 8)
 asked = []
-R._resolve_many(["n%d" % i for i in range(200)], stop=lambda d, t: asked.append(d) or d >= 64)
-ck("D2 the clock is asked before every batch", lambda: asked == [0, 32, 64])
+late = R._resolve_many(["n%d" % i for i in range(200)], stop=lambda d, t: asked.append(d) or d >= 64)
+# 30 Dec 2026: no batches any more, each free place is filled at once. The clock is asked before every new name.
+ck("D2 the clock is asked before every name, and after its no none is started", lambda: asked[0] == 0 and asked[-1] >= 64 and max(asked[:-1]) < 64 and "n197" not in late)
 ck("D3 a limit cuts the least useful names, not the end of the alphabet", lambda: R.by_worth(
    ["aaa.examplebank.example", "zz-ao.examplebank.example", "vpn.examplebank.example", "angola2.examplebank.example"], "angola.examplebank.example", "AO")[:3]
    == ["angola2.examplebank.example", "zz-ao.examplebank.example", "vpn.examplebank.example"])

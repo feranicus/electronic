@@ -453,13 +453,13 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # scope_deny.py is the authoritative shortener/social/platform denylist. It is a
                 # SCOPE-CORRECTNESS file: a container running an older copy would happily admit
                 # wa.me again (the abakus-tk.de failure), so its hash has to be proved deployed.
-                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
+                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
                 # THE TRANSLATION LAYER. None of it was hash-verified, so a stale copy on the
                 # droplet was invisible — and a stale pack is exactly what an English label inside a
                 # German deck looks like. The engine i18n GATE proves the packs are complete in this
                 # repo; only these hashes prove the container is running the packs the gate checked.
                 "scripts/i18n/i18n.py", "scripts/i18n/de.json", "scripts/i18n/ru.json",
-                "scripts/i18n/deck_i18n.js",
+                "scripts/i18n/deck_i18n.js", "scripts/pptx_out.js", "scripts/findings_export.py",
                 # White Label. proteus.py decides what a partner's artifacts LOOK like and brand.js
                 # is what applies it at the render boundary; a container running an older copy of
                 # either would silently ship the wrong branding — or our colours — to a partner's
@@ -2422,13 +2422,49 @@ def predeploy():
     return 0
 
 
+def run_critfix():
+    """The security repair, and when it changed a container the SBOM report again: the first one was made before the repair.
+    -> critfix's exit code."""
+    import tempfile
+    fd, note = tempfile.mkstemp(prefix="critfix-")
+    os.close(fd)
+    try:
+        sys.stdout.flush()                 # not captured: its progress streams to this console
+        rc = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700,
+                            env=dict(os.environ, CRITFIX_CHANGED=note)).returncode
+        with open(note, encoding="utf-8") as fh:
+            changed = fh.read().strip()
+        if changed and os.environ.get("SHIP_CVE", "1").strip() != "0":
+            print("  repaired: %s. The report is made again, so it shows what runs now" % changed, flush=True)
+            try:
+                subprocess.run([sys.executable, os.path.join(HERE, "cvewatch.py"), "--send"] + (["--public"] if ON_RUNNER else []), timeout=3000)
+            except (OSError, subprocess.SubprocessError) as e:
+                print("  [!] the second report failed (%s), the repair itself is done" % type(e).__name__)
+        return rc
+    finally:
+        os.unlink(note)
+
+
+def do_twin_os():
+    """Ubuntu's updates on the test platform, with a restart and every check. False only when the platform does not work with them."""
+    if GATES_OFFLINE or DRY:
+        return True
+    import stagegate
+    state, words = stagegate.os_only()
+    print("  system updates, test platform: %s%s" % (state, " - " + words if words else ""), flush=True)
+    return state != "broken"
+
+
 def do_remediate():
     """`--remediate`, every morning on GitHub: databases and pages, then every repair that passed its rehearsal."""
     if do_databases() == 4:
         return 2
     import critfix
-    sys.stdout.flush()
-    rc = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700).returncode
+    rc = run_critfix()
+    twin = do_twin_os()                    # Ubuntu's updates: on the test platform first, production gets what worked there
+    if rc in (0, 3) and not twin:
+        print("  [X] the test platform does not work with the new system updates. Production does not get them")
+        return 1
     if rc in (0, 3):                       # 3: a HIGH without a good fix stays. It is in the mail, nobody is woken for it.
         print("  DONE in %ds - no CRITICAL left, every page answers" % int(time.time() - T0))
         return 0
@@ -2792,17 +2828,15 @@ def aftercare(a, web, ok, _stage_verdict, _test_summary):
         # SHIP_CRITFIX=0 skips it.
         if os.environ.get("SHIP_CRITFIX", "1").strip() != "0" and not DRY:
             try:
-                # NOT captured: its progress streams to this console as it happens.
-                sys.stdout.flush()
-                _cf = subprocess.run([sys.executable, os.path.join(HERE, "critfix.py")], timeout=5700)
-                if _cf.returncode == 5:            # critfix.PAGE_BROKEN; each one is named above
+                _cf = run_critfix()
+                if _cf == 5:            # critfix.PAGE_BROKEN; each one is named above
                     VERIFY_FAILURES.append("a service shows an error instead of its page, see PAGE BROKEN above")
-                elif _cf.returncode == 3:          # said as it is: this line used to claim CRITICAL with none left
+                elif _cf == 3:          # said as it is: this line used to claim CRITICAL with none left
                     print("  [!] no CRITICAL is left. HIGH ones without a good fix are - the list is above.")
-                elif _cf.returncode == 6:
+                elif _cf == 6:
                     print("  [!!] CRITICAL vulnerabilities are still running - the list is above.")
-                elif _cf.returncode != 0:
-                    TO_REPAIR.append("the security fixes could not run (critfix rc %d)" % _cf.returncode)
+                elif _cf != 0:
+                    TO_REPAIR.append("the security fixes could not run (critfix rc %d)" % _cf)
             except Exception as _e:
                 print("  [!!] critfix did not run (%s) - CRITICALs were NOT fixed this ship."
                       % type(_e).__name__)

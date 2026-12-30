@@ -214,6 +214,40 @@ def _brand_core(apex):
     return (apex or "").split(".")[0].lower()
 
 
+# A link that a CUSTOMER of the company uses. A bank's app at its supplier is one; the web agency in the footer is not.
+SERVICE_RE = re.compile(r"(?i)\b(log-?in|log ?on|sign-?in|sign-?up|online ?banking|e-?banking|internet ?banking|bank(ing)?|portal|self-?service|my ?account|account|customer|client area|"
+                        r"anmelden|kunden\w*|konto|connexion|espace client|mon compte|acceder|acceso|clientes?|mi cuenta|area clienti|accedi|aceder|minha conta|zaloguj|moje konto|"
+                        r"\u0432\u043e\u0439\u0442\u0438|pay(ment)?s?|checkout|webmail)\b")
+
+
+def site_names(html, base, seed_apex, skip=()):
+    """What the homepage itself links to. -> (names of their own domain, services of theirs on other domains)
+    The second list is a QUESTION for a person, never scope: the page proves the link, not who runs the server."""
+    own, other = {}, {}
+    links = _links(html, base)
+    for m in re.finditer(r'<(?:form|iframe)\b[^>]*?(?:action|src)=["\']([^"\'>]+)["\']', html or "", re.I):
+        try:
+            links.append((urllib.parse.urljoin(base, m.group(1).strip()), "form"))
+        except ValueError:
+            continue
+    for url, text in links:
+        try:
+            p = urllib.parse.urlparse(url)
+            host = (p.hostname or "").lower().strip(".")
+        except ValueError:
+            continue
+        if p.scheme not in ("http", "https") or not re.fullmatch(r"([a-z0-9-]{1,63}\.)+[a-z]{2,24}", host):
+            continue
+        apex = _apex(host)
+        if apex == seed_apex:
+            if host not in (seed_apex, "www." + seed_apex):
+                own[host] = 1
+        elif apex and apex not in skip and apex not in NOISE_APEX and not _denied(apex) and not WIDGET_RE.search(url) and SERVICE_RE.search(
+                " ".join((text, re.sub(r"[-_./]", " ", host + (p.path or ""))))):
+            other.setdefault(host, {"domain": host, "anchor": (text or "")[:80]})
+    return sorted(own)[:60], sorted(other.values(), key=lambda x: x["domain"])[:12]
+
+
 def discover(seed_apex, fetch=None, log=None, max_pages=MAX_PAGES):
     """
     Crawl the seed's own site for its corporate-structure pages and return the domains it links to.
@@ -225,7 +259,7 @@ def discover(seed_apex, fetch=None, log=None, max_pages=MAX_PAGES):
     say = log or (lambda m: print(m, file=sys.stderr))
     seed_apex = _apex(seed_apex) or (seed_apex or "").lower()
     if not seed_apex:
-        return {"seed": "", "strong": [], "weak": [], "pages": [], "org_names": []}
+        return {"seed": "", "strong": [], "weak": [], "pages": [], "org_names": [], "own_hosts": [], "services": []}
 
     roots = ["https://www.%s/" % seed_apex, "https://%s/" % seed_apex]
     home, home_url = "", ""
@@ -236,7 +270,7 @@ def discover(seed_apex, fetch=None, log=None, max_pages=MAX_PAGES):
             break
     if not home:
         say("[group] %s: homepage unreachable - no structure discovery (fails closed)" % seed_apex)
-        return {"seed": seed_apex, "strong": [], "weak": [], "pages": [], "org_names": []}
+        return {"seed": seed_apex, "strong": [], "weak": [], "pages": [], "org_names": [], "own_hosts": [], "services": []}
 
     # 1) find candidate STRUCTURE pages: same-site links whose URL or anchor text looks like
     #    a corporate-structure page. The homepage itself always counts as a weak source.
@@ -297,6 +331,10 @@ def discover(seed_apex, fetch=None, log=None, max_pages=MAX_PAGES):
         if d in strong:
             weak.pop(d, None)
 
+    own_hosts, services = site_names(home, home_url, seed_apex, set(strong))
+    if own_hosts or services:
+        say("[group] homepage names %d host(s) of their own domain, %d service(s) elsewhere" % (len(own_hosts), len(services)))
+
     s = sorted(strong.values(), key=lambda x: x["domain"])[:MAX_CANDIDATES]
     w = sorted(weak.values(), key=lambda x: x["domain"])[:MAX_CANDIDATES]
     say("[group] %s: %d structure page(s) -> %d group domain(s), %d other site link(s)"
@@ -308,7 +346,7 @@ def discover(seed_apex, fetch=None, log=None, max_pages=MAX_PAGES):
             % (len(denied_seen),
                ", ".join("%s (%s)" % (k, v) for k, v in sorted(denied_seen.items())[:8])))
     return {"seed": seed_apex, "strong": s, "weak": w, "pages": pages,
-            "denied": sorted(denied_seen), "org_names": sorted(set(org_names))[:40]}
+            "denied": sorted(denied_seen), "own_hosts": own_hosts, "services": services, "org_names": sorted(set(org_names))[:40]}
 
 
 def main():

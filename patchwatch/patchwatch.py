@@ -6,9 +6,9 @@ Every run (driven by a systemd timer, ~every 3 days in a low-traffic window):
   1. INVENTORY   — upgradable apt packages, kernel status, Docker version, colt-stack image updates.
   2. BACKUP FIRST— (a) tar /etc + colt-stack compose/.env + named docker volumes -> DO Spaces (S3);
                    (b) optional full DO droplet snapshot via the API. Upgrade ABORTS if backup fails.
-  3. UPGRADE     — apt-get full-upgrade (non-interactive, keep existing configs); refresh colt-stack
-                   images only (Amnezia VPN / VideoDead / joplin are NOT touched — only OS/engine,
-                   which they share, gets patched).
+  3. UPGRADE     — only the package versions the test platform already ran with, restart included
+                   (stagegate.py writes them to twin.json); everything else waits and is named.
+                   Container images are never touched: they come through the pipeline.
   4. DIGEST      — DeepSeek (your DO serverless endpoint) writes a plain-English risk summary and
                    flags kernel/CVE-class items (e.g. GhostLock / CVE-2026-43499).
   5. NOTIFY      — Telegram + a JSON line to events.log (promtail -> Loki -> Grafana).
@@ -19,7 +19,7 @@ The LLM only SUMMARISES and assesses risk. It never decides whether to run apt o
 deterministic. Config comes from /etc/patchwatch/patchwatch.env (see patchwatch.env.example).
 No secret is ever hard-coded; everything sensitive is read from the environment on the droplet.
 """
-import os, sys, json, time, subprocess, socket, tarfile, tempfile, datetime, uuid, contextlib, urllib.request, urllib.error
+import os, re, sys, json, time, subprocess, socket, tarfile, tempfile, datetime, uuid, contextlib, urllib.request, urllib.error
 
 RUN_ID = uuid.uuid4().hex[:12]   # correlates every event of a single run
 
@@ -204,29 +204,70 @@ def snapshot_droplet():
     return aid
 
 # ----------------------------------------------------------------------------- 3) upgrade
+# ONLY WHAT THE TEST PLATFORM ALREADY RUNS (30 Dec 2026). stagegate.py installs every update there first, restarts it, runs
+# all checks and writes the exact versions here. No file, another version, or a package the twin does not have: it waits
+# and is named in the message. A kernel counts only when the twin was RUNNING it.
+TWIN_PROOF = env("TWIN_PROOF", "/opt/patchwatch/twin.json")
+APT_OPTS = ["-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Dpkg::Options::=--force-confdef"]
+
+def twin_proof():
+    try:
+        with open(TWIN_PROOF) as fh:
+            p = json.load(fh)
+        return p if isinstance(p.get("packages"), dict) and p.get("kernel") else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+def planned(args):
+    """What apt would do, from its own simulation. -> (ok, {package: new version}, [removed])"""
+    rc, out, _ = sh(["apt-get", "-s", "-o", "Debug::NoLocking=true"] + args)
+    new, gone = {}, []
+    for ln in out.splitlines():
+        m = re.match(r"Inst (\S+)(?: \[[^\]]*\])? \((\S+)", ln)
+        if m and (FULL_UPGRADE or args[0] != "full-upgrade" or "-security" in ln):
+            new[m.group(1)] = m.group(2)
+        elif ln.startswith("Remv "):
+            gone.append(ln.split()[1])
+    return rc == 0, new, gone
+
+def untested(plan, proof):
+    have, bad = proof.get("packages") or {}, []
+    for pkg, ver in plan.items():
+        m = re.match(r"linux-image-(?:unsigned-)?(\d.*)$", pkg)
+        if have.get(pkg) != ver or (m and m.group(1) != proof.get("kernel")):
+            bad.append(pkg)
+    return sorted(bad)
+
+def choose(proof=None):
+    """-> (apt arguments or [], [packages that wait]). Every plan is simulated again before it may run."""
+    proof = twin_proof() if proof is None else proof
+    ok, plan, _ = planned(["full-upgrade"])
+    if not ok or not plan:
+        return [], []
+    wait = untested(plan, proof)
+    if not wait and FULL_UPGRADE:
+        return ["full-upgrade"], []
+    good = ["%s=%s" % (p, v) for p, v in sorted(plan.items()) if p not in wait]
+    if not good:
+        return [], wait
+    args = ["install", "--only-upgrade"] + good
+    ok, plan2, gone = planned(args)
+    if not ok or gone or not plan2 or untested(plan2, proof):
+        return [], sorted(plan)              # apt would pull in something untested: nothing this time
+    return args, wait
+
 def upgrade(inv):
-    results = {}
-    envp = "DEBIAN_FRONTEND=noninteractive "
-    opts = '-y -o Dpkg::Options::="--force-confold" -o Dpkg::Options::="--force-confdef"'
+    results = {"waiting_for_twin": inv.get("waiting") or []}
     if DRY_RUN:
         results["apt"] = "dry-run (no changes)"
-    elif FULL_UPGRADE:
-        rc, out, err = sh(f"{envp} apt-get {opts} full-upgrade", timeout=3600)
+    else:
+        rc, out, err = sh(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get"] + APT_OPTS + inv["apt_args"], timeout=3600)
         results["apt"] = "ok" if rc == 0 else f"rc={rc}: {err[-300:]}"
         results["upgraded_count"] = out.count("Setting up ")
-        sh(f"{envp} apt-get {opts} autoremove --purge")
-    else:  # security-only
-        rc, out, err = sh(f"{envp} unattended-upgrade -v 2>&1 || {envp} apt-get {opts} upgrade", timeout=3600)
-        results["apt"] = "ok" if rc == 0 else f"rc={rc}: {err[-300:]}"
-        results["upgraded_count"] = out.count("Setting up ")
-    # refresh ONLY the colt-stack images (do not touch amnezia/videodead/joplin)
-    for cf in ("/opt/colt-stack/docker-compose.ghcr.yml", "/opt/colt-stack/docker-compose.reuse.yml",
-               "/root/colt-stack/docker-compose.ghcr.yml"):
-        if os.path.exists(cf) and not DRY_RUN:
-            sh(f"docker compose -f {cf} -p {COMPOSE_PROJECT} pull", timeout=1200)
-            sh(f"docker compose -f {cf} -p {COMPOSE_PROJECT} up -d", timeout=600)
-            results["colt_images"] = f"refreshed via {cf}"
-            break
+        if inv["apt_args"] == ["full-upgrade"]:
+            sh(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get"] + APT_OPTS + ["autoremove", "--purge"])
+    # The colt-stack images are not touched here any more: they come through the pipeline (scan, test platform, production).
+    # `compose up` on the plain file also put the unpatched log collector back.
     sh("docker image prune -f")
     results["reboot_required"] = os.path.exists("/run/reboot-required")
     return results
@@ -295,6 +336,17 @@ def main():
         notify_telegram(f"🟢 patchwatch @{HOST}: nothing to update. Kernel {inv['kernel_running']}.")
         return
 
+    # TEST PLATFORM FIRST. Decided before the backup: a run that may install nothing needs no snapshot.
+    inv["apt_args"], inv["waiting"] = choose()
+    if inv["waiting"]:
+        log("waiting_for_twin", packages=inv["waiting"], proof_ts=twin_proof().get("ts"))
+    if not inv["apt_args"]:
+        log("run_end", changed=False, note="nothing the test platform has proven")
+        names = ", ".join(inv["waiting"][:15]) or "none named by apt"
+        notify_telegram(f"⏸ patchwatch @{HOST}: {len(inv['waiting'])} update(s) wait, the test platform has not run these "
+                        f"versions yet: {names}. Nothing was changed. The daily run at 05:40 UTC tests them.")
+        return
+
     # 2) BACKUP FIRST — abort the whole run if it fails and REQUIRE_BACKUP is on
     backup_key, snap, backup_bytes = None, None, 0
     try:
@@ -322,10 +374,12 @@ def main():
     with phase("digest"):
         digest = llm_digest(inv, upg, backup_key, snap)
     reboot_needed = upg.get("reboot_required")
-    header = f"🩹 patchwatch @{HOST} — {len(inv['upgradable'])} pkg(s) updated"
-    if inv["kernel_updates"]:
+    header = f"🩹 patchwatch @{HOST} — {int(upg.get('upgraded_count', 0))} pkg(s) updated"
+    if inv["kernel_updates"] and not any(p.startswith("linux-image") for p in inv["waiting"]):
         header += f", KERNEL patched ({', '.join(inv['kernel_updates'])})"
     tail = "\n\n⚠️ Reboot required." if reboot_needed else ""
+    if inv["waiting"]:
+        tail = f"\n\n⏸ Not installed, not yet tested on the test platform: {', '.join(inv['waiting'][:15])}" + tail
     if reboot_needed and REBOOT_MODE == "auto":
         tail += " Rebooting now (low-traffic window; Docker services auto-restart, VPN reconnects)."
     with phase("notify"):

@@ -28,7 +28,7 @@ def pillars(findings, n_services):
     for key, meta in R.PILLARS.items():
         pen = sum(R.PENALTY[f["severity"]] for f in findings
                   if f["pillar"] == key and f.get("scored", True))
-        if key not in MEASURED:
+        if key not in MEASURED or not n_services:        # no service seen = nothing to grade, not an A (30 Dec 2026)
             out[key] = {"label": meta["label"], "weight": meta["weight"], "score": None,
                         "measured": False, "penalty": 0}
             continue

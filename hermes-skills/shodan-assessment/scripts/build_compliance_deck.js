@@ -143,7 +143,7 @@ function shortMoney(v) {
   return t.replace(/\s+of worldwide turnover/gi, "").replace(/\s+\(ceiling on future regulations\)/i, " (ceiling)");
 }
 
-const pres = new pptxgen();
+const pres = require("./pptx_out").install(new pptxgen());
 pres.layout = "LAYOUT_16x9";
 pres.author = "S4Biz Group";
 pres.title = company + " " + EMDASH + " " + (D.jurisdiction_title || "Compliance") + " " + (REGIME_TITLE[regimeArg] || {}).en;

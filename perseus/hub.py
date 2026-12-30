@@ -69,6 +69,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, _MINE)
 
 from perseus import ruleset as RS         # noqa: E402
+from perseus import advice as ADV         # noqa: E402  (a person has the last word before a rule blocks)
 import abuse as AB, vet as VET            # noqa: E402
 import incident as INC                    # noqa: E402  (per-incident consensus; same dual path)
 
@@ -799,16 +800,24 @@ def cycle(days=2, dry_run=False, host=None, panel=True):
         rep["review_retired"] = applied["retired"]
     rep["review_votes"] = {k: {"keep": v["keep"], "drop": v["drop"]} for k, v in votes.items()}
 
-    promoted = []
+    promoted, ready = [], []
     for r in list(rs.get("rules") or []):
         ok, why = RS.can_promote(r)
-        if ok and not dry_run:
+        if ok and not ADV.may_block(r):
+            ready.append(r)                  # the gate is content; a person has the last word (advice.py)
+        elif ok and not dry_run:
             done, w = RS.promote(rs, r)
             if done:
                 promoted.append({"id": r["id"], "pattern": r["pattern"], "why": w})
         elif ok:
             promoted.append({"id": r["id"], "pattern": r["pattern"], "why": "would promote: " + why})
     rep["promoted"] = promoted
+    rep["waiting"] = [{"id": r["id"], "pattern": r["pattern"]} for r in ready]
+    if ready and not dry_run:
+        try:
+            rep["asked"] = ADV.ask(rs, ready, events, served_now, _buttons)
+        except Exception as e:
+            rep["errors"].append("the advice could not be sent: %s" % type(e).__name__)
 
     # 6. TUNE THE NUMBERS. This is the half of "not static" that has nothing to do with patterns:
     #    a limit that never moves is a limit tuned for last month's traffic. The panel votes;
@@ -1097,9 +1106,36 @@ def render_weekly(rep):
 
 
 # ── THE WATCH PASS. Per-incident consensus, on a short timer ─────────────────────────────────
+def _buttons(text, keyboard):
+    """The advice with its two buttons. True only when Telegram took it."""
+    INC.backend_on_path()
+    from app import notify
+    return bool(notify.telegram(text, reply_markup=keyboard))
+
+
+def heed(send=None):
+    """What a person tapped since the last pass: carry it out, publish, and say what happened. -> [(pattern, result)]"""
+    got = list(ADV._read(ADV.ANSWERS))
+    if not got:
+        return []
+    rs = RS.load()
+    done = ADV.answers(rs, got)
+    if not RS.save(rs):
+        return [("-", "the ruleset could not be written, the answers stay for the next pass")]
+    ADV.clear(got)
+    publish(rs, [])
+    (send or _buttons)("PERSEUS\n" + "\n".join("%s\n   %s" % (p[:100], w) for p, w in done), {"inline_keyboard": []})
+    return done
+
+
 def watch(dry_run=False, ask_models=True, log=None):
     """One live-incident pass. Everything that decides is in perseus.incident; this is the entry
     point the systemd unit calls, so the three schedules have three verbs and one hub."""
+    if not dry_run:
+        try:
+            heed()
+        except Exception as e:
+            print(json.dumps({"evt": "perseus_advice", "ok": False, "err": repr(e)[:160]}), flush=True)
     return INC.run(dry_run=dry_run, ask_models=ask_models, log=log)
 
 
@@ -1140,12 +1176,14 @@ def render(rep):
               % (d["pattern"][:50], d.get("clean_hits")))
     for p in rep.get("promoted") or []:
         P("  BLOCKING  %s  (%s)" % (p["pattern"][:50], p["why"][:60]))
+    for p in rep.get("waiting") or []:
+        P("  YOUR YES  %-40s ready, waits for a person (button in Telegram)" % p["pattern"][:40])
     if rep.get("added"):
         P("  WATCHING  %d new pattern(s) in detection for %dh before they may refuse anything"
           % (len(rep["added"]), RS.MIN_DETECT_HOURS))
     for t in rep.get("tuned") or []:
         P("  THRESHOLD %s  %s -> %s  (%s)" % (t["key"], t["from"], t["to"], t["why"][:50]))
-    if not (rep.get("demoted") or rep.get("promoted") or rep.get("added") or rep.get("tuned")
+    if not (rep.get("demoted") or rep.get("promoted") or rep.get("waiting") or rep.get("added") or rep.get("tuned")
             or sd.get("added") or rep.get("corroborated") or rep.get("review_retired")):
         P("  nothing. %s" % rep.get("verdict", ""))
     P("")

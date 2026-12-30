@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { getHistory } from "../api.js";
 import { useT } from "../i18n";
+import DeckList from "../components/DeckList.jsx";
+import Connect from "../components/Connect.jsx";
 
 export default function History() {
   const [rows, setRows] = useState(null);
@@ -33,13 +35,10 @@ export default function History() {
             <div className="co">{r.company}</div>
             <div className="dt">{r.date}</div>
           </div>
-          <div className="dl">
-            {(r.decks || []).map((d) => (
-              <a key={d.name} className="tag" href={d.url} download>{d.name}</a>
-            ))}
-          </div>
+          <details className="hist-files"><summary>{t("hist.files")} ({(r.decks || []).length})</summary><DeckList decks={r.decks} /></details>
         </div>
       ))}
+      <Connect />
     </>
   );
 }

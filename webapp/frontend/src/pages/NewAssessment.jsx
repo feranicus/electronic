@@ -4,8 +4,10 @@ import { startAssess, assessEventsUrl, ackPrivacy, assessStatus,
 import { NOTICE, useLegalLang, LangToggle } from "../legal";
 import BrandChip from "../components/BrandChip.jsx";
 import DeepPanel from "../components/DeepPanel.jsx";
+import DeckList from "../components/DeckList.jsx";
 import { useT } from "../i18n";
 import { useDocLangs } from "../docLangs.js";
+import { countryList } from "../countries.js";
 
 function asText(v) {
   if (v == null) return "";
@@ -23,6 +25,11 @@ function asText(v) {
   return String(v);
 }
 
+// What a person wants from the summary: the counts. Which model wrote the text belongs into the log.
+const counts = (v) => (v && typeof v === "object" ? Object.fromEntries(["company", "critical", "high", "medium", "low"].filter((k) => k in v).map((k) => [k, v[k]])) : v);
+// The engine writes each step twice, once for machines. A person reads the other one.
+const forPeople = (ls) => ls.filter((l) => !/^\s*\{"evt"/.test(asText(l)));
+
 function fmtTime(sec) {
   const m = Math.floor(sec / 60), r = sec % 60;
   return m ? `${m}m ${String(r).padStart(2, "0")}s` : `${r}s`;
@@ -34,6 +41,7 @@ export default function NewAssessment() {
   const [, , t] = useT();
   const [company, setCompany] = useState("");
   const [acquired, setAcquired] = useState("");   // companies they took over, as the person knows them
+  const [country, setCountry] = useState("");        // the country that matters most: first in the report
   const [attacked, setAttacked] = useState(false);   // asked every time: a normal run must not start then
   // Document language: defaults to the SITE language when the engine can actually render it, English
   // otherwise, and the option list comes from the engine's own dictionaries. Reading
@@ -76,6 +84,8 @@ export default function NewAssessment() {
   const [refining, setRefining] = useState(false);
   const esRef = useRef(null);
   const logRef = useRef(null);
+
+  useEffect(() => { try { if (jobId) sessionStorage.setItem("cg_last", jobId); } catch { /* private mode */ } }, [jobId]);
 
   async function loadClarify(id) {
     try {
@@ -260,7 +270,7 @@ export default function NewAssessment() {
     setPct(0); setShown(0); setElapsed(0); setPhase(t("assess.phaseStart")); setNotice("");
     startedRef.current = Date.now();
 
-    const { ok, data } = await startAssess(name, lang, zoneSurvey, acquired.trim(), attacked);
+    const { ok, data } = await startAssess(name, lang, zoneSurvey, acquired.trim(), attacked, country);
     if (!ok || !data.job_id) {
       setStatus("error");
       setErrMsg(asText((data && (data.message || (typeof data.detail === "string" ? data.detail : ""))) || t("assess.errStart")));
@@ -325,6 +335,13 @@ export default function NewAssessment() {
               disabled={status === "running"} />
           </div>
           <div className="fld fld-lang">
+            <div className="label">{t("assess.country")}</div>
+            <select className="input" value={country} onChange={(e) => setCountry(e.target.value)} disabled={status === "running"}>
+              <option value="">{t("assess.countryAll")}</option>
+              {countryList(legalLang).map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+            </select>
+          </div>
+          <div className="fld fld-lang">
             {/* The <option>s are language ENDONYMS and are never translated. The LIST comes from
                 /api/langs, i.e. the dictionaries the engine actually has on disk. */}
             <div className="label">{t("assess.docLang")}</div>
@@ -366,7 +383,7 @@ export default function NewAssessment() {
           <div className="loglist" ref={logRef}>
             {lines.length === 0 && status === "running"
               ? <div className="ln muted">{t("assess.logStarting")}</div>
-              : lines.map((l, i) => <div key={i} className="ln">{l}</div>)}
+              : forPeople(lines).map((l, i) => <div key={i} className="ln">{l}</div>)}
           </div>
         )}
 
@@ -411,16 +428,9 @@ export default function NewAssessment() {
 
         {status === "done" && (
           <>
-            <div className="ok">{t("assess.done")}</div>
-            <div className="decks">
-              {decks.map((d) => (
-                <a key={d.name} className="deck" href={d.url} download>
-                  <div className="doc">{(String(d.name).split(".").pop() || "file").toUpperCase()}</div>
-                  <div><div className="fn">{d.name}</div><div className="muted" style={{ fontSize: 12 }}>{t("assess.download")}</div></div>
-                </a>
-              ))}
-            </div>
-            {summary && <div className="summary">{asText(summary)}</div>}
+            <div className="ok">{t(decks.some((d) => /^v2_/.test(asText(d.name))) ? "assess.done" : "assess.doneFirst")}</div>
+            <DeckList decks={decks} />
+            {summary && <div className="summary">{asText(counts(summary))}</div>}
           </>
         )}
       </div>

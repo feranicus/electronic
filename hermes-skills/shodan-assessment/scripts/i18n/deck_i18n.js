@@ -69,6 +69,10 @@ function T(s) {
     if (u !== undefined) return lead + u.toUpperCase() + tail;
   }
 
+  // "Exposed SNMP management service - Cisco (3 hosts)": the first part is in the dictionary, the rest is a name and a number.
+  const part = core.match(/^(.+?)((?: \u2014 [^(]+?)?)((?: \(\d+ (?:hosts?|names?)\))?)$/);
+  if (part && (part[2] || part[3]) && STRINGS[part[1]] !== undefined) return lead + STRINGS[part[1]] + part[2] + part[3] + tail;
+
   for (const [re, rep] of PATTERNS) {
     if (re.test(core)) return lead + core.replace(re, rep) + tail;
   }
@@ -181,6 +185,7 @@ function _localizeRows(rows) {
 /* --------------------------------------------------------------------- install */
 function install(pptx) {
   if (!pptx || typeof pptx.addSlide !== "function") return pptx;
+  require("../pptx_out").install(pptx);         // every deck leaves as a file that opens everywhere
   const origAddSlide = pptx.addSlide.bind(pptx);
   pptx.addSlide = function (...a) {
     const slide = origAddSlide(...a);

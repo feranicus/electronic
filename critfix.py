@@ -218,6 +218,10 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
         return 0
     for ln in render(res):
         print(ln)
+    swapped = [r["name"] for r in res.get("results", []) if r.get("to")]
+    if swapped and os.environ.get("CRITFIX_CHANGED"):      # ship.py makes the SBOM report again
+        with open(os.environ["CRITFIX_CHANGED"], "w", encoding="utf-8") as fh:
+            fh.write(", ".join(swapped))
     left = res.get("unresolved", 0)
     print("  CRITICAL/HIGH left in running containers: %d" % left)
     if print_pages(res):

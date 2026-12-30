@@ -1,6 +1,35 @@
 {
  "history": [
   {
+   "after": "4191e96",
+   "changed": [],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: leakwatch.py, outlook.py"
+   ],
+   "new": [
+    "engine:leakwatch.py",
+    "engine:outlook.py"
+   ],
+   "notes": "2026-12-critfix.md"
+  },
+  {
+   "after": "4191e96",
+   "changed": [],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: connect.py, findings_export.py, perseus/advice.py"
+   ],
+   "new": [
+    "app:connect.py",
+    "engine:findings_export.py",
+    "agent:perseus/advice.py"
+   ],
+   "notes": "2026-12-proof-api-advice.md"
+  },
+  {
    "after": "dc86edc",
    "changed": [
     "app:sentinel.py"
@@ -182,6 +211,14 @@
    "since": "2026-09-07",
    "text": "Reports attacker infrastructure daily to AbuseIPDB automatically and sends gated complaints to hoster abuse desks."
   },
+  "agent:perseus/advice.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "3b10aed046ca",
+   "kind": "agent",
+   "path": "perseus/advice.py",
+   "since": "2026-12-30",
+   "text": "Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator's tap and a second gate check."
+  },
   "agent:perseus/client.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "c19090928172",
@@ -311,12 +348,12 @@
    "text": "Provides an in-memory colt_auth.Auth instance using email as uid and signed session cookies, adding both candidate colt_auth locations to sys.path."
   },
   "app:brand.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "936b13a32c9d",
    "kind": "app",
    "path": "webapp/backend/app/brand.py",
    "since": "2026-08-20",
-   "text": "White Label storage: one partner brand per user, shared by the web app and the bots."
+   "text": "Stores one partner brand per user in theme.json and logo.png on the shared colt_events volume, read by the web app and the bots."
   },
   "app:campaign/": {
    "by": "deepseek-v4.1-flash-1214",
@@ -333,6 +370,14 @@
    "path": "webapp/backend/app/client_truth.py",
    "since": "2026-09-21",
    "text": "Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring."
+  },
+  "app:connect.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "ec89d1e1ef27",
+   "kind": "app",
+   "path": "webapp/backend/app/connect.py",
+   "since": "2026-12-30",
+   "text": "Gives a customer's own tools a key for four assessment calls and a signed webhook when a run is finished."
   },
   "app:crmboard.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -695,12 +740,12 @@
    "text": "It asks deterministic post-run questions from findings.json, the owned-set and recon metadata, and its answers feed refine overrides."
   },
   "engine:compliance_assess.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "65b96135cf42",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/compliance_assess.py",
    "since": "2026-07-23",
-   "text": "the Compliance module orchestrator (parallel to run_assessment.py)."
+   "text": "Orchestrates the Compliance module from one company name, building compliance.json, four decks, an HTML report and clarify.json, and streams progress to stdout and events.log."
   },
   "engine:compliance_clarify.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -711,12 +756,12 @@
    "text": "It asks the operator to confirm or correct the scoping assumptions inferred from the company name, and each answer maps to a refine override."
   },
   "engine:compliance_enrich.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "ec5c442869c7",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/compliance_enrich.py",
    "since": "2026-07-23",
-   "text": "produce compliance.json for a company across NIS2, CRA and the EU AI Act."
+   "text": "Produces compliance.json for a company across NIS2, CRA and the EU AI Act, grounded only in the committed reference, with a deterministic fallback."
   },
   "engine:contact.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -806,6 +851,14 @@
    "since": "2026-12-30",
    "text": "Answers whether a software version is still supported using endoflife.date, loaded weekly, with no statement when data is missing."
   },
+  "engine:findings_export.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "728519b0c448",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/findings_export.py",
+   "since": "2026-12-30",
+   "text": "Exports one run's findings as JSON and CSV for a security team's own tools, with only the listed fields leaving."
+  },
   "engine:group_discovery.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "97565b6275f6",
@@ -838,6 +891,14 @@
    "since": "2026-12-30",
    "text": "Loads CISA's free list once a day and keeps it on disk, using the last copy with its date when the download fails."
   },
+  "engine:leakwatch.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "993de36b14d2",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/leakwatch.py",
+   "since": "2026-12-30",
+   "text": "Checks whether a company's name appears on public lists of ransomware, breaches and fake sites, collecting whole lists and comparing locally."
+  },
   "engine:llm_meter.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "50b27a323fc1",
@@ -869,6 +930,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/naming.py",
    "since": "2026-08-09",
    "text": "Learns the target's own hostname grammar and generates candidates from it, using a language set derived from the target's evidence."
+  },
+  "engine:outlook.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "073972ad279d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/outlook.py",
+   "since": "2026-12-30",
+   "text": "Adds a forensic look to every report: doors, script pages, three months of stored records and lookalikes, using stored data except lookalikes."
   },
   "engine:places.py": {
    "by": "deepseek-v4.1-flash-1214",

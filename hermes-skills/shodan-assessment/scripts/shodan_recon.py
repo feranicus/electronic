@@ -65,6 +65,13 @@ def _is(name, tup): return bool(name) and any(t in name.lower() for t in tup)
 #     summary, the deck and the prose can say "partial estate" instead of presenting a partial
 #     estate as complete. Absence of evidence is never a finding, and "not queried" is absence.
 RECON_BUDGET_S_DEFAULT = 300
+# FINDING NAMES MAY NOT EAT THE TIME FOR LOOKING AT SERVERS (30 Dec 2026). A bank with 684 names: the names took 153 of
+# 150 seconds, Shodan was never asked, and the report showed one finding where the run before showed twelve. The first phase
+# stops at its share. What it did not finish is written down as an incomplete list, and Shodan always gets the rest.
+IDENTITY_SHARE = 0.45
+IDENTITY_FLOOR_S = 15                 # the names from certificates are always tried, even when the lists came late
+# A name server that does not answer costs 2 x 2 seconds, not 20. glibc reads this at the first lookup.
+os.environ.setdefault("RES_OPTIONS", "timeout:2 attempts:2")
 
 
 class ReconBudget:
@@ -86,6 +93,7 @@ class ReconBudget:
         self.budget_s = b
         self.t0 = None
         self.truncated = None        # the record, once exhaustion has been declared
+        self.cut = set()             # lists of the first phase that were stopped at its share
         self.checks = 0              # how many boundary checks ran (tests assert it is > 0)
 
     def _now(self):
@@ -128,6 +136,13 @@ class ReconBudget:
 
         The FIRST exhaustion writes ident["recon_truncated"]; later phases that find the budget
         already spent add a line to its `skipped` list so the record says what was never run."""
+        if phase == "identity discovery" and self.truncated is None and self.t0 is not None and \
+                self.elapsed() >= self.budget_s * IDENTITY_SHARE + (IDENTITY_FLOOR_S if unit == "CT name resolutions" and not done else 0):
+            if unit not in self.cut:
+                self.cut.add(unit)
+                self.checks += 1
+                _cut("%s, stopped so that Shodan gets its time" % unit, int(total), int(done))
+            return True
         if not self.exhausted():
             return False
         pending = max(0, int(total) - int(done))
@@ -304,6 +319,7 @@ def resolve_identity(seed, allow_public_suffix=False):
     ident["seed_country"] = _SEED_CC[0] = places.of(s)
     ident["check_names_today"] = True
     _CUTS.clear()
+    _CRT.clear()
     if re.match(r'(?i)^AS?\d+$', s):                                   # ---- ASN
         asn = "AS" + re.sub(r'(?i)^AS?', '', s); holder = _ripe_holder(asn)
         ident.update(asns=[asn], nets=_ripe_prefixes(asn), asn_holder=holder, brand=holder,
@@ -600,7 +616,7 @@ def _resolve(name):
     return out
 
 
-DNS_WORKERS = int(os.environ.get("DNS_WORKERS", "32"))
+DNS_WORKERS = int(os.environ.get("DNS_WORKERS", "64"))
 
 
 def _resolve_many(names, stop=None, found=None, cap=None):
@@ -609,18 +625,31 @@ def _resolve_many(names, stop=None, found=None, cap=None):
 
     One after another, 1,000 names cost longer than the whole recon may take, which is why the list
     used to be cut at 120 - in alphabetical order, so everything after the letter h was lost."""
-    from concurrent.futures import ThreadPoolExecutor
-    names, found = list(names), ({} if found is None else found)
-    with ThreadPoolExecutor(max_workers=max(1, DNS_WORKERS)) as pool:
-        for i in range(0, len(names), max(1, DNS_WORKERS)):
-            if stop is not None and stop(i, len(names)):
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    names, found, size = list(names), ({} if found is None else found), max(1, DNS_WORKERS)
+    pool, todo, run, done = ThreadPoolExecutor(max_workers=size), list(reversed(names)), {}, 0
+    try:
+        while todo or run:
+            # A slow name keeps its own place busy and nobody else's: before, 31 waited for it (30 Dec 2026).
+            if todo and stop is not None and len(run) < size and stop(done, len(names)):
+                todo = []
+            while todo and len(run) < size:
+                n = todo.pop()
+                run[pool.submit(_resolve, n)] = n
+            if not run:
                 break
-            batch = names[i:i + max(1, DNS_WORKERS)]
-            for n, ips in zip(batch, pool.map(_resolve, batch)):
-                if ips:
-                    found[n] = ips
+            ready, _ = wait(run, timeout=10, return_when=FIRST_COMPLETED)
+            if not ready:
+                print("[auto] %d name(s) gave no answer in time" % len(run), file=sys.stderr)
+                break
+            for f in ready:
+                n, done = run.pop(f), done + 1
+                if f.result():
+                    found[n] = f.result()
             if cap and len(found) >= cap:
                 break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return found
 
 
@@ -960,24 +989,57 @@ def _crtsh_get(url, tries=3):
 _SEED_CC = [""]          # the country the seed itself names; set once per run by resolve_identity
 
 
+CRTSH_WAIT_S = int(os.environ.get("CRTSH_WAIT_S", "12"))
+_CRT = {}                    # domain -> rows of crt.sh in this run
+
+
+def crt_issuances(rows, now=None):
+    """crt.sh rows in the shape of Cert Spotter: only certificates that are valid today. crt.sh does not say who was revoked and
+    not which CAA names an issuer has, so nothing about those two is concluded from it."""
+    now, out = now or datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"), []
+    for r in rows or []:
+        if isinstance(r, dict) and str(r.get("not_after") or "")[:19] > now:
+            o = re.search(r"\bO=\"?([^,\"]+)", str(r.get("issuer_name") or ""))
+            out.append({"dns_names": [n.strip() for n in str(r.get("name_value") or "").split("\n") if "." in n], "not_before": str(r.get("not_before") or "") + "Z", "not_after": str(r["not_after"]) + "Z",
+                        "issuer": {"friendly_name": o.group(1) if o else "unknown", "caa_domains": None}, "revoked": None})
+    return out
+
+
 def _crtsh_domains(domain=None, org=None, cap=int(os.environ.get("CT_NAME_CAP", "1000"))):
     """CT-log harvest -> brand domains & subdomains on any cloud/CDN.
     Two independent sources (crt.sh + CertSpotter); either alone is a single point of failure."""
     doms = set(); urls = []
     if domain: urls.append("https://crt.sh/?q=%25." + urllib.parse.quote(domain) + "&output=json")
     if org:    urls.append("https://crt.sh/?O=" + urllib.parse.quote(org) + "&output=json")
-    for u in urls:
+    # Both lists at once. crt.sh is often down and used to hold up everything for a minute and a half: when the other list
+    # is there, it gets CRTSH_WAIT_S more and no longer.
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(max_workers=3)
+    asked = [(u, pool.submit(_crtsh_get, u)) for u in urls]
+    second = pool.submit(_certspotter_domains, domain) if domain else None
+    other = set()
+    if second is not None:
         try:
-            for row in (_crtsh_get(u) or [])[:500]:
+            other = second.result()
+        except Exception as e:
+            print("[warn] certspotter %s: %s" % (domain, e), file=sys.stderr)
+    for u, f in asked:
+        try:
+            got = f.result(timeout=CRTSH_WAIT_S if other else 100) or []
+            if domain:
+                _CRT[domain] = got
+            for row in got[:50000]:
                 for nm in (row.get("name_value", "") or "").split("\n"):
                     nm = nm.strip().lstrip("*.").lower()
                     if nm and "." in nm and " " not in nm and not nm.endswith(".arpa"):
                         doms.add(nm)
         except Exception as e:
-            print(f"[warn] crt.sh {u}: {e}", file=sys.stderr)
+            print("[warn] crt.sh %s: %s %s" % (u, type(e).__name__, e), file=sys.stderr)
+            _cut("Second list of certificates (crt.sh)", "?", 0)
+    pool.shutdown(wait=False, cancel_futures=True)
     if domain:
         before = len(doms)
-        doms |= _certspotter_domains(domain)
+        doms |= other
         if len(doms) > before:
             print("[auto] certspotter added %d name(s) crt.sh did not return"
                   % (len(doms) - before), file=sys.stderr)
@@ -1276,6 +1338,20 @@ def _cert_names(m):
     return clean
 
 
+# A NAME THAT BELONGS TO NOBODY. Kubernetes gives every new cluster a certificate for "ingress.local". Read as a stranger's
+# name it threw a bank's cluster server out of the questions (30 Dec 2026): the most important line of that report was missing.
+_NOBODY = re.compile(r"(?i)\.(local|localdomain|localhost|internal|intranet|lan|home|corp|private|svc|cluster|invalid|arpa|default)$")
+
+
+def country_of(m, own=()):
+    """In which country this service works for the customer. Their own name for it says more than the address: a cloud server in
+    Ireland called api.ghana.example.com is Ghana's. Without such a name, the country Shodan gives the address."""
+    for n in sorted(_record_names(m)):
+        if any(n.endswith("." + ap) for ap in own) and places.of(n):
+            return places.of(n)
+    return str((m.get("location") or {}).get("country_code") or "")
+
+
 def _record_names(m):
     """Every hostname this Shodan RECORD claims: rDNS, HTTP Host, domains and certificate names.
 
@@ -1291,7 +1367,7 @@ def _record_names(m):
         out.add(str(hh).lower().strip("."))
     for n in _cert_names(m):
         out.add(str(n).lower().strip(". *"))
-    return {n for n in out if n and "." in n and not _IP_LITERAL.match(n)}
+    return {n for n in out if n and "." in n and not _IP_LITERAL.match(n) and not _NOBODY.search(n)}
 
 
 def _names_the_target(m, own_names):
@@ -1700,7 +1776,7 @@ def autodiscover(ident, orgs=None, brands=None, domains=None, favicons=None,
     # certificate on the netbid.io mail cluster across 7 ports). The customer's own group-structure
     # page names and links every one of them: a first-party assertion of ownership, which is
     # STRONGER evidence than a substring match. Best-effort and fails closed (no page -> no domains).
-    _group_doms, _group_weak, _structure_known = set(), [], False
+    _group_doms, _group_weak, _site_hosts, _structure_known = set(), [], [], False
     if seed_apex and not platform_operator:
         try:
             import group_discovery as _GD
@@ -1712,6 +1788,8 @@ def autodiscover(ident, orgs=None, brands=None, domains=None, favicons=None,
             _group_doms = {x["domain"] for x in _g.get("strong") or []
                            if x.get("domain") and not _DENY(x["domain"])}
             _group_weak = [x["domain"] for x in _g.get("weak") or []]
+            _site_hosts = list(_g.get("own_hosts") or [])
+            ident["site_links"] = [x for x in _g.get("services") or [] if not _DENY(x["domain"])]
             ident["group_domains"] = sorted(_group_doms)
             ident["group_pages"] = list(_g.get("pages") or [])
             # Recorded so clarify.py can ASK. A group page legitimately lists joint ventures and
@@ -1758,6 +1836,10 @@ def autodiscover(ident, orgs=None, brands=None, domains=None, favicons=None,
             domains.append(d)
             if ap != seed_apex:
                 print("[auto] owned domain (%s): %s [%s]" % (source, d, why), file=sys.stderr)
+
+    # The names of their own domain that their homepage links to: online banking, customer login, careers. First-party and free.
+    for _h in _site_hosts:
+        _consider_domain(_h, "their homepage")
 
     # 3-pre) FEED THE SUBSIDIARIES INTO DISCOVERY. This is the step whose absence made the whole
     #        group-structure fix invisible: `group_domains` was consulted by the ownership GATE but
@@ -2531,6 +2613,32 @@ def rate(m, sev, kind, taken_over=False):
     return sev, ""
 
 
+# The condition itself is what we see in the record. Everything else is a service that merely answers.
+_BY_FLAW = {"vuln_tagged", "edge_appliance", "vpn_appliance", "exchange_onprem"}
+_SEEN_ITSELF = {"db_exposed", "expired_tls", "legacy_tls", "self_signed", "eol_software", "open_listing", "verbose_banner", "ike_v1"}
+
+
+def proof_state(m, kind):
+    """tested   the scanner tried the flaw and the server answered as open (Shodan's `verified`)
+    version  the server shows an affected version
+    observed the condition itself is in the record (an expired certificate, a database that answers)
+    visible  the service is there. Visible is not vulnerable, and the slide says so"""
+    vulns = (m.get("vulns") or {}) if kind in _BY_FLAW else {}          # a flaw of the web server says nothing about its certificate
+    if isinstance(vulns, dict) and any(isinstance(v, dict) and v.get("verified") for v in vulns.values()):
+        return "tested"
+    if vulns:
+        return "version"
+    return "observed" if kind in _SEEN_ITSELF else "visible"
+
+
+def proof_of(obs, owner):
+    """One line of proof for a finding. The WEAKEST state of its lines counts: one tested server does not prove its neighbour."""
+    days = sorted(o["last_seen"] for o in obs if o["last_seen"])
+    order = ("visible", "observed", "version", "tested")
+    return {"state": min((o["state"] for o in obs), key=order.index, default=""), "sources": ["Shodan"], "last": days[-1] if days else "", "first": days[0] if days else "",
+            "owner": list(owner)}
+
+
 def _old(m):
     """The day of a record older than 30 days, or ''. An old record is a reason to confirm."""
     d = str(m.get("timestamp") or "")[:10]
@@ -2936,8 +3044,10 @@ def _neighbourhood(api, shodan, hosts, own_names, over):
         if any(_names_the_target(m, own_names) for m in ms):
             net = ipaddress.ip_network("%s/%d" % (ip, NEIGHBOUR_PREFIX), strict=False)
             blocks.setdefault(str(net), set()).add(ip)
+    cc = _SEED_CC[0]                 # the country somebody asked for comes first, also when the time runs out
+    near = lambda b: bool(cc) and any(country_of(m, own_names) == cc for i in blocks[b] for m in hosts[i])     # noqa: E731
     good = sorted((b for b, i in blocks.items() if len(i) >= NEIGHBOUR_MIN_CONFIRMED),
-                  key=lambda b: -len(blocks[b]))[:NEIGHBOUR_MAX_BLOCKS]
+                  key=lambda b: (not near(b), -len(blocks[b]), b))[:NEIGHBOUR_MAX_BLOCKS]
     ask, cands = [], {}
     for n, block in enumerate(good):
         if over(n, len(good)): break
@@ -2956,17 +3066,74 @@ def _neighbourhood(api, shodan, hosts, own_names, over):
             ip = m.get("ip_str")
             if ip in strangers or _names_the_target(m, own_names): continue
             sev, kind = classify_all(m)[0]
-            ask.append({"ip": ip, "port": m.get("port"), "block": block, "severity_if_owned": sev,
+            _iss = ((m.get("ssl") or {}).get("cert") or {}).get("issuer") or {}
+            ask.append({"cc": country_of(m), "product": (cluster_name(m) or str(m.get("product") or ""))[:40], "last_seen": str(m.get("timestamp") or "")[:10], "issuer": str(_iss.get("CN") or "")[:60],
+                        "ip": ip, "port": m.get("port"), "block": block, "severity_if_owned": sev,
                         "kind": kind, "cn": str((((m.get("ssl") or {}).get("cert") or {})
                                                  .get("subject") or {}).get("CN") or ""),
                         "confirmed_neighbours": sorted(blocks[block])})
-    ask.sort(key=lambda a: (-_SEV_ORDER.get(a["severity_if_owned"], 0), a["ip"], a["port"] or 0))
+    ask.sort(key=lambda a: (bool(cc) and a["cc"] != cc, -_SEV_ORDER.get(a["severity_if_owned"], 0), a["ip"], a["port"] or 0))
     seen = set()
     ask = [a for a in ask if not ((a["ip"], a["port"]) in seen or seen.add((a["ip"], a["port"])))]
     if ask or cands:
         print("[auto] neighbourhood: %d service(s) beside confirmed servers need an owner; domain "
               "candidate(s): %s" % (len(ask), ", ".join(sorted(cands)) or "none"), file=sys.stderr)
     return ask, [{"domain": d, "seen_on": sorted(i)} for d, i in sorted(cands.items())]
+
+
+def cluster_name(m):
+    """'Kubernetes kubelet', 'etcd client', 'Docker API' or ''. The reader looks for these words, not for a port number."""
+    what = CONTROL_PLANE_PORTS.get(m.get("port"), "")
+    k8s = "" if "Docker" in what or "ubernetes" in what else "Kubernetes " if what.startswith("kubelet") or _K8S_RE.search(json.dumps(m.get("ssl") or {}) + str(m.get("product") or "")) else ""
+    return (k8s + what).strip() if what else ""
+
+
+def owner_cards(ask):
+    """The questions as findings that wait for a yes: one for each kind of fault and country, with what to do if it is theirs.
+    Never counted and never priced. Without them a report said "4 ports, critical" and nobody could see it was a cluster."""
+    by, out = {}, []
+    for a in ask or []:
+        if a.get("kind") not in TEMPLATES or a.get("old_name"):
+            continue
+        by.setdefault((a["severity_if_owned"], a.get("cc") or "", a["kind"]), []).append(a)
+    cc = _SEED_CC[0]
+    for (sev, c, kind), rows in sorted(by.items(), key=lambda x: (bool(cc) and x[0][1] != cc, -_SEV_ORDER.get(x[0][0], 0), x[0][1], x[0][2])):
+        title, why, rem, refs = TEMPLATES[kind]
+        ips = sorted({a["ip"] for a in rows})
+        ev = ["%s:%s  %s%s" % (a["ip"], a["port"], a.get("product") or "", ("  certificate %s%s" % (a["cn"], " from " + a["issuer"] if a.get("issuer") else "")) if a.get("cn") else "")
+              for a in rows]
+        beside = sorted({n for a in rows for n in a.get("confirmed_neighbours") or []})
+        days = sorted(a["last_seen"] for a in rows if a.get("last_seen"))
+        prods = sorted({a["product"] for a in rows if a.get("product")})
+        out.append({"id": "Q%d" % (len(out) + 1), "sev": sev, "ft": kind, "title": "%s%s (%d host%s)" % (title, " \u2014 " + prods[0] if len(prods) == 1 else "", len(ips), "" if len(ips) == 1 else "s"), "country": c, "ask": True, "hosts": ips,
+                    "what": ["The owner is not proven. It stands beside your servers %s." % ", ".join(beside[:3])], "evidence": ev[:8], "evidence_all": ev, "why": why, "rem": rem, "refs": refs,
+                    "proof": {"state": "visible", "sources": ["Shodan"], "last": days[-1] if days else "", "first": days[0] if days else "", "owner": []},
+                    "observed": [{"address": a["ip"], "port": a["port"], "service": a.get("product") or a.get("cn") or "", "last_seen": a.get("last_seen") or "", "state": "visible", "cc": c} for a in rows]})
+    return out[:60]
+
+
+def _outlook(ident, hosts, mine):
+    """Doors to check first and pages with bad scripts from the records we hold; the past and look-alike names when the deep pass gives
+    the time (HISTORY_CAP, LOOKALIKE_CAP). An addition: a fault here costs its slide, never the report."""
+    import outlook
+    out, cc, of = {}, ident.get("seed_country") or "", lambda m: country_of(m, mine)
+    for key, fn in (("doors", lambda: outlook.doors(hosts, of, cc)), ("scripts", lambda: outlook.EP.scripts([m for ms in hosts.values() for m in ms])),
+                    ("history", lambda: outlook.history(_history_order(out.get("doors") or [], hosts, of, cc), of)),
+                    ("lookalikes", lambda: outlook.lookalikes(_apex((ident.get("domains") or [""])[0]), ident.get("domains") or [], cc))):
+        try:
+            out[key] = fn()
+        except Exception as e:
+            print("[warn] outlook %s was not made (%s)" % (key, type(e).__name__), file=sys.stderr)
+            out[key] = {} if key in ("history", "lookalikes") else []
+    out["scripts"] = sorted(set(out["scripts"]) | set((out["history"] or {}).get("scripts") or []))
+    return out
+
+
+def _history_order(doors, hosts, of, cc):
+    """Whose past is read first: the doors, then the chosen country, then everybody."""
+    first = [h.rsplit(":", 1)[0] for d in doors for h in d["hosts"]]
+    near = sorted(ip for ip, ms in hosts.items() if cc and any(of(m) == cc for m in ms))
+    return list(dict.fromkeys(first + near + sorted(hosts)))
 
 
 def _radar_block(hosts):
@@ -3220,6 +3387,13 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                  "DNS, certificate and BGP findings below were gathered without Shodan and are "
                  "unaffected.",
             code="shodan_denied")
+
+    # NOBODY ANSWERED AT ALL, for any other reason: network down, time over. Then nothing was measured, and a report with one
+    # DNS remark reads like a clean company. The same fork as above: no report.
+    if _runnable and not _ok_q and not hosts:
+        raise ScopeRefused("Shodan answered none of our questions, so not one server of %s was looked at. No report was made, "
+                           "because it would look like a clean company." % (ident.get("seed") or "this company"),
+                           hint="Start it again in a few minutes.", code="nothing_measured")
 
     # ---- PER-DOMAIN CONTRIBUTION BUDGET (the abakus-tk.de failure, 2026-08) ----------------------
     # abakus-tk.de is a 20-person reseller with one shared IONOS VIP. The deck claimed 401 IPs across
@@ -3610,6 +3784,16 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
         _a = _apex(_d)
         if _a: _own_aps.add(_a)
     if _seed_apex0: _own_aps.add(_seed_apex0)
+    # A SERVICE ON A STRANGER'S DOMAIN that a person confirmed (their banking app at a supplier). The exact name counts, never the
+    # domain above it: shop.supplier.com is theirs, supplier.com and all its other customers are not.
+    for _sh in ident.get("service_hosts") or []:
+        _own_aps.add(_sh)
+        try:
+            for _m in api.search_cursor("hostname:" + _sh):
+                if _m.get("ip_str") and _names_the_target(_m, {_sh}):
+                    _fold(hosts.setdefault(_m["ip_str"], []), _m)
+        except shodan.APIError as e:
+            print("[warn] confirmed service %s: %s" % (_sh, e), file=sys.stderr)
 
     # ---- SHARED-VIP ATTRIBUTION GATE (proved on abakus-tk.de, 2026-08) --------------------------
     # abakus-tk.de resolves to an IONOS elastic-SSL VIP. Both of its addresses are legitimately
@@ -3722,6 +3906,10 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
     ident["owner_to_confirm"], ident["domain_candidates"] = _neighbourhood(
         api, shodan, hosts, _own_aps, lambda i, n: _over("neighbourhood sweep", "blocks", i, n))
     ident["owner_to_confirm"] += _stale
+    ident["owner_cards"] = owner_cards(ident["owner_to_confirm"])
+    # A service of theirs can live on a stranger's domain (a banking app at its supplier). Their homepage links to it: a question.
+    _have = {c["domain"] for c in ident["domain_candidates"]}
+    ident["site_links"] = [x for x in ident.get("site_links") or [] if x["domain"] not in _have and _apex(x["domain"]) not in _own_aps]
     if _attr_dropped:
         # COUNT THEM. The methodology slide printed "0 DROPPED FALSE-POS" on a run where this gate
         # removed 339 records -- the single heaviest piece of false-positive work in the assessment.
@@ -3837,8 +4025,9 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
     _cc0 = ident.get("seed_country") or ""
     def _first(item):
         ip, ms = item
-        return (not any((m.get("location") or {}).get("country_code") == _cc0 for m in ms) if _cc0 else 0, str(ip))
+        return (not any(country_of(m, _mine) == _cc0 for m in ms) if _cc0 else 0, str(ip))
     buckets = {}
+    _mine = {_apex(d) for d in ident.get("domains") or []} - {""}
     for ip, ms in sorted(hosts.items(), key=_first):
         records += len(ms)
         _bought = any(_names_the_target(m, _added_aps) for m in ms)
@@ -3846,9 +4035,11 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             sev, _note = rate(m, sev, ft, _bought)
             # ONE FINDING PER PRODUCT: ten firewalls of A, five of B and three of C were one finding named after A.
             _pk = (products.match(m) or [""])[0] if ft == "edge_appliance" else ""
-            b = buckets.setdefault((sev, ft, _pk), {"evidence": [], "ips": set(), "prods": {}, "cves": []})
+            # THE COUNTRY SOMEBODY ASKED FOR GETS ITS OWN FINDINGS: its two servers do not disappear among ten others.
+            _cc1 = country_of(m, _mine)
+            b = buckets.setdefault((sev, ft, _pk, _cc1 if _cc0 and _cc1 == _cc0 else ""), {"evidence": [], "ips": set(), "prods": {}, "cves": []})
             b["ips"].add(ip)
-            svc = m.get("product") or DB_PORTS.get(m.get("port")) or ICS_PORTSET.get(m.get("port")) or REMOTE_HI.get(m.get("port")) or ""
+            svc = cluster_name(m) or m.get("product") or DB_PORTS.get(m.get("port")) or ICS_PORTSET.get(m.get("port")) or REMOTE_HI.get(m.get("port")) or ""
             pf = (svc + (" " + str(m.get("version")) if m.get("version") else "")).strip()
             if pf: b["prods"][pf] = b["prods"].get(pf, 0) + 1
             vs = m.get("vulns") or {}
@@ -3860,6 +4051,10 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             _end = eol.hit(m) if ft == "eol_software" else None
             if _end: ev += "  (%s %s, support ended %s)" % _end
             if _old(m): ev += "  last seen %s, confirm" % _old(m)
+            # PROOF, for each line: which day, how sure, and why this server is theirs.
+            b.setdefault("obs", []).append({"address": str(ip), "port": m.get("port"), "service": pf, "last_seen": str(m.get("timestamp") or "")[:10], "state": proof_state(m, ft), "cc": _cc1})
+            if _names_the_target(m, _mine): b.setdefault("own", set()).add("certificate or host name")
+            if ip in (ident.get("pinned") or []): b.setdefault("own", set()).add("their own DNS")
             b.setdefault("holders", set()).add(str(m.get("org") or m.get("isp") or ""))
             if pf: b.setdefault("pips", {}).setdefault(pf, set()).add(ip)
             # DISTINCT HOSTS FIRST: cap hosts, not lines, and keep the full list beside the short one.
@@ -3867,7 +4062,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             if len(b["evidence"]) < 8 and ev not in b["evidence"]: b["evidence"].append(ev)
     findings = []; counts = {s: 0 for s in SEV_ORDER}; idc = {s: 0 for s in SEV_ORDER}
     for sev in SEV_ORDER:
-        for (s, ft, _pk), b in sorted(buckets.items()):
+        for (s, ft, _pk, _fc), b in sorted(buckets.items(), key=lambda x: (x[0][0], not x[0][3], x[0][1:])):
             if s != sev: continue
             idc[sev] += 1; counts[sev] += 1
             title, why, rem, refs = TEMPLATES.get(ft, (ft.replace("_"," ").title(), ["Exposure"], ["Review"], []))
@@ -3883,8 +4078,9 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             findings.append({"sev": sev, "id": sev[0] + str(idc[sev]),
                 "title": f"{title}{extra} ({nhost} host{'s' if nhost > 1 else ''})",
                 "what": [f"{len(b['ips'])} host(s) match this exposure pattern."],
-                "ft": ft, "evidence": b["evidence"], "evidence_all": sorted(set(b.get("all") or [])),
+                "ft": ft, "country": _fc, "evidence": b["evidence"], "evidence_all": sorted(set(b.get("all") or [])),
                 "hosts": sorted(b["ips"]), "holders": sorted(x for x in b.get("holders") or [] if x)[:12],
+                "proof": proof_of(b.get("obs") or [], sorted(b.get("own") or ())), "observed": (b.get("obs") or [])[:500],
                 "why": why, "rem": rem, "refs": refs})
     # ---- DNS-DERIVED FINDINGS (abakus-tk.de, 2026-08) -------------------------------------------
     # On a target whose entire estate is shared hosting, Shodan can produce NOTHING attributable --
@@ -3901,6 +4097,9 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
     if _seedd:
         try:
             _ct_issuances = _certspotter_issuances(_seedd)
+            if not _ct_issuances and _CRT.get(_seedd):        # that service is down: the other list holds the same certificates
+                _ct_issuances = crt_issuances(_CRT[_seedd])
+                _CUTS.pop("Certificates of %s" % _seedd, None)
             print("[auto] CT: %d unexpired issuance(s) for %s" % (len(_ct_issuances), _seedd),
                   file=sys.stderr)
         except Exception as _e:
@@ -4065,14 +4264,6 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             _rev = cert_intel.revoked_live(_ct_issuances, _live) if _whole else []
             _exp = cert_intel.expiring(_ct_issuances, _live) if _whole else []
             _shared = cert_intel.shared_blast(_ct_issuances, _live)
-            _cons = cert_intel.console_names(_ct_issuances, [_seedd])
-            if _cons:
-                _t, _w, _r, _f = TEMPLATES["console_names"]
-                _dns_findings.append({"sev": "LOW", "ft": "console_names", "title": _t,
-                    "what": ["%d internal console name(s) appear in public certificates." % len(_cons)],
-                    "evidence": ["%s  %s" % (n, "RESOLVES publicly" if n in _live
-                                             else "not in the resolved set") for n in _cons[:8]],
-                    "why": _w, "rem": _r, "refs": _f})
             ident["cert_profile"] = cert_intel.ca_profile(_ct_issuances)
             ident["cert_internal_names"] = cert_intel.internal_names(_ct_issuances, ident.get("domains") or [])
         except Exception as _e:
@@ -4102,6 +4293,20 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 "evidence": ["%d names on one key: %s  (issuer %s)"
                              % (x["count"], ", ".join(x["names"][:6]), x["issuer"])
                              for x in _shared[:3]],
+                "why": _w, "rem": _r, "refs": _f})
+
+    # NAMES OF ADMIN CONSOLES (grafana, redis-insight, longhorn), from EVERY list of names. They were read from one certificate
+    # service only; on 30 Dec 2026 it was down, the other one had answered, and the report said nothing.
+    if _seedd:
+        _known = [{"dns_names": [n]} for n in set(ident.get("domains") or []) | set(ident.get("resolved") or {})]
+        _cons = cert_intel.console_names(list(_ct_issuances) + _known, [_seedd])
+        for _fc in sorted({places.of(n) for n in _cons}, key=lambda c: (c != (ident.get("seed_country") or "-"), c)):
+            _cn, _lv = [n for n in _cons if places.of(n) == _fc], set(ident.get("resolved") or {})
+            _t, _w, _r, _f = TEMPLATES["console_names"]
+            _dns_findings.append({"sev": "LOW", "ft": "console_names", "title": "%s (%d name%s)" % (_t, len(_cn), "" if len(_cn) == 1 else "s"), "country": _fc if _fc == ident.get("seed_country") else "",
+                "what": ["%d internal console name(s) appear in public certificates." % len(_cn)],
+                "evidence": ["%s  %s" % (n, "RESOLVES publicly" if n in _lv else "not in the resolved set") for n in _cn[:8]],
+                "observed": [{"address": n, "port": None, "service": "name in a public certificate", "last_seen": datetime.date.today().isoformat(), "state": "observed", "cc": _fc} for n in _cn[:200]],
                 "why": _w, "rem": _r, "refs": _f})
 
     # A name that resolves but has NO record anywhere in the sweep is a CANDIDATE for a retired
@@ -4172,9 +4377,12 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
         idc[_sev] = idc.get(_sev, 0) + 1
         counts[_sev] = counts.get(_sev, 0) + 1
         _df["id"] = _sev[0] + str(idc[_sev])
+        _day = datetime.date.today().isoformat()
+        _df["proof"] = {"state": "observed", "last": _day, "first": _day, "owner": ["their own DNS"],
+                        "sources": ["certificate logs"] if str(_df["ft"]).startswith("cert_") else ["public DNS"]}
         findings.append(_df)
     if _dns_findings:
-        findings.sort(key=lambda f: SEV_ORDER.index(f["sev"]) if f["sev"] in SEV_ORDER else 9)
+        findings.sort(key=lambda f: (SEV_ORDER.index(f["sev"]) if f["sev"] in SEV_ORDER else 9, not f.get("country")))
         print("[auto] DNS hygiene: %d finding(s) from the zone itself (%s)"
               % (len(_dns_findings), ", ".join(f["ft"] for f in _dns_findings)), file=sys.stderr)
 
@@ -4308,6 +4516,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             # which is false, and it is the single most damaging thing this deck can say.
             # What circulates in the world this month and shows on exactly these hosts (radar.py).
             "radar": _radar_block(hosts),
+            "outlook": _outlook(ident, hosts, _mine),
             "summary": _summary,
             "findings": findings}
 

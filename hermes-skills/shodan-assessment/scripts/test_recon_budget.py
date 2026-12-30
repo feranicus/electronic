@@ -208,10 +208,15 @@ check("\u2014" not in st, "no em dash in customer-facing copy")
 R = _fresh(budget_s=5, records_per_query=100, page_cost_s=10.0)
 ident_b = _ident()
 CLOCK.t = 6.0                                     # identity resolution already spent the budget
-out_b = R.run(ident_b, _filters(4), "Internal")
+# REWRITTEN 30 Dec 2026. This used to assert a quiet report with 0 hosts. A real bank then got exactly that: one DNS remark,
+# "Done. Your reports are ready", and Shodan had never been asked. Now there is no report without one answered question.
+refused = ""
+try:
+    R.run(ident_b, _filters(4), "Internal")
+except R.ScopeRefused as e:
+    refused = e.code
+check(refused == "nothing_measured", "no question answered = no report (%r)" % refused)
 check(not (ident_b.get("scanned_ips") or []), "fixture: nothing was gathered (budget spent before the first query)")
-check(out_b["summary"]["scanner_blind"] is False,
-      "scanner_blind is NOT claimed on a truncated run (DNS proves hosts, but the scanner never asked)")
 check("no_attributable_estate" not in ident_b,
       "no_attributable_estate is NOT claimed on a truncated run (an empty set means the clock, not the estate)")
 check("resolved_no_service" not in ident_b,
@@ -305,8 +310,12 @@ found = R._probe_subdomains(["caixabank.es", "caixabank.com"],
 check(0 < len(seen) <= R.DNS_WORKERS,
       "DNS probe: one batch of %d lookups was issued, no second one after the deadline; %d total names skipped"
       % (len(seen), 2 * len(R.PROBE_SUBS) - len(seen)))
-check(ident_d.get("recon_truncated", {}).get("phase") == "identity discovery",
-      "the truncation is recorded on ident with phase 'identity discovery'")
+check("recon_truncated" not in ident_d and "DNS probes, stopped so that Shodan gets its time" in R._CUTS,
+      "the first phase stops at its share, is written down as an incomplete list, and does NOT stop Shodan")
+CLOCK.t = 29.0
+check(not R.recon_budget().check(ident_d, "Shodan queries", "queries", 0, 5), "Shodan may still ask inside the budget")
+CLOCK.t = 31.0
+check(R.recon_budget().check(ident_d, "Shodan queries", "queries", 1, 5), "...and stops at the end of it")
 check(isinstance(found, dict), "the probe returns the (partial) map rather than raising")
 
 print("\n== 7. the web UI no longer says refreshing cancels the run ==")

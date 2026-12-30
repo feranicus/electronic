@@ -43,6 +43,7 @@ so a burst of short sessions is what sshd refuses. Everything below is a single 
 """
 import argparse
 import base64
+import hashlib
 import os
 import sys
 
@@ -123,7 +124,9 @@ def build(restore, check_only):
               "      checked out. Ship jobhuntwow from a machine that has it." % JHW_APP)
     jhw = _b64(jhw_path) if jhw_ok else ""
     colt = _b64(os.path.join(HERE, "deploy", "caddy", "cybergod.caddy"))
-    pw = _b64(os.path.join(HERE, "patchwatch", "patchwatch.py"))
+    with open(os.path.join(HERE, "patchwatch", "patchwatch.py"), "rb") as fh:
+        pw_bytes = fh.read().replace(b"\r\n", b"\n")       # the same bytes from this PC and from GitHub
+    pw, pw_sha = base64.b64encode(pw_bytes).decode(), hashlib.sha256(pw_bytes).hexdigest()
     return (r"""
 set +e
 export LC_ALL=C
@@ -286,10 +289,11 @@ echo "#### PATCHWATCH_GATE"
 # EXACT 6 Aug mechanism sat uninstalled across several ships waiting on a credential it does not
 # need. Refreshing the committed file is the whole fix, and caddyguard already has the session.
 if [ -f /opt/patchwatch/patchwatch.py ]; then
-  if grep -q "reboot_blocked" /opt/patchwatch/patchwatch.py 2>/dev/null; then
+  # By content, not by one word in it: until 30 Dec 2026 an installed copy was never refreshed again.
+  if [ "$(sha256sum < /opt/patchwatch/patchwatch.py | cut -c1-64)" = "%s" ]; then
     echo "reboot gate PRESENT in /opt/patchwatch/patchwatch.py"
   else
-    echo "reboot gate MISSING — installing the committed patchwatch.py (code only; env untouched)"
+    echo "reboot gate: another version is installed — installing the committed patchwatch.py (code only; env untouched)"
     cp -a /opt/patchwatch/patchwatch.py /opt/patchwatch/patchwatch.py.bak.$(date +%%Y%%m%%d-%%H%%M%%S) 2>/dev/null || true
     echo '%s' | base64 -d > /opt/patchwatch/patchwatch.py
     chmod 0755 /opt/patchwatch/patchwatch.py
@@ -384,7 +388,7 @@ for u in https://herkos.net/api/me https://herkos.net/observe/ https://www.jobhw
 done
 echo "END"
 """ % (agent, _expect, _retire, _certs, svc, tmr, "check" if check_only else "install",
-       "yes" if restore else "no", jhw, colt, pw)).replace(
+       "yes" if restore else "no", jhw, colt, pw_sha, pw)).replace(
         "__TASKS_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "tasks.caddy"))).replace(
         "__CRM_B64__", _b64(os.path.join(HERE, "deploy", "caddy", "crm.caddy")))
 

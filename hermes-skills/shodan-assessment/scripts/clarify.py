@@ -111,6 +111,13 @@ def build(fj):
                    "body": ("These domains sit on servers right beside confirmed ones. Tick those that "
                             "belong to the same customer and I will search them too."),
                    "options": cands[:20], "maps_to": "acquired_domains"})
+    links = [x.get("domain") for x in (owned.get("site_links") or []) if x.get("domain")]
+    if links:
+        qs.append({"id": "site_services", "kind": "domains_multi",
+                   "title": "Does %s run these services itself?" % company,
+                   "body": ("Their homepage sends customers to these addresses on other domains. Tick those that are theirs and I "
+                            "will check exactly these names, nothing else on that domain."),
+                   "options": links[:12], "maps_to": "service_hosts"})
     ask = owned.get("owner_to_confirm") or []
     if ask:
         ips = {}

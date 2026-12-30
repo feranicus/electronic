@@ -391,6 +391,7 @@ def test_only_a_real_login_is_invited(monkeypatch):
 def test_the_morning_repair_wakes_a_person_only_when_one_is_needed(monkeypatch):
     import ship
     monkeypatch.setattr(ship, "do_databases", lambda: 0)
+    monkeypatch.setattr(ship, "do_twin_os", lambda: True)
     for rc, want in ((0, 0), (3, 0), (5, 1), (6, 1), (2, 1)):
         monkeypatch.setattr(ship.subprocess, "run", lambda *a, **k: R(returncode=rc))
         assert ship.do_remediate() == want, rc
