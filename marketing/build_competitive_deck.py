@@ -15,7 +15,7 @@ THE TWO JUDGEMENTS THIS DECK MAKES, and the operator explicitly asked for them:
 
 1. QUALYS, TENABLE AND RAPID7 ARE NOT OUR COMPETITORS. They sell vulnerability and exposure
    management: agents, scanners, credentials, deployment INSIDE the customer estate, priced per
-   asset per year. cybergod.ai sends no packets, needs no access and is priced per run. A buyer
+   asset per year. cybergod.ai runs no scan, needs no access and is priced per run. A buyer
    choosing between them is not choosing between us. They appear here once, as an adjacency, and
    the deck says why rather than inflating the field to look impressive.
 
@@ -146,7 +146,7 @@ def build(template, out):
         "THE OUTPUT IS A MEETING, NOT A DASHBOARD. Four pptx decks and an animated HTML report, in "
         "English, German or Russian. Ratings vendors hand an analyst a score and a portal; we hand "
         "a seller something they can open in front of a board.",
-        "ZERO PACKETS MEANS NO PERMISSION. We can assess a PROSPECT before first contact. Every "
+        "NO SCAN, NO LOGIN, NO ATTACK. We can assess a PROSPECT before first contact. Every "
         "scanner-based competitor needs authorisation, which means the deal has already started.",
         "RISK IN EUROS, NOT A LETTER GRADE. C-BIQ converts each finding to an annual loss figure "
         "using the same maths an insurer prices with. A score of 720 does not survive a CFO.",

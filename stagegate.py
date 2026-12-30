@@ -1150,6 +1150,8 @@ def deploy_to_staging(say):
     if blob:
         setup += ("\nmkdir -p /opt/colt-stack/assess-bot\n"
                   "echo '%s' | base64 -d > /opt/colt-stack/assess-bot/.env\n"
+                  # the twin runs the same image with the same bot: one red alarm is enough (sentinel.py)
+                  "printf '\\nSENTINEL=0\\n' >> /opt/colt-stack/assess-bot/.env\n"
                   "chmod 600 /opt/colt-stack/assess-bot/.env\n"
                   "echo 'env file placed (chmod 600)'\n" % blob)
     else:

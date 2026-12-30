@@ -269,10 +269,13 @@ def from_networks(camp, limit=PER_HUNT, get=None):
 
 def hunt(camp, ask=None, get=None):
     """New names, when few are left. -> how many came in."""
+    from . import notice
     n = store.one("SELECT COUNT(*) n FROM sc_companies WHERE campaign=?", camp["id"])["n"]
     waits = store.one("SELECT COUNT(*) n FROM sc_companies WHERE campaign=? AND state='found'", camp["id"])["n"]
     if waits >= READY_MIN or n >= camp["max_companies"]:
         return 0
+    if camp["kind"] == "notice":
+        return notice.hunt(camp, get)
     src, got = json.loads(camp["sources"] or "[]"), 0
     turn = int(camp["hunted"] or 0)
     if "contacts" in src:

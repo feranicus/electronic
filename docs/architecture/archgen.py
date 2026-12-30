@@ -2,14 +2,24 @@
 
     python docs/architecture/archgen.py            regenerate all three
     python docs/architecture/archgen.py --check    exit 1 if the facts in the white paper are stale
+    python docs/architecture/archgen.py --summary "text"   the same, with a line for the change log
 
 OUTPUTS (docs/architecture/):
+    process.json                 the words of the business steps, renewed when their parts change (archflow.py)
+    parts.json                   every part of the estate, found by code, described by DeepSeek (archparts.py)
     herkos_delivery.svg          the road from a change to production, and the security repairs
     herkos_architecture.svg      the diagram: every box names the file or container that implements it
     HERKOS_ARCHITECTURE.md       the white paper. Narrative is written by people; the block between
                                  <!-- FACTS:BEGIN --> and <!-- FACTS:END --> is rewritten from the code
     HERKOS_ARCHITECTURE.docx     the same white paper as Word (needs python-docx; skipped, and SAID,
                                  when it is missing)
+    versions/vNNN_<date>/        a frozen copy of the white paper and both diagrams, one folder per version
+    CHANGELOG.md                 what changed in each version, newest first, measured by comparing the
+                                 two copies: facts before and after, sections and diagram boxes changed
+
+VERSIONS (operator, 30 Dec 2026: "each time new version and updated architecture and separate log what
+changed"). The files above stay the CURRENT version under their old names, so every link keeps working;
+a new version is cut only when the substance moved (the generation stamp alone is no change).
 
 WHY GENERATED. The estate changes every day (20 Dec 2026 alone added the ship log, the CVE watch,
 SBOMs, Report 5 and three retirements). A diagram drawn by hand is wrong a week later and nobody
@@ -40,6 +50,8 @@ DOCX = os.path.join(HERE, "HERKOS_ARCHITECTURE.docx")
 PNG = os.path.join(HERE, "herkos_architecture.png")
 ROAD_SVG = os.path.join(HERE, "herkos_delivery.svg")
 ROAD_PNG = os.path.join(HERE, "herkos_delivery.png")
+VERSIONS = os.path.join(HERE, "versions")
+CHANGELOG = os.path.join(HERE, "CHANGELOG.md")
 ENGINE = os.path.join(ROOT, "hermes-skills", "shodan-assessment", "scripts")
 APP = os.path.join(ROOT, "webapp", "backend", "app")
 FE = os.path.join(ROOT, "webapp", "frontend")
@@ -100,13 +112,21 @@ def measure():
 
     routes = 0
     per_file = {}
-    for p in glob.glob(os.path.join(APP, "*.py")):
+    # packages too: the campaign's routes stood in campaign/api.py and were not counted until 30 Dec 2026
+    for p in glob.glob(os.path.join(APP, "**", "*.py"), recursive=True):
         n = len(re.findall(r"^\s*@[A-Za-z_]+\.(?:get|post|put|patch|delete)\(", _read(p), re.M))
         if n:
-            per_file[os.path.basename(p)] = n
+            per_file[os.path.relpath(p, APP).replace(os.sep, "/")] = n
             routes += n
     f["routes"], f["routes_by_file"] = routes, dict(sorted(per_file.items(), key=lambda x: -x[1]))
     f["admin_routes"] = len(re.findall(r'@app\.\w+\(\s*"/api/admin', _read(os.path.join(APP, "main.py"))))
+    f["backend_packages"] = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(APP, "*", "__init__.py")))
+    jv = _read(os.path.join(ENGINE, "jev.py")) if os.path.exists(os.path.join(ENGINE, "jev.py")) else ""
+    f["jev"] = (re.findall(r'"JEV_MODEL", "([^"]+)"', jv) or ["n/a"])[0]
+    lab = os.path.join(APP, "deep", "runner.py")
+    f["deep"] = {k: (re.findall(r'"%s"\) or (\d+)' % k, _read(lab)) or ["n/a"])[0] if os.path.exists(lab) else "n/a"
+                 for k in ("DEEP_WALL_S", "DEEP_PER_DAY")}
+    f["deep_steps"] = list(_list_literal(os.path.join(APP, "deep", "graph.py"), "STEPS") or [])
     f["backend_modules"] = _base(p for p in glob.glob(os.path.join(APP, "*.py")) if not p.endswith("__init__.py"))
     f["pages"] = [p[:-4] for p in _base(glob.glob(os.path.join(FE, "src", "pages", "*.jsx")))]
     f["ui_langs"] = [p[:-3] for p in _base(glob.glob(os.path.join(FE, "src", "locales", "*.js")))]
@@ -241,6 +261,10 @@ def wrap(s, width):
     return out or [""]
 
 
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)          # archflow.py and archparts.py lie beside this file
+
+
 class Canvas:
     def __init__(self, w):
         self.w, self.el, self.anchor = w, [], {}
@@ -326,7 +350,8 @@ def render_svg(f):
     cv.text(W / 2, 70, "As built, generated %s from git %s (%s) by docs/architecture/archgen.py - every box names the file or "
             "container that implements it; numbers are measured, not typed" % (f["generated"], f["commit"], f["commit_date"]),
             13, False, C["sub"], "middle")
-    top = 96
+    import archflow
+    top = archflow.draw(cv, W, 96, f, C, wrap)
 
     # ---------------- column 1: people, the operator's PC, GitHub
     x1, w1 = 20, 380
@@ -392,6 +417,16 @@ def render_svg(f):
             "runs the ENGINE in-process for the web (same /opt/shodan-skill as the bot)",
             "127.0.0.1:8090 only; image built per release, %d engine files hash-verified after every deploy"
             % f["engine_files_verified"]], C["app"])
+        y = cv.box("deep", xb, y, iw, "Deep pass - version 2 (app/deep)", [
+            "starts by itself after the first result (3 to 7 min), one at a time, at most %s a day, wall %s s" % (
+                f["deep"]["DEEP_PER_DAY"], f["deep"]["DEEP_WALL_S"]),
+            "LangGraph steps: " + " -> ".join(f["deep_steps"]) + "; the state is on disk, a restart pays no search twice",
+            "web search (Exa behind DigitalOcean) by DeepSeek, code proves quote, domain and registry; Jev reads the doubtful ones",
+            "delivers version 2 beside version 1, questions with their source, and a mail with a link to who started it"], C["app"])
+        y = cv.box("camp", xb, y, iw, "Sales campaign (app/campaign)", [
+            "finds partner companies, proves their people, writes, sends from our own mailboxes after a person's yes, hears a no",
+            "door.py: its own daily purse and the one way to the web search; jobhw/ = files copied from jobhw.org with a passport"],
+            C["app"])
         y = cv.box("bots", xb, y, iw, "colt-assessbot + colt-cassandra (colt-stack)", [
             "assess-bot/Dockerfile carries the SAME engine (two delivery paths, both verified)",
             "cassandra: Playwright + the model chain, MEDDPICC coaching, outreach drafts",
@@ -404,13 +439,15 @@ def render_svg(f):
         # c: the engine
         xc = xb + iw + 12
         y = y0
-        y = cv.box("eng1", xc, y, iw, "1. Scope (no packet to the target)", [
+        y = cv.box("eng1", xc, y, iw, "1. Scope (no scan, no login)", [
             "seedparse.py: 'AS37517, alou.cv' -> --seed + --asn + --domain",
             "clarify.py asks when the target owns address space; psl.py = registrable domain (eTLD+1)",
             "scope_deny.py: shorteners/social/platforms; group_discovery.py: published group structure"], C["engine"])
         y = cv.box("eng2", xc, y, iw, "2. Recon + ownership gates (shodan_recon.py)", [
             "Shodan search + host lookups, crt.sh/CertSpotter CT (paged), DNS probes, RIPEstat/PeeringDB (bgp_resilience.py)",
             "brand tokens must be RARE (anchor_tokens measured), a pivot must PROVE ownership, the hoster is never the target",
+            "three answers: confirmed / owner to confirm (asked, never counted) / not theirs (dropped with a reason)",
+            "kev.py: CISA's list of exploited flaws, loaded daily; places.py: the country a host name says",
             "bounded: ReconBudget; refusals are recon_denied, never an empty estate"], C["engine"])
         y = cv.box("eng3", xc, y, iw, "3. Classify + passive checks", [
             "classify(): edge appliances, PBX, NAS, secrets managers, SNMP...; email_auth.py (SPF/DMARC/DKIM presence), "
@@ -421,7 +458,9 @@ def render_svg(f):
             "chain (enrich._FALLBACKS): " + models,
             "slim_payload() only, grounded() rejects prose that names nothing of its finding, _audit_cves strips invented CVEs",
             "enrich_parallel.py shards sized per model throughput; llm_meter.py prices every call BEFORE it is made",
-            "audit_fp.py: a different model and vendor audits for false positives (signal, never authority)"], C["engine"])
+            "claims.py: code removes sentences the evidence does not carry (a cloud, malware, a CVE nobody saw)",
+            "audit_fp.py: every finding is read by a model that did not write it, and by Jev (jev.py, %s), which never "
+            "writes. A vote, never a decision; nobody read it = NOT AUDITED on the cover" % f["jev"]], C["engine"])
         y = cv.box("eng5", xc, y, iw, "5. Artifacts (pptxgenjs + HTML)", [
             "builders: " + ", ".join(f["deck_builders"]),
             "document languages: " + ", ".join(f["doc_langs"]) + " (deck_langs.doc_langs() fails closed)",
@@ -488,6 +527,9 @@ def render_svg(f):
         y = cv.box("ap", sx + 12, y, sw - 24, "jobhw.org autopilot twin", [
             "compose jhw-autopilot: browsers + worker + stagehand + bot; released by jobhw.org's ship.py --autopilot"],
             C["stage"])
+        y = cv.box("sign", sx + 12, y, sw - 24, "DOCUMENSO - signing", [
+            "sign.herkos.net (deploy/sign): NDAs and contracts, steps 4 and 8 above; awake only while somebody signs, asleep during a release test",
+            "python ship.py --sign installs or repairs"], C["stage"])
         return y
     cv.panel("p_stage", sx, top, sw, "STAGING TWIN", "165.245.244.174, same size/image/region", C["stage"], stage)
 
@@ -496,9 +538,16 @@ def render_svg(f):
 
     def ext(y):
         y = cv.box("do_ai", ex + 12, y, ew - 24, "DO Serverless Inference", [
-            "https://inference.do-ai.run/v1, one key (OPENAI_API_KEY)"] + ["model: " + m for m in f["models"]], C["ext"])
+            "https://inference.do-ai.run/v1, one key (OPENAI_API_KEY)"] + ["model: " + m for m in f["models"]] + [
+            "web search tool: Exa, for the deep pass and the Sales campaign"], C["ext"])
+        y = cv.box("jev", ex + 12, y, ew - 24, "Jev - the judge", [
+            "DigitalOcean System One API (jev.py: URL)", "model " + f["jev"],
+            "yes / no with a probability, writes no text; own key JEV_API_KEY, shared with jobhw.org"], C["ext"])
         y = cv.box("shodan", ex + 12, y, ew - 24, "Passive sources", [
-            "Shodan (plan read from api-info), crt.sh + CertSpotter, RIPEstat, PeeringDB, public DNS"], C["ext"])
+            "Shodan (plan read from api-info), crt.sh + CertSpotter, RIPEstat, PeeringDB, public DNS",
+            "CVE Radar: CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI",
+            "Leak watch and alarm watch: RansomLook, Have I Been Pwned (breach list), CERT Polska, Phishing.Database, GDELT news, Wikidata",
+            "Flaws: CISA KEV + Vulnrichment, EPSS, NVD, ENISA, BSI; endoflife.date for old versions; dnstwist makes lookalike names"], C["ext"])
         y = cv.box("mail", ex + 12, y, ew - 24, "Google Workspace s4biz.io", [
             "Gmail API: OTP, alerts, release notes, ship log, CVE plan, deal mail sweep, CRM sync"], C["ext"])
         y = cv.box("tgapi", ex + 12, y, ew - 24, "Telegram Bot API", ["bots + operator alerts"], C["ext"])
@@ -518,6 +567,9 @@ def render_svg(f):
     cv.arrow("web", "eng1", "assessment job", dy_a=0.5, dy_b=0.4)
     cv.arrow("eng2", "shodan", "passive queries", dy_a=0.4, dy_b=0.5)
     cv.arrow("eng4", "do_ai", "4-model chain", dy_a=0.3, dy_b=0.5)
+    cv.arrow("eng4", "jev", "second reader", dy_a=0.7, dy_b=0.5)
+    cv.arrow("deep", "eng1", "long run", dy_a=0.4, dy_b=0.7)
+    cv.arrow("deep", "do_ai", "web search", dy_a=0.7, dy_b=0.8)
     cv.arrow("web", "mail", "Gmail API", dy_a=0.85, dy_b=0.5)
     cv.arrow("data", "spaces", "nightly backup", dy_a=0.7, dy_b=0.5)
     cv.arrow("tg", "bots", "bot API", dy_a=0.5, dy_b=0.5)
@@ -527,7 +579,7 @@ def render_svg(f):
     bottom = max(a[1] + a[3] for a in cv.anchor.values()) + 30
     names = {"users": "users", "caddy": "shared Caddy", "pc": "developers", "gate": "staging gate",
              "gh": "GitHub", "web": "colt-web", "eng1": "engine", "eng2": "recon", "shodan": "passive sources",
-             "eng4": "enrich", "do_ai": "DO inference", "mail": "Gmail API", "data": "state", "spaces": "DO Spaces",
+             "eng4": "enrich + audit", "deep": "deep pass", "jev": "Jev", "do_ai": "DO inference", "mail": "Gmail API", "data": "state", "spaces": "DO Spaces",
              "tg": "Telegram", "bots": "bots", "host": "host timers", "osv": "OSV / Trivy DB"}
     legend = ["%d  %s: %s -> %s" % (n, lab, names.get(a, a), names.get(b, b)) for n, lab, a, b in cv.flows]
     half = (len(legend) + 1) // 2
@@ -546,12 +598,45 @@ def render_svg(f):
     cv.box("retired", 20, bottom, W - 40, "Retired (estate.RETIRED; stackretire.RETIRABLE)", [
         "hosts: " + "; ".join(ret), "stacks retired from the droplet: " + ", ".join(k for k, _ in f["retirable"])],
         C["retired"], fill="#fafafa", dash="6,4")
-    foot = bottom + cv.anchor["retired"][3] + 34
-    cv.text(W / 2, foot, "Rules that hold everywhere: zero false positives (absence of evidence is never a finding) | not one "
-            "packet to the company assessed | models advise, code decides every side effect | secrets never in git, "
+    foot = _parts(cv, W, bottom + cv.anchor["retired"][3] + 24, f.get("parts")) + 34
+    cv.text(W / 2, foot, "Rules that hold everywhere: zero false positives (absence of evidence is never a finding) | no "
+            "scan, no login, no attack | models advise, code decides every side effect | secrets never in git, "
             "a log or argv - the repo is PUBLIC | one home per value | one command: python ship.py", 12, False,
             C["sub"], "middle")
     return cv.svg(int(foot + 30))
+
+
+def _parts(cv, W, y, data):
+    """Every part the code found at this release (archparts.py). A part nobody drew by hand is HERE, so the
+    picture can not miss one; what came in the last 30 days is green. -> the y below it."""
+    import archparts as AP
+    if not data or not data["parts"]:
+        return y
+    cols, cw, last = 5, (W - 40 - 4 * 12) / 5.0, AP.newest(data)
+    lines = []
+    for kind, title in AP.KINDS:
+        rows = [(k.split(":", 1)[1], p) for k, p in sorted(data["parts"].items()) if p["kind"] == kind]
+        if rows:
+            lines.append((title + ": %d" % len(rows), None))
+            lines += [(n, p) for n, p in rows]
+    new = sum(1 for _, p in lines if p and AP.is_new(p, last))
+    per = -(-len(lines) // cols)
+    h = 62 + per * 17
+    cv.rect(20, y, W - 40, h, fill="#ffffff", stroke=C["gh"], sw=2.0)
+    cv.text(32, y + 22, "EVERY PART, FOUND BY CODE AT THIS RELEASE - %d parts, %d came in the last 30 days before the newest one (green). What each one does: "
+            "HERKOS_ARCHITECTURE.md, chapter 19" % (len(lines) - sum(1 for _, p in lines if p is None), new), 14, True, C["ink"])
+    for i, (n, p) in enumerate(lines):
+        x, yy = 32 + (i // per) * (cw + 12), y + 50 + (i % per) * 17
+        if p is None:
+            cv.text(x, yy, n, 12, True, C["edge"])
+            continue
+        if AP.is_new(p, last):
+            cv.rect(x - 4, yy - 12, cw - 8, 16, fill="#dcfce7", stroke="#2e7d32", sw=0.8, rx=3)
+        cv.text(x, yy, n, 11, True, C["ink"])
+        room = int((cw - 20 - len(n) * 7.2) / 5.9)
+        t = p["text"] if len(p["text"]) <= room else p["text"][:max(0, room - 3)].rsplit(" ", 1)[0] + " ..."
+        cv.text(x + len(n) * 7.2 + 10, yy, t, 10, False, C["sub"])
+    return y + h
 
 
 def render_road(f):
@@ -649,15 +734,19 @@ def facts_md(f):
     run = f.get("running")
     sg = f.get("stagegate")
     L = [BEGIN, "",
-         "*Generated %s from git `%s` (%s) by `docs/architecture/archgen.py`. Do not edit by hand.*" % (
-             f["generated"], f["commit"], f["commit_date"]), "",
+         "*Generated %s from git `%s` (%s) by `docs/architecture/archgen.py`.%s Do not edit by hand.*" % (
+             f["generated"], f["commit"], f["commit_date"],
+             " Version v%03d: what changed is in `CHANGELOG.md`, every version in `versions/`." % f["version"]
+             if f.get("version") else ""), "",
          "| Fact | Value | Measured from |", "|---|---|---|",
          "| Model chain | %s | `enrich._FALLBACKS` |" % " -> ".join("`%s`" % m for m in f["models"]),
          "| Public hosts | %s | `estate.LIVE` |" % ", ".join(f["live"]),
          "| HTTP routes | %d (%s) | route decorators in `webapp/backend/app` |" % (
              f["routes"], ", ".join("%s %d" % kv for kv in f["routes_by_file"].items())),
          "| Admin routes | %d | `/api/admin/*` in `main.py` |" % f["admin_routes"],
-         "| Backend modules | %d | `webapp/backend/app/*.py` |" % len(f["backend_modules"]),
+         "| Backend modules | %d, and the packages %s | `webapp/backend/app` |" % (len(f["backend_modules"]), ", ".join(f["backend_packages"])),
+         "| The judge | `%s` | `jev.py` |" % f["jev"],
+         "| Deep pass | %s; at most %s a day | `app/deep` |" % (" -> ".join(f["deep_steps"]), f["deep"]["DEEP_PER_DAY"]),
          "| UI pages | %d: %s | `webapp/frontend/src/pages` |" % (len(f["pages"]), ", ".join(f["pages"])),
          "| UI languages | %s | `src/locales` |" % ", ".join(f["ui_langs"]),
          "| Frontend gates | %s | `webapp/frontend/tools` |" % ", ".join(f["fe_gates"]),
@@ -697,9 +786,18 @@ def update_md(f, check=False):
     pre, rest = text.split(BEGIN, 1)
     post = rest.split(END, 1)[1]
     new = pre + new_block + post
+    import archflow
+    if archflow.B1 in new and archflow.E1 in new:
+        a, tail = new.split(archflow.B1, 1)
+        new = a + archflow.md(f) + tail.split(archflow.E1, 1)[1]
+    if f.get("parts"):
+        import archparts as AP
+        if AP.B1 in new and AP.E1 in new:
+            a, tail = new.split(AP.B1, 1)
+            new = a + AP.md(f["parts"], a.split(BEGIN)[0]) + tail.split(AP.E1, 1)[1]
 
-    def strip(t):  # the timestamp alone is not staleness
-        return re.sub(r"\*Generated .*?\*", "", t)
+    def strip(t):  # the timestamp alone is not staleness; a new version number is
+        return re.sub(r"\*Generated .*? by ", "", t)
     stale = strip(new) != strip(text)
     if not check and stale:
         with open(MD + ".tmp", "wb") as fh:
@@ -846,34 +944,222 @@ def write_docx(md_text, png=False):
 
 # ====================================================================== main
 
+
+# ====================================================================== versions and the change log
+
+SNAP = ("HERKOS_ARCHITECTURE.md", "herkos_architecture.svg", "herkos_delivery.svg")
+_STAMPS = (r"\*Generated .*?\*", r"(?i)generated \d{4}-\d\d-\d\d \d\d:\d\d UTC from git \w+ \([\d-]+\)")
+
+
+def _norm(t):
+    """The substance of a document: the generation stamp (time, commit, version) is not a change."""
+    for rx in _STAMPS:
+        t = re.sub(rx, "", t or "")
+    return t
+
+
+def versions():
+    """[(number, folder)] oldest first."""
+    out = []
+    for d in glob.glob(os.path.join(VERSIONS, "v*_*")):
+        m = re.match(r"v(\d{3,})_", os.path.basename(d))
+        if m and os.path.isdir(d):
+            out.append((int(m.group(1)), d))
+    return sorted(out)
+
+
+def _committed(new):
+    """Baseline of the very first version: the newest committed copy whose substance differs from `new`
+    (HEAD alone may already carry today's text). -> ({name: text}, commit) or ({}, "")."""
+    rel = os.path.relpath(HERE, ROOT).replace(os.sep, "/")
+    for c in _git("log", "-30", "--format=%h", "--", "%s/%s" % (rel, SNAP[0])).split():
+        old = {n: _git("show", "%s:%s/%s" % (c, rel, n)).replace("\r\n", "\n") for n in SNAP}
+        old = {n: v for n, v in old.items() if v}
+        if old and any(_norm(old.get(n)).strip() != _norm(new.get(n)).strip() for n in SNAP):  # _git strips
+            return old, c
+    return {}, ""
+
+
+def _facts(md):
+    block = md.split(BEGIN, 1)[1].split(END, 1)[0] if BEGIN in md and END in md else ""
+    rows = {}
+    for ln in block.splitlines():
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", ln)[1:-1]]
+        if len(cells) == 3 and cells[0] not in ("Fact", "---"):
+            rows[cells[0]] = cells[1]
+    return rows
+
+
+def _sections(md):
+    """{heading: [non-empty lines]} of the narrative (the FACTS block is compared as facts)."""
+    if BEGIN in md and END in md:
+        md = md.split(BEGIN, 1)[0] + md.split(END, 1)[1]
+    secs, cur = {}, "(top of the document)"
+    for ln in md.splitlines():
+        if re.match(r"#{2,3} ", ln):
+            cur = ln.lstrip("#").strip()
+        elif ln.strip() and ln.strip() != "---":
+            secs.setdefault(cur, []).append(ln.strip())
+    return secs
+
+
+def _boxes(svg):
+    return re.findall(r"font-size='13' font-weight='bold'[^>]*>([^<]+)<", svg or "")
+
+
+def _cut(s, n=220):
+    s = html.unescape(s)
+    return s if len(s) <= n else s[:n - 3] + "..."
+
+
+def _minus(a, b):
+    """Lines of a that b does not have, in a's order."""
+    seen = set(b)
+    return [x for x in a if x not in seen]
+
+
+def change_lines(old, new):
+    """What changed between two copies ({name: text}), as Markdown lines. Measured, never written by hand."""
+    L, cap = [], 12
+    fo, fn = _facts(old.get(SNAP[0], "")), _facts(new.get(SNAP[0], ""))
+    rows = [(k, fo.get(k, "(none)"), fn.get(k, "(removed)")) for k in list(fn) + [k for k in fo if k not in fn]
+            if fo.get(k) != fn.get(k)]
+    if rows:
+        L += ["**Facts** (measured from the code)", "", "| Fact | Before | After |", "|---|---|---|"]
+        L += ["| %s | %s | %s |" % (k, _cut(a, 300), _cut(b, 300)) for k, a, b in rows] + [""]
+    so, sn = _sections(old.get(SNAP[0], "")), _sections(new.get(SNAP[0], ""))
+    sec = []
+    for h in list(sn) + [h for h in so if h not in sn]:
+        if h not in so:
+            sec.append("- **%s**: new section" % h)
+        elif h not in sn:
+            sec.append("- **%s**: section removed" % h)
+        else:
+            add, gone = _minus(sn[h], so[h]), _minus(so[h], sn[h])
+            if not (add or gone):
+                continue
+            sec.append("- **%s**: %d lines added, %d removed" % (h, len(add), len(gone)))
+            sec += ["  - added: %s" % _cut(x) for x in add[:cap]]
+            sec += ["  - removed: %s" % _cut(x) for x in gone[:cap]]
+            more = max(0, len(add) - cap) + max(0, len(gone) - cap)
+            if more:
+                sec.append("  - and %d more lines (git diff shows all)" % more)
+    if sec:
+        L += ["**White paper**", ""] + sec + [""]
+    dia = []
+    for name, label in ((SNAP[1], "architecture"), (SNAP[2], "delivery")):
+        bo, bn = _boxes(old.get(name, "")), _boxes(new.get(name, ""))
+        to = re.findall(r">([^<>]+)</text>", _norm(old.get(name, "")))
+        tn = re.findall(r">([^<>]+)</text>", _norm(new.get(name, "")))
+        add, gone = _minus(bn, bo), _minus(bo, bn)
+        dt = len(_minus(tn, to)) + len(_minus(to, tn))
+        if add or gone or dt:
+            dia.append("- **%s diagram**: %s%s%d text lines changed" % (
+                label, "".join("new box '%s'; " % _cut(b, 90) for b in add),
+                "".join("box removed '%s'; " % _cut(b, 90) for b in gone), dt))
+    if dia:
+        L += ["**Diagrams**", ""] + dia + [""]
+    return L or ["Only layout changed.", ""]
+
+
+def cut_version(f, new, summary=""):
+    """Freeze the current documents as a new version and log what changed. -> 'vNNN_date' or None (no change)."""
+    vs = versions()
+    if vs:
+        base = {n: _read(os.path.join(vs[-1][1], n)) for n in SNAP if os.path.exists(os.path.join(vs[-1][1], n))}
+        if all(_norm(base.get(n)) == _norm(new.get(n)) for n in SNAP):
+            return None
+        intro = ["Compared with %s." % os.path.basename(vs[-1][1])]
+    else:
+        base, commit = _committed(new)
+        dates = _git("log", "--format=%cd", "--date=short", "--", os.path.relpath(MD, ROOT)).split()
+        intro = ["First versioned copy, compared with the newest committed one that differs (git `%s`). Before it: %d commits "
+                 "changed the white paper since %s; `git log -- docs/architecture/` holds them."
+                 % (commit or "n/a", len(dates), dates[-1] if dates else "n/a")]
+    n = f.get("version") or (vs[-1][0] + 1 if vs else 1)
+    name = "v%03d_%s" % (n, f["generated"][:10])
+    d = os.path.join(VERSIONS, name)
+    os.makedirs(d, exist_ok=True)
+    for fname in SNAP:
+        with open(os.path.join(d, fname + ".tmp"), "wb") as fh:
+            fh.write(new[fname].encode("utf-8"))
+        os.replace(os.path.join(d, fname + ".tmp"), os.path.join(d, fname))
+    entry = ["## v%03d - %s (git `%s`)" % (n, f["generated"], f["commit"]), "",
+             "Files: [`versions/%s/`](versions/%s/HERKOS_ARCHITECTURE.md)" % (name, name), ""]
+    if summary:
+        entry += ["**Summary:** " + summary.strip(), ""]
+    entry += intro + [""] + (change_lines(base, new) if base else ["No earlier copy to compare with.", ""])
+    head = ("# Architecture change log\n\nOne entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest "
+            "first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version "
+            "is kept in `versions/`.\n\n")
+    old = _read(CHANGELOG) if os.path.exists(CHANGELOG) else head
+    body = old[len(head):] if old.startswith(head) else old
+    if re.search(r"(?m)^## v%03d " % n, body):       # a repeated run never logs the same version twice
+        return name
+    with open(CHANGELOG + ".tmp", "wb") as fh:
+        fh.write((head + "\n".join(entry) + "\n" + body).encode("utf-8"))
+    os.replace(CHANGELOG + ".tmp", CHANGELOG)
+    return name
+
+
+def next_version(new):
+    """The number the current documents carry: the last one, or the next when the substance moved."""
+    vs = versions()
+    if not vs:
+        return 1
+    last = vs[-1][1]
+    same = all(os.path.exists(os.path.join(last, n)) and _norm(_read(os.path.join(last, n))) == _norm(new[n])
+               for n in SNAP)
+    return vs[-1][0] if same else vs[-1][0] + 1
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     f = measure()
+    import archparts as AP
     if "--check" in argv:
+        f["parts"] = AP.load()
         stale, _ = update_md(f, check=True)
         print("  architecture facts: %s" % ("STALE - run python docs/architecture/archgen.py" if stale else "current"))
         return 1 if stale else 0
-    svg = render_svg(f)
+    ask = None if "--no-model" in argv else AP.deepseek()
+    f["parts"], got = AP.refresh(ask, commit=f["commit"])
+    print("  architecture parts: %d new, %d changed, %d gone; described by %s: %d, own words: %d" % (
+        len(got["new"]), len(got["changed"]), len(got["gone"]), getattr(ask, "model", "no model"), got["model"], got["own"]))
+    for k in (got["new"] + got["changed"])[:12]:
+        print("    %-28s %s" % (k, f["parts"]["parts"][k]["text"][:110]))
+    for x in got["refused"][:5]:
+        print("    [i] a sentence of the model was refused - %s" % x)
+    import archflow
+    for k in archflow.renew(f["parts"]["parts"], ask, AP.sound):
+        print("    [i] business process renewed: %s" % k)
+    svg, road = render_svg(f), render_road(f)
+    summary = argv[argv.index("--summary") + 1] if "--summary" in argv[:-1] else " ".join(got["lines"])
+    # the version number goes INTO the white paper, so measure it first, without writing
+    f["version"] = next_version({SNAP[0]: update_md(f, check=True)[1], SNAP[1]: svg, SNAP[2]: road})
     # NO CHURN: the generation stamp alone is not a change. Rewriting three files on every ship
     # would bury the real diffs in noise, so a file is written only when its substance moved.
     def _same(old, new_):
         norm = lambda t: re.sub(r"(?i)generated \d{4}-\d\d-\d\d \d\d:\d\d UTC from git \w+ \([\d-]+\)", "", t)
         return norm(old) == norm(new_)
     svg_changed = False
-    for path, text in ((SVG, svg), (ROAD_SVG, render_road(f))):
+    for path, text in ((SVG, svg), (ROAD_SVG, road)):
         if not (os.path.exists(path) and _same(_read(path), text)):
             svg_changed = True
             with open(path + ".tmp", "wb") as fh:
                 fh.write(text.encode("utf-8"))
             os.replace(path + ".tmp", path)
     stale, new = update_md(f)
+    cut = cut_version(f, {SNAP[0]: new, SNAP[1]: svg, SNAP[2]: road}, summary)
     png, res = False, "unchanged"
     if svg_changed or stale or not os.path.exists(DOCX) or "--force" in argv:
         png = render_png()
         res = write_docx(new, png)
-    print("  architecture: svg %s | md facts %s | docx %s%s  (git %s)"
+    print("  architecture: svg %s | md facts %s | docx %s%s | %s  (git %s)"
           % ("refreshed" if svg_changed else "unchanged", "refreshed" if stale else "unchanged", res,
-             " with the diagram embedded" if png and res == "written" else "", f["commit"]))
+             " with the diagram embedded" if png and res == "written" else "",
+             "new version %s, logged in CHANGELOG.md" % cut if cut else "version v%03d unchanged" % f["version"],
+             f["commit"]))
     return 0
 
 

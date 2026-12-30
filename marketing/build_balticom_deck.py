@@ -218,7 +218,7 @@ def build(template, out):
                 FOOT)
     steps = [("01", T("СБОР", "COLLECT"),
               T("только публичные\nисточники, без пакетов\nв ваш периметр",
-                "public sources only,\nno packets sent into\nyour perimeter"), CYAN),
+                "public sources only,\nno scan of\nyour perimeter"), CYAN),
              ("02", T("2 АВТОРА", "2 AUTHORS"),
               T("две модели пишут\nразбор независимо\nдруг от друга",
                 "two models write the\nanalysis independently\nof each other"), INDIGO),
@@ -886,10 +886,9 @@ def build(template, out):
                "32 measures as a contract term, an audit right and a readiness for your "
                "penetration test.")),
             (T("Это не пентест", "This is not a penetration test"),
-             T("Оценка cybergod.ai читает только публичные источники. Ни одного пакета в ваш "
-               "периметр, ни сканирования портов, ни попыток входа, ни агента, ни ваших "
+             T("Оценка cybergod.ai читает только публичные источники. Ни сканирования портов, ни попыток входа, ни агента, ни ваших "
                "учётных данных.",
-               "The cybergod.ai assessment reads public sources only. Not one packet into your "
+               "The cybergod.ai assessment reads public sources only. No scan and no login in your "
                "perimeter, no port scanning, no login attempts, no agent and none of your "
                "credentials.")),
             (T("Отсутствие находки не есть безопасность",

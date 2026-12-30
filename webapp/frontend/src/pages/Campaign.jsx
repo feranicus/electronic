@@ -14,9 +14,9 @@ import { useT } from "../i18n";
 const txt = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? v : String(v));
 const day = (ts) => (ts ? new Date(Number(ts) * 1000).toLocaleDateString() : "");
 const clock = (ts) => (ts ? new Date(Number(ts) * 1000).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
-const TABS = ["today", "camps", "companies", "people", "texts", "desk", "replies", "rules"];
+const TABS = ["today", "camps", "radar", "companies", "people", "texts", "desk", "replies", "leaks", "rules"];
 const LIST = { companies: "/api/campaign/companies", people: "/api/campaign/people", desk: "/api/campaign/linkedin",
-  replies: "/api/campaign/replies", rules: "/api/campaign/rules" };
+  replies: "/api/campaign/replies", rules: "/api/campaign/rules", radar: "/api/campaign/radar", camps: "/api/campaign/radar", leaks: "/api/leaks" };
 const GRADE = { A: "ok", B: "warn", C: "muted" };
 
 export default function Campaign({ perms = [] }) {
@@ -28,6 +28,7 @@ export default function Campaign({ perms = [] }) {
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState("");
+  const [flaw, setFlaw] = useState("");       // "CVE|product", chosen on the radar, used in the form
   const may = (v) => perms.includes(v);
 
   const load = useCallback(async (which = tab, st = state) => {
@@ -38,7 +39,7 @@ export default function Campaign({ perms = [] }) {
       const list = url ? await getJSON(url) : null;
       setD(list ? { tab: which, ...list } : { tab: which });
     } catch (e) {
-      setErr(t("camp.loadFail"));
+      setErr(t("leak.unasked"));
     }
   }, [tab, state, t]);
   useEffect(() => { load(); }, [load]);
@@ -54,7 +55,7 @@ export default function Campaign({ perms = [] }) {
   }
 
   const here = d && d.tab === tab ? d : null;
-  const p = { t, b, d: here, act, busy, may, setErr, setOk, load };
+  const p = { t, b, d: here, flaw, setFlaw, act, busy, may, setErr, setOk, load };
   const n = (b && b.numbers) || {};
   const badge = { texts: n.to_approve, desk: b && b.today && b.today.linkedin, replies: b && b.today && b.today.answers.length };
 
@@ -80,6 +81,8 @@ export default function Campaign({ perms = [] }) {
       {!b ? <span className="spinner" /> : null}
       {b && tab === "today" ? <Today {...p} go={setTab} /> : null}
       {b && tab === "camps" ? <Camps {...p} /> : null}
+      {b && tab === "radar" ? <Radar {...p} go={setTab} /> : null}
+      {b && tab === "leaks" ? <Leaks {...p} /> : null}
       {b && tab === "companies" ? <Companies {...p} /> : null}
       {b && tab === "people" ? <People {...p} /> : null}
       {b && tab === "texts" ? <Texts {...p} state={state} setState={setState} /> : null}
@@ -157,7 +160,12 @@ export function Today({ t, b, act, busy, may, go }) {
 }
 
 /* ---- campaigns ---- */
-export function Camps({ t, b, act, busy, may }) {
+export function Camps({ t, b, d, act, busy, may, flaw = "", setFlaw = () => {} }) {
+  const [kind, setKind] = useState(flaw ? "notice" : "");
+  const [seen, setSeen] = useState(null);
+  const rows = (d && d.rows) || [];
+  const row = rows.find((r) => r.cve + "|" + r.key === flaw);
+  const groups = [...new Set(rows.map((r) => r.group))];
   const [name, setName] = useState("");
   const [ccs, setCcs] = useState([]);
   const [kinds, setKinds] = useState([]);
@@ -182,6 +190,8 @@ export function Camps({ t, b, act, busy, may }) {
               </div>
             ) : null}
           </div>
+          {c.kind === "notice" ? <p className="hint"><span className="tag warn">{t("camp.kindNotice")}</span> {txt(c.flaw.name)}, <a href={txt(c.flaw.link)} target="_blank" rel="noreferrer">{txt(c.flaw.cve)}</a></p> : null}
+          {c.note ? <p className="hint camp-warn">{txt(c.note)}</p> : null}
           <p className="hint">{t("camp.from")} {txt(c.sender)} · {c.countries.join(", ")} · {t("camp.approved").replace("{n}", c.approved).replace("{of}", c.approve_first)}</p>
           {c.mailbox ? <p className="hint camp-warn">{txt(c.mailbox)}</p> : null}
           <div className="chips">
@@ -203,10 +213,29 @@ export function Camps({ t, b, act, busy, may }) {
       {may("campaign.work") ? (
         <form className="card camp-card" onSubmit={async (e) => {
           e.preventDefault();
-          const r = await act("new", "/campaigns", { name, countries: ccs, types: kinds, sources: src, max_companies: Number(max) || 100 }, t("camp.made"));
-          if (r) { setName(""); setCcs([]); }
+          const notice = kind === "notice";
+          const r = await act("new", "/campaigns", { name: name.trim() || (row ? [row.name, ...ccs].join(" ") : ""), countries: ccs, types: kinds, sources: src, max_companies: Number(max) || 100,
+            cve: notice && row ? row.cve : "", key: notice && row ? row.key : "" }, t("camp.made"));
+          if (r) { setName(""); setCcs([]); setFlaw(""); setSeen(null); }
         }}>
           <h3>{t("camp.new")}</h3>
+          <div className="label">{t("camp.kind")}</div>
+          <div className="chips">{["", "notice"].map((k) => (
+            <button type="button" key={k} className={"chip" + (kind === k ? " on" : "")} aria-pressed={kind === k} onClick={() => setKind(k)}>{t(k ? "camp.kindNotice" : "camp.kindPartner")}</button>))}</div>
+          {kind === "notice" ? (
+            <>
+              <div className="fld"><div className="label">{t("camp.flaw")}</div>
+                <select className="input" value={flaw} aria-label={t("camp.flaw")} onChange={(e) => { setFlaw(e.target.value); setSeen(null); }}>
+                  <option value="">{t("camp.flawPick")}</option>
+                  {groups.map((g) => (
+                    <optgroup label={txt(g)} key={g}>
+                      {rows.filter((r) => r.group === g).map((r) => (
+                        <option key={r.cve} value={r.cve + "|" + r.key} disabled={!r.findable}>{txt(r.name)} · {txt(r.cve)} · {txt(r.since)}{r.findable ? "" : " · " + t("camp.hidden")}</option>))}
+                    </optgroup>))}
+                </select></div>
+              {!rows.length ? <p className="hint camp-warn">{t("camp.radarEmpty")}</p> : null}
+              {row ? <div className="camp-in"><p className="hint">{txt(row.text)}</p><p className="hint">{t("camp.noticeNote")}</p></div> : null}
+            </>) : null}
           <div className="fld"><div className="label">{t("camp.name")}</div>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("camp.nameHint")} aria-label={t("camp.name")} /></div>
           <div className="label">{t("camp.countries")}</div>
@@ -220,6 +249,7 @@ export function Camps({ t, b, act, busy, may }) {
               {b.countries.filter((c) => !ccs.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{txt(c.name)} · {t("camp.d." + c.door)}</option>)}
             </select>
           </div>
+          {kind === "notice" ? null : <>
           <div className="label">{t("camp.types")}</div>
           <div className="chips">{b.types.map((k) => (
             <button type="button" key={k.key} className={"chip" + (kinds.includes(k.key) ? " on" : "")} aria-pressed={kinds.includes(k.key)}
@@ -228,12 +258,195 @@ export function Camps({ t, b, act, busy, may }) {
           <div className="chips">{["contacts", "web", "networks"].map((k) => (
             <button type="button" key={k} className={"chip" + (src.includes(k) ? " on" : "")} aria-pressed={src.includes(k)}
                     onClick={() => flip(src, setSrc, k)}>{t("camp.src." + k)}</button>))}</div>
+          </>}
+          {kind === "notice" && row && ccs.length ? (
+            <p className="hint"><button type="button" className="btn ghost sm" disabled={busy === "count"} onClick={async () => {
+              const r = await act("count", "/radar/count", { cve: row.cve, key: row.key, countries: ccs }); if (r) setSeen(r.count);
+            }}>{t("camp.count")}</button>{" "}{seen ? Object.entries(seen).map(([c, n]) => c + ": " + txt(n)).join(" · ") + " " + t("camp.countNote") : ""}</p>) : null}
           <div className="fld camp-short"><div className="label">{t("camp.max")}</div>
             <input className="input" type="number" min="5" max="2000" value={max} onChange={(e) => setMax(e.target.value)} aria-label={t("camp.max")} /></div>
           <p className="hint">{t("camp.newNote")}</p>
-          <button className="btn" disabled={busy === "new" || !name.trim() || !ccs.length}>{t("camp.create")}</button>
+          <button className="btn" disabled={busy === "new" || !ccs.length || (kind === "notice" ? !row : !name.trim())}>{t("camp.create")}</button>
         </form>
       ) : null}
+    </>
+  );
+}
+
+/* ---- the CVE Radar: 30 flaws attackers use now, ranked by code ---- */
+const pct = (x) => Math.round(Number(x || 0) * 100) + " %";
+export function Radar({ t, d, may, setFlaw, go }) {
+  const [open, setOpen] = useState("");
+  if (!d) return <span className="spinner" />;
+  const rows = d.rows || [];
+  return (
+    <div className="card camp-card">
+      <h3>{t("camp.radarH")}</h3>
+      <p className="hint">{t("camp.radarNote")}</p>
+      <div className="chips">{Object.entries(d.sources || {}).map(([k, v]) => (
+        <span className="chip" key={k}>{txt(k)} <span className={"tag " + (v.ok ? "ok" : "warn")}>{v.ok ? txt(v.date) : t("camp.silent") + " " + txt(v.date)}</span></span>))}</div>
+      <ul className="pipe-notes camp-list">
+        {rows.map((r) => {
+          const id = r.cve + "|" + r.key;
+          return (
+            <li key={r.cve}>
+              <button type="button" className="linkish" aria-expanded={open === id} onClick={() => setOpen(open === id ? "" : id)}>
+                <span className={"tag " + (r.score >= 60 ? "warn" : "muted")}>{txt(r.score)}</span> <b>{txt(r.name)}</b></button>{" "}
+              <small className="muted">{txt(r.cve)} · {txt(r.since)} · EPSS {pct(r.epss)}</small>{" "}
+              {r.ransomware ? <span className="tag warn">{t("camp.ransom")}</span> : null}{" "}
+              {r.findable ? null : <span className="tag muted">{t("camp.hidden")}</span>}
+              {open === id ? (
+                <div className="camp-in">
+                  <p className="hint">{txt(r.text)}</p>
+                  <p className="hint">{(r.why || []).map(txt).join(" · ")}</p>
+                  <p className="hint">{/^https:\/\//.test(txt(r.link)) ? <a href={r.link} target="_blank" rel="noreferrer">{t("camp.vendor")}</a> : null}{" "}
+                    <a href={"https://nvd.nist.gov/vuln/detail/" + txt(r.cve)} target="_blank" rel="noreferrer">NVD</a>{" "}
+                    {/^https:\/\//.test(txt(r.bsi)) ? <a href={r.bsi} target="_blank" rel="noreferrer">BSI</a> : null}</p>
+                  {r.findable && may("campaign.work") ? <button type="button" className="btn sm" onClick={() => { setFlaw(id); go("camps"); }}>{t("camp.tell")}</button> : null}
+                </div>) : null}
+            </li>);
+        })}
+        {!rows.length ? <li className="muted">{t("camp.radarEmpty")}</li> : null}
+      </ul>
+    </div>
+  );
+}
+
+/* Which doors were open that day? Its own process, stored data only, administrator only. */
+function Doors({ t, id, setErr }) {
+  const [open, setOpen] = useState(false);
+  const [r, setR] = useState(null);
+  const [f, setF] = useState({ at: "", scope: "" });
+  const url = "/api/leaks/incident/" + id + "/doors";
+  const read = useCallback(async () => {
+    try { const d = await getJSON(url); setR(d); if ((d.known || []).length) setF((x) => (x.scope ? x : { ...x, scope: d.known.join("\n") })); } catch { setR({ state: "none" }); }
+  }, [url]);
+  useEffect(() => { if (open) read(); }, [open, read]);
+  useEffect(() => { if (!r || r.state !== "running") return undefined; const k = setTimeout(read, 5000); return () => clearTimeout(k); }, [r, read]);
+  async function start(e) {
+    e.preventDefault(); setErr("");
+    const a = await postJSON(url, { at: f.at ? new Date(f.at).toISOString() : "", scope: f.scope });
+    if (!a.ok) { setErr(txt((a.data && a.data.detail) || t("camp.saveFail"))); return; }
+    read();
+  }
+  return (
+    <div className="camp-more">
+      <button type="button" className="btn ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>{t("leak.doors")}</button>
+      {open ? (
+        <div className="camp-in">
+          <p className="hint">{t("leak.doorsNote")}</p>
+          <form onSubmit={start}>
+            <div className="fld camp-short"><div className="label">{t("leak.at")}</div><input className="input" type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} aria-label={t("leak.at")} /></div>
+            <div className="fld"><div className="label">{t("leak.scope")}</div><textarea className="input" rows={4} value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value })} aria-label={t("leak.scope")} /></div>
+            <button className="btn sm" disabled={!f.at || !f.scope.trim() || (r && r.state === "running")}>{r && r.state === "running" ? <span className="spinner" /> : t("leak.look")}</button>
+          </form>
+          {r && r.error ? <p className="hint camp-warn">{txt(r.error)}</p> : null}
+          {r && r.doors ? (
+            <>
+              <p className="hint">{r.nothing_sent ? <span className="tag ok">{t("leak.nothingSent")}</span> : <span className="tag warn">{(r.receipt && r.receipt.blocked || []).map(txt).join(", ")}</span>}</p>
+              {(r.notes || []).concat(r.scripts || []).map((n, i) => <p className="hint camp-warn" key={i}>{txt(n)}</p>)}
+              <ol className="pipe-notes">{r.doors.map((d, i) => (
+                <li key={i}><b>{txt(d.product)}</b> <span className={"tag " + (d.tier === "check first" ? "warn" : "muted")}>{txt(d.tier)}{d.sum ? " · " + txt(d.sum) : ""}</span>{" "}
+                  <small className="muted">{(d.hosts || []).slice(0, 6).map(txt).join(", ")}{(d.hosts || []).length > 6 ? " +" + (d.hosts.length - 6) : ""}</small>
+                  <div className="hint">{(d.evidence || []).map(txt).join(". ")}</div>
+                  <div className="hint">{t("leak.against")} {txt(d.against)}</div>
+                  <div className="hint">{t("leak.proves")} {txt(d.proves)}</div>
+                  <div className="hint">{t("leak.clears")} {txt(d.clears)}</div>
+                  <div className="hint">{t("leak.asks")} {txt(d.owner)}</div></li>))}</ol>
+            </>) : null}
+        </div>) : null}
+    </div>
+  );
+}
+
+/* ---- leak watch: claims of criminal groups, known breaches, fake sites. A person confirms. ---- */
+/* The alarm watch: big companies of Europe and Angola. It watches by itself, nobody enters a list. */
+export function Red({ t, may, setErr, setOk, first = null }) {
+  const [d, setD] = useState(first);
+  const get = () => getJSON("/api/leaks/red").then((r) => setD(r && r.alerts ? r : { alerts: [], sources: [] })).catch(() => setD({ alerts: [], sources: [], fault: true }));
+  useEffect(() => { get(); }, []);
+  if (!d) return <span className="spinner" />;
+  async function wrong(a) {
+    const r = await postJSON("/api/leaks/red/" + a.id + "/false", {});
+    if (r && r.ok === false) { setErr(txt((r.data && r.data.detail) || t("camp.saveFail"))); return; }
+    setOk(t("camp.saved")); get();
+  }
+  const quiet = (d.sources || []).filter((s) => s.ok === false);
+  return (
+    <div className="card camp-card">
+      <h3>{t("red.h")} <span className="tag muted">{d.on ? t("red.n").replace("{n}", txt(d.companies)).replace("{c}", txt(d.countries)) : t("red.off")}</span></h3>
+      <p className="hint">{t("red.note")}</p>
+      {d.fault ? <p className="hint">{t("leak.unasked")}</p> : null}
+      {quiet.length ? <p className="hint">{t("leak.unasked")}: {quiet.map((s) => t("red.s." + s.name)).join(", ")}</p> : null}
+      <ul className="pipe-notes camp-list">
+        {(d.alerts || []).map((a) => (
+          <li key={a.id}><span className={"tag " + (a.level === "RED" ? "bad" : "warn")}>{a.level === "RED" ? t("red.red") : t("red.warning")}</span>{" "}
+            <b>{txt(a.name)}</b> <small className="muted">{txt(a.country)}, {clock(a.ts)}{a.state === "false" ? " · " + t("red.false") : ""}</small>
+            <div className="hint">{(a.kinds || []).map((k) => t("red.k." + k)).join(", ")}</div>
+            <div className="admin-actions">
+              <a className="btn sm" href={"/api/leaks/red/" + a.id}>{t("red.report")}</a>
+              {may("campaign.work") && a.state === "open" ? <button type="button" className="btn ghost sm" onClick={() => window.confirm(t("red.falseAsk")) && wrong(a)}>{t("red.wrong")}</button> : null}</div></li>))}
+        {!(d.alerts || []).length ? <li className="muted">{t("red.nothing")}</li> : null}
+      </ul>
+    </div>);
+}
+
+
+export function Leaks({ t, d, busy, may, setErr, setOk, load }) {
+  const [f, setF] = useState({ company: "", domains: "", supplier_of: "" });
+  if (!d) return <span className="spinner" />;
+  async function send(path, body, done) {
+    setErr(""); setOk("");
+    const r = body === null ? await delJSON("/api/leaks" + path) : await postJSON("/api/leaks" + path, body);
+    if (r && r.ok === false) { setErr(txt((r.data && r.data.detail) || t("camp.saveFail"))); return false; }
+    if (done) setOk(done);
+    await load();
+    return true;
+  }
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const work = may("campaign.work"), full = f.company.trim() && f.domains.trim();
+  return (
+    <>
+      <Red t={t} may={may} setErr={setErr} setOk={setOk} />
+      <div className="card camp-card">
+        <h3>{t("leak.h")}</h3>
+        <p className="hint">{t("leak.note")}</p>
+        <div className="chips">{(d.sources || []).map((s) => (
+          <span className="chip" key={s.name}><a href={s.url} target="_blank" rel="noreferrer">{txt(s.name)}</a>{" "}
+            <span className={"tag " + (s.ok && !s.old ? "ok" : "warn")}>{s.asked ? (s.ok ? clock(s.asked) : t("leak.unasked")) : t("leak.never")}{s.old ? " · " + t("leak.old") : ""}</span></span>))}</div>
+        <ul className="pipe-notes camp-list">
+          {(d.hits || []).map((h) => (
+            <li key={h.id}><b>{txt(h.company)}</b>{h.supplier_of ? <small className="muted"> {t("leak.supplier")} {txt(h.supplier_of)}</small> : null}{" "}
+              <span className={"tag " + (h.state === "new" ? "warn" : "muted")}>{t("leak.k." + h.kind)}</span>{h.how === "name" ? <span className="tag muted">{t("leak.nameOnly")}</span> : null}
+              <div className="hint">{h.kind === "claim" ? t("leak.claimed").replace("{g}", txt(h.claimed_by)) + " " : ""}<i>{txt(h.title)}</i>, {day(h.seen)}{" "}
+                <a href={h.url} target="_blank" rel="noreferrer">{t("deep.source")}</a></div>
+              {h.state === "new" && work ? <div className="admin-actions">
+                <button type="button" className="btn sm" onClick={() => send("/hits/" + h.id, { action: "yes" }, t("camp.saved"))}>{t("leak.yes")}</button>
+                <button type="button" className="btn ghost sm" onClick={() => send("/hits/" + h.id, { action: "no" }, t("camp.saved"))}>{t("leak.no")}</button></div> : null}</li>))}
+          {!(d.hits || []).length ? <li className="muted">{t("leak.nothing")}</li> : null}
+        </ul>
+      </div>
+      {(d.incidents || []).length ? (
+        <div className="card camp-card"><h3>{t("leak.attack")}</h3><p className="hint">{t("leak.attackNote")}</p>
+          <ul className="pipe-notes">{d.incidents.map((x) => (
+            <li key={x.id}><b>{txt(x.company)}</b> <small className="muted">{txt(x.why)}, {day(x.since)}</small>{" "}
+              {work ? <button type="button" className="btn ghost sm" onClick={() => window.confirm(t("leak.closeAsk")) && send("/incident/" + x.id + "/close", {})}>{t("leak.close")}</button> : null}
+              {may("campaign.rules") ? <Doors t={t} id={x.id} setErr={setErr} /> : null}</li>))}</ul>
+        </div>) : null}
+      <div className="card camp-card">
+        <h3>{t("leak.watched")} <span className="tag muted">{(d.watch || []).length}</span></h3>
+        <ul className="pipe-notes">{(d.watch || []).map((w) => (
+          <li key={w.id}><b>{txt(w.company)}</b> <small className="muted">{(w.domains || []).map(txt).join(", ")}{w.supplier_of ? " · " + t("leak.supplier") + " " + txt(w.supplier_of) : ""}</small>{" "}
+            {work ? <button type="button" className="btn ghost sm" onClick={() => window.confirm(t("leak.dropAsk")) && send("/watch/" + w.id, null)}>{t("leak.drop")}</button> : null}</li>))}</ul>
+        {work ? (
+          <form className="assess-row" onSubmit={async (e) => { e.preventDefault(); if (await send("/watch", f, t("camp.saved"))) setF({ company: "", domains: "", supplier_of: "" }); }}>
+            <div className="fld"><div className="label">{t("leak.company")}</div><input className="input" value={f.company} onChange={set("company")} aria-label={t("leak.company")} /></div>
+            <div className="fld"><div className="label">{t("leak.domains")}</div><input className="input" value={f.domains} onChange={set("domains")} placeholder="example.com, example.co.ao" aria-label={t("leak.domains")} /></div>
+            <div className="fld"><div className="label">{t("leak.of")}</div><input className="input" value={f.supplier_of} onChange={set("supplier_of")} aria-label={t("leak.of")} /></div>
+            <button className="btn sm" disabled={!full || busy === "w"}>{t("leak.watch")}</button>
+            <button type="button" className="btn ghost sm danger" disabled={!full} onClick={() => window.confirm(t("leak.markAsk")) && send("/incident", f, t("camp.saved"))}>{t("leak.mark")}</button>
+          </form>) : null}
+      </div>
     </>
   );
 }

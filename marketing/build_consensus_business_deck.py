@@ -438,7 +438,7 @@ def build(template, out):
         ["Counter-intelligence / vetting",
          "Assessment of a supplier's or a candidate organisation's external footprint from public "
          "data only, with the evidence recorded",
-         "Repeatable, defensible, no packets sent"],
+         "Repeatable, defensible, no scan"],
         ["Critical-infrastructure protection",
          "Sector-wide exposure review: energy, water, transport, health",
          "Priced so the whole sector is covered"],
@@ -548,7 +548,7 @@ def build(template, out):
                 sub="", footer=FOOT)
     bullets(s, 0.60, 2.10, 12.15, [
         "WEEK 1  ·  Pick five accounts in your territory. We produce one real finding for each, "
-        "from public sources only, with no permission required and no packets sent to them.",
+        "from public sources only, with no scan, no login and no attack.",
         "WEEK 2  ·  You send the findings. Not a deck, not a brochure: one specific, verifiable "
         "fact about their own estate, with the evidence attached.",
         "WEEK 3  ·  The conversations that come back become full assessments under your name. We "

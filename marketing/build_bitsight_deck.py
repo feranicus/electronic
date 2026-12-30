@@ -163,7 +163,7 @@ def build(template, out):
         "Why it matters commercially rather than technically: an engine that sends no probe needs "
         "no change request, no maintenance window, no notice and no customer authorisation, which "
         "is what lets a partner assess a prospect it has no relationship with. It is also why we "
-        "can say in a contract that not one packet is sent in anger. Active probing is a better "
+        "can say in a contract that it never scans, logs in or attacks. Active probing is a better "
         "signal in many cases. It is simply a different permission model.", 12, BODY, TEXT)
     _src(s, "SOURCE: \"HOW BITSIGHT CALCULATES SECURITY RATINGS\", JAN 2026, P. 4 [BS] · CYBERGOD "
             "ENGINE, MEASURED")
@@ -282,7 +282,7 @@ def build(template, out):
     s = d.slide("AGENDA ITEM 4", "Where we are genuinely", " differentiated",
                 "Four claims. Each is a design rule in the code, not a marketing line.", FOOT)
     card(s, 0.55, 2.10, 6.00, 1.85, "01 · PERMISSION MODEL", CYAN,
-         "No packet in anger, so no authorisation needed",
+         "No scan, no login, no attack",
          "Contractual, not aspirational: active probing requires both a flag and a written "
          "authorisation reference, and neither is set. A partner can assess a prospect it has "
          "never spoken to.")

@@ -453,7 +453,7 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # scope_deny.py is the authoritative shortener/social/platform denylist. It is a
                 # SCOPE-CORRECTNESS file: a container running an older copy would happily admit
                 # wa.me again (the abakus-tk.de failure), so its hash has to be proved deployed.
-                "scripts/scope_deny.py", "scripts/psl.py", "scripts/asn_sources.py", "scripts/clarify.py",
+                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
                 # THE TRANSLATION LAYER. None of it was hash-verified, so a stale copy on the
                 # droplet was invisible — and a stale pack is exactly what an English label inside a
                 # German deck looks like. The engine i18n GATE proves the packs are complete in this
@@ -2338,7 +2338,7 @@ def refresh_documents():
                                capture_output=True, timeout=300)
             _ag = subprocess.run([sys.executable, os.path.join(HERE, "docs", "architecture", "archgen.py")],
                                  capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                 timeout=300)
+                                 timeout=480)          # up to 200 s of it: DeepSeek describes new parts (archparts.py)
             print((_ag.stdout or "").rstrip() or "  architecture: no output")
             if _ag.returncode != 0:
                 print("  [!] architecture documents not refreshed: %s" % (_ag.stderr or "").strip()[-300:])

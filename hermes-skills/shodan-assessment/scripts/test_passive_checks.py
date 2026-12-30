@@ -205,13 +205,13 @@ def test_active_tier_is_off():
     for k in ("ACTIVE_PROBE", "ACTIVE_PROBE_AUTH"):
         os.environ.pop(k, None)
     importlib.reload(active_probe)
-    check("not one packet" in active_probe.status()["note"],
-          "the default run states the passive claim the public site and the ToU make")
+    check("No scan, no login, no attack" in active_probe.status()["note"] and "packet" not in active_probe.status()["note"],
+          "the default run states the promise of 30 Dec 2026, and no longer the one that was not true")
 
     # The PASSIVE half: the same intelligence from a banner we already hold.
     r = active_probe.eol_from_banner("Server: Microsoft-IIS/10.0 /owa/auth/15.2.1748/themes/")
     check(r and r["product"] == "Exchange Server 2019 CU15",
-          "an OWA build in a STORED banner maps to the product with no packet sent")
+          "an OWA build in a STORED banner maps to the product without opening it")
     check(r and r["end_of_support"] == "2025-10-14",
           "...and to its end-of-support date, which is what makes it a finding")
     check("not externally determinable" in r["caveat"],

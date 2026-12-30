@@ -120,8 +120,8 @@ export const brandJob = (job, since = 0) =>
   getJSON(`/api/brand/job/${encodeURIComponent(job)}?since=${since}`);
 
 // ---- Assessment ----
-export const startAssess = (company, lang = "en", zoneSurvey = false, acquired = "") =>
-  postJSON("/api/assess", { company, lang, zone_survey: zoneSurvey, acquired });
+export const startAssess = (company, lang = "en", zoneSurvey = false, acquired = "", incident = false) =>
+  postJSON("/api/assess", { company, lang, zone_survey: zoneSurvey, acquired, incident });
 export const assessDeep = (jobId) => getJSON(`/api/assess/${encodeURIComponent(jobId)}/deep`);
 export const assessDeepStart = (jobId) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/deep`, {});
 export const assessDeepStop = (jobId) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/deep/stop`, {});

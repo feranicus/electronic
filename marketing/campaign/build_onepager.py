@@ -360,7 +360,7 @@ def build(path):
     facts = [("ONE INPUT", "A company name. Nothing else to gather.", CYAN),
              ("THREE MINUTES", "Four decks and an animated report.", VIOLET),
              ("YOUR BRAND", "Your logo, colours and fonts. Not ours.", MAG_LT),
-             ("ZERO PACKETS", "Nothing is sent to them. No permission needed.", CYAN_BR)]
+             ("NO SCAN", "No login, no attack. Public sources only.", CYAN_BR)]
     FW = (CW - 3 * 9) / 4.0
     FH = 66.0
     for i, (h, s, col) in enumerate(facts):

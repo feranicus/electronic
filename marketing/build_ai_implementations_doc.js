@@ -215,7 +215,7 @@ const PRINCIPLES = [
    "When a lookup fails, the report says the answer is unknown and claims no gap. We would rather "
    + "say less than say something a customer cannot verify."],
   ["Nothing is sent to the company being assessed.",
-   "The assessment is built from data that is already public. Not one packet reaches the company's "
+   "The assessment is built from data that is already public. No scan and no login at the company's "
    + "own systems, which is why no authorisation from them is needed."],
 ];
 

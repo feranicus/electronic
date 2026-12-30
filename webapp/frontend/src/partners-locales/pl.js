@@ -25,9 +25,9 @@ export const meta = {
   h1c: "pełny obraz ryzyka",
   h1d: " w kilka minut.",
   lede:
-    "Do ocenianej firmy nie zostaje wysłany ani jeden pakiet. Wszystko powstaje ze źródeł, z " +
-    "których każdy badacz może legalnie korzystać. Nie ma więc czego instalować, nie trzeba " +
-    "nikogo prosić o zgodę ani czekać na wypełnioną ankietę. Za każdym razem wracają cztery dokumenty.",
+    "Bez skanowania, bez logowania, bez ataku. Wszystko powstaje z publicznej witryny i ze źródeł, z " +
+    "których każdy badacz może legalnie korzystać. Nie ma więc czego instalować " +
+    "i nie trzeba czekać na wypełnioną ankietę. Za każdym razem wracają cztery dokumenty.",
   artsNote:
     "Jest jeszcze piąty dokument: jeden samodzielny raport internetowy, który łączy wszystkie " +
     "cztery i otwiera się w dowolnej przeglądarce. To ten dokument ludzie przesyłają dalej " +
@@ -128,7 +128,7 @@ export const sections = [
       ] },
       { h: "3. Co zyskuje zespół sprzedaży", li: [
         "Powód, by zadzwonić do kogokolwiek, z czymś konkretnym do powiedzenia.",
-        "Nowe logo: nie trzeba zgody ani dostępu, więc pracę można wykonać, zanim przyjdzie zaproszenie.",
+        "Nowe logo: nie trzeba dostępu do ich systemów, więc pracę można wykonać, zanim przyjdzie zaproszenie.",
         "Obrona odnowienia: przebieg przed datą odnowienia u konkurenta i pokazanie, co się zmieniło.",
       ] },
     ],
@@ -454,7 +454,7 @@ export const sections = [
         "**Spory:** dowód techniczny, który inny biegły może odtworzyć.",
       ] },
       { h: "2. Dlaczego wolno tego używać", li: [
-        "Całkowicie pasywne. Do ocenianej firmy nie dociera ani jeden pakiet.",
+        "Bez skanowania, bez logowania, bez ataku. Czytamy źródła publiczne i kilka stron publicznej witryny, pod własną nazwą.",
         "Nic nie jest wykorzystywane i nigdzie nie następuje logowanie.",
         "Zbudowane wyłącznie ze źródeł, z których każdy badacz może legalnie korzystać, więc nie jest potrzebne niczyje upoważnienie.",
       ] },
@@ -539,7 +539,7 @@ export const sections = [
         "Tam, gdzie źródło jest nieosiągalne, raportuje \"nieznane\" i nie twierdzi, że doszło do naruszenia.",
       ] },
       { h: "3. Zgodne z prawem z założenia", li: [
-        "Całkowicie pasywne. Żaden podmiot nie jest dotykany, więc nie powstaje obowiązek zawiadomienia ani upoważnienia.",
+        "Bez skanowania, bez logowania, bez ataku. Tylko źródła publiczne i publiczna witryna.",
         "Odtwarzalne, więc wytrzymuje przegląd przez własnych ekspertów podmiotu.",
         "Możliwe do wdrożenia w Państwa własnym lub w krajowym środowisku, jeśli wymaga tego mandat.",
       ] },
@@ -553,8 +553,8 @@ export const sections = [
     ] },
     win: { h: "Teza, powiedziana wprost", p:
       "Przestają Państwo wybierać podmioty do kontroli po reputacji. Zaczynają Państwo nadzorować " +
-      "cały sektor na podstawie dowodów, bez wysyłania inspektora do jednego budynku i bez jednego " +
-      "pakietu docierającego do nadzorowanego podmiotu." },
+      "cały sektor na podstawie dowodów, bez wysyłania inspektora do jednego budynku i bez " +
+      "skanowania nadzorowanego podmiotu." },
     steps: [
       { k: "Pilot", v: "Jeden sektor, jedna grupa podmiotów. Uszeregowanie ich." },
       { k: "Porównanie", v: "Zestawienie rankingu z własną wiedzą nadzorczą." },

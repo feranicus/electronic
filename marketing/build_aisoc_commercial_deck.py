@@ -547,7 +547,7 @@ def build(template, out, audience="partner"):
                 "The joint motion with cybergod.ai. Every rung is priced on the same published "
                 "card, and each one is the evidence for the next.")
     rows = [("01", "A cybergod.ai assessment run. The customer's estate as an attacker sees it, "
-             "with not one packet sent to their infrastructure.", ("€100 per run", CYAN)),
+             "with no scan and no login at their infrastructure.", ("€100 per run", CYAN)),
             ("02", "Findings review with the engineer who built the engine.", (P_HOUR + " per hour", CYAN)),
             ("03", "Perseus pilot. Thirty days, detection only, once per customer.", ("free", GREEN)),
             ("04", "SENTRY or SHIELD. Monthly subscription on an annual term.",

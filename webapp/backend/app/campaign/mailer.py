@@ -14,7 +14,7 @@ import time
 from email.message import EmailMessage
 from email.utils import formataddr
 
-from . import finder, people, rules, store, writer
+from . import finder, notice, people, rules, store, writer
 
 STOP_URL = writer.SITE + "/partner-news/stop/"
 SEND = "https://gmail.googleapis.com/gmail/v1/users/%s/messages/send"
@@ -90,7 +90,11 @@ def plan(co, camp, now=None):
     ps = store.rows("SELECT * FROM sc_people WHERE company=? AND state='proven'", co["id"])
     order = [k for k, _l in rules.SLOTS] + ["FRIEND"]
     ps.sort(key=lambda p: order.index(p["slot"]) if p["slot"] in order else 9)
-    out = []
+    out = notice.letters(co, camp, me, addr, STOP_URL, now) if camp["kind"] == "notice" else []
+    if camp["kind"] == "notice":
+        _keep(out)
+        auto(camp)
+        return len(out)
 
     def add(channel, step, template, person, rcpt, sender, due, subject="", body="", token=""):
         out.append((store.nid("m"), co["org"], camp["id"], co["id"], person["id"] if person else "general", channel, step,
@@ -126,11 +130,15 @@ def plan(co, camp, now=None):
         elif p["url"] and "/in/" in p["url"]:
             add("linkedin", 0, "note", p, p["url"], camp["sender"], now if door != "open" or not ad else 0, "",
                 writer.note(p, me, door in ("yes", "ask"), lang))
+    _keep(out)
+    auto(camp)
+    return len(out)
+
+
+def _keep(out):
     with store.con() as c:
         c.executemany("INSERT OR IGNORE INTO sc_msgs(id, org, campaign, company, person, channel, step, template, rcpt, "
                       "sender, subject, body, state, due, stop, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", out)
-    auto(camp)
-    return len(out)
 
 
 def _name(email):
@@ -247,14 +255,17 @@ def other_mail(mailbox, domain, fetch=None):
 
 
 # ---------------------------------------------------------------- send one
-def facts_for(m, co, now, fetch=None):
+def facts_for(m, co, now, fetch=None, look=None):
     p = store.one("SELECT * FROM sc_people WHERE id=?", m["person"]) if m["person"] != "general" else None
     ok, _why = room(m["org"], m["sender"], m["step"], now)
+    box = p is None or p["slot"] == "SECURITY"
+    camp = store.one("SELECT * FROM sc_campaigns WHERE id=?", m["campaign"])
+    more = {"still": notice.still(co, camp, look, now)} if m["template"] == "notice" else {}
     earlier = store.one("SELECT COUNT(*) n FROM sc_msgs WHERE LOWER(rcpt)=? AND id<>? AND NOT (company=? AND person=?) AND "
                         "channel='email' AND sent>? AND state IN " + SENT_STATES, m["rcpt"].lower(), m["id"], m["company"],
                         m["person"], now - rules.SAME_COMPANY_DAYS * 86400)["n"]
     return {
-        "door": rules.door_of(co["country"], store.doors()), "step": m["step"], "general": p is None,
+        "door": rules.door_of(co["country"], store.doors()), "step": m["step"], "general": box, **more,
         "template": m["template"], "opted_in": store.opted_in(m["rcpt"]),
         "stopped": store.stopped(m["rcpt"], co["domain"]), "ours": finder.ours(co),
         "other_mail": other_mail(m["sender"], co["domain"], fetch), "person_free": earlier == 0,
@@ -268,7 +279,7 @@ def facts_for(m, co, now, fetch=None):
 _FINAL = {"no_said", "known", "other", "person_rest", "country", "proof", "text"}
 
 
-def send_next(email, now=None, send=None, fetch=None):
+def send_next(email, now=None, send=None, fetch=None, look=None):
     """The next letter of one mailbox, when one is due and there is room. -> its id or ''."""
     now = now or time.time()
     org = store.org_of(email)
@@ -280,10 +291,10 @@ def send_next(email, now=None, send=None, fetch=None):
         if not room(org, email, m["step"], now)[0]:
             continue
         co = store.one("SELECT * FROM sc_companies WHERE id=?", m["company"])
-        f = facts_for(m, co, now, fetch)
+        f = facts_for(m, co, now, fetch, look)
         no = [x for x in rules.last_questions(f) if not x["ok"]]
         if no:
-            unread = [k for k in ("stopped", "ours", "other_mail") if f[k] is None]
+            unread = [k for k in ("stopped", "ours", "other_mail", "still") if f.get(k, 0) is None]
             if no[0]["q"] in _FINAL and not unread:
                 store.run("UPDATE sc_msgs SET state='cancelled', why=? WHERE id=? AND state='approved'",
                           "not sent. Asked: " + no[0]["why"], m["id"])
@@ -316,6 +327,8 @@ def after(m, co, now):
     store.run("UPDATE sc_senders SET first_ts=? WHERE email=? AND first_ts=0", now, m["sender"])
     if co["state"] in ("good", "people", "text"):
         store.set_company(co["id"], state="contacted")
+    if m["template"] == "notice":
+        notice.told(m, now)
     if m["step"] == 0:
         for i, d in enumerate(rules.STEP_DAYS):
             store.run("UPDATE sc_msgs SET due=? WHERE company=? AND person=? AND channel='email' AND step=? AND due=0",

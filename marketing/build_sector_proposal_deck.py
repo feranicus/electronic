@@ -114,7 +114,7 @@ def build(template, out, cfg):
     _rect(s, 0.55, 5.20, 12.23, 0.06, GREEN, None)
     _tb(s, 0.80, 5.44, 11.70, 0.30, "AND WE NEVER TOUCH YOUR SYSTEMS", 9, GREEN, MONO, True)
     _tb(s, 0.80, 5.76, 11.70, 0.60,
-        "Not one packet is sent to your network. We read only what you already publish to the "
+        "No scan, no login, no attack on your network. We read only what you already publish to the "
         "world. " + cfg["found"], 12, BODY, TEXT, space=1.28)
 
     # ============================================================= 03  HOW YOU FIX IT ==========

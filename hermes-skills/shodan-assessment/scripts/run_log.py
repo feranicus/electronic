@@ -58,9 +58,9 @@ RU = {
     "title": "ЖУРНАЛ ОЦЕНКИ", "company": "Компания", "started": "Начало", "duration": "Длительность",
     "lang": "Язык документов", "phases": "ХОД РАБОТЫ", "guards": "ЧТО СИСТЕМА ОТКАЗАЛАСЬ УТВЕРЖДАТЬ",
     "audit": "НЕЗАВИСИМАЯ ПРОВЕРКА", "found": "ИТОГ", "files": "ВЫДАННЫЕ ДОКУМЕНТЫ",
-    "note": "О ГРАНИЦАХ МЕТОДА", "sec": "с",
-    "foot": ("Журнал сформирован автоматически. Оценка выполнена по публичным источникам: "
-             "к системам компании не отправлено ни одного запроса."),
+    "note": "О ГРАНИЦАХ МЕТОДА", "opened": "ЧТО МЫ ОТКРЫВАЛИ", "sec": "с",
+    "foot": ("Журнал сформирован автоматически. Без сканирования, без входа, без атаки: публичные "
+             "источники и публичный сайт компании. Что открыли мы сами, перечислено выше."),
     "guard_intro": ("Ниже перечислено то, что система МОГЛА БЫ заявить, но не стала, потому что "
                     "данных было недостаточно. Это часть метода: отсутствие данных никогда не "
                     "превращается в вывод."),
@@ -69,9 +69,9 @@ EN = {
     "title": "ASSESSMENT RUN LOG", "company": "Company", "started": "Started", "duration": "Duration",
     "lang": "Document language", "phases": "WHAT WAS DONE", "guards": "WHAT THE SYSTEM REFUSED TO CLAIM",
     "audit": "INDEPENDENT REVIEW", "found": "RESULT", "files": "DELIVERABLES",
-    "note": "LIMITS OF THE METHOD", "sec": "s",
-    "foot": ("Generated automatically. The assessment used public sources only: not a single "
-             "request was sent to the company's systems."),
+    "note": "LIMITS OF THE METHOD", "opened": "WHAT WE OPENED", "sec": "s",
+    "foot": ("Generated automatically. No scan, no login, no attack: public sources and the "
+             "company's public website. What we opened ourselves is listed above."),
     "guard_intro": ("Below is what the system COULD have asserted and did not, because the "
                     "evidence was insufficient. That is part of the method: absence of evidence "
                     "never becomes a conclusion."),
@@ -109,7 +109,7 @@ def build(raw, company, lang="ru"):
     lines = raw.splitlines() if isinstance(raw, str) else list(raw or [])
 
     started = ended = None
-    phases, guards, files, audit, qa, tally = [], [], [], [], [], {}
+    phases, guards, files, audit, qa, tally, opened = [], [], [], [], [], {}, []
 
     for ln in lines:
         # str() because the caller may hand us a list containing None. Its own test found this:
@@ -140,6 +140,9 @@ def build(raw, company, lang="ru"):
                                  int(float(j.get("ms", 0)) / 1000), L["sec"]))
             continue
 
+        if s.startswith("CONTACT:"):                           # contact.py: a request of ours to the company itself
+            opened.append("  " + s[8:].strip()[:160])
+            continue
         if s.startswith("QA:"):
             qa.append(_clean(s[3:]))
             continue
@@ -173,6 +176,7 @@ def build(raw, company, lang="ru"):
         out.extend(body)
 
     section(L["phases"], phases[:400])
+    section(L["opened"], list(dict.fromkeys(opened))[:60])
     section(L["guards"], guards[:120], L["guard_intro"])
     if audit:
         rows = ["  %s: %s / %s: %s / %s: %s"

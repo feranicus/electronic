@@ -1,0 +1,1007 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='3000' height='2731' viewBox='0 0 3000 2731'>
+<defs><marker id='ah' markerWidth='10' markerHeight='8' refX='9' refY='4' orient='auto'><path d='M0,0 L10,4 L0,8 z' fill='#c0392b'/></marker><pattern id='grid' width='20' height='20' patternUnits='userSpaceOnUse'><path d='M 20 0 L 0 0 0 20' fill='none' stroke='#eef2f6' stroke-width='1'/></pattern></defs>
+<rect width='3000' height='2731' fill='#ffffff'/><rect width='3000' height='2731' fill='url(#grid)'/>
+<path d='M388.0,888.5 L410.0,888.5 L410.0,873.5 L432.0,873.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M388.0,1202.8 L1410.0,1202.8 L1410.0,840.2 L2432.0,840.2' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M388.0,1553.6 L1410.0,1553.6 L1410.0,914.6 L2432.0,914.6' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M912.0,845.3 L918.0,845.3 L918.0,846.2 L924.0,846.2' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1404.0,911.0 L1410.0,911.0 L1410.0,847.4 L1416.0,847.4' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1896.0,992.4 L2309.0,992.4 L2309.0,1175.5 L2722.0,1175.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1896.0,1286.3 L2309.0,1286.3 L2309.0,881.0 L2722.0,881.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1896.0,1366.7 L2309.0,1366.7 L2309.0,1032.0 L2722.0,1032.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1404.0,1091.4 L1410.0,1091.4 L1410.0,880.7 L1416.0,880.7' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1404.0,1138.2 L2063.0,1138.2 L2063.0,927.8 L2722.0,927.8' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1404.0,986.6 L2063.0,986.6 L2063.0,1296.5 L2722.0,1296.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M1404.0,1489.2 L2063.0,1489.2 L2063.0,1456.0 L2722.0,1456.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M388.0,1047.0 L656.0,1047.0 L656.0,1356.5 L924.0,1356.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<path d='M2388.0,1737.1 L2555.0,1737.1 L2555.0,1547.0 L2722.0,1547.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
+<text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-30 17:50 UTC from git ecc4cf1 (2026-12-30) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<rect x='20.0' y='96.0' width='2960.0' height='398.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
+<rect x='20.0' y='96.0' width='2960.0' height='48.0' rx='6' fill='#2b4a6f'/>
+<text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>THE BUSINESS PROCESS - what happens to one customer</text>
+<text x='30.0' y='132.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>from a company that never heard of us to a paying customer, left to right. The stages under it are the commercial process map, read from pipeline.py</text>
+<rect x='32.0' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='41.0' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>1 FIND PARTNERS</text>
+<text x='41.0' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Sales campaign: own LinkedIn contacts, web</text>
+<text x='41.0' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  search, public list of networks</text>
+<text x='41.0' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>one company = up to 100 points; owner, head</text>
+<text x='41.0' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  of sales, head of partners</text>
+<text x='41.0' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>or warn companies: one flaw of the CVE Radar,</text>
+<text x='41.0' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  who shows it in a country</text>
+<text x='41.0' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: models read the web (Exa) and must</text>
+<text x='41.0' y='298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  quote the sentence</text>
+<text x='41.0' y='313.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code: no quote on the company&#x27;s</text>
+<text x='41.0' y='328.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  own page, no points</text>
+<rect x='361.1' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='370.1' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2 WRITE</text>
+<text x='370.1' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>up to 4 emails from a colleague&#x27;s own</text>
+<text x='370.1' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  mailbox, LinkedIn text ready to send</text>
+<text x='370.1' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>each country has its own rule: email, or only</text>
+<text x='370.1' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  after a yes</text>
+<text x='370.1' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI writes the letter: fixed words</text>
+<text x='370.1' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  plus one fact from their page</text>
+<text x='370.1' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: a person approves the first texts</text>
+<text x='370.1' y='298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  and presses Send on LinkedIn</text>
+<path d='M337.1,249.0 L359.1,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='690.2' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='699.2' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>3 MEET</text>
+<text x='699.2' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a meeting is booked: one card in the Pipeline</text>
+<text x='699.2' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>the minutes (MOM deck) become tasks on</text>
+<text x='699.2' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  tasks.herkos.net (Kaneo) every hour</text>
+<text x='699.2' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>contacts and mails: crm.herkos.net</text>
+<text x='699.2' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (warpdrive)</text>
+<text x='699.2' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='699.2' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: a person</text>
+<path d='M666.2,249.0 L688.2,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1019.3' y='156.0' width='303.1' height='186.0' rx='6' fill='#fff0f6' stroke='#c2185b' stroke-width='3.0'/>
+<text x='1028.3' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>4 SIGN THE NDA</text>
+<text x='1028.3' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>DOCUMENSO, sign.herkos.net: upload the PDF,</text>
+<text x='1028.3' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  both sides sign online</text>
+<text x='1028.3' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>it wakes up when somebody opens the link; the</text>
+<text x='1028.3' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  signed PDF goes to everybody</text>
+<text x='1028.3' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='1028.3' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: the two people who sign; then a</text>
+<text x='1028.3' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  person moves the card</text>
+<path d='M995.3,249.0 L1017.3,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1348.4' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='1357.4' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>5 REGISTER THE DEAL</text>
+<text x='1357.4' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a partner registers one opportunity: price</text>
+<text x='1357.4' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  protection, discount, support</text>
+<text x='1357.4' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>emails find their deal by themselves</text>
+<text x='1357.4' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: 4 models only flag a possible double</text>
+<text x='1357.4' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code: same customer, country and</text>
+<text x='1357.4' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  product = double</text>
+<path d='M1324.4,249.0 L1346.4,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1677.6' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1686.6' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>6 ASSESS WITH HERKOS</text>
+<text x='1686.6' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>name or domain in, decks out: the row below</text>
+<text x='1686.6' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>on the page or in Telegram; White Label puts</text>
+<text x='1686.6' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  the partner&#x27;s name on it</text>
+<text x='1686.6' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: writes the text</text>
+<text x='1686.6' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code: whose server it is and how</text>
+<text x='1686.6' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  bad</text>
+<path d='M1653.6,249.0 L1675.6,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2006.7' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#7a3e9d' stroke-width='1.5'/>
+<text x='2015.7' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>7 PROVE IT</text>
+<text x='2015.7' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Herkos: proof of concept, then a pilot</text>
+<text x='2015.7' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Perseus: 30 days, it only watches; report of</text>
+<text x='2015.7' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  attacks</text>
+<text x='2015.7' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: 4 models propose a protection rule</text>
+<text x='2015.7' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code: 24 h of watching and no</text>
+<text x='2015.7' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  harm to real visitors before a rule may</text>
+<text x='2015.7' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  block</text>
+<path d='M1982.7,249.0 L2004.7,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2335.8' y='156.0' width='303.1' height='186.0' rx='6' fill='#fff0f6' stroke='#c2185b' stroke-width='3.0'/>
+<text x='2344.8' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>8 CONTRACT + MONEY</text>
+<text x='2344.8' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>letter of intent, contract, data agreement:</text>
+<text x='2344.8' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  DOCUMENSO again</text>
+<text x='2344.8' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>invoice and payment happen outside Herkos;</text>
+<text x='2344.8' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  the card shows the stage</text>
+<text x='2344.8' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='2344.8' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: both parties sign; a person moves</text>
+<text x='2344.8' y='283.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  the card</text>
+<path d='M2311.8,249.0 L2333.8,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2664.9' y='156.0' width='303.1' height='186.0' rx='6' fill='#f7f9fc' stroke='#7a3e9d' stroke-width='1.5'/>
+<text x='2673.9' y='175.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>9 RUN + GROW</text>
+<text x='2673.9' y='193.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Perseus learns every day, watches every 10</text>
+<text x='2673.9' y='208.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  minutes and warns by Telegram and email</text>
+<text x='2673.9' y='223.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a new assessment shows what changed; renewal</text>
+<text x='2673.9' y='238.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  or more</text>
+<text x='2673.9' y='253.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: models explain an attack</text>
+<text x='2673.9' y='268.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code blocks; a person renews</text>
+<path d='M2640.9,249.0 L2662.9,249.0' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<text x='32.0' y='368.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>WHERE A DEAL STANDS - the stages of the Pipeline board, three roads. Pink = a signature opens or closes this stage (Documenso). A person moves the card, never a model and never a mail.</text>
+<text x='32.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Partner / channel</text>
+<rect x='202.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='208.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R1 Intro + partner pitch</text>
+<rect x='663.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='669.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R2 NDA</text>
+<rect x='1124.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1130.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R3 Partner PoC + Perseus demo</text>
+<rect x='1585.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1591.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R4 LOI</text>
+<rect x='2046.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='2052.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R5 MPA + onboarding</text>
+<rect x='2507.0' y='378.0' width='453.0' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2513.0' y='394.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>R6 Co-selling</text>
+<text x='32.0' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Herkos (ASM)</text>
+<rect x='202.0' y='410.0' width='268.6' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='208.0' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H0 First contact</text>
+<rect x='478.6' y='410.0' width='268.6' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='484.6' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H1 Discovery meeting + demo</text>
+<rect x='755.2' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='761.2' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H2 Qualification + deal registration</text>
+<rect x='1031.8' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1037.8' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H3 Technical evaluation</text>
+<rect x='1308.4' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1314.4' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H4 Proof of Concept (free)</text>
+<rect x='1585.0' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1591.0' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H5 Letter of Intent</text>
+<rect x='1861.6' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1867.6' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H6 Pilot (paid, customer-facing)</text>
+<rect x='2138.2' y='410.0' width='268.6' height='24.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='2144.2' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H7 Contract</text>
+<rect x='2414.8' y='410.0' width='268.6' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2420.8' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H8 Invoice + payment</text>
+<rect x='2691.4' y='410.0' width='268.6' height='24.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2697.4' y='426.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>H9 Delivery + expansion</text>
+<text x='32.0' y='465.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Perseus (AI SOC)</text>
+<rect x='202.0' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='208.0' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P0 First contact</text>
+<rect x='453.5' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='459.5' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P1 Discovery + live demo</text>
+<rect x='704.9' y='442.0' width='243.5' height='38.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='710.9' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P2 Qualification + deal</text>
+<text x='710.9' y='472.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>  registration</text>
+<rect x='956.4' y='442.0' width='243.5' height='38.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='962.4' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P3 Technical + security review</text>
+<rect x='1207.8' y='442.0' width='243.5' height='38.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1213.8' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P4 Pilot readiness</text>
+<rect x='1459.3' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='1465.3' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P5 Free 30-day pilot (detection</text>
+<text x='1465.3' y='472.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>  only)</text>
+<rect x='1710.7' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='1716.7' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P6 Proposal (+ LOI if wanted)</text>
+<rect x='1962.2' y='442.0' width='243.5' height='38.0' rx='4' fill='#ffd6e7' stroke='#c2185b' stroke-width='1.2'/>
+<text x='1968.2' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P7 Contract</text>
+<rect x='2213.6' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2219.6' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P8 Invoice + payment</text>
+<rect x='2465.1' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2471.1' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P9 Onboarding + enforcement</text>
+<text x='2471.1' y='472.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>  go-live</text>
+<rect x='2716.5' y='442.0' width='243.5' height='38.0' rx='4' fill='#eef4f9' stroke='#5b7ea6' stroke-width='1.2'/>
+<text x='2722.5' y='458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#1d2a3a' text-anchor='start'>P10 Run, review, expand</text>
+<rect x='20.0' y='510.0' width='2960.0' height='217.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
+<rect x='20.0' y='510.0' width='2960.0' height='48.0' rx='6' fill='#2b4a6f'/>
+<text x='30.0' y='529.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>STEP 6 IN DETAIL - what happens to one assessment</text>
+<text x='30.0' y='546.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>the first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login, no attack</text>
+<rect x='32.0' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='41.0' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>1 ASK</text>
+<text x='41.0' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>a name, a domain, a network number, companies</text>
+<text x='41.0' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  they bought</text>
+<text x='41.0' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>anything unclear is asked back</text>
+<text x='41.0' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>under attack right now? then it does not</text>
+<text x='41.0' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  start</text>
+<text x='41.0' y='682.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='41.0' y='697.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: the person who starts it</text>
+<rect x='361.1' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='370.1' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2 DISCOVER</text>
+<text x='370.1' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Shodan, certificates, DNS, network</text>
+<text x='370.1' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  registries: public sources only</text>
+<text x='370.1' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='370.1' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code, with a time limit</text>
+<path d='M337.1,640.5 L359.1,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='690.2' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='699.2' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>3 WHOSE IS IT?</text>
+<text x='699.2' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>confirmed, owner to confirm, or not theirs</text>
+<text x='699.2' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>nearness asks, a name proves</text>
+<text x='699.2' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='699.2' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code; a doubt becomes a question</text>
+<path d='M666.2,640.5 L688.2,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1019.3' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1028.3' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>4 HOW BAD?</text>
+<text x='1028.3' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>severity from what was seen, and from the</text>
+<text x='1028.3' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  CISA list of exploited flaws</text>
+<text x='1028.3' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>CVE Radar: which of the world&#x27;s 30 current</text>
+<text x='1028.3' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  flaws show here</text>
+<text x='1028.3' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='1028.3' y='682.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code</text>
+<path d='M995.3,640.5 L1017.3,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1348.4' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='1357.4' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>5 WRITE</text>
+<text x='1357.4' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>risk, meaning and repair for each finding</text>
+<text x='1357.4' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: in turn: deepseek-v4.1-flash-1214,</text>
+<text x='1357.4' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  openai-gpt-oss-120b, mistral-3-14B,</text>
+<text x='1357.4' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  kimi-k2.6</text>
+<text x='1357.4' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code refuses text that does not</text>
+<text x='1357.4' y='682.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  fit its finding</text>
+<path d='M1324.4,640.5 L1346.4,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='1677.6' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='1686.6' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>6 CHECK</text>
+<text x='1686.6' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>each claim against the evidence</text>
+<text x='1686.6' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>no reader answered: the cover says NOT</text>
+<text x='1686.6' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  AUDITED</text>
+<text x='1686.6' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: another model reads; Jev says yes or</text>
+<text x='1686.6' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  no</text>
+<text x='1686.6' y='682.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code: flags are signals</text>
+<path d='M1653.6,640.5 L1675.6,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2006.7' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='2015.7' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>7 VERSION 1</text>
+<text x='2015.7' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>findings, changes, compliance, geopolitics,</text>
+<text x='2015.7' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  post-quantum: decks on the page</text>
+<text x='2015.7' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='2015.7' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code builds</text>
+<path d='M1982.7,640.5 L2004.7,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2335.8' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='2344.8' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>8 DEEP PASS</text>
+<text x='2344.8' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>starts by itself: the web, then ten times the</text>
+<text x='2344.8' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  time for the sources</text>
+<text x='2344.8' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>steps: read, web, prove, judge, scan, deliver</text>
+<text x='2344.8' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: DeepSeek + Exa ask the web, Jev reads</text>
+<text x='2344.8' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  doubts</text>
+<text x='2344.8' y='682.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: code proves every quote</text>
+<path d='M2311.8,640.5 L2333.8,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='2664.9' y='570.0' width='303.1' height='141.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='2673.9' y='589.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>9 VERSION 2</text>
+<text x='2673.9' y='607.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>better decks and the open questions; an email</text>
+<text x='2673.9' y='622.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  with a link to the person who started it</text>
+<text x='2673.9' y='637.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>AI: no AI</text>
+<text x='2673.9' y='652.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>Decides: the person decides what the</text>
+<text x='2673.9' y='667.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#33475b' text-anchor='start'>  customer gets</text>
+<path d='M2640.9,640.5 L2662.9,640.5' stroke='#c0392b' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>
+<rect x='20.0' y='743.0' width='380.0' height='921.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
+<rect x='20.0' y='743.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
+<text x='30.0' y='762.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
+<text x='30.0' y='779.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>who starts things, and where the code lives</text>
+<rect x='32.0' y='803.0' width='356.0' height='171.0' rx='6' fill='#f7f9fc' stroke='#2b4a6f' stroke-width='1.5'/>
+<text x='41.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Users (browser, 6 UI languages)</text>
+<text x='41.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Colt AEs, partners, s4biz.io staff -&gt;</text>
+<text x='41.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  https://herkos.net (de, en, es, fr, it, pl)</text>
+<text x='41.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Sign-in: colt_auth.email_allowed() gate + email OTP</text>
+<text x='41.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  via Gmail API; admins in colt_auth.ADMIN_EMAILS</text>
+<text x='41.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Pages: Admin, Assistant, Cabinet, Campaign,</text>
+<text x='41.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  ChangePassword, Compliance, Contact, Crm, DealReg,</text>
+<text x='41.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Demo, Experience, Fleet, History, Impressum,</text>
+<text x='41.0' y='945.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Landing, Login, NewAssessment, Partners, Perseus,</text>
+<text x='41.0' y='960.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Pipeline, Privacy, Tasks, WhiteLabel</text>
+<rect x='32.0' y='984.0' width='356.0' height='126.0' rx='6' fill='#f7f9fc' stroke='#2b4a6f' stroke-width='1.5'/>
+<text x='41.0' y='1003.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Telegram</text>
+<text x='41.0' y='1021.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>@colt assess bot: /auth then /assess &lt;company&gt;, live</text>
+<text x='41.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  phase progress (assess-bot/bot.py)</text>
+<text x='41.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Cassandra: pre-sales assistant + help desk</text>
+<text x='41.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (cassandra-bot/cassandra_bot.py)</text>
+<text x='41.0' y='1081.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Alerts, logins, release notes, ship log, CVE watch</text>
+<text x='41.0' y='1096.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  arrive here and by email</text>
+<rect x='32.0' y='1120.0' width='356.0' height='276.0' rx='6' fill='#f7f9fc' stroke='#2b4a6f' stroke-width='1.5'/>
+<text x='41.0' y='1139.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Developers (up to three) - ONE command</text>
+<text x='41.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>python ship.py = branch -&gt; pull request -&gt; gate -&gt;</text>
+<text x='41.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  merge, then it follows GitHub to production</text>
+<text x='41.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (herkos_delivery.svg). This PC deploys nothing;</text>
+<text x='41.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --direct is the emergency road</text>
+<text x='41.0' y='1217.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>flags: --add-developer --aftercare --bots</text>
+<text x='41.0' y='1232.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --break-lock --databases --decommission --direct</text>
+<text x='41.0' y='1247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --dry-run --fast-stage --fix-ci-key --fleet</text>
+<text x='41.0' y='1262.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --going-back --image-owner --joplin --model-bakeoff</text>
+<text x='41.0' y='1277.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --new-inference-key --no-preview --no-stage</text>
+<text x='41.0' y='1292.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --no-test --pr --predeploy --promote --remediate</text>
+<text x='41.0' y='1307.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --retire-stack --rollback --sign --storage --test</text>
+<text x='41.0' y='1322.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --web</text>
+<text x='41.0' y='1337.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>release-logs/ (every run, mailed) | security-reports/</text>
+<text x='41.0' y='1352.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (CVE plan + SBOMs) | preview.py for UI-only changes</text>
+<text x='41.0' y='1367.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>secrets only in gitignored assess-bot/.env +</text>
+<text x='41.0' y='1382.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  cassandra-bot/.env; set_secret.py writes every home</text>
+<rect x='32.0' y='1406.0' width='356.0' height='246.0' rx='6' fill='#f7f9fc' stroke='#24292f' stroke-width='1.5'/>
+<text x='41.0' y='1425.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>GitHub feranicus/electronic (PUBLIC)</text>
+<text x='41.0' y='1443.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>ci.yml: push / PR</text>
+<text x='41.0' y='1458.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>codeql.yml: push / PR / cron 0 6 * * 2</text>
+<text x='41.0' y='1473.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>crm-image.yml: push</text>
+<text x='41.0' y='1488.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>cve-daily.yml: cron 40 5 * * *</text>
+<text x='41.0' y='1503.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>finops-daily.yml: cron 20 6 * * *</text>
+<text x='41.0' y='1518.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>go-rebuild.yml: push</text>
+<text x='41.0' y='1533.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>pipeline.yml: push</text>
+<text x='41.0' y='1548.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>provision-patchwatch.yml: manual</text>
+<text x='41.0' y='1563.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>security.yml: push / PR / cron 0 6 * * 1</text>
+<text x='41.0' y='1578.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>uptime.yml: cron */10 * * * *</text>
+<text x='41.0' y='1593.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>quality-and-secrets = python ship.py --test in</text>
+<text x='41.0' y='1608.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Dockerfile.ci, offline, no secrets</text>
+<text x='41.0' y='1623.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>GHCR images: colt-web, colttechbot, cassandra,</text>
+<text x='41.0' y='1638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  crm-warpdrive</text>
+<rect x='420.0' y='743.0' width='1980.0' height='1043.0' rx='6' fill='#ffffff' stroke='#0e5e6f' stroke-width='2.0'/>
+<rect x='420.0' y='743.0' width='1980.0' height='48.0' rx='6' fill='#0e5e6f'/>
+<text x='430.0' y='762.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PRODUCTION DROPLET 64.225.108.200 - DigitalOcean FRA1, 4 GB / 2 vCPU / 80 GB</text>
+<text x='430.0' y='779.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>21 running images measured 2026-12-23 (9304 SBOM components) | compose projects colt-stack, crm, tasks, jhw, s4biz-stack, videodead (kept parts)</text>
+<rect x='432.0' y='803.0' width='480.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#7a3e9d' stroke-width='1.5'/>
+<text x='441.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Shared Caddy :80/:443 (videodead-caddy-1)</text>
+<text x='441.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>ONE front door for every site: herkos.net, jobhw.org, s4biz.io,</text>
+<text x='441.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  www.herkos.net, www.jobhw.org, www.s4biz.io</text>
+<text x='441.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Caddyfile is GENERATED: /opt/caddyguard/blocks/&lt;project&gt;.caddy -&gt;</text>
+<text x='441.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  validate -&gt; write in place -&gt; admin reload -&gt; compare</text>
+<text x='441.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (deploy/caddyguard/agent.py)</text>
+<text x='441.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>caddyguard.timer every 10 min: self-heal from fragments; patchwatch</text>
+<text x='441.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  refuses to reboot into a bad config</text>
+<rect x='432.0' y='954.0' width='480.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#7a3e9d' stroke-width='1.5'/>
+<text x='441.0' y='973.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Defence in the app, never the firewall</text>
+<text x='441.0' y='991.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>bot gate: scanners get 404, browsers 200; /api/me 401 for every caller</text>
+<text x='441.0' y='1006.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>shield.py + perseus_client.py: inline, deterministic, fails OPEN;</text>
+<text x='441.0' y='1021.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  authenticated sessions never blocked</text>
+<text x='441.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>telemetry.py: one JSON event per request -&gt; events.log -&gt; promtail -&gt;</text>
+<text x='441.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Loki; siege.py public live feed (redacted)</text>
+<text x='441.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>authz_audit.py --local in every ship: every non-public route answers 401</text>
+<text x='441.0' y='1081.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  to a stranger</text>
+<rect x='432.0' y='1105.0' width='480.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#7a3e9d' stroke-width='1.5'/>
+<text x='441.0' y='1124.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Perseus - one brain for every project (perseus/)</text>
+<text x='441.0' y='1142.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>modules: abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py</text>
+<text x='441.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>timers: cycle 04:40 UTC, weekly Sun 05:20, watch every 10 min</text>
+<text x='441.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (four-vendor consensus on one live incident)</text>
+<text x='441.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>models propose, code decides: vet.py barriers + ruleset.can_promote()</text>
+<text x='441.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (24h, 3-of-4 quorum, zero clean hits)</text>
+<text x='441.0' y='1217.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>thin client copied into herkos, jobhw.org and s4biz.io; fleet.py / Fleet</text>
+<text x='441.0' y='1232.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  page proves each is wired and beating</text>
+<rect x='924.0' y='803.0' width='480.0' height='216.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='933.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>colt-web - FastAPI + React 18/Vite (webapp/)</text>
+<text x='933.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>119 HTTP routes (main.py 46, campaign/api.py 25, crmgate.py 10,</text>
+<text x='933.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  pipeline.py 9, leaks.py 8, taskgate.py 8, dealreg.py 7,</text>
+<text x='933.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  campaign/public.py 6), 13 under /api/admin, every one behind</text>
+<text x='933.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  _require_admin / _require_perm</text>
+<text x='933.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>42 backend modules: assessment jobs, compliance, assistant, White Label</text>
+<text x='933.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (brand), Pipeline + deal registration + Gmail sweep, crmgate (OIDC</text>
+<text x='933.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  provider for the CRM), taskgate (Kaneo), Fleet, release_notes,</text>
+<text x='933.0' y='945.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  ship_log, spend_watch, notify (Gmail API; SMTP is blocked)</text>
+<text x='933.0' y='960.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>runs the ENGINE in-process for the web (same /opt/shodan-skill as the</text>
+<text x='933.0' y='975.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  bot)</text>
+<text x='933.0' y='990.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>127.0.0.1:8090 only; image built per release, 32 engine files</text>
+<text x='933.0' y='1005.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  hash-verified after every deploy</text>
+<rect x='924.0' y='1029.0' width='480.0' height='156.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='933.0' y='1048.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Deep pass - version 2 (app/deep)</text>
+<text x='933.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>starts by itself after the first result (3 to 7 min), one at a time, at</text>
+<text x='933.0' y='1081.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  most 25 a day, wall 5400 s</text>
+<text x='933.0' y='1096.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>LangGraph steps: read -&gt; web -&gt; prove -&gt; judge -&gt; scan -&gt; deliver; the</text>
+<text x='933.0' y='1111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  state is on disk, a restart pays no search twice</text>
+<text x='933.0' y='1126.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>web search (Exa behind DigitalOcean) by DeepSeek, code proves quote,</text>
+<text x='933.0' y='1141.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  domain and registry; Jev reads the doubtful ones</text>
+<text x='933.0' y='1156.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>delivers version 2 beside version 1, questions with their source, and a</text>
+<text x='933.0' y='1171.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  mail with a link to who started it</text>
+<rect x='924.0' y='1195.0' width='480.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='933.0' y='1214.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Sales campaign (app/campaign)</text>
+<text x='933.0' y='1232.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>finds partner companies, proves their people, writes, sends from our own</text>
+<text x='933.0' y='1247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  mailboxes after a person&#x27;s yes, hears a no</text>
+<text x='933.0' y='1262.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>door.py: its own daily purse and the one way to the web search; jobhw/ =</text>
+<text x='933.0' y='1277.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  files copied from jobhw.org with a passport</text>
+<rect x='924.0' y='1301.0' width='480.0' height='111.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='933.0' y='1320.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>colt-assessbot + colt-cassandra (colt-stack)</text>
+<text x='933.0' y='1338.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>assess-bot/Dockerfile carries the SAME engine (two delivery paths, both</text>
+<text x='933.0' y='1353.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  verified)</text>
+<text x='933.0' y='1368.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>cassandra: Playwright + the model chain, MEDDPICC coaching, outreach</text>
+<text x='933.0' y='1383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  drafts</text>
+<text x='933.0' y='1398.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>colt-promtail ships their events to the shared Loki</text>
+<rect x='924.0' y='1422.0' width='480.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
+<text x='933.0' y='1441.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>State (SQLite on named volumes, never in git)</text>
+<text x='933.0' y='1459.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>colt_webdata: colt.sqlite (jobs, deals, deal mail, notes, roles, users)</text>
+<text x='933.0' y='1474.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>colt_events: events.log, cost_ledger.sqlite, perseus_*.json, beats</text>
+<text x='933.0' y='1489.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>dbbackup 03:17 UTC: gzip + integrity check + restore test + DO Spaces;</text>
+<text x='933.0' y='1504.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  logship hourly -&gt; Spaces</text>
+<rect x='1416.0' y='803.0' width='480.0' height='111.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1425.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>1. Scope (no scan, no login)</text>
+<text x='1425.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>seedparse.py: &#x27;AS37517, alou.cv&#x27; -&gt; --seed + --asn + --domain</text>
+<text x='1425.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>clarify.py asks when the target owns address space; psl.py = registrable</text>
+<text x='1425.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  domain (eTLD+1)</text>
+<text x='1425.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>scope_deny.py: shorteners/social/platforms; group_discovery.py: published</text>
+<text x='1425.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  group structure</text>
+<rect x='1416.0' y='924.0' width='480.0' height='171.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1425.0' y='943.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2. Recon + ownership gates (shodan_recon.py)</text>
+<text x='1425.0' y='961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Shodan search + host lookups, crt.sh/CertSpotter CT (paged), DNS probes,</text>
+<text x='1425.0' y='976.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  RIPEstat/PeeringDB (bgp_resilience.py)</text>
+<text x='1425.0' y='991.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>brand tokens must be RARE (anchor_tokens measured), a pivot must PROVE</text>
+<text x='1425.0' y='1006.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  ownership, the hoster is never the target</text>
+<text x='1425.0' y='1021.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>three answers: confirmed / owner to confirm (asked, never counted) / not</text>
+<text x='1425.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  theirs (dropped with a reason)</text>
+<text x='1425.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>kev.py: CISA&#x27;s list of exploited flaws, loaded daily; places.py: the</text>
+<text x='1425.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  country a host name says</text>
+<text x='1425.0' y='1081.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>bounded: ReconBudget; refusals are recon_denied, never an empty estate</text>
+<rect x='1416.0' y='1105.0' width='480.0' height='111.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1425.0' y='1124.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>3. Classify + passive checks</text>
+<text x='1425.0' y='1142.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>classify(): edge appliances, PBX, NAS, secrets managers, SNMP...;</text>
+<text x='1425.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  email_auth.py (SPF/DMARC/DKIM presence), cert_intel.py (CAA, revoked,</text>
+<text x='1425.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  expired), naming.py</text>
+<text x='1425.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Report 5 (build.py, checks.py, export.py, inventory.py, rules.py,</text>
+<text x='1425.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  score.py): TLS/SSH post-quantum readiness, CBOM (CycloneDX 1.6)</text>
+<rect x='1416.0' y='1226.0' width='480.0' height='201.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1425.0' y='1245.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>4. Enrich - the ONLY model chokepoint</text>
+<text x='1425.0' y='1263.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>chain (enrich._FALLBACKS): deepseek-v4.1-flash-1214 -&gt;</text>
+<text x='1425.0' y='1278.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  openai-gpt-oss-120b -&gt; mistral-3-14B -&gt; kimi-k2.6</text>
+<text x='1425.0' y='1293.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>slim_payload() only, grounded() rejects prose that names nothing of its</text>
+<text x='1425.0' y='1308.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  finding, _audit_cves strips invented CVEs</text>
+<text x='1425.0' y='1323.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>enrich_parallel.py shards sized per model throughput; llm_meter.py prices</text>
+<text x='1425.0' y='1338.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  every call BEFORE it is made</text>
+<text x='1425.0' y='1353.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>claims.py: code removes sentences the evidence does not carry (a cloud,</text>
+<text x='1425.0' y='1368.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  malware, a CVE nobody saw)</text>
+<text x='1425.0' y='1383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>audit_fp.py: every finding is read by a model that did not write it, and</text>
+<text x='1425.0' y='1398.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  by Jev (jev.py, typesafe-jev-1.13.0), which never writes. A vote, never</text>
+<text x='1425.0' y='1413.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  a decision; nobody read it = NOT AUDITED on the cover</text>
+<rect x='1416.0' y='1437.0' width='480.0' height='156.0' rx='6' fill='#f7f9fc' stroke='#b5651d' stroke-width='1.5'/>
+<text x='1425.0' y='1456.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>5. Artifacts (pptxgenjs + HTML)</text>
+<text x='1425.0' y='1474.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>builders: build_cbiq_deck.js, build_compliance_deck.js,</text>
+<text x='1425.0' y='1489.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js,</text>
+<text x='1425.0' y='1504.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js</text>
+<text x='1425.0' y='1519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>document languages: en, de, pt, ru (deck_langs.doc_langs() fails closed)</text>
+<text x='1425.0' y='1534.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>compliance: EU (NIS2/CRA/AI Act) and CA (OSFI, PIPEDA, Law 25...), chosen</text>
+<text x='1425.0' y='1549.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  from the target country</text>
+<text x='1425.0' y='1564.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>proteus.py: a partner&#x27;s own PowerPoint becomes the theme (White Label);</text>
+<text x='1425.0' y='1579.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  outputs listed in /api/assess</text>
+<rect x='1908.0' y='803.0' width='480.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='1917.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>CRM - crm.herkos.net (deploy/crm)</text>
+<text x='1917.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>warpdrive v2.31.1 + gmail-quota.patch (deploy/crm/VERSION): crm-app,</text>
+<text x='1917.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  crm-ws, crm-worker, crm-postgres, crm-garage (S3)</text>
+<text x='1917.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>sign-in: herkos.net code via crmgate OIDC (RS256 id_token); Gmail sync</text>
+<text x='1917.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  for @s4biz.io mailboxes</text>
+<text x='1917.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>crm-sync every 5 min (roster in, snapshot out to Admin -&gt; CRM),</text>
+<text x='1917.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  crm-backup 03:52 UTC; crmboard.watch_mail tells once when a mailbox</text>
+<text x='1917.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  stops syncing</text>
+<rect x='1908.0' y='954.0' width='480.0' height='126.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='1917.0' y='973.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Tasks - tasks.herkos.net (Kaneo, deploy/tasks)</text>
+<text x='1917.0' y='991.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>tasks-kaneo 2.53.0 + tasks-postgres; sign-in through taskgate (herkos.net</text>
+<text x='1917.0' y='1006.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  code)</text>
+<text x='1917.0' y='1021.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>tasks-sync every 5 min, tasks-backup 03:37 UTC; Admin -&gt; Kaneo tab</text>
+<text x='1917.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>momtasks.py (operator&#x27;s PC, hourly Windows task via pctask.py): MOM deck</text>
+<text x='1917.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  action items -&gt; app/mom_tasks.py in colt-web -&gt; Kaneo project MOM, each</text>
+<text x='1917.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  once (no model)</text>
+<rect x='1908.0' y='1090.0' width='480.0' height='126.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='1917.0' y='1109.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Joplin - private notes (deploy/joplin)</text>
+<text x='1917.0' y='1127.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>joplin/server:3.8.1 on 127.0.0.1:22300 only; tailscale serve publishes it</text>
+<text x='1917.0' y='1142.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  inside the operator&#x27;s Tailscale network as herkos-server, nothing on</text>
+<text x='1917.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  the internet</text>
+<text x='1917.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>python ship.py --joplin installs or repairs; joplin-nightly *-*-*</text>
+<text x='1917.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  02:50:00: backup, restore test, off-box copy, health, Tailscale key</text>
+<text x='1917.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  expiry</text>
+<rect x='1908.0' y='1226.0' width='480.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#2e7d32' stroke-width='1.5'/>
+<text x='1917.0' y='1245.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Sibling projects on the same droplet (own repos, own ship.py)</text>
+<text x='1917.0' y='1263.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>jobhw.org: jhw-web + ever-jobs (job search engine); its 24/7 apply agent</text>
+<text x='1917.0' y='1278.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  runs on the twin</text>
+<text x='1917.0' y='1293.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>s4biz.io: s4biz-web + s4biz-promtail; holds its own copy of the inference</text>
+<text x='1917.0' y='1308.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  key (import_secrets.py)</text>
+<rect x='1908.0' y='1332.0' width='480.0' height='186.0' rx='6' fill='#f7f9fc' stroke='#5d4037' stroke-width='1.5'/>
+<text x='1917.0' y='1351.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Observability (shared, VideoDead&#x27;s stack kept)</text>
+<text x='1917.0' y='1369.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>videodead-loki-1: the ONE Loki every promtail pushes to; Grafana at</text>
+<text x='1917.0' y='1384.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  herkos.net/observe; Prometheus, cAdvisor, node-exporter</text>
+<text x='1917.0' y='1399.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>VideoDead app half removed 20 Dec 2026 except api + redis (its caddy</text>
+<text x='1917.0' y='1414.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  declares depends_on api)</text>
+<text x='1917.0' y='1429.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>deploy/estate/agent.py: --collect measures containers, disk, sites and</text>
+<text x='1917.0' y='1444.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  backups into Loki (job=estate); --grafana installs the boards of</text>
+<text x='1917.0' y='1459.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  deploy/estate/boards.py (herkos.net, jobhw.org, s4biz.io) and proves</text>
+<text x='1917.0' y='1474.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  each panel</text>
+<text x='1917.0' y='1489.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>deploy/estate/storage.py: needed / way back / junk / you decide; ship.py</text>
+<text x='1917.0' y='1504.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  cleans junk and reports both droplets (deploy/estate/report.py)</text>
+<rect x='1908.0' y='1528.0' width='480.0' height='246.0' rx='6' fill='#f7f9fc' stroke='#455a64' stroke-width='1.5'/>
+<text x='1917.0' y='1547.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Host systemd timers (installed by ship.py)</text>
+<text x='1917.0' y='1565.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>caddyguard: 10min</text>
+<text x='1917.0' y='1580.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>critfix: hourly</text>
+<text x='1917.0' y='1595.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>crm: *-*-* 03:52:00, 5min</text>
+<text x='1917.0' y='1610.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>dbbackup: *-*-* 03:17:00</text>
+<text x='1917.0' y='1625.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>estate-storage: *-*-* 02:20:00</text>
+<text x='1917.0' y='1640.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>import_dashboard: *:0/5</text>
+<text x='1917.0' y='1655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>joplin-nightly: *-*-* 02:50:00</text>
+<text x='1917.0' y='1670.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>logship: *-*-* *:07:00</text>
+<text x='1917.0' y='1685.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>mailsweep: *:0/15</text>
+<text x='1917.0' y='1700.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>patchwatch: *-*-01/3 04:17:00</text>
+<text x='1917.0' y='1715.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>perseus: *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC</text>
+<text x='1917.0' y='1730.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>tasks: *-*-* 03:37:00, 5min</text>
+<text x='1917.0' y='1745.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>cvewatch: CycloneDX SBOM per image id in /var/lib/cvewatch/sbom,</text>
+<text x='1917.0' y='1760.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  re-scanned daily by Trivy</text>
+<rect x='2420.0' y='743.0' width='270.0' height='500.0' rx='6' fill='#ffffff' stroke='#8e6c00' stroke-width='2.0'/>
+<rect x='2420.0' y='743.0' width='270.0' height='48.0' rx='6' fill='#8e6c00'/>
+<text x='2430.0' y='762.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>STAGING TWIN</text>
+<text x='2430.0' y='779.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>165.245.244.174, same size/image/region</text>
+<rect x='2432.0' y='803.0' width='246.0' height='186.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='2441.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Staging gate (stagegate.py)</text>
+<text x='2441.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>the SAME image production gets,</text>
+<text x='2441.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  synthetic data only</text>
+<text x='2441.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>deterministic checks: n/a (no</text>
+<text x='2441.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  release log here)</text>
+<text x='2441.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>then a REAL reboot and every check</text>
+<text x='2441.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  again</text>
+<text x='2441.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>4-model review panel: advisory,</text>
+<text x='2441.0' y='945.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  never overrides a check</text>
+<text x='2441.0' y='960.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>teamlock.py: one deploy lock for all</text>
+<text x='2441.0' y='975.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  writers</text>
+<rect x='2432.0' y='999.0' width='246.0' height='81.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='2441.0' y='1018.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>jobhw.org autopilot twin</text>
+<text x='2441.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>compose jhw-autopilot: browsers +</text>
+<text x='2441.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  worker + stagehand + bot; released</text>
+<text x='2441.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  by jobhw.org&#x27;s ship.py --autopilot</text>
+<rect x='2432.0' y='1090.0' width='246.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#8e6c00' stroke-width='1.5'/>
+<text x='2441.0' y='1109.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>DOCUMENSO - signing</text>
+<text x='2441.0' y='1127.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>sign.herkos.net (deploy/sign): NDAs</text>
+<text x='2441.0' y='1142.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  and contracts, steps 4 and 8</text>
+<text x='2441.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  above; awake only while somebody</text>
+<text x='2441.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  signs, asleep during a release</text>
+<text x='2441.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  test</text>
+<text x='2441.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>python ship.py --sign installs or</text>
+<text x='2441.0' y='1217.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  repairs</text>
+<rect x='2710.0' y='743.0' width='270.0' height='925.0' rx='6' fill='#ffffff' stroke='#37474f' stroke-width='2.0'/>
+<rect x='2710.0' y='743.0' width='270.0' height='48.0' rx='6' fill='#37474f'/>
+<text x='2720.0' y='762.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>EXTERNAL</text>
+<text x='2720.0' y='779.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>everything not on our boxes</text>
+<rect x='2722.0' y='803.0' width='246.0' height='156.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='822.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>DO Serverless Inference</text>
+<text x='2731.0' y='840.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>https://inference.do-ai.run/v1, one</text>
+<text x='2731.0' y='855.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  key (OPENAI_API_KEY)</text>
+<text x='2731.0' y='870.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: deepseek-v4.1-flash-1214</text>
+<text x='2731.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: openai-gpt-oss-120b</text>
+<text x='2731.0' y='900.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: mistral-3-14B</text>
+<text x='2731.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model: kimi-k2.6</text>
+<text x='2731.0' y='930.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>web search tool: Exa, for the deep</text>
+<text x='2731.0' y='945.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  pass and the Sales campaign</text>
+<rect x='2722.0' y='969.0' width='246.0' height='126.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='988.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Jev - the judge</text>
+<text x='2731.0' y='1006.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>DigitalOcean System One API (jev.py:</text>
+<text x='2731.0' y='1021.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  URL)</text>
+<text x='2731.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>model typesafe-jev-1.13.0</text>
+<text x='2731.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>yes / no with a probability, writes</text>
+<text x='2731.0' y='1066.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  no text; own key JEV_API_KEY,</text>
+<text x='2731.0' y='1081.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  shared with jobhw.org</text>
+<rect x='2722.0' y='1105.0' width='246.0' height='141.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1124.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Passive sources</text>
+<text x='2731.0' y='1142.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Shodan (plan read from api-info),</text>
+<text x='2731.0' y='1157.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  crt.sh + CertSpotter, RIPEstat,</text>
+<text x='2731.0' y='1172.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  PeeringDB, public DNS</text>
+<text x='2731.0' y='1187.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>CVE Radar: CISA KEV, ENISA EUVD,</text>
+<text x='2731.0' y='1202.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  FIRST EPSS, NIST NVD, BSI</text>
+<text x='2731.0' y='1217.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Leak watch: RansomLook, Have I Been</text>
+<text x='2731.0' y='1232.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  Pwned (breach list), CERT Polska</text>
+<rect x='2722.0' y='1256.0' width='246.0' height='81.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1275.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Google Workspace s4biz.io</text>
+<text x='2731.0' y='1293.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>Gmail API: OTP, alerts, release</text>
+<text x='2731.0' y='1308.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  notes, ship log, CVE plan, deal</text>
+<text x='2731.0' y='1323.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  mail sweep, CRM sync</text>
+<rect x='2722.0' y='1347.0' width='246.0' height='51.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Telegram Bot API</text>
+<text x='2731.0' y='1384.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>bots + operator alerts</text>
+<rect x='2722.0' y='1408.0' width='246.0' height='96.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1427.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>DO Spaces + DO API</text>
+<text x='2731.0' y='1445.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>colt-backups: databases, Kaneo, CRM,</text>
+<text x='2731.0' y='1460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  security logs</text>
+<text x='2731.0' y='1475.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>billing API: cost_report.py</text>
+<text x='2731.0' y='1490.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  --reconcile daily</text>
+<rect x='2722.0' y='1514.0' width='246.0' height='66.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1533.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>OSV + Trivy DB</text>
+<text x='2731.0' y='1551.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>advisories for code (OSV) and images</text>
+<text x='2731.0' y='1566.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  (Trivy)</text>
+<rect x='2722.0' y='1590.0' width='246.0' height='66.0' rx='6' fill='#f7f9fc' stroke='#37474f' stroke-width='1.5'/>
+<text x='2731.0' y='1609.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Squarespace DNS</text>
+<text x='2731.0' y='1627.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>herkos.net records (console only, no</text>
+<text x='2731.0' y='1642.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  API)</text>
+<circle cx='388.0' cy='888.5' r='9' fill='#c0392b'/>
+<text x='388.0' y='892.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>1</text>
+<circle cx='432.0' cy='873.5' r='9' fill='#c0392b'/>
+<text x='432.0' y='877.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>1</text>
+<circle cx='388.0' cy='1202.8' r='9' fill='#c0392b'/>
+<text x='388.0' y='1206.8' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>2</text>
+<circle cx='2432.0' cy='840.2' r='9' fill='#c0392b'/>
+<text x='2432.0' y='844.2' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>2</text>
+<circle cx='388.0' cy='1553.6' r='9' fill='#c0392b'/>
+<text x='388.0' y='1557.6' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>3</text>
+<circle cx='2432.0' cy='914.6' r='9' fill='#c0392b'/>
+<text x='2432.0' y='918.6' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>3</text>
+<circle cx='912.0' cy='845.3' r='9' fill='#c0392b'/>
+<text x='912.0' y='849.3' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>4</text>
+<circle cx='924.0' cy='846.2' r='9' fill='#c0392b'/>
+<text x='924.0' y='850.2' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>4</text>
+<circle cx='1404.0' cy='911.0' r='9' fill='#c0392b'/>
+<text x='1404.0' y='915.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>5</text>
+<circle cx='1416.0' cy='847.4' r='9' fill='#c0392b'/>
+<text x='1416.0' y='851.4' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>5</text>
+<circle cx='1896.0' cy='992.4' r='9' fill='#c0392b'/>
+<text x='1896.0' y='996.4' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>6</text>
+<circle cx='2722.0' cy='1175.5' r='9' fill='#c0392b'/>
+<text x='2722.0' y='1179.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>6</text>
+<circle cx='1896.0' cy='1286.3' r='9' fill='#c0392b'/>
+<text x='1896.0' y='1290.3' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>7</text>
+<circle cx='2722.0' cy='881.0' r='9' fill='#c0392b'/>
+<text x='2722.0' y='885.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>7</text>
+<circle cx='1896.0' cy='1366.7' r='9' fill='#c0392b'/>
+<text x='1896.0' y='1370.7' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>8</text>
+<circle cx='2722.0' cy='1032.0' r='9' fill='#c0392b'/>
+<text x='2722.0' y='1036.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>8</text>
+<circle cx='1404.0' cy='1091.4' r='9' fill='#c0392b'/>
+<text x='1404.0' y='1095.4' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>9</text>
+<circle cx='1416.0' cy='880.7' r='9' fill='#c0392b'/>
+<text x='1416.0' y='884.7' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>9</text>
+<circle cx='1404.0' cy='1138.2' r='9' fill='#c0392b'/>
+<text x='1404.0' y='1142.2' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>10</text>
+<circle cx='2722.0' cy='927.8' r='9' fill='#c0392b'/>
+<text x='2722.0' y='931.8' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>10</text>
+<circle cx='1404.0' cy='986.6' r='9' fill='#c0392b'/>
+<text x='1404.0' y='990.6' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>11</text>
+<circle cx='2722.0' cy='1296.5' r='9' fill='#c0392b'/>
+<text x='2722.0' y='1300.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>11</text>
+<circle cx='1404.0' cy='1489.2' r='9' fill='#c0392b'/>
+<text x='1404.0' y='1493.2' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>12</text>
+<circle cx='2722.0' cy='1456.0' r='9' fill='#c0392b'/>
+<text x='2722.0' y='1460.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>12</text>
+<circle cx='388.0' cy='1047.0' r='9' fill='#c0392b'/>
+<text x='388.0' y='1051.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>13</text>
+<circle cx='924.0' cy='1356.5' r='9' fill='#c0392b'/>
+<text x='924.0' y='1360.5' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>13</text>
+<circle cx='2388.0' cy='1737.1' r='9' fill='#c0392b'/>
+<text x='2388.0' y='1741.1' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>14</text>
+<circle cx='2722.0' cy='1547.0' r='9' fill='#c0392b'/>
+<text x='2722.0' y='1551.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='bold' fill='#ffffff' text-anchor='middle'>14</text>
+<rect x='20.0' y='1816.0' width='1470.0' height='141.0' rx='6' fill='#fffaf9' stroke='#c0392b' stroke-width='1.5'/>
+<text x='29.0' y='1835.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Flows (numbered badges on the diagram)</text>
+<text x='29.0' y='1853.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>1 HTTPS: users -&gt; shared Caddy</text>
+<text x='29.0' y='1868.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>2 --direct only (emergency): developers -&gt; staging gate</text>
+<text x='29.0' y='1883.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>3 pipeline.yml: GitHub -&gt; staging gate</text>
+<text x='29.0' y='1898.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>4 reverse_proxy: shared Caddy -&gt; colt-web</text>
+<text x='29.0' y='1913.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>5 assessment job: colt-web -&gt; engine</text>
+<text x='29.0' y='1928.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>6 passive queries: recon -&gt; passive sources</text>
+<text x='29.0' y='1943.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>7 4-model chain: enrich + audit -&gt; DO inference</text>
+<rect x='1510.0' y='1816.0' width='1470.0' height='141.0' rx='6' fill='#fffaf9' stroke='#c0392b' stroke-width='1.5'/>
+<text x='1519.0' y='1835.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Flows (continued)</text>
+<text x='1519.0' y='1853.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>8 second reader: enrich + audit -&gt; Jev</text>
+<text x='1519.0' y='1868.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>9 long run: deep pass -&gt; engine</text>
+<text x='1519.0' y='1883.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>10 web search: deep pass -&gt; DO inference</text>
+<text x='1519.0' y='1898.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>11 Gmail API: colt-web -&gt; Gmail API</text>
+<text x='1519.0' y='1913.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>12 nightly backup: state -&gt; DO Spaces</text>
+<text x='1519.0' y='1928.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>13 bot API: Telegram -&gt; bots</text>
+<text x='1519.0' y='1943.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>14 Trivy / OSV: host timers -&gt; OSV / Trivy DB</text>
+<rect x='20.0' y='1971.0' width='2960.0' height='66.0' rx='6' fill='#fafafa' stroke='#9e9e9e' stroke-width='1.5' stroke-dasharray='6,4'/>
+<text x='29.0' y='1990.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Retired (estate.RETIRED; stackretire.RETIRABLE)</text>
+<text x='29.0' y='2008.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>hosts: cybergod.ai (2026-12-17, not renewed; resolves to the registrar&#x27;s parking since; canonical host is herkos.net); godeyes.ai (2026-11-21, domain not renewed; Grafana moved to cybergod.ai/observe); jev.best (2026-11-19, project ended); jobhuntwow.com (2026-12-06, domain no longer ours; canonical host moved to jobhw.org); klimaanlage-montieren.de (2026-11-19, project ended); klimaanlage-preise.de (2026-11-19, project ended)</text>
+<text x='29.0' y='2023.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>stacks retired from the droplet: amnezia, jev, videodead-app</text>
+<rect x='20.0' y='2061.0' width='2960.0' height='606.0' rx='6' fill='#ffffff' stroke='#24292f' stroke-width='2.0'/>
+<text x='32.0' y='2083.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#1d2a3a' text-anchor='start'>EVERY PART, FOUND BY CODE AT THIS RELEASE - 153 parts, 39 came in the last 30 days before the newest one (green). What each one does: HERKOS_ARCHITECTURE.md, chapter 19</text>
+<text x='32.0' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>APPLICATION (webapp/backend/app): 44</text>
+<text x='32.0' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>abuse_report.py</text>
+<text x='150.0' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, ...</text>
+<text x='32.0' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>alerts.py</text>
+<text x='106.8' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs in-memory sliding-window detection rules that send Telegram and email ...</text>
+<text x='32.0' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>asset_trace.py</text>
+<text x='142.8' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Records whether a browser engine rendered a page, and may only confirm a ...</text>
+<text x='32.0' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>assistant.py</text>
+<text x='128.4' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Calls a DeepSeek LLM with a MEDDPICC, outreach and help-desk system prompt, ...</text>
+<text x='32.0' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>attack_digest.py</text>
+<text x='157.2' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds a daily attack digest whose unknowns() reads the event log for ...</text>
+<text x='32.0' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>auth.py</text>
+<text x='92.4' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Provides an in-memory colt_auth.Auth instance using email as uid and signed ...</text>
+<text x='32.0' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>brand.py</text>
+<text x='99.6' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>White Label storage: one partner brand per user, shared by the web app and the bots.</text>
+<rect x='28.0' y='2235.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>campaign/</text>
+<text x='106.8' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Finds companies that can become partners, proves their people, writes, waits and ...</text>
+<text x='32.0' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>client_truth.py</text>
+<text x='150.0' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reads one already-written evt=http record and returns a list of reasons ...</text>
+<rect x='28.0' y='2269.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crmboard.py</text>
+<text x='121.2' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>who may use the CRM (warpdrive, crm.herkos.net), who administers it, and what ...</text>
+<rect x='28.0' y='2286.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crmgate.py</text>
+<text x='114.0' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Gates crm.herkos.net behind herkos.net sign-in using strict OpenID Connect, ...</text>
+<text x='32.0' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>daily_report.py</text>
+<text x='150.0' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, ...</text>
+<text x='32.0' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dealmatch.py</text>
+<text x='128.4' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess.</text>
+<text x='32.0' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dealreg.py</text>
+<text x='114.0' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>deal registration: a reseller tells us about a large deal BEFORE it closes, and ...</text>
+<text x='32.0' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dealreg_panel.py</text>
+<text x='157.2' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Gives a four-model second opinion on whether two registrations are the ...</text>
+<rect x='28.0' y='2371.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>deep/</text>
+<text x='78.0' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Takes a second, long look at a company after the first result is on the page, with ...</text>
+<text x='32.0' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>fleet.py</text>
+<text x='99.6' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Answers per project whether the security sidecar is connected and watched, ...</text>
+<text x='32.0' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>geoip.py</text>
+<text x='99.6' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Looks up visitor country from a lazily fetched DB-IP Lite database in /data, ...</text>
+<text x='32.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>gmail_read.py</text>
+<text x='135.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reads Workspace mailboxes via the existing service account with domain-wide ...</text>
+<text x='32.0' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ip_reputation.py</text>
+<text x='157.2' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Classifies an address as residential, hoster, VPN, bulletproof, cloud ...</text>
+<rect x='28.0' y='2456.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>leaks.py</text>
+<text x='99.6' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Compares customer and supplier names against RansomLook, Have I Been Pwned and ...</text>
+<text x='32.0' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>llm_guard.py</text>
+<text x='128.4' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Marks untrusted text as data before it enters a prompt and checks model ...</text>
+<text x='32.0' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>main.py</text>
+<text x='92.4' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>FastAPI backend for Cybergod.ai that handles zero-trust login, streams assessment ...</text>
+<rect x='28.0' y='2507.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='32.0' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>mom_tasks.py</text>
+<text x='128.4' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Creates Kaneo tasks from MOM action items once each, using the Kaneo API and ...</text>
+<text x='32.0' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>notify.py</text>
+<text x='106.8' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sends alerts to humans through the Gmail API and the Telegram bot token, and ...</text>
+<text x='32.0' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus_client.py</text>
+<text x='164.4' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The only file copied into each project; it reads the hub blocklist and ...</text>
+<text x='32.0' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline.py</text>
+<text x='121.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The channel sales board for deals, stages, notes and filed mail, reusing the ...</text>
+<text x='32.0' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>release_notes.py</text>
+<text x='157.2' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Has the same four panel models write release notes from facts piped in ...</text>
+<text x='32.0' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>security_headers.py</text>
+<text x='178.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Adds HSTS, CSP, X-Frame-Options, X-Content-Type-Options, ...</text>
+<text x='32.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>settings.py</text>
+<text x='121.2' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Central configuration for the web app backend, read from environment ...</text>
+<text x='32.0' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shield.py</text>
+<text x='106.8' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Deterministic inline active defence for cybergod.ai that enforces HTTP-layer ...</text>
+<text x='626.4' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shield_console.py</text>
+<text x='758.8' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sends attack alerts on Telegram with buttons for auto actions, ...</text>
+<text x='626.4' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shield_panel.py</text>
+<text x='744.4' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>the SAME four models, now reviewing what the shield did.</text>
+<text x='626.4' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shield_tuning.py</text>
+<text x='751.6' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Stores the six numeric threshold keys the model panel may propose, ...</text>
+<rect x='622.4' y='2150.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='626.4' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ship_log.py</text>
+<text x='715.6' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Delivers the full ship.py console log as a file to email and Telegram, ...</text>
+<text x='626.4' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>siege.py</text>
+<text x='694.0' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Live attack feed for the public siege page - redacted at the source.</text>
+<text x='626.4' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>slow_store.py</text>
+<text x='730.0' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Stores long-horizon scan evidence in SQLite on the persistent colt_events ...</text>
+<text x='626.4' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>spend_watch.py</text>
+<text x='737.2' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Detects AI Serverless spend spikes against the account&#x27;s own baseline ...</text>
+<text x='626.4' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>store.py</text>
+<text x='694.0' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>A tiny SQLite store for assessment history keyed by user email, holding only job ...</text>
+<rect x='622.4' y='2235.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='626.4' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>taskboard.py</text>
+<text x='722.8' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the Kaneo board roster and snapshot in colt-web&#x27;s /data volume, where ...</text>
+<rect x='622.4' y='2252.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='626.4' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>taskgate.py</text>
+<text x='715.6' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Provides herkos.net&#x27;s own sign-in in front of tasks.herkos.net, with a ...</text>
+<text x='626.4' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>telemetry.py</text>
+<text x='722.8' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Emits one JSON event per HTTP request to stdout and EVENTS_LOG, flowing ...</text>
+<text x='626.4' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>threat_intel.py</text>
+<text x='744.4' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns raw evt=http and security_alert lines into an attacker-centric ...</text>
+<text x='626.4' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>visitors.py</text>
+<text x='715.6' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Emails and Telegrams when a real person opens the site, and returns 404 to ...</text>
+<text x='626.4' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>PAGES (webapp/frontend/src/pages): 23</text>
+<text x='626.4' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Admin</text>
+<text x='672.4' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server functions adminDeleteUser, ...</text>
+<text x='626.4' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Assistant</text>
+<text x='701.2' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server function assist.</text>
+<text x='626.4' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Cabinet</text>
+<text x='686.8' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server function getMe.</text>
+<rect x='622.4' y='2388.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='626.4' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Campaign</text>
+<text x='694.0' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server functions delJSON, getJSON, ...</text>
+<text x='626.4' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ChangePassword</text>
+<text x='737.2' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server function changePassword.</text>
+<text x='626.4' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Compliance</text>
+<text x='708.4' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls assessCancel, assessClarify, ...</text>
+<text x='626.4' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Contact</text>
+<text x='686.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that makes no calls to the server.</text>
+<rect x='622.4' y='2456.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='626.4' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Crm</text>
+<text x='658.0' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls adminCrm, adminCrmDisable and adminCrmUpsert on ...</text>
+<text x='626.4' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>DealReg</text>
+<text x='686.8' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls getJSON and postJSON on the server.</text>
+<text x='626.4' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Demo</text>
+<text x='665.2' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that makes no calls to the server.</text>
+<text x='626.4' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Experience</text>
+<text x='708.4' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that makes no calls to the server.</text>
+<text x='626.4' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Fleet</text>
+<text x='672.4' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls adminFleet on the server.</text>
+<text x='626.4' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>History</text>
+<text x='686.8' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls getHistory on the server.</text>
+<text x='626.4' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Impressum</text>
+<text x='701.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that makes no calls to the server.</text>
+<text x='626.4' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Landing</text>
+<text x='686.8' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that makes no calls to the server.</text>
+<text x='626.4' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Login</text>
+<text x='672.4' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server authBegin, authVerify, and getMe.</text>
+<text x='626.4' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>NewAssessment</text>
+<text x='730.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server ackPrivacy, assessCancel, ...</text>
+<text x='626.4' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Partners</text>
+<text x='694.0' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application without calls of the server.</text>
+<rect x='1216.8' y='2099.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Perseus</text>
+<text x='1281.2' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application without calls of the server.</text>
+<text x='1220.8' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Pipeline</text>
+<text x='1288.4' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server delJSON, getJSON, patchJSON, ...</text>
+<text x='1220.8' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Privacy</text>
+<text x='1281.2' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application without calls of the server.</text>
+<rect x='1216.8' y='2150.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Tasks</text>
+<text x='1266.8' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server adminTasks, adminTasksDisable, and ...</text>
+<text x='1220.8' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>WhiteLabel</text>
+<text x='1302.8' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server brandJob, deleteBrand, ...</text>
+<text x='1220.8' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>ENGINE (shodan-assessment/scripts): 42</text>
+<text x='1220.8' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>active_probe.py</text>
+<text x='1338.8' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The authorised tier that sends packets to the customer, including TLS ...</text>
+<text x='1220.8' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>asn_sources.py</text>
+<text x='1331.6' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Maps a company name to origin ASNs by querying RIPE DB, CAIDA AS Rank, ...</text>
+<text x='1220.8' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>attribution.py</text>
+<text x='1331.6' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Grades ownership confidence by adding points from independent signals and ...</text>
+<text x='1220.8' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>audit_fp.py</text>
+<text x='1310.0' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reviews every finding and its evidence hosts with a different vendor&#x27;s model ...</text>
+<text x='1220.8' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>author_geopol.py</text>
+<text x='1346.0' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Uses a DigitalOcean model to author the two bespoke GEOPOL scenes from ...</text>
+<text x='1220.8' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>bgp_resilience.py</text>
+<text x='1353.2' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds a BGP and ASN resilience picture from RIPEstat, PeeringDB and ...</text>
+<text x='1220.8' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cert_intel.py</text>
+<text x='1324.4' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Analyses Certificate Transparency issuance records already fetched by ...</text>
+<rect x='1216.8' y='2320.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>claims.py</text>
+<text x='1295.6' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Compares what a model wrote against the evidence by code before a slide is ...</text>
+<text x='1220.8' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>clarify.py</text>
+<text x='1302.8' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It asks deterministic post-run questions from findings.json, the owned-set and ...</text>
+<text x='1220.8' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>compliance_assess.py</text>
+<text x='1374.8' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>the Compliance module orchestrator (parallel to run_assessment.py).</text>
+<text x='1220.8' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>compliance_clarify.py</text>
+<text x='1382.0' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It asks the operator to confirm or correct the scoping ...</text>
+<text x='1220.8' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>compliance_enrich.py</text>
+<text x='1374.8' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>produce compliance.json for a company across NIS2, CRA and the EU ...</text>
+<rect x='1216.8' y='2405.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>contact.py</text>
+<text x='1302.8' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It names the public pages, certificate and DNS lookups the run opens at the ...</text>
+<text x='1220.8' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cost_ledger.py</text>
+<text x='1331.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It records assessment costs in an append-only SQLite ledger on the shared ...</text>
+<text x='1220.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>deck_langs.py</text>
+<text x='1324.4' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It derives the deck languages from the dictionaries present on disk, so the ...</text>
+<text x='1220.8' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>demo_build.py</text>
+<text x='1324.4' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It builds the fabricated Trojan Empire demo artifacts once with the same ...</text>
+<rect x='1216.8' y='2473.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>egress.py</text>
+<text x='1295.6' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It arms a hook that refuses and records any connection outside data providers, ...</text>
+<text x='1220.8' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>email_auth.py</text>
+<text x='1324.4' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>It checks SPF, DMARC, DKIM and MTA-STS posture from DNS-over-HTTPS alone, ...</text>
+<text x='1220.8' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>engine_config.py</text>
+<text x='1346.0' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Resolves the value in force once, reports it with its provenance, and ...</text>
+<text x='1220.8' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>enrich.py</text>
+<text x='1295.6' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Makes one DO-Qwen call driven by the deltas bible to turn raw findings into a ...</text>
+<text x='1220.8' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>enrich_parallel.py</text>
+<text x='1360.4' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Does map-reduce enrichment with an enforced coverage contract, ...</text>
+<rect x='1216.8' y='2558.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>entry_point.py</text>
+<text x='1331.6' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Uses stored data only to say which doors to check first after an attack, ...</text>
+<text x='1220.8' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>group_discovery.py</text>
+<text x='1360.4' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Finds the customer&#x27;s subsidiaries from first-party evidence, such as ...</text>
+<text x='1220.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>i18n/</text>
+<text x='1266.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Translates the Python engine&#x27;s templated English strings in findings/cbiq/geopol.json ...</text>
+<rect x='1216.8' y='2609.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>jev.py</text>
+<text x='1274.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Answers yes/no questions with a probability as a vote while the code decides, using ...</text>
+<rect x='1216.8' y='2626.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1220.8' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>kev.py</text>
+<text x='1274.0' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Loads CISA&#x27;s free list once a day and keeps it on disk, using the last copy with ...</text>
+<text x='1815.2' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>llm_meter.py</text>
+<text x='1911.6' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Counts every model call through enrich._call and checks allow() before the ...</text>
+<text x='1815.2' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>model_probe.py</text>
+<text x='1926.0' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Checks that every model in the chain exists via GET /v1/models and answers ...</text>
+<text x='1815.2' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>model_watch.py</text>
+<text x='1926.0' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Diffs the live model catalog against models_seen.json for new and ...</text>
+<text x='1815.2' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>naming.py</text>
+<text x='1890.0' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Learns the target&#x27;s own hostname grammar and generates candidates from it, using ...</text>
+<rect x='1811.2' y='2167.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>places.py</text>
+<text x='1890.0' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Names the country a seed names by itself, giving priority and wording, and never ...</text>
+<text x='1815.2' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pptx_preview.py</text>
+<text x='1933.2' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Draws one slide of a .pptx as SVG by reading shapes back out of ...</text>
+<rect x='1811.2' y='2201.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>products.py</text>
+<text x='1904.4' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The one table that names products in a scan record, in CISA&#x27;s list, and in a ...</text>
+<text x='1815.2' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>proteus.py</text>
+<text x='1897.2' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns a partner&#x27;s own PowerPoint into a theme for our artifacts, extracting ...</text>
+<text x='1815.2' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>psl.py</text>
+<text x='1868.4' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Finds the registrable domain (eTLD+1) from the official public suffix list or a ...</text>
+<rect x='1811.2' y='2252.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>radar.py</text>
+<text x='1882.8' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Lists the 30 flaws that matter today and which of them our eyes can see from ...</text>
+<rect x='1811.2' y='2269.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>report5/</text>
+<text x='1882.8' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds Report 5 on PKI, crypto exposure and quantum readiness from ...</text>
+<text x='1815.2' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_assessment.py</text>
+<text x='1947.6' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs one command, the full autonomous pipeline with no LLM in the data ...</text>
+<text x='1815.2' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_log.py</text>
+<text x='1897.2' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns the raw engine log into a document the assessed company may read, keeping ...</text>
+<text x='1815.2' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>scope_deny.py</text>
+<text x='1918.8' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the apexes that may never enter a customer&#x27;s assessment scope, used ...</text>
+<rect x='1811.2' y='2337.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>seedparse.py</text>
+<text x='1911.6' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Parses the seed input so one customer with several anchors is one ...</text>
+<text x='1815.2' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan_recon.py</text>
+<text x='1933.2' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs seed to identity to canonical Shodan filters to findings, and writes ...</text>
+<text x='1815.2' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>SERVER AGENTS AND DEFENCE (deploy, perseus): 19</text>
+<text x='1815.2' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>caddyguard/</text>
+<text x='1904.4' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to keep the shared Caddyfile un-breakable through ...</text>
+<rect x='1811.2' y='2405.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>critfix/</text>
+<text x='1882.8' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Fixes every CRITICAL and HIGH finding in running containers on the droplet by ...</text>
+<rect x='1811.2' y='2422.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm/</text>
+<text x='1854.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs the CRM on the droplet, backs up its data and proves the restore.</text>
+<rect x='1811.2' y='2439.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cvewatch/</text>
+<text x='1890.0' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to scan running container images and host apt updates, ...</text>
+<text x='1815.2' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dbbackup/</text>
+<text x='1890.0' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Backs up the SQLite books of record with the online backup API, verifies the ...</text>
+<rect x='1811.2' y='2473.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>estate/</text>
+<text x='1875.6' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Measures what is true about the estate on the droplet every 5 minutes and pushes ...</text>
+<rect x='1811.2' y='2490.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>joplin/</text>
+<text x='1875.6' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the operator&#x27;s private notes server on the droplet, reachable only inside his ...</text>
+<text x='1815.2' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>logship/</text>
+<text x='1882.8' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Uploads new bytes of the events log to DigitalOcean Spaces under a dated key, ...</text>
+<text x='1815.2' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/abuse.py</text>
+<text x='1940.4' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reports attacker infrastructure daily to AbuseIPDB automatically and ...</text>
+<text x='1815.2' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/client.py</text>
+<text x='1947.6' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reads the hub&#x27;s published blocklist and the operator&#x27;s holds from two ...</text>
+<text x='1815.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/hub.py</text>
+<text x='1926.0' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the daily, weekly and watch cycles that read Loki, change the defence ...</text>
+<text x='1815.2' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/incident.py</text>
+<text x='1962.0' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Asks four vendors about one live incident and records the answer ...</text>
+<text x='1815.2' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/ruleset.py</text>
+<text x='1954.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the defence as a versioned, bounded, self-reverting ruleset ...</text>
+<text x='1815.2' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/vet.py</text>
+<text x='1926.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Vets a proposed detection pattern through five independent, fail-closed ...</text>
+<rect x='1811.2' y='2626.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline/</text>
+<text x='1890.0' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Promotes one scanned image set to production, verifies it on the live site, and ...</text>
+<rect x='2405.6' y='2099.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>sign/</text>
+<text x='2455.6' y='2111.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs and runs the Documenso signing service on the test droplet, with a waker ...</text>
+<rect x='2405.6' y='2116.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stackretire/</text>
+<text x='2506.0' y='2128.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Removes named containers of a stack that is otherwise kept, only when each ...</text>
+<text x='2409.6' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stagegate/</text>
+<text x='2491.6' y='2145.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs inside colt-web on the staging droplet, where the API key lives, and ...</text>
+<rect x='2405.6' y='2150.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>tasks/</text>
+<text x='2462.8' y='2162.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to install Kaneo, back up its database, prove the restore, and ...</text>
+<text x='2409.6' y='2179.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>MODELS OUTSIDE THE CHAIN: 1</text>
+<rect x='2405.6' y='2184.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>typesafe-jev-1.13.0</text>
+<text x='2556.4' y='2196.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Answers yes/no questions with a probability as a vote, abstains ...</text>
+<text x='2409.6' y='2213.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>LIBRARIES WE BUILD ON: 14</text>
+<text x='2409.6' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>certifi</text>
+<text x='2470.0' y='2230.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library certifi, version 2026.10.19, used by the assessment engine.</text>
+<text x='2409.6' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cryptography</text>
+<text x='2506.0' y='2247.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library cryptography, version 51.0.1, used by the assessment engine.</text>
+<text x='2409.6' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>fastapi</text>
+<text x='2470.0' y='2264.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library fastapi, version 0.141.1, used by the web application.</text>
+<text x='2409.6' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>google-auth</text>
+<text x='2498.8' y='2281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library google-auth, version 2.62.0, used by the web application.</text>
+<text x='2409.6' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>itsdangerous</text>
+<text x='2506.0' y='2298.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library itsdangerous, version 2.2.0, used by the web application.</text>
+<rect x='2405.6' y='2303.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>langgraph</text>
+<text x='2484.4' y='2315.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library langgraph, version 1.2.25, used by the web application.</text>
+<text x='2409.6' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>maxminddb</text>
+<text x='2484.4' y='2332.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library maxminddb, version 2.8.2, used by the web application.</text>
+<text x='2409.6' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>mmh3</text>
+<text x='2448.4' y='2349.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library mmh3, version 5.3.1, used by the assessment engine.</text>
+<text x='2409.6' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pydantic</text>
+<text x='2477.2' y='2366.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library pydantic, version 2.14.4, used by the web application.</text>
+<text x='2409.6' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>python-multipart</text>
+<text x='2534.8' y='2383.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library python-multipart, version 0.0.32, used by the web ...</text>
+<text x='2409.6' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>requests</text>
+<text x='2477.2' y='2400.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library requests, version 2.34.2, used by the web application.</text>
+<text x='2409.6' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan</text>
+<text x='2462.8' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library shodan, version 1.31.0, used by the assessment engine.</text>
+<text x='2409.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>starlette</text>
+<text x='2484.4' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library starlette, version 1.7.0, used by the web application.</text>
+<text x='2409.6' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uvicorn</text>
+<text x='2470.0' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library uvicorn, version 0.30.6, used by the web application.</text>
+<text x='2409.6' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>GITHUB WORKFLOWS: 10</text>
+<text x='2409.6' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ci.yml</text>
+<text x='2462.8' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CI workflow whose quality-and-secrets job runs python ship.py --test inside the ...</text>
+<text x='2409.6' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>codeql.yml</text>
+<text x='2491.6' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CodeQL workflow.</text>
+<rect x='2405.6' y='2507.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm-image.yml</text>
+<text x='2513.2' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds the CRM image (warpdrive) on a GitHub runner from the commit pinned ...</text>
+<rect x='2405.6' y='2524.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cve-daily.yml</text>
+<text x='2513.2' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cvewatch.py --public --send daily to scan committed manifests, running ...</text>
+<rect x='2405.6' y='2541.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>finops-daily.yml</text>
+<text x='2534.8' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cost_report.py --reconcile daily off-box to correlate usage with ...</text>
+<rect x='2405.6' y='2558.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>go-rebuild.yml</text>
+<text x='2520.4' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Rebuilds Go services with a fixed Go on a GitHub runner using the pins in ...</text>
+<text x='2409.6' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline.yml</text>
+<text x='2506.0' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the one pipeline gate, build once, scan the artifact, staging, ...</text>
+<text x='2409.6' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>provision-patchwatch.yml</text>
+<text x='2592.4' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sets up and refreshes the droplet auto-patcher from the repo, ...</text>
+<text x='2409.6' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>security.yml</text>
+<text x='2506.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Security.</text>
+<text x='2409.6' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uptime.yml</text>
+<text x='2491.6' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs external uptime monitoring on GitHub Actions, off the droplet, and emails ...</text>
+<text x='1500.0' y='2701.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#4a5d70' text-anchor='middle'>Rules that hold everywhere: zero false positives (absence of evidence is never a finding) | no scan, no login, no attack | models advise, code decides every side effect | secrets never in git, a log or argv - the repo is PUBLIC | one home per value | one command: python ship.py</text>
+</svg>

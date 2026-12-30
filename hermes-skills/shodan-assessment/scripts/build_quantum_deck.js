@@ -58,7 +58,7 @@ function slideOf(eyebrow, title) {
   sl.addText(s(title), { x: 0.4, y: 0.44, w: 8.5, h: 0.8, fontSize: 18, fontFace: FH,
     color: C.tealDark, bold: true, valign: "top", margin: 0 });
   BRAND.mark(sl, { x: 7.85, y: 0.18, w: 2.05, h: 0.32, fontSize: 13, fontFace: FA, color: C.tealDark });
-  sl.addText("CONFIDENTIAL " + MIDDOT + " " + (Q.mode === "passive" ? "PASSIVE: PUBLIC SOURCES ONLY, NO PACKET SENT"
+  sl.addText("CONFIDENTIAL " + MIDDOT + " " + (Q.mode === "passive" ? "PUBLIC SOURCES ONLY, NO SCAN, NO LOGIN"
     : "PASSIVE + VERIFIED"), { x: 0.4, y: 5.32, w: 6.4, h: 0.22, fontSize: 7.5, fontFace: FB,
     color: C.inkMuted, charSpacing: 2, valign: "middle", margin: 0 });
   chevrons(sl, C.tealDark, 5.34);
@@ -276,7 +276,7 @@ const cover = Q.cover || {};
   const unknowns = (Q.unknowns || []).length;
   sl.addText([
     { text: "Method. ", options: { bold: true } },
-    { text: "Shodan's own TLS and SSH records of the hosts that passed the ownership gate; Shodan's TLS 1.3 test for ML-KEM hybrid groups; the served certificate chain, parsed. No packet was sent by us. Severity and score come from fixed tables, never from a language model.\n\n" },
+    { text: "Shodan's own TLS and SSH records of the hosts that passed the ownership gate; Shodan's TLS 1.3 test for ML-KEM hybrid groups; the served certificate chain, parsed. No scan of ours. Severity and score come from fixed tables, never from a language model.\n\n" },
     { text: "Not verifiable from outside: ", options: { bold: true } }, { text: unknowns + " service(s), listed in the CSV.\n\n" },
     { text: "Not yet checked in this release: ", options: { bold: true } }, { text: notYet + ".\n\n" },
     { text: "Machine-readable inventory: ", options: { bold: true } }, { text: "CycloneDX 1.6 CBOM and findings CSV delivered with this deck." },

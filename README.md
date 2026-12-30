@@ -17,7 +17,7 @@ tests, ships and watches all of it. Built and run by S4Biz Group, hosted in Fran
 | | **Herkos** (see) | **Perseus** (guard) |
 |---|---|---|
 | What it does | Type a company name. About two minutes later: every exposed system, the risk in euros, who would attack, and which laws apply. | Sits in front of websites and apps, recognises scanners and attackers, and blocks them in milliseconds. |
-| What touches the customer | Nothing. Public sources only, not one packet sent to the target, so no permission is needed. | Nothing underneath changes: it runs in front of what already exists, with no firewall or network change. |
+| What touches the customer | No scan, no login, no attack. Public sources and a few pages of the public website, under our own name. | Nothing underneath changes: it runs in front of what already exists, with no firewall or network change. |
 | What comes out | Four decks (findings, risk in euros, likely attackers, value of the fix), a live animated report, and compliance decks for NIS2, the Cyber Resilience Act and the EU AI Act (plus the Canadian set). | Time-boxed blocks that expire by themselves, alerts in Grafana and Telegram, and a weekly review of every rule. |
 | How it is sold | A one-off assessment or a report seat. | A monthly subscription. |
 
@@ -49,7 +49,8 @@ The rules the engine never breaks are the reason the reports can be trusted:
   never pulls somebody else's servers into a customer's report.
 - **No invented identifiers.** A CVE that is not in the raw scan evidence is stripped before it
   reaches a slide, and the removal is logged.
-- **Not one packet is sent to the company being assessed.**
+- **CVE Radar, security notices, leak watch, alarm watch (RED ALERT):** `docs/CVE_RADAR.md`.
+- **No scan, no login, no attack.** Public sources and the company's public website, under our own name.
 
 ## How Perseus works
 

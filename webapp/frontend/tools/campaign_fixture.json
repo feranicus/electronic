@@ -36,7 +36,45 @@
     },
     "approved": 4,
     "approve_first": 20,
-    "mailbox": ""
+    "mailbox": "",
+    "kind": "",
+    "flaw": {}
+   },
+   {
+    "id": "k2",
+    "org": "s4biz.io",
+    "name": "F5 Angola",
+    "sender": "eva@s4biz.io",
+    "state": "running",
+    "countries": [
+     "AO"
+    ],
+    "types": [],
+    "sources": [
+     "web"
+    ],
+    "max_companies": 100,
+    "created": 1799748000.0,
+    "by": "eva@s4biz.io",
+    "started": 0.0,
+    "note": "",
+    "hunted": 0.0,
+    "counts": {
+     "notforus": 1,
+     "talks": 1,
+     "text": 2
+    },
+    "approved": 4,
+    "approve_first": 20,
+    "mailbox": "",
+    "kind": "notice",
+    "flaw": {
+     "cve": "CVE-2025-4123",
+     "key": "grafana",
+     "name": "Grafana",
+     "link": "https://grafana.com/security/security-advisories/cve-2025-4123/",
+     "since": "2026-12-16"
+    }
    }
   ],
   "numbers": {
@@ -1429,5 +1467,360 @@
   "stopped": 0,
   "yes": 0,
   "optin_page": "https://herkos.net/partner-news"
+ },
+ "radar": {
+  "date": "2026-12-30",
+  "sources": {
+   "CISA": {
+    "ok": true,
+    "date": "2026-12-29"
+   },
+   "ENISA": {
+    "ok": true,
+    "date": "2026-12-30"
+   },
+   "EPSS": {
+    "ok": true,
+    "date": "2026-12-30"
+   },
+   "BSI": {
+    "ok": false,
+    "date": "2026-12-29"
+   },
+   "NVD": {
+    "ok": true,
+    "date": "2026-12-30"
+   }
+  },
+  "rows": [
+   {
+    "cve": "CVE-2025-4123",
+    "key": "grafana",
+    "name": "Grafana",
+    "group": "Web",
+    "since": "2026-12-16",
+    "score": 70,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.74,
+    "eu": false,
+    "bsi": "",
+    "link": "https://grafana.com/security/security-advisories/cve-2025-4123/",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2025-4388",
+    "key": "liferay",
+    "name": "Liferay",
+    "group": "Web",
+    "since": "2026-12-16",
+    "score": 70,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.76,
+    "eu": false,
+    "bsi": "",
+    "link": "https://liferay.dev/portal/security/known-vulnerabilities/-/asset_publisher/jekt/content/CVE-2025-4388",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2025-4576",
+    "key": "liferay",
+    "name": "Liferay",
+    "group": "Web",
+    "since": "2026-12-16",
+    "score": 69,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.72,
+    "eu": false,
+    "bsi": "",
+    "link": "https://liferay.dev/portal/security/known-vulnerabilities/-/asset_publisher/jekt/content/CVE-2025-4576",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2026-41225",
+    "key": "f5_bigip",
+    "name": "F5 BIG-IP",
+    "group": "Firewall and VPN",
+    "since": "2026-12-16",
+    "score": 69,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.68,
+    "eu": false,
+    "bsi": "",
+    "link": "https://my.f5.com/manage/s/article/K000160916",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2026-58072",
+    "key": "veeam",
+    "name": "Veeam",
+    "group": "Storage and backup",
+    "since": "2026-12-16",
+    "score": 68,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.64,
+    "eu": false,
+    "bsi": "",
+    "link": "https://www.veeam.com/kb4893",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2026-58073",
+    "key": "veeam",
+    "name": "Veeam",
+    "group": "Storage and backup",
+    "since": "2026-12-16",
+    "score": 68,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.66,
+    "eu": false,
+    "bsi": "",
+    "link": "https://www.veeam.com/kb4893",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2025-29927",
+    "key": "nextjs",
+    "name": "React and Next.js",
+    "group": "Web",
+    "since": "2026-12-16",
+    "score": 67,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.6,
+    "eu": false,
+    "bsi": "",
+    "link": "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2026-120017",
+    "key": "sap_netweaver",
+    "name": "SAP NetWeaver",
+    "group": "Web",
+    "since": "2026-12-16",
+    "score": 67,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.58,
+    "eu": false,
+    "bsi": "",
+    "link": "https://me.sap.com/notes/3849308",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": true
+   },
+   {
+    "cve": "CVE-2026-145459",
+    "key": "",
+    "name": "Apple iOS",
+    "group": "Other",
+    "since": "2026-12-16",
+    "score": 47,
+    "why": [],
+    "ransomware": false,
+    "epss": 0.62,
+    "eu": false,
+    "bsi": "",
+    "link": "https://support.claris.com/s/answerview?anum=000049217&language=en_US",
+    "text": "A flaw.",
+    "cvss": null,
+    "findable": false
+   }
+  ]
+ },
+ "leaks": {
+  "watch": [
+   {
+    "id": "w1",
+    "company": "Acme Bank",
+    "domains": [
+     "acmebank.example"
+    ],
+    "supplier_of": ""
+   },
+   {
+    "id": "w2",
+    "company": "SupplySoft",
+    "domains": [
+     "supplysoft.example"
+    ],
+    "supplier_of": "Acme Bank"
+   }
+  ],
+  "hits": [
+   {
+    "id": "h1",
+    "company": "Acme Bank",
+    "supplier_of": "",
+    "kind": "claim",
+    "how": "name",
+    "title": "Acme Bank SA",
+    "claimed_by": "somegroup",
+    "seen": 1799748000,
+    "url": "https://www.ransomlook.io",
+    "state": "new"
+   },
+   {
+    "id": "h2",
+    "company": "SupplySoft",
+    "supplier_of": "Acme Bank",
+    "kind": "breach",
+    "how": "domain",
+    "title": "SupplySoft",
+    "claimed_by": "",
+    "seen": 1799648000,
+    "url": "https://haveibeenpwned.com/Breach/SupplySoft",
+    "state": "new"
+   },
+   {
+    "id": "h3",
+    "company": "Acme Bank",
+    "supplier_of": "",
+    "kind": "fake",
+    "how": "name",
+    "title": "acmebank.random7.cfd",
+    "claimed_by": "",
+    "seen": 1799548000,
+    "url": "https://cert.pl/en/warning-list/",
+    "state": "confirmed"
+   }
+  ],
+  "incidents": [
+   {
+    "id": "i1",
+    "company": "Beta Werke",
+    "why": "somegroup",
+    "by": "eva@s4biz.io",
+    "since": 1799748000
+   }
+  ],
+  "sources": [
+   {
+    "name": "RansomLook",
+    "url": "https://www.ransomlook.io",
+    "asked": 1799748000,
+    "ok": true,
+    "n": 9,
+    "old": true
+   },
+   {
+    "name": "Have I Been Pwned",
+    "url": "https://haveibeenpwned.com",
+    "asked": 1799748000,
+    "ok": false,
+    "n": 0,
+    "old": false
+   },
+   {
+    "name": "CERT Polska",
+    "url": "https://cert.pl/en/warning-list/",
+    "asked": 0,
+    "ok": false,
+    "n": 0,
+    "old": false
+   }
+  ]
+ },
+ "red": {
+  "on": true,
+  "companies": 1834,
+  "countries": 33,
+  "alerts": [
+   {
+    "id": "sa-1",
+    "name": "Volta Strom S.A.",
+    "country": "PL",
+    "level": "RED",
+    "kinds": [
+     "wave",
+     "news",
+     "claim"
+    ],
+    "why": [
+     "31"
+    ],
+    "ts": 1798600000,
+    "state": "open"
+   },
+   {
+    "id": "sa-2",
+    "name": "Acme Banco",
+    "country": "AO",
+    "level": "WARNING",
+    "kinds": [
+     "exposure",
+     "breach"
+    ],
+    "why": [],
+    "ts": 1798500000,
+    "state": "open"
+   },
+   {
+    "id": "sa-3",
+    "name": "Kiosk",
+    "country": "DE",
+    "level": "WARNING",
+    "kinds": [
+     "lookalike"
+    ],
+    "why": [],
+    "ts": 1798400000,
+    "state": "false"
+   }
+  ],
+  "sources": [
+   {
+    "name": "companies",
+    "ok": false
+   },
+   {
+    "name": "news",
+    "ok": true
+   },
+   {
+    "name": "claim",
+    "ok": false
+   },
+   {
+    "name": "fakes",
+    "ok": true
+   },
+   {
+    "name": "phishing",
+    "ok": false
+   },
+   {
+    "name": "breach",
+    "ok": false
+   },
+   {
+    "name": "exposure",
+    "ok": false
+   },
+   {
+    "name": "lookalike",
+    "ok": false
+   }
+  ]
  }
 }

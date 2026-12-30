@@ -10,7 +10,7 @@ Telegram bots, and the automation that ships all of it.
 
 One input goes in, a company name. The engine finds what that company exposes to the internet using
 public records only, grades the risk, writes the prose with four different vendors' models, and
-returns a set of decks. Not one packet is sent to the company being assessed.
+returns a set of decks. No scan, no login, no attack: public sources and the company's public website.
 
 Two droplets, nine workflows, one orchestrator, 1,179 automated checks, and four models that never
 decide anything.

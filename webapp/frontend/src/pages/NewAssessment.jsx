@@ -34,6 +34,7 @@ export default function NewAssessment() {
   const [, , t] = useT();
   const [company, setCompany] = useState("");
   const [acquired, setAcquired] = useState("");   // companies they took over, as the person knows them
+  const [attacked, setAttacked] = useState(false);   // asked every time: a normal run must not start then
   // Document language: defaults to the SITE language when the engine can actually render it, English
   // otherwise, and the option list comes from the engine's own dictionaries. Reading
   // `localStorage.cg_legal_lang` directly here was correct while the site and the engine shipped the
@@ -259,10 +260,10 @@ export default function NewAssessment() {
     setPct(0); setShown(0); setElapsed(0); setPhase(t("assess.phaseStart")); setNotice("");
     startedRef.current = Date.now();
 
-    const { ok, data } = await startAssess(name, lang, zoneSurvey, acquired.trim());
+    const { ok, data } = await startAssess(name, lang, zoneSurvey, acquired.trim(), attacked);
     if (!ok || !data.job_id) {
       setStatus("error");
-      setErrMsg(data.message || t("assess.errStart"));
+      setErrMsg(asText((data && (data.message || (typeof data.detail === "string" ? data.detail : ""))) || t("assess.errStart")));
       return;
     }
     try { localStorage.setItem("cg_job", data.job_id); } catch { /* ignore */ }
@@ -337,6 +338,7 @@ export default function NewAssessment() {
             {status === "running" ? <><span className="spinner" /> {t("assess.running")}</> : t("assess.go")}
           </button>
         </form>
+        <label className="hint assess-attack"><input type="checkbox" checked={attacked} onChange={(e) => setAttacked(e.target.checked)} disabled={status === "running"} /> {t("leak.ask")}</label>
 
         <div className="gdpr-mini">
           {NOTICE[legalLang].mini}

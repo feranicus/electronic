@@ -5,9 +5,9 @@ one asset every one of its customers, suppliers and staff sees every day: its em
 spoofing does not need a single exposed host. It needs a domain with no DMARC policy, and it is the
 delivery mechanism for the business-email-compromise losses that the C-BIQ deck prices.
 
-ZERO PACKETS TO THE TARGET. Every check here is a DNS query answered by a public resolver over
-DNS-over-HTTPS. Nothing is sent to the customer's infrastructure, so this ships in the default,
-authorisation-free tier and the "not one packet" promise is untouched.
+NO CONTACT WITH THE COMPANY'S SERVERS. Every check here is a DNS query answered by a public resolver over
+DNS-over-HTTPS (its name servers may see that resolver ask), so this ships in the default,
+authorisation-free tier.
 
 THE HARD RULE THIS MODULE MUST OBEY, twice:
   · absence of evidence is never a finding. A DNS lookup that FAILS returns None and produces
@@ -25,7 +25,7 @@ import re
 import urllib.parse
 import urllib.request
 
-UA = {"User-Agent": "cybergod-assessment/1.0"}
+UA = {"User-Agent": "Herkos-Assessment/1.0 (+https://herkos.net)"}
 
 # Selectors worth asking about. Presence is informative; absence proves nothing (see the header).
 DKIM_SELECTORS = ("default", "google", "selector1", "selector2", "k1", "k2", "s1", "s2",

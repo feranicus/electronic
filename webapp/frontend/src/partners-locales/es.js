@@ -16,9 +16,9 @@ export const meta = {
   h1c: "panorama completo del riesgo",
   h1d: " en minutos.",
   lede:
-    "No se envía ni un solo paquete a la empresa evaluada. Todo se construye a partir de fuentes " +
+    "Sin escaneo, sin inicio de sesión, sin ataque. Todo se construye a partir del sitio web público y de fuentes " +
     "que cualquier investigador puede consultar de forma lícita. Por eso no hay nada que instalar, " +
-    "no hay que pedir permiso a nadie y no hay que esperar ningún cuestionario. Siempre se " +
+    "y no hay que esperar ningún cuestionario. Siempre se " +
     "obtienen cuatro documentos.",
   artsNote:
     "Existe además un quinto documento: un informe web autónomo que reúne los cuatro anteriores y " +
@@ -119,7 +119,7 @@ export const sections = [
       ] },
       { h: "3. Qué gana su equipo comercial", li: [
         "Un motivo para llamar a quien sea, con algo concreto que decir.",
-        "Clientes nuevos: no necesita permiso ni acceso, así que puede hacer el trabajo antes de que le inviten.",
+        "Clientes nuevos: no necesita acceso a sus sistemas, así que puede hacer el trabajo antes de que le inviten.",
         "Defensa de la renovación: ejecútelo antes de la fecha de renovación de un competidor y enseñe lo que ha cambiado.",
       ] },
     ],
@@ -446,7 +446,7 @@ export const sections = [
         "**Litigios:** una prueba técnica que otro perito puede reproducir.",
       ] },
       { h: "2. Por qué su uso es lícito", li: [
-        "Totalmente pasivo. Ni un solo paquete llega a la empresa evaluada.",
+        "Sin escaneo, sin inicio de sesión, sin ataque. Leemos fuentes públicas y unas pocas páginas del sitio web público, con nuestro nombre.",
         "No se explota nada y no se inicia sesión en nada.",
         "Se construye únicamente a partir de fuentes que cualquier investigador puede consultar de forma lícita, de modo que no hace falta la autorización de nadie.",
       ] },
@@ -532,7 +532,7 @@ export const sections = [
         "Cuando no se puede consultar una fuente, informa \"desconocido\" y no afirma que haya incumplimiento.",
       ] },
       { h: "3. Lícito por construcción", li: [
-        "Totalmente pasivo. No se toca ninguna entidad, así que no surge ninguna notificación ni autorización.",
+        "Sin escaneo, sin inicio de sesión, sin ataque. Solo fuentes públicas y el sitio web público.",
         "Reproducible, de modo que resiste la revisión de los propios peritos de la entidad.",
         "Desplegable dentro de su propio entorno o de un entorno nacional cuando el mandato lo exija.",
       ] },
@@ -546,8 +546,8 @@ export const sections = [
     ] },
     win: { h: "La propuesta, dicha sin rodeos", p:
       "Deja de elegir a quién inspeccionar por su reputación. Empieza a supervisar todo el sector " +
-      "por evidencia, sin enviar un inspector a un solo edificio y sin que un solo paquete llegue " +
-      "a una entidad supervisada." },
+      "por evidencia, sin enviar un inspector a un solo edificio y sin escanear " +
+      "a ninguna entidad supervisada." },
     steps: [
       { k: "Piloto", v: "Un sector, un grupo de entidades. Ordénelas." },
       { k: "Comparar", v: "Contraste esa ordenación con su propio conocimiento supervisor." },

@@ -148,7 +148,7 @@ are opening with a fact:
 
 Nobody answers that with call me back in six months. They answer with who else can see this.
 
-Nothing is sent to their network, so there is no permission to ask for and no scoping call first.
+No scan, no login, no attack, so there is no scoping call first.
 """)
 
 _m("CHANNEL", "EXEC", """
@@ -224,7 +224,7 @@ cybergod.ai compresses that to one call. A company name returns the client's rea
 minutes, with the loss modelled in money and the NIS2, CRA, EU AI Act or OSFI position depending on
 where they sit. The team opens with a finding instead of a credentials deck.
 
-It is entirely passive, so it runs before there is an engagement letter, and it carries your brand
+It runs no scan, no login and no attack, and it carries your brand
 on every page. Your consultants keep the relationship and the follow-on work.
 
 """)
@@ -321,7 +321,7 @@ cybergod.ai changes what you open with. A company name, three minutes, and the f
 
 Then your product is not a proposal. It is the answer to something they have just seen.
 
-Nothing is sent to their network, so there is no permission to chase first.
+No scan, no login, no attack.
 """)
 
 _m("VENDOR", "EXEC", """

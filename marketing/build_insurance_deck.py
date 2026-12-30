@@ -101,11 +101,11 @@ def build(template, out):
         _panel(s, X4[i], 2.05, W4, 2.85, kick, CYAN, head, body, hsize=14, bsize=9.5)
 
     # THE GREEN STRIP IS THE PRODUCT. In the legal and accounting decks this is reassurance. For
-    # an insurer it is the commercial unlock: an assessment that needs no permission can be run
+    # an insurer it is the commercial unlock: an assessment without scan or login can be run
     # pre-bind, on a risk you have not yet quoted, and on one you decline.
     _rect(s, 0.55, 5.20, 12.23, 1.30, INK, LINE)
     _rect(s, 0.55, 5.20, 12.23, 0.06, GREEN, None)
-    _tb(s, 0.80, 5.44, 11.70, 0.30, "NOT ONE PACKET REACHES THE APPLICANT", 9, GREEN, MONO, True)
+    _tb(s, 0.80, 5.44, 11.70, 0.30, "NO SCAN, NO LOGIN AT THE APPLICANT", 9, GREEN, MONO, True)
     _tb(s, 0.80, 5.76, 11.70, 0.60,
         "We read only what the company already publishes to the world. Nothing is sent to their "
         "network, so no authorisation is needed and nobody is notified. That is what makes this "

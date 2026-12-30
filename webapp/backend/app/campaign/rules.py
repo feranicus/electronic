@@ -13,13 +13,19 @@ import time
 
 DOORS = ("open", "company", "ask", "yes")
 COUNTRIES = {}
-for _door, _codes in (("open", "GB IE FR SE FI EE LT BG US TH"),
+for _door, _codes in (("open", "GB IE FR SE FI EE LT BG US TH AO"),
                       ("company", "BE NO PT KE NG SA AE"),
                       ("ask", "ZA IL"),
-                      ("yes", "DE AT CH NL IT ES PL DK CZ RO GR CY MT AO")):
+                      ("yes", "DE AT CH NL IT ES PL DK CZ RO GR CY MT")):
     for _c in _codes.split():
         COUNTRIES[_c] = _door
 
+# Why a line stands where it stands, when somebody read the law itself. Shown on the page Rules.
+SOURCE = {
+    "AO": "Lei 22/11, artigo 19.º n.º 2 a): no consent and no notice to the APD when the mail goes to a person as representative or employee "
+          "of a company. The mail names us, says where the address is from and offers a free no; we keep the list of objections. Read 30 Dec 2026: "
+          "https://lex.ao/docs/assembleia-nacional/2011/lei-n-o-22-11-de-17-de-junho/",
+}
 NAMES = {
     "GB": "United Kingdom", "IE": "Ireland", "FR": "France", "SE": "Sweden", "FI": "Finland",
     "EE": "Estonia", "LT": "Lithuania", "BG": "Bulgaria", "US": "United States", "TH": "Thailand",
@@ -251,7 +257,8 @@ def last_questions(f):
     door, step = f.get("door"), f.get("step") or 0
     general, asked = bool(f.get("general")), bool(f.get("opted_in"))
     allowed = asked or door == "open" or (door == "company" and (general or step > 0)) \
-        or (door == "ask" and f.get("template") == "ask")
+        or (door == "ask" and f.get("template") == "ask") \
+        or (general and f.get("template") == "notice")        # a warning to the security mailbox is no advertisement
     return [
         line("no_said", f.get("stopped") is False, "nobody there ever said no"),
         line("known", f.get("ours") is False, "no customer, partner or registered deal of ours"),
@@ -259,7 +266,7 @@ def last_questions(f):
              % SAME_COMPANY_DAYS),
         line("person_rest", f.get("person_free") is True, "this person had nothing from us lately"),
         line("country", allowed and door != "never", "the country allows this way (%s)" % (door or "?")),
-        line("proof", f.get("proven") is True, "the person is proven and the proof is fresh"),
+        line("proof", f.get("proven") is True and f.get("still", True) is True, "the person is proven, the proof is fresh, and the server still shows it"),
         line("text", f.get("text_ok") is True and f.get("approved") is True,
              "the text is checked and approved, with sender and a way to say no"),
         line("room", f.get("room") is True and f.get("healthy") is True,

@@ -20,9 +20,9 @@ export const meta = {
   h1c: "toute la cartographie du risque",
   h1d: " en quelques minutes.",
   lede:
-    "Pas un seul paquet n'est envoyé à l'entreprise évaluée. Tout est construit à partir de sources " +
-    "que tout chercheur peut légalement consulter. Il n'y a donc rien à installer, personne à qui " +
-    "demander une autorisation et aucun questionnaire à attendre. Quatre documents sont livrés à " +
+    "Ni scan, ni connexion à un compte, ni attaque. Tout est construit à partir du site public et de sources " +
+    "que tout chercheur peut légalement consulter. Il n'y a donc rien à installer " +
+    "et aucun questionnaire à attendre. Quatre documents sont livrés à " +
     "chaque fois.",
   artsNote:
     "Il existe aussi un cinquième document : un rapport web autonome qui réunit les quatre autres " +
@@ -124,7 +124,7 @@ export const sections = [
       ] },
       { h: "3. Ce qu'y gagne votre équipe commerciale", li: [
         "Une raison d'appeler n'importe qui, avec quelque chose de précis à dire.",
-        "De nouveaux logos : aucune autorisation ni aucun accès ne sont nécessaires, vous pouvez donc travailler avant même d'être invité.",
+        "De nouveaux logos : aucun accès à leurs systèmes n'est nécessaire, vous pouvez donc travailler avant même d'être invité.",
         "La défense du renouvellement : lancez l'évaluation avant l'échéance d'un concurrent et montrez ce qui a changé.",
       ] },
     ],
@@ -450,9 +450,9 @@ export const sections = [
         "**Contentieux :** une pièce technique qu'un autre expert peut reproduire.",
       ] },
       { h: "2. Pourquoi son usage est licite", li: [
-        "Entièrement passif. Pas un seul paquet n'atteint l'entreprise évaluée.",
+        "Ni scan, ni connexion à un compte, ni attaque. Nous lisons des sources publiques et quelques pages du site public, sous notre nom.",
         "Rien n'est exploité et aucune connexion n'est établie.",
-        "Construit uniquement à partir de sources que tout chercheur peut légalement consulter, aucune autorisation n'est donc requise de qui que ce soit.",
+        "Construit uniquement à partir de sources que tout chercheur peut légalement consulter.",
       ] },
       { h: "3. Ce que vous pouvez présenter à un client", li: [
         "Chaque constat avec sa preuve et la date de son obtention.",
@@ -536,7 +536,7 @@ export const sections = [
         "Lorsqu'une source ne peut être atteinte, le système indique \"inconnu\" et n'affirme aucun manquement.",
       ] },
       { h: "3. Licite par construction", li: [
-        "Entièrement passif. Aucune entité n'est touchée, aucune notification ni autorisation n'est donc nécessaire.",
+        "Ni scan, ni connexion à un compte, ni attaque. Uniquement des sources publiques et le site public.",
         "Reproductible, cela résiste donc à l'examen des propres experts de l'entité.",
         "Déployable dans votre propre environnement ou dans un environnement national si le mandat l'exige.",
       ] },
@@ -550,8 +550,8 @@ export const sections = [
     ] },
     win: { h: "L'argument, dit simplement", p:
       "Vous cessez de choisir qui inspecter d'après la réputation. Vous commencez à superviser tout " +
-      "le secteur par la preuve, sans envoyer un inspecteur dans un seul bâtiment, et sans qu'un " +
-      "seul paquet n'atteigne une entité supervisée." },
+      "le secteur par la preuve, sans envoyer un inspecteur dans un seul bâtiment, et sans " +
+      "scanner une entité supervisée." },
     steps: [
       { k: "Pilote", v: "Un secteur, un groupe d'entités. Classez-les." },
       { k: "Comparer", v: "Confrontez le classement à votre propre connaissance du terrain." },

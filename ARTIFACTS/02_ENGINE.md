@@ -19,7 +19,7 @@ input: a company name or domain**. Never require the operator to hand-feed ASN/n
 | `bgp_resilience.py` | NIS2 routing-resilience grading. UNKNOWN on a failed lookup, never CRITICAL. |
 | `clarify.py` / `compliance_clarify.py` | Deterministic post-run clarification questions (deliver-then-refine loop). |
 
-## Passive intelligence (zero packets)
+## Passive intelligence (no scan, no login, no attack)
 
 | Script | Purpose |
 |---|---|

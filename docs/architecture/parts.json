@@ -1,0 +1,1349 @@
+{
+ "history": [
+  {
+   "after": "a19f7fb",
+   "changed": [
+    "engine:radar.py"
+   ],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: sentinel.py, eol.py, dnstwist",
+    "Purpose changed: radar.py"
+   ],
+   "new": [
+    "app:sentinel.py",
+    "engine:eol.py",
+    "library:dnstwist"
+   ],
+   "notes": "2026-12-alarm-watch.md"
+  },
+  {
+   "after": "26b3c0a",
+   "changed": [
+    "engine:kev.py"
+   ],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: egress.py, entry_point.py",
+    "Purpose changed: kev.py"
+   ],
+   "new": [
+    "engine:egress.py",
+    "engine:entry_point.py"
+   ],
+   "notes": "2026-12-cve-radar.md"
+  },
+  {
+   "after": "26b3c0a",
+   "changed": [
+    "app:shield_console.py",
+    "engine:cert_intel.py",
+    "engine:email_auth.py",
+    "engine:naming.py",
+    "app:campaign/"
+   ],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: leaks.py, contact.py, products.py, radar.py",
+    "Purpose changed: shield_console.py, cert_intel.py, email_auth.py, naming.py, campaign/"
+   ],
+   "new": [
+    "app:leaks.py",
+    "engine:contact.py",
+    "engine:products.py",
+    "engine:radar.py"
+   ],
+   "notes": "2026-12-architecture-docs.md"
+  },
+  {
+   "after": "",
+   "changed": [],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "A deep pass now follows the first result: web search, proof by code, a judge, a long scan, and version 2 beside version 1.",
+    "Jev reads findings and doubtful company facts. It writes no text and only votes, the code decides.",
+    "Ownership has three answers: confirmed, owner to confirm, not theirs. A company they bought is asked, never added by itself.",
+    "The audit and a claim check by code run before any deck is drawn, so all decks come from one list."
+   ],
+   "new": [],
+   "notes": "2026-12-proximity-asks-names-prove.md"
+  },
+  {
+   "after": "",
+   "changed": [],
+   "date": "2026-12-29",
+   "gone": [],
+   "lines": [
+    "The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.",
+    "Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin."
+   ],
+   "new": [],
+   "notes": "2026-12-sales-campaign.md"
+  },
+  {
+   "after": "",
+   "changed": [],
+   "date": "2026-12-28",
+   "gone": [],
+   "lines": [
+    "Document signing (Documenso) runs on the test platform and is awake only while somebody uses it."
+   ],
+   "new": [],
+   "notes": "2026-12-signing.md"
+  }
+ ],
+ "parts": {
+  "agent:caddyguard/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f1a80b7c633d",
+   "kind": "agent",
+   "path": "deploy/caddyguard/",
+   "since": "2026-08-07",
+   "text": "Runs on the droplet to keep the shared Caddyfile un-breakable through per-project fragments, validation and rollback."
+  },
+  "agent:critfix/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "705e31cce015",
+   "kind": "agent",
+   "path": "deploy/critfix/",
+   "since": "2026-12-22",
+   "text": "Fixes every CRITICAL and HIGH finding in running containers on the droplet by measuring, remedying, swapping and verifying."
+  },
+  "agent:crm/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "cf287fc4acb5",
+   "kind": "agent",
+   "path": "deploy/crm/",
+   "since": "2026-12-18",
+   "text": "Installs the CRM on the droplet, backs up its data and proves the restore."
+  },
+  "agent:cvewatch/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "df85319ddb35",
+   "kind": "agent",
+   "path": "deploy/cvewatch/",
+   "since": "2026-12-20",
+   "text": "Runs on the droplet to scan running container images and host apt updates, recording skipped or failed scans as BLIND."
+  },
+  "agent:dbbackup/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7966697d2d2b",
+   "kind": "agent",
+   "path": "deploy/dbbackup/",
+   "since": "2026-08-14",
+   "text": "Backs up the SQLite books of record with the online backup API, verifies the copy and sends it off-box."
+  },
+  "agent:estate/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e7bcd1c3637a",
+   "kind": "agent",
+   "path": "deploy/estate/",
+   "since": "2026-12-23",
+   "text": "Measures what is true about the estate on the droplet every 5 minutes and pushes one JSON line per subject to Loki for Grafana."
+  },
+  "agent:joplin/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a03f0dbe549a",
+   "kind": "agent",
+   "path": "deploy/joplin/",
+   "since": "2026-12-25",
+   "text": "Runs the operator's private notes server on the droplet, reachable only inside his own Tailscale network."
+  },
+  "agent:logship/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "05fd6c10da06",
+   "kind": "agent",
+   "path": "deploy/logship/",
+   "since": "2026-08-22",
+   "text": "Uploads new bytes of the events log to DigitalOcean Spaces under a dated key, append-only and off-box."
+  },
+  "agent:perseus/abuse.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "bc8969d7107c",
+   "kind": "agent",
+   "path": "perseus/abuse.py",
+   "since": "2026-09-07",
+   "text": "Reports attacker infrastructure daily to AbuseIPDB automatically and sends gated complaints to hoster abuse desks."
+  },
+  "agent:perseus/client.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "c19090928172",
+   "kind": "agent",
+   "path": "perseus/client.py",
+   "since": "2026-09-07",
+   "text": "Reads the hub's published blocklist and the operator's holds from two files and carries the local shield."
+  },
+  "agent:perseus/hub.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "70e4672a2096",
+   "kind": "agent",
+   "path": "perseus/hub.py",
+   "since": "2026-09-07",
+   "text": "Runs the daily, weekly and watch cycles that read Loki, change the defence and report the delta."
+  },
+  "agent:perseus/incident.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "00d80f924bc7",
+   "kind": "agent",
+   "path": "perseus/incident.py",
+   "since": "2026-09-10",
+   "text": "Asks four vendors about one live incident and records the answer beside the deterministic facts, without blocking anything."
+  },
+  "agent:perseus/ruleset.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "236c430aa0b4",
+   "kind": "agent",
+   "path": "perseus/ruleset.py",
+   "since": "2026-09-07",
+   "text": "Holds the defence as a versioned, bounded, self-reverting ruleset shared by every project and decides on promotion."
+  },
+  "agent:perseus/vet.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "23b800b87833",
+   "kind": "agent",
+   "path": "perseus/vet.py",
+   "since": "2026-09-07",
+   "text": "Vets a proposed detection pattern through five independent, fail-closed barriers before it can refuse a request."
+  },
+  "agent:pipeline/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "92c3e7294837",
+   "kind": "agent",
+   "path": "deploy/pipeline/",
+   "since": "2026-12-24",
+   "text": "Promotes one scanned image set to production, verifies it on the live site, and restores the kept previous images when anything is wrong."
+  },
+  "agent:sign/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "16c5b4fe3442",
+   "kind": "agent",
+   "path": "deploy/sign/",
+   "since": "2026-12-30",
+   "text": "Installs and runs the Documenso signing service on the test droplet, with a waker that wakes it on visits and sleeps it after an hour without use."
+  },
+  "agent:stackretire/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "fcd0f2f25514",
+   "kind": "agent",
+   "path": "deploy/stackretire/",
+   "since": "2026-12-20",
+   "text": "Removes named containers of a stack that is otherwise kept, only when each candidate passes the dependency, name, talking and activity gates measured on the box."
+  },
+  "agent:stagegate/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "6085ea89951b",
+   "kind": "agent",
+   "path": "deploy/stagegate/",
+   "since": "2026-08-07",
+   "text": "Runs inside colt-web on the staging droplet, where the API key lives, and writes a verdict digest from deterministic checks plus model reasoning."
+  },
+  "agent:tasks/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0c0ff1087333",
+   "kind": "agent",
+   "path": "deploy/tasks/",
+   "since": "2026-12-17",
+   "text": "Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster and activity with colt-web."
+  },
+  "app:abuse_report.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0120d86a6304",
+   "kind": "app",
+   "path": "webapp/backend/app/abuse_report.py",
+   "since": "2026-07-17",
+   "text": "Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, rate-limited and deduped locally so an IP is not reported twice within a day."
+  },
+  "app:alerts.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "fdeef1ffc6c6",
+   "kind": "app",
+   "path": "webapp/backend/app/alerts.py",
+   "since": "2026-07-16",
+   "text": "Runs in-memory sliding-window detection rules that send Telegram and email alerts, rate-limited by a cooldown and a global storm cap, and never blocks requests."
+  },
+  "app:asset_trace.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "602f85239ad4",
+   "kind": "app",
+   "path": "webapp/backend/app/asset_trace.py",
+   "since": "2026-09-21",
+   "text": "Records whether a browser engine rendered a page, and may only confirm a browser, never conclude that something is a script."
+  },
+  "app:assistant.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "6681622ccfb6",
+   "kind": "app",
+   "path": "webapp/backend/app/assistant.py",
+   "since": "2026-07-10",
+   "text": "Calls a DeepSeek LLM with a MEDDPICC, outreach and help-desk system prompt, plus an allowlisted live-research OSINT fetch that treats fetched web content as data, never instructions."
+  },
+  "app:attack_digest.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "00ed7d23c360",
+   "kind": "app",
+   "path": "webapp/backend/app/attack_digest.py",
+   "since": "2026-08-13",
+   "text": "Builds a daily attack digest whose unknowns() reads the event log for sources that collected 404s across many distinct paths and subtracts what the corpus already names."
+  },
+  "app:auth.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7884969eaad2",
+   "kind": "app",
+   "path": "webapp/backend/app/auth.py",
+   "since": "2026-07-10",
+   "text": "Provides an in-memory colt_auth.Auth instance using email as uid and signed session cookies, adding both candidate colt_auth locations to sys.path."
+  },
+  "app:brand.py": {
+   "by": "code",
+   "digest": "936b13a32c9d",
+   "kind": "app",
+   "path": "webapp/backend/app/brand.py",
+   "since": "2026-08-20",
+   "text": "White Label storage: one partner brand per user, shared by the web app and the bots."
+  },
+  "app:campaign/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8d326289e989",
+   "kind": "app",
+   "path": "webapp/backend/app/campaign/",
+   "since": "2026-12-30",
+   "text": "Finds companies that can become partners, proves their people, writes, waits and listens, sending nothing before a person approves."
+  },
+  "app:client_truth.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "33f244628755",
+   "kind": "app",
+   "path": "webapp/backend/app/client_truth.py",
+   "since": "2026-09-21",
+   "text": "Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring."
+  },
+  "app:crmboard.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "4702c9706348",
+   "kind": "app",
+   "path": "webapp/backend/app/crmboard.py",
+   "since": "2026-12-18",
+   "text": "Holds the CRM roster and snapshot files in colt-web's /data volume, written by an administrator and the droplet agent, using taskboard's shared helpers."
+  },
+  "app:crmgate.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "9fdf446b98dc",
+   "kind": "app",
+   "path": "webapp/backend/app/crmgate.py",
+   "since": "2026-12-18",
+   "text": "Gates crm.herkos.net behind herkos.net sign-in using strict OpenID Connect, with Caddy checking /api/crmgate/check before every request."
+  },
+  "app:daily_report.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a319bd2b57a1",
+   "kind": "app",
+   "path": "webapp/backend/app/daily_report.py",
+   "since": "2026-07-16",
+   "text": "Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, reading the jobs SQLite and events.log as a background task inside colt-web."
+  },
+  "app:dealmatch.py": {
+   "by": "code",
+   "digest": "dc86b7c41d9f",
+   "kind": "app",
+   "path": "webapp/backend/app/dealmatch.py",
+   "since": "2026-11-22",
+   "text": "WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess."
+  },
+  "app:dealreg.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "adda414f6c2f",
+   "kind": "app",
+   "path": "webapp/backend/app/dealreg.py",
+   "since": "2026-11-23",
+   "text": "Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written."
+  },
+  "app:dealreg_panel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "15cfc640f569",
+   "kind": "app",
+   "path": "webapp/backend/app/dealreg_panel.py",
+   "since": "2026-11-23",
+   "text": "Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides."
+  },
+  "app:deep/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a881462c8f8c",
+   "kind": "app",
+   "path": "webapp/backend/app/deep/",
+   "since": "2026-12-30",
+   "text": "Takes a second, long look at a company after the first result is on the page, with research, graph and runner."
+  },
+  "app:fleet.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "879a15e706df",
+   "kind": "app",
+   "path": "webapp/backend/app/fleet.py",
+   "since": "2026-09-07",
+   "text": "Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence."
+  },
+  "app:geoip.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "41e20a2cd3d7",
+   "kind": "app",
+   "path": "webapp/backend/app/geoip.py",
+   "since": "2026-07-16",
+   "text": "Looks up visitor country from a lazily fetched DB-IP Lite database in /data, refreshed monthly, credited on the /privacy page."
+  },
+  "app:gmail_read.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "857ffe662296",
+   "kind": "app",
+   "path": "webapp/backend/app/gmail_read.py",
+   "since": "2026-11-22",
+   "text": "Reads Workspace mailboxes via the existing service account with domain-wide delegation and the gmail.readonly scope, reporting status when the admin step is not done."
+  },
+  "app:ip_reputation.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "896df6d3f34f",
+   "kind": "app",
+   "path": "webapp/backend/app/ip_reputation.py",
+   "since": "2026-08-14",
+   "text": "Classifies an address as residential, hoster, VPN, bulletproof, cloud or scanner, with offline classify(ip) and network-calling enrich(ip) used only by the daily digest and abuse-report drafter."
+  },
+  "app:leaks.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "90f879b5d078",
+   "kind": "app",
+   "path": "webapp/backend/app/leaks.py",
+   "since": "2026-12-30",
+   "text": "Compares customer and supplier names against RansomLook, Have I Been Pwned and CERT Polska lists loaded daily, with a person confirming each hit before any action."
+  },
+  "app:llm_guard.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "90f8efc2b482",
+   "kind": "app",
+   "path": "webapp/backend/app/llm_guard.py",
+   "since": "2026-08-22",
+   "text": "Marks untrusted text as data before it enters a prompt and checks model answers before anything acts on them, imported everywhere as one shared library."
+  },
+  "app:main.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "50fdd05d453f",
+   "kind": "app",
+   "path": "webapp/backend/app/main.py",
+   "since": "2026-07-10",
+   "text": "FastAPI backend for Cybergod.ai that handles zero-trust login, streams assessment events, serves decks and the SPA, and runs the cassandra assistant."
+  },
+  "app:mom_tasks.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e6c713473d6a",
+   "kind": "app",
+   "path": "webapp/backend/app/mom_tasks.py",
+   "since": "2026-12-22",
+   "text": "Creates Kaneo tasks from MOM action items once each, using the Kaneo API and a ledger file to avoid duplicates."
+  },
+  "app:notify.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "eb6ec608b675",
+   "kind": "app",
+   "path": "webapp/backend/app/notify.py",
+   "since": "2026-07-16",
+   "text": "Sends alerts to humans through the Gmail API and the Telegram bot token, and never raises an error."
+  },
+  "app:perseus_client.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "c19090928172",
+   "kind": "app",
+   "path": "webapp/backend/app/perseus_client.py",
+   "since": "2026-09-07",
+   "text": "The only file copied into each project; it reads the hub blocklist and operator holds from files and runs the local shield detection table."
+  },
+  "app:pipeline.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "07a66ac2c87c",
+   "kind": "app",
+   "path": "webapp/backend/app/pipeline.py",
+   "since": "2026-11-22",
+   "text": "The channel sales board for deals, stages, notes and filed mail, reusing the stage machinery and deterministic matcher from dealmatch.py."
+  },
+  "app:release_notes.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "70022ad9c4b1",
+   "kind": "app",
+   "path": "webapp/backend/app/release_notes.py",
+   "since": "2026-08-09",
+   "text": "Has the same four panel models write release notes from facts piped in by ship.py, then delivers them by Gmail API and Telegram."
+  },
+  "app:security_headers.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "dea1dd6c750c",
+   "kind": "app",
+   "path": "webapp/backend/app/security_headers.py",
+   "since": "2026-08-13",
+   "text": "Adds HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy headers inside the app instead of the shared Caddyfile."
+  },
+  "app:sentinel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a8e33ee2980e",
+   "kind": "app",
+   "path": "webapp/backend/app/sentinel.py",
+   "since": "2026-12-30",
+   "text": "Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs."
+  },
+  "app:settings.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "fb1e1e1212e9",
+   "kind": "app",
+   "path": "webapp/backend/app/settings.py",
+   "since": "2026-07-10",
+   "text": "Central configuration for the web app backend, read from environment variables with the same names the bots use."
+  },
+  "app:shield.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "1a483d9b5c58",
+   "kind": "app",
+   "path": "webapp/backend/app/shield.py",
+   "since": "2026-08-10",
+   "text": "Deterministic inline active defence for cybergod.ai that enforces HTTP-layer blocks inside colt-web without model calls."
+  },
+  "app:shield_console.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8c2bee774492",
+   "kind": "app",
+   "path": "webapp/backend/app/shield_console.py",
+   "since": "2026-08-10",
+   "text": "Sends attack alerts on Telegram with buttons for auto actions, ask-first escalations and no hack-back option."
+  },
+  "app:shield_panel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "53f8ad5fb71d",
+   "kind": "app",
+   "path": "webapp/backend/app/shield_panel.py",
+   "since": "2026-08-10",
+   "text": "Asks four models to review the shield's evidence, requires consensus of at least 3 of 4, clamps changes through shield_tuning.propose(), and sends one report."
+  },
+  "app:shield_tuning.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e85ad4da29f4",
+   "kind": "app",
+   "path": "webapp/backend/app/shield_tuning.py",
+   "since": "2026-08-10",
+   "text": "Stores the six numeric threshold keys the model panel may propose, enforcing shield.BOUNDS on every read and clamping changes to MAX_STEP_PCT per cycle, with every write logged as an event."
+  },
+  "app:ship_log.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "af13f30477eb",
+   "kind": "app",
+   "path": "webapp/backend/app/ship_log.py",
+   "since": "2026-12-20",
+   "text": "Delivers the full ship.py console log as a file to email and Telegram, running inside colt-web where the Gmail API service account and BOT_TOKEN live."
+  },
+  "app:siege.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5fcf7456fa60",
+   "kind": "app",
+   "path": "webapp/backend/app/siege.py",
+   "since": "2026-08-12",
+   "text": "Feeds the public siege page from an in-memory ring buffer, truncating addresses on the way in and echoing paths only when they match the probe corpus."
+  },
+  "app:slow_store.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e490df8937e7",
+   "kind": "app",
+   "path": "webapp/backend/app/slow_store.py",
+   "since": "2026-08-29",
+   "text": "Stores long-horizon scan evidence in SQLite on the persistent colt_events volume, accumulating distinct probe paths per /24 across redeploys for scoring only."
+  },
+  "app:spend_watch.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0c0ee0037591",
+   "kind": "app",
+   "path": "webapp/backend/app/spend_watch.py",
+   "since": "2026-09-01",
+   "text": "Detects AI Serverless spend spikes against the account's own baseline using the llm_meter and the DO balance, then alerts Telegram and email."
+  },
+  "app:store.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0a47ce586f3d",
+   "kind": "app",
+   "path": "webapp/backend/app/store.py",
+   "since": "2026-07-10",
+   "text": "A tiny SQLite store for assessment history keyed by user email, holding only job metadata and deck filenames, never secrets."
+  },
+  "app:taskboard.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "6039687d5e26",
+   "kind": "app",
+   "path": "webapp/backend/app/taskboard.py",
+   "since": "2026-12-17",
+   "text": "Holds the Kaneo board roster and snapshot in colt-web's /data volume, where the roster authorises people and the agent-written snapshot measures the board."
+  },
+  "app:taskgate.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "93a1e7da8520",
+   "kind": "app",
+   "path": "webapp/backend/app/taskgate.py",
+   "since": "2026-12-17",
+   "text": "Provides herkos.net's own sign-in in front of tasks.herkos.net, with a Caddy-checked gate cookie and an OIDC provider for Kaneo reusing colt_auth.Auth."
+  },
+  "app:telemetry.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5c01b07bc3cf",
+   "kind": "app",
+   "path": "webapp/backend/app/telemetry.py",
+   "since": "2026-07-16",
+   "text": "Emits one JSON event per HTTP request to stdout and EVENTS_LOG, flowing through promtail to Loki and Grafana, with optional salted IP hashing via TELEMETRY_HASH_IPS."
+  },
+  "app:threat_intel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f0f58b4ce0b8",
+   "kind": "app",
+   "path": "webapp/backend/app/threat_intel.py",
+   "since": "2026-07-17",
+   "text": "Turns raw evt=http and security_alert lines into an attacker-centric daily digest, using a deterministic MITRE ATT&CK lookup table instead of an LLM."
+  },
+  "app:visitors.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "63fc7bd35637",
+   "kind": "app",
+   "path": "webapp/backend/app/visitors.py",
+   "since": "2026-07-29",
+   "text": "Emails and Telegrams when a real person opens the site, and returns 404 to bots on the website while exempting /api/* and /.well-known/*."
+  },
+  "engine:active_probe.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "161cf785d665",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/active_probe.py",
+   "since": "2026-08-09",
+   "text": "The authorised tier that sends packets to the customer, including TLS handshakes, HTTP requests, version probes and NTLM negotiation, and is off by default."
+  },
+  "engine:asn_sources.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0e0a58e21eae",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/asn_sources.py",
+   "since": "2026-07-16",
+   "text": "Maps a company name to origin ASNs by querying RIPE DB, CAIDA AS Rank, PeeringDB and bgpview.io in order and merging the results."
+  },
+  "engine:attribution.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "2cff2e54807b",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/attribution.py",
+   "since": "2026-07-30",
+   "text": "Grades ownership confidence by adding points from independent signals and logging the rules behind each score, replacing the binary in/out gate."
+  },
+  "engine:audit_fp.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b6bff8883ec2",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/audit_fp.py",
+   "since": "2026-07-22",
+   "text": "Reviews every finding and its evidence hosts with a different vendor's model and flags those that look like a third party's, optionally rewriting findings.json."
+  },
+  "engine:author_geopol.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "119b83f3e4a4",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/author_geopol.py",
+   "since": "2026-07-22",
+   "text": "Uses a DigitalOcean model to author the two bespoke GEOPOL scenes from findings.json and geopol.json, then calls build_geopol_html.js to render them into the fixed shell."
+  },
+  "engine:bgp_resilience.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5889324dc69e",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/bgp_resilience.py",
+   "since": "2026-07-14",
+   "text": "Builds a BGP and ASN resilience picture from RIPEstat, PeeringDB and CAIDA AS-Rank, counting distinct upstream ASNs as homing degree and mapping single-homing to a NIS2 gap."
+  },
+  "engine:cert_intel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "c8280af0473b",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/cert_intel.py",
+   "since": "2026-08-09",
+   "text": "Analyses Certificate Transparency issuance records already fetched by shodan_recon and returns findings about names the customer still uses, with no network calls."
+  },
+  "engine:claims.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5aa694d22416",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/claims.py",
+   "since": "2026-12-30",
+   "text": "Compares what a model wrote against the evidence by code before a slide is drawn, and removes any sentence that the evidence does not support."
+  },
+  "engine:clarify.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f4d58ba76842",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/clarify.py",
+   "since": "2026-07-23",
+   "text": "It asks deterministic post-run questions from findings.json, the owned-set and recon metadata, and its answers feed refine overrides."
+  },
+  "engine:compliance_assess.py": {
+   "by": "code",
+   "digest": "65b96135cf42",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/compliance_assess.py",
+   "since": "2026-07-23",
+   "text": "the Compliance module orchestrator (parallel to run_assessment.py)."
+  },
+  "engine:compliance_clarify.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a240bf4f65eb",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/compliance_clarify.py",
+   "since": "2026-07-23",
+   "text": "It asks the operator to confirm or correct the scoping assumptions inferred from the company name, and each answer maps to a refine override."
+  },
+  "engine:compliance_enrich.py": {
+   "by": "code",
+   "digest": "ec5c442869c7",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/compliance_enrich.py",
+   "since": "2026-07-23",
+   "text": "produce compliance.json for a company across NIS2, CRA and the EU AI Act."
+  },
+  "engine:contact.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f43875a0eb9d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/contact.py",
+   "since": "2026-12-30",
+   "text": "It names the public pages, certificate and DNS lookups the run opens at the company, and each request is logged with time, host and reason."
+  },
+  "engine:cost_ledger.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "108ac9921137",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/cost_ledger.py",
+   "since": "2026-07-15",
+   "text": "It records assessment costs in an append-only SQLite ledger on the shared colt_events volume, and a ledger failure never breaks an assessment."
+  },
+  "engine:deck_langs.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a82f58aecb49",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/deck_langs.py",
+   "since": "2026-08-01",
+   "text": "It derives the deck languages from the dictionaries present on disk, so the selector offers only languages the deck engine can produce."
+  },
+  "engine:demo_build.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "cddcad172a29",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/demo_build.py",
+   "since": "2026-07-30",
+   "text": "It builds the fabricated Trojan Empire demo artifacts once with the same deterministic deck builders, and every artifact states the data is fabricated."
+  },
+  "engine:egress.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "1d98eed0b569",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/egress.py",
+   "since": "2026-12-30",
+   "text": "It arms a hook that refuses and records any connection outside data providers, as the first call of the incident run."
+  },
+  "engine:email_auth.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "551d79f7ac75",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/email_auth.py",
+   "since": "2026-08-09",
+   "text": "It checks SPF, DMARC, DKIM and MTA-STS posture from DNS-over-HTTPS alone, and a failed lookup returns None and produces nothing."
+  },
+  "engine:engine_config.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8993dd2dc1b6",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/engine_config.py",
+   "since": "2026-07-30",
+   "text": "Resolves the value in force once, reports it with its provenance, and exposes it over the API by importing the real modules."
+  },
+  "engine:enrich.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "2fcd4d83d00f",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/enrich.py",
+   "since": "2026-07-09",
+   "text": "Makes one DO-Qwen call driven by the deltas bible to turn raw findings into a report, emitting token and cost telemetry as a JSON event."
+  },
+  "engine:enrich_parallel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "32950b1fea83",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/enrich_parallel.py",
+   "since": "2026-07-30",
+   "text": "Does map-reduce enrichment with an enforced coverage contract, splitting findings deterministically into shards and aggregating the results."
+  },
+  "engine:entry_point.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "3ec622b4ca25",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/entry_point.py",
+   "since": "2026-12-30",
+   "text": "Uses stored data only to say which doors to check first after an attack, with a counter-argument and one proving and one clearing test."
+  },
+  "engine:eol.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "16ab6e34754c",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/eol.py",
+   "since": "2026-12-30",
+   "text": "Answers whether a software version is still supported using endoflife.date, loaded weekly, with no statement when data is missing."
+  },
+  "engine:group_discovery.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "97565b6275f6",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/group_discovery.py",
+   "since": "2026-07-30",
+   "text": "Finds the customer's subsidiaries from first-party evidence, such as the company's own group page, instead of a brand-token gate."
+  },
+  "engine:i18n/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8ab2658992e9",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/i18n/",
+   "since": "2026-07-15",
+   "text": "Translates the Python engine's templated English strings in findings/cbiq/geopol.json using the same committed de.json as the JS layer."
+  },
+  "engine:jev.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "66d776ae70a6",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/jev.py",
+   "since": "2026-12-30",
+   "text": "Answers yes/no questions with a probability as a vote while the code decides, using its own JEV_API_KEY and the llm_meter purse."
+  },
+  "engine:kev.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e66f1ae1748b",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/kev.py",
+   "since": "2026-12-30",
+   "text": "Loads CISA's free list once a day and keeps it on disk, using the last copy with its date when the download fails."
+  },
+  "engine:llm_meter.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "50b27a323fc1",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/llm_meter.py",
+   "since": "2026-09-01",
+   "text": "Counts every model call through enrich._call and checks allow() before the request so spend cannot pass the cap."
+  },
+  "engine:model_probe.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "dd3548a3e147",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/model_probe.py",
+   "since": "2026-07-30",
+   "text": "Checks that every model in the chain exists via GET /v1/models and answers with the real enrichment contract."
+  },
+  "engine:model_watch.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "96fca22c1fed",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/model_watch.py",
+   "since": "2026-07-30",
+   "text": "Diffs the live model catalog against models_seen.json for new and disappeared ids and probes the new ones with the real enrichment contract."
+  },
+  "engine:naming.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "bf97512fc213",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/naming.py",
+   "since": "2026-08-09",
+   "text": "Learns the target's own hostname grammar and generates candidates from it, using a language set derived from the target's evidence."
+  },
+  "engine:places.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "9cb29cf77aaa",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/places.py",
+   "since": "2026-12-30",
+   "text": "Names the country a seed names by itself, giving priority and wording, and never guesses when unknown."
+  },
+  "engine:pptx_preview.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7d9790b37654",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/pptx_preview.py",
+   "since": "2026-08-20",
+   "text": "Draws one slide of a .pptx as SVG by reading shapes back out of slide1.xml, so a partner can see it before it ships."
+  },
+  "engine:products.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0c2d7d66a09d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/products.py",
+   "since": "2026-12-30",
+   "text": "The one table that names products in a scan record, in CISA's list, and in a Shodan search, used by shodan_recon, radar.py and the Sales campaign."
+  },
+  "engine:proteus.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "109db2565905",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/proteus.py",
+   "since": "2026-08-20",
+   "text": "Turns a partner's own PowerPoint into a theme for our artifacts, extracting brand colours, fonts and images from the file."
+  },
+  "engine:psl.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e63bcd6c2b4b",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/psl.py",
+   "since": "2026-08-04",
+   "text": "Finds the registrable domain (eTLD+1) from the official public suffix list or a committed structural rule, which is what same owner means."
+  },
+  "engine:radar.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "597fc7f4f495",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/radar.py",
+   "since": "2026-12-30",
+   "text": "radar.py lists the 30 flaws that matter today and which our eyes can see from outside."
+  },
+  "engine:report5/": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "ef350315b67d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/report5/",
+   "since": "2026-12-19",
+   "text": "Builds Report 5 on PKI, crypto exposure and quantum readiness from already-fetched Shodan banners, with deterministic severity, score and euro figures."
+  },
+  "engine:run_assessment.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "4dbb2cb6aeac",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/run_assessment.py",
+   "since": "2026-07-09",
+   "text": "Runs one command, the full autonomous pipeline with no LLM in the data path, from seed to findings to three Colt decks."
+  },
+  "engine:run_log.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "af69b164c25e",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/run_log.py",
+   "since": "2026-08-11",
+   "text": "Turns the raw engine log into a document the assessed company may read, keeping phases and refusals and removing operator email, paths, cost ledger and token counts."
+  },
+  "engine:scope_deny.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8eebbaa9b344",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/scope_deny.py",
+   "since": "2026-08-04",
+   "text": "Holds the apexes that may never enter a customer's assessment scope, used by group_discovery at harvest time and by shodan_recon at the ownership gate."
+  },
+  "engine:seedparse.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "01857bab3d68",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/seedparse.py",
+   "since": "2026-12-01",
+   "text": "Parses the seed input so one customer with several anchors is one assessment, not two."
+  },
+  "engine:shodan_recon.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b3b713fda384",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/shodan_recon.py",
+   "since": "2026-07-09",
+   "text": "Runs seed to identity to canonical Shodan filters to findings, and writes filters.md, findings.json and findings.md into --outdir."
+  },
+  "library:certifi": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b18463daf392",
+   "kind": "library",
+   "path": "hermes-skills/shodan-assessment/requirements.txt",
+   "since": "",
+   "text": "Python library certifi, version 2026.10.19, used by the assessment engine."
+  },
+  "library:cryptography": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "ab7396df0d74",
+   "kind": "library",
+   "path": "hermes-skills/shodan-assessment/requirements.txt",
+   "since": "",
+   "text": "Python library cryptography, version 51.0.1, used by the assessment engine."
+  },
+  "library:dnstwist": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f57eba4da16e",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "2026-12-30",
+   "text": "dnstwist is a Python library, version 20250130, used by the web application."
+  },
+  "library:fastapi": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "11affd5c9aad",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library fastapi, version 0.141.1, used by the web application."
+  },
+  "library:google-auth": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8b71f39a718f",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library google-auth, version 2.62.0, used by the web application."
+  },
+  "library:itsdangerous": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "610b32f296ba",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library itsdangerous, version 2.2.0, used by the web application."
+  },
+  "library:langgraph": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e29189c74803",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "2026-12-30",
+   "text": "Python library langgraph, version 1.2.25, used by the web application."
+  },
+  "library:maxminddb": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f4e26c5ae770",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library maxminddb, version 2.8.2, used by the web application."
+  },
+  "library:mmh3": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "41bc28ba763b",
+   "kind": "library",
+   "path": "hermes-skills/shodan-assessment/requirements.txt",
+   "since": "",
+   "text": "Python library mmh3, version 5.3.1, used by the assessment engine."
+  },
+  "library:pydantic": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "d14efb5264f4",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library pydantic, version 2.14.4, used by the web application."
+  },
+  "library:python-multipart": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b895b797ce76",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library python-multipart, version 0.0.32, used by the web application."
+  },
+  "library:requests": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "d1a7dc174136",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library requests, version 2.34.2, used by the web application."
+  },
+  "library:shodan": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "86993427dabd",
+   "kind": "library",
+   "path": "hermes-skills/shodan-assessment/requirements.txt",
+   "since": "",
+   "text": "Python library shodan, version 1.31.0, used by the assessment engine."
+  },
+  "library:starlette": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "345bc3f39617",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library starlette, version 1.7.0, used by the web application."
+  },
+  "library:uvicorn": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5276021bffbd",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "",
+   "text": "Python library uvicorn, version 0.30.6, used by the web application."
+  },
+  "model:typesafe-jev-1.13.0": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "6ff03bce6d29",
+   "kind": "model",
+   "path": "hermes-skills/shodan-assessment/scripts/jev.py",
+   "since": "2026-12-30",
+   "text": "Answers yes/no questions with a probability as a vote, abstains between SURE and its opposite, uses JEV_API_KEY, asks llm_meter before and tells it after, and never raises."
+  },
+  "page:Admin": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b6588dd5ff42",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Admin.jsx",
+   "since": "2026-08-20",
+   "text": "Page of the web application that calls the server functions adminDeleteUser, adminDisable, adminSetMail, adminSetRole, adminSetUser and adminUsers."
+  },
+  "page:Assistant": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7021623570ca",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Assistant.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that calls the server function assist."
+  },
+  "page:Cabinet": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "4c6c2b6d6de7",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Cabinet.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that calls the server function getMe."
+  },
+  "page:Campaign": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "198b9bbb8c91",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Campaign.jsx",
+   "since": "2026-12-30",
+   "text": "Page of the web application that calls the server functions delJSON, getJSON, postForm and postJSON."
+  },
+  "page:ChangePassword": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "80aaf00f7501",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/ChangePassword.jsx",
+   "since": "2026-08-20",
+   "text": "Page of the web application that calls the server function changePassword."
+  },
+  "page:Compliance": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a8588e7297e1",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Compliance.jsx",
+   "since": "2026-07-23",
+   "text": "Page of the web application that calls assessCancel, assessClarify, assessEventsUrl, assessStatus, complianceRefine, getJurisdictions and startCompliance on the server."
+  },
+  "page:Contact": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Contact.jsx",
+   "since": "2026-07-28",
+   "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Crm": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "332f0b280586",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Crm.jsx",
+   "since": "2026-12-18",
+   "text": "Page of the web application that calls adminCrm, adminCrmDisable and adminCrmUpsert on the server."
+  },
+  "page:DealReg": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a29f7a5909e9",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/DealReg.jsx",
+   "since": "2026-11-23",
+   "text": "Page of the web application that calls getJSON and postJSON on the server."
+  },
+  "page:Demo": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Demo.jsx",
+   "since": "2026-07-30",
+   "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Experience": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Experience.jsx",
+   "since": "2026-08-07",
+   "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Fleet": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b860be6832ed",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Fleet.jsx",
+   "since": "2026-09-07",
+   "text": "Page of the web application that calls adminFleet on the server."
+  },
+  "page:History": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "175f5289af38",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/History.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that calls getHistory on the server."
+  },
+  "page:Impressum": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Impressum.jsx",
+   "since": "2026-07-28",
+   "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Landing": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Landing.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Login": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a82a4fd5c0e1",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Login.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that calls the server authBegin, authVerify, and getMe."
+  },
+  "page:NewAssessment": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "2cced301b4da",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/NewAssessment.jsx",
+   "since": "2026-07-10",
+   "text": "Page of the web application that calls the server ackPrivacy, assessCancel, assessClarify, assessEventsUrl, assessRefine, assessStatus, and startAssess."
+  },
+  "page:Partners": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Partners.jsx",
+   "since": "2026-08-08",
+   "text": "Page of the web application without calls of the server."
+  },
+  "page:Perseus": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Perseus.jsx",
+   "since": "2026-12-18",
+   "text": "Page of the web application without calls of the server."
+  },
+  "page:Pipeline": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "05875ef7f366",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Pipeline.jsx",
+   "since": "2026-11-22",
+   "text": "Page of the web application that calls the server delJSON, getJSON, patchJSON, and postJSON."
+  },
+  "page:Privacy": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Privacy.jsx",
+   "since": "2026-07-16",
+   "text": "Page of the web application without calls of the server."
+  },
+  "page:Tasks": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "be3620fcf5dc",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Tasks.jsx",
+   "since": "2026-12-17",
+   "text": "Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert."
+  },
+  "page:WhiteLabel": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "d939980f7dca",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/WhiteLabel.jsx",
+   "since": "2026-08-20",
+   "text": "Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand."
+  },
+  "workflow:ci.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "179b09d5cacc",
+   "kind": "workflow",
+   "path": ".github/workflows/ci.yml",
+   "since": "2026-07-09",
+   "text": "CI workflow whose quality-and-secrets job runs python ship.py --test inside the pinned toolchain image."
+  },
+  "workflow:codeql.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0d040af41570",
+   "kind": "workflow",
+   "path": ".github/workflows/codeql.yml",
+   "since": "2026-07-09",
+   "text": "CodeQL workflow."
+  },
+  "workflow:crm-image.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "785643f281c5",
+   "kind": "workflow",
+   "path": ".github/workflows/crm-image.yml",
+   "since": "2026-12-18",
+   "text": "Builds the CRM image (warpdrive) on a GitHub runner from the commit pinned in deploy/crm/VERSION and publishes it as a release asset of this public repository."
+  },
+  "workflow:cve-daily.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "104161a3a880",
+   "kind": "workflow",
+   "path": ".github/workflows/cve-daily.yml",
+   "since": "2026-12-20",
+   "text": "Runs cvewatch.py --public --send daily to scan committed manifests, running images and the host for CRITICAL, HIGH and MEDIUM CVEs, printing counts only here and emailing the full report."
+  },
+  "workflow:finops-daily.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "da870e88dcc3",
+   "kind": "workflow",
+   "path": ".github/workflows/finops-daily.yml",
+   "since": "2026-12-06",
+   "text": "Runs cost_report.py --reconcile daily off-box to correlate usage with what DO counts, failing the job on any non-zero exit code."
+  },
+  "workflow:go-rebuild.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "9c8e1b5fc3eb",
+   "kind": "workflow",
+   "path": ".github/workflows/go-rebuild.yml",
+   "since": "2026-12-24",
+   "text": "Rebuilds Go services with a fixed Go on a GitHub runner using the pins in deploy/critfix/agent.py REBUILDS, and critfix on the droplet downloads, checks, scans and rehearses the result."
+  },
+  "workflow:pipeline.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "40ea816446bb",
+   "kind": "workflow",
+   "path": ".github/workflows/pipeline.yml",
+   "since": "2026-10-15",
+   "text": "Runs the one pipeline gate, build once, scan the artifact, staging, production, with CI orchestrating the repo's scripts and the approval as its own job."
+  },
+  "workflow:provision-patchwatch.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8c30d977fbde",
+   "kind": "workflow",
+   "path": ".github/workflows/provision-patchwatch.yml",
+   "since": "2026-07-09",
+   "text": "Sets up and refreshes the droplet auto-patcher from the repo, with secrets only as encrypted GitHub Actions secrets, in its own lane and no manual approval gate."
+  },
+  "workflow:security.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7a3029bed8a0",
+   "kind": "workflow",
+   "path": ".github/workflows/security.yml",
+   "since": "2026-07-09",
+   "text": "security.yml is the Security workflow."
+  },
+  "workflow:uptime.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "550a809b6e89",
+   "kind": "workflow",
+   "path": ".github/workflows/uptime.yml",
+   "since": "2026-08-07",
+   "text": "Runs external uptime monitoring on GitHub Actions, off the droplet, and emails the repo owner on a failed run."
+  }
+ }
+}

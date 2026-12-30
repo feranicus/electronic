@@ -266,6 +266,8 @@ class AssessReq(BaseModel):
     # Companies they took over, as the person knows them: "oldbank.com, Old Bank SA". A domain is
     # searched at once (a person said so), a name goes to the research of the deep pass.
     acquired: str = ""
+    # "Is this company under attack right now?" A normal run opens its website; then it must not start (leaks.py).
+    incident: bool = False
 
 
 class RefineReq(BaseModel):
@@ -1244,6 +1246,32 @@ app.include_router(_campaign.build_router(
 app.include_router(_campaign_public.build_router(_client_ip))
 
 
+# Leak watch lives beside the campaign: the same people, the same database file, the same loop.
+from . import leaks  # noqa: E402
+
+def _hosts_of(email, company):
+    """The addresses our own last assessment of this company has confirmed: stored, so nothing has to be looked up."""
+    for j in store.history(email):
+        if j.get("status") == "done" and leaks._squash(j.get("company")) == leaks._squash(company):
+            try:
+                fj = json.loads((_job_dir(email, j["job_id"]) / "findings.json").read_text(encoding="utf-8"))
+                return [str(x) for x in (fj.get("identity") or {}).get("scanned_ips") or []]
+            except (OSError, ValueError, KeyError):
+                continue
+    return []
+
+
+app.include_router(leaks.build_router(view=_require_perm("campaign.view"), work=_require_perm("campaign.work"), boss=_require_perm("campaign.rules"), hosts_of=_hosts_of))
+
+
+def _no_incident(company, said=False):
+    """409 for a company under attack. Asked before every run that leaves this server: assess, refine, deep, compliance."""
+    why = leaks.stop_reason(company, said)
+    if why:
+        _log(evt="assess_incident_stop", said=bool(said))
+        raise HTTPException(status_code=409, detail=why)
+
+
 @app.on_event("startup")
 async def _start_campaign():
     _campaign_worker.start()
@@ -1652,6 +1680,7 @@ async def assess(req: AssessReq, request: Request):
     company = (req.company or "").strip()
     if not company:
         raise HTTPException(status_code=400, detail="company required")
+    _no_incident(company, req.incident)
     _enforce_quota(email)
     lang = doc_lang(req.lang)
     job_id = uuid.uuid4().hex
@@ -2111,6 +2140,7 @@ def deep_start(job_id: str, request: Request):
     d = deep.get(job_id)
     if job["status"] != "done" or (d and d["state"] in ("waiting", "running")):
         raise HTTPException(status_code=409, detail="it is already in work, or there is no first result yet")
+    _no_incident(job["company"])
     jd = _job_dir(job["email"], job_id)
     if not (jd / "findings.json").exists():
         raise HTTPException(status_code=409, detail="only a security assessment can be researched deeper")
@@ -2294,6 +2324,7 @@ async def assess_refine(job_id: str, req: RefineReq, request: Request):
         raise HTTPException(status_code=400, detail="no changes supplied")
 
     company = parent.get("company") or ""
+    _no_incident(company)
     lang = doc_lang(req.lang, parent.get("lang"))
     # WHAT WAS ANSWERED BEFORE STILL HOLDS. Each round used to start from nothing, so the second set
     # of answers forgot the first.
@@ -2359,6 +2390,7 @@ async def compliance(req: ComplianceReq, request: Request):
     company = (req.company or "").strip()
     if not company:
         raise HTTPException(status_code=400, detail="company required")
+    _no_incident(company)
     _enforce_quota(email)          # Assess and Compliance share one allowance
     lang = doc_lang(req.lang)
     job_id = uuid.uuid4().hex
@@ -2395,6 +2427,7 @@ async def compliance_refine(job_id: str, req: ComplianceRefineReq, request: Requ
     if not flags:
         raise HTTPException(status_code=400, detail="no changes supplied")
     company = parent.get("company") or ""
+    _no_incident(company)
     lang = doc_lang(req.lang, parent.get("lang"))
     child_id = uuid.uuid4().hex
     cdir = _job_dir(email, child_id)

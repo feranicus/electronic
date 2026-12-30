@@ -158,7 +158,7 @@ def build(template, out):
         True)
     _tb(s, 1.10, 5.34, 11.1, 1.00,
         "Verification that touches the customer's network needs their written authorisation "
-        "first, and the engine deliberately sends no packet to the target without it. Miguel "
+        "first, and the engine deliberately never scans the target without it. Miguel "
         "accepted that constraint without argument. The open question is therefore how much "
         "verification is possible from public evidence alone, which is a design question for us "
         "rather than a disagreement with him.", 11.5, BODY, TEXT)

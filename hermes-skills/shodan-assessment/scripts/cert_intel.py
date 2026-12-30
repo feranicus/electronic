@@ -1,7 +1,7 @@
 """cert_intel.py — what a certificate estate reveals, from Certificate Transparency alone.
 
 PURE ANALYSIS. Every function here takes the issuance records `shodan_recon._certspotter_issuances`
-already fetched and returns findings. No network, no packets to the target, fully testable.
+already fetched and returns findings. No network, fully testable.
 
 WHY CT IS THE HIGHEST-YIELD SOURCE, and this is the transferable lesson from the ns03.ru engagement
 where Shodan returned nothing across twelve query families:
