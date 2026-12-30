@@ -118,10 +118,14 @@
    "mark": "c5c3da3b6249"
   },
   "customer: 0 WATCH THE WORLD": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "4ba920391a86",
-   "lines": [],
-   "mark": "bf87ebe81e3d"
+   "lines": [
+    "We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.",
+    "A red alert comes at once by Telegram and email with a report; one sign alone comes once a day.",
+    "We also check customer and supplier names against daily leak lists, and a person confirms each hit before any action."
+   ],
+   "mark": "b7d715c4ce00"
   },
   "customer: 1 FIND PARTNERS": {
    "by": "person",

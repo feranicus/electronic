@@ -1,6 +1,19 @@
 {
  "history": [
   {
+   "after": "dc86edc",
+   "changed": [
+    "app:sentinel.py"
+   ],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "Purpose changed: sentinel.py"
+   ],
+   "new": [],
+   "notes": ""
+  },
+  {
    "after": "a19f7fb",
    "changed": [
     "engine:radar.py"
@@ -346,12 +359,12 @@
    "text": "Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, reading the jobs SQLite and events.log as a background task inside colt-web."
   },
   "app:dealmatch.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "dc86b7c41d9f",
    "kind": "app",
    "path": "webapp/backend/app/dealmatch.py",
    "since": "2026-11-22",
-   "text": "WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess."
+   "text": "Matches an email to a deal using weighted signals and returns the evidence, so the card can show why."
   },
   "app:dealreg.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -483,11 +496,11 @@
   },
   "app:sentinel.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "a8e33ee2980e",
+   "digest": "56d455288e31",
    "kind": "app",
    "path": "webapp/backend/app/sentinel.py",
    "since": "2026-12-30",
-   "text": "Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs."
+   "text": "Watches big companies of Europe and Angola from open sources and raises the alarm to us by Telegram and email."
   },
   "app:settings.py": {
    "by": "deepseek-v4.1-flash-1214",

@@ -852,6 +852,7 @@ export const keyed = {
   "red.s.news": "noticias",
   "red.s.claim": "grupos criminales",
   "red.s.fakes": "sitios falsos, Polonia",
+  "red.s.newborn": "nombres recién registrados",
   "red.s.phishing": "sitios falsos, mundo",
   "red.s.breach": "filtraciones conocidas",
   "red.s.exposure": "equipos visibles",

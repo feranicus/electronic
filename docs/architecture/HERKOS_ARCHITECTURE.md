@@ -58,7 +58,7 @@ From a company that never heard of us to a paying customer, left to right. The s
 
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
-| **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alone comes once a day | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py` |
+| **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one sign alone comes once a day.. We also check customer and supplier names against daily leak lists, and a person confirms each hit before any action. | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py` |
 | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners. or warn companies: one flaw of the CVE Radar, who shows it in a country | models read the web (Exa) and must quote the sentence | code: no quote on the company's own page, no points | `finder.py`, `people.py`, `notice.py` |
 | **2 WRITE** | up to 4 emails from a colleague's own mailbox, LinkedIn text ready to send. each country has its own rule: email, or only after a yes | no AI writes the letter: fixed words plus one fact from their page | a person approves the first texts and presses Send on LinkedIn | `writer.py`, `mailer.py`, `rules.py` |
 | **3 MEET** | a meeting is booked: one card in the Pipeline. the minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour. contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.py`, `mom_tasks.py`, `agent.py`, `agent.py` |
@@ -620,7 +620,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-30 18:49 UTC from git `a19f7fb` (2026-12-30) by `docs/architecture/archgen.py`. Version v007: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2026-12-30 19:55 UTC from git `dc86edc` (2026-12-30) by `docs/architecture/archgen.py`. Version v009: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -663,6 +663,10 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2026-12-30** (after `dc86edc`)
+
+- Purpose changed: sentinel.py
 
 **2026-12-30** (after `a19f7fb`)
 
@@ -715,7 +719,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `crmboard.py` **new 2026-12-18** | Holds the CRM roster and snapshot files in colt-web's /data volume, written by an administrator and the droplet agent, using taskboard's shared helpers. |
 | `crmgate.py` **new 2026-12-18** | Gates crm.herkos.net behind herkos.net sign-in using strict OpenID Connect, with Caddy checking /api/crmgate/check before every request. |
 | `daily_report.py` | Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, reading the jobs SQLite and events.log as a background task inside colt-web. |
-| `dealmatch.py` | WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess. |
+| `dealmatch.py` | Matches an email to a deal using weighted signals and returns the evidence, so the card can show why. |
 | `dealreg.py` | Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written. |
 | `dealreg_panel.py` | Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides. |
 | `deep/` **new 2026-12-30** | Takes a second, long look at a company after the first result is on the page, with research, graph and runner. |
@@ -732,7 +736,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `pipeline.py` | The channel sales board for deals, stages, notes and filed mail, reusing the stage machinery and deterministic matcher from dealmatch.py. |
 | `release_notes.py` | Has the same four panel models write release notes from facts piped in by ship.py, then delivers them by Gmail API and Telegram. |
 | `security_headers.py` | Adds HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy headers inside the app instead of the shared Caddyfile. |
-| `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs. |
+| `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from open sources and raises the alarm to us by Telegram and email. |
 | `settings.py` | Central configuration for the web app backend, read from environment variables with the same names the bots use. |
 | `shield.py` | Deterministic inline active defence for cybergod.ai that enforces HTTP-layer blocks inside colt-web without model calls. |
 | `shield_console.py` | Sends attack alerts on Telegram with buttons for auto actions, ask-first escalations and no hack-back option. |

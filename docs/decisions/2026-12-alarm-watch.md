@@ -30,3 +30,10 @@ company in Europe and Angola. Add Vulnrichment, endoflife.date and dnstwist. Dia
 - Before the big December attack that started this work there was NO wave of fake sites. Only the devices under fresh attack were visible.
 
 **Not seen live yet:** the whole pass on the server, the number of warnings a day, the Shodan credits it uses.
+
+## Evening: the road around urlscan.io
+
+What we wanted was not urlscan.io but new sites that use a company's name, in every country. smet.cz publishes every newly registered name of the world each
+day (about 380,000, 90 days back) under CC BY 4.0, commercial use allowed, brand protection named as a use. `newborn()` keeps only the names that carry a
+watched company's name and a bait (login, payment, parcel, long number), with their day, so it has eight real weeks to compare with. Measured first: the
+name alone gave 1,936 names for 41 brands, name plus bait 160, nearly all fraud. The free hosted certificate stream (certstream.dev) did not answer our test. Nine weeks load in the first day, seven days in each pass.

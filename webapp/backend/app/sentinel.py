@@ -6,6 +6,7 @@ to them is read from open sources, WHOLE LISTS that are compared here, so no sou
     news        headlines about attacks from newspapers in 65 languages     GDELT, free, name the source     every hour
     claim       posts of ransomware groups                                  RansomLook, CC BY 4.0            every day
     fakes       new fake sites with the company's name, by week             CERT Polska; Phishing.Database (MIT)
+    newborn     every name registered that day, about 380,000, all countries smet.cz, CC BY 4.0, name and link the source     every day
     breach      the company's own service on the list of known breaches     Have I Been Pwned, CC BY 4.0
     exposure    a device under fresh attack that answers at the company     Shodan's store, by CVE Radar
     lookalike   newly registered names that look like the company's         dnstwist (Apache 2.0) + public DNS
@@ -43,6 +44,7 @@ GDELT = ("https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&m
          + urllib.parse.quote('(ransomware OR cyberattack OR "cyber attack" OR "hacker attack")'))
 PHISH = "https://phish.co.za/latest/phishing-domains-ACTIVE.txt"
 UA = {"User-Agent": "Herkos-Sentinel/1.0 (+https://herkos.net)"}
+NEWBORN, NB_DAYS = "https://smet.cz/nrd/data/", 63       # nine weeks: this one and eight to compare with
 PER_LAND, WINDOW, DAY = 100, 14 * 86400, 86400
 WAVE_RED, WAVE_MIN, WAVE_X = 20, 10, 4
 PAPERS_RED, SURE, RED_A_DAY, QUIET = 3, 0.8, 8, 14 * 86400
@@ -261,8 +263,54 @@ def fakes(ix, get, now):
         if is_wave(w[0], med):
             new = sorted((h for t, h in xs if t > now - 7 * DAY))
             title = "%d new fake sites in 7 days, usually %g a week: %s" % (w[0], med, ", ".join(new[:4]))
-            _db().run("DELETE FROM sn_hit WHERE company=? AND kind='wave'", c)
+            _db().run("DELETE FROM sn_hit WHERE company=? AND kind='wave' AND url=?", c, leaks.SOURCES["CERT Polska"])
             n += _hit(c, "wave", title, leaks.SOURCES["CERT Polska"], str(w[0]), now, now)
+    return n
+
+
+# A name that wants something from a customer: a login, a payment, a parcel, or a long number that makes the next one cheap.
+TRAP = re.compile(r"\d{4,}|(^|[.-])(log-?[io]n\w*|sign-?in\w*|pay\d*|payments?\d*|platnosc\w*|faktur\w*|invoice\w*|billing|rechnung\w*|konto\w*|account\w*|verif\w*|bestatigung\w*|"
+                  r"secur\w*|support|update\w*|ebok\w*|refund\w*|zwrot\w*|track\w*|parcel\w*|pa[ck]ket\w*|paczk\w*|delivery|dostaw?v?a\w*|colis|sms|help|service|kunden\w*|"
+                  r"client\w*|bonus|voucher|invest\w*|inwest\w*)([.-]|$)")
+
+
+def newborn(ix, get, now, pause=2.0):
+    """Every name registered in the world, day by day. Kept are the names with a watched company's name AND a bait in it, with their
+    day, so there are eight real weeks to compare with. Measured on 25 million real names of nine weeks and 41 big brands: 1,936
+    names carried a brand, 160 of them a bait, and the baits were nearly all fraud. Two such names in a week that is usually quiet
+    are a warning, ten are a wave. A few old days in each pass until all nine weeks are there."""
+    s, n = _db(), 0
+    days = [d["date"] for d in get(NEWBORN + "manifest.json")["days"][1:NB_DAYS + 1] if re.fullmatch(r"\d{4}-\d\d-\d\d", str(d.get("date")))]       # the first one is still growing
+    if not days:
+        raise RuntimeError("empty")
+    done = [d for d in meta("nb:done", default=[]) if d in days]
+    for d in [d for d in days if d not in done][:7]:
+        t, lines = leaks._ts(d), 0
+        for ln in get(NEWBORN + "daily/%s.txt" % d, True):
+            lines += 1
+            h = str(ln or "").strip().lower()
+            c = ix.of_host(h) if TRAP.search(h) else None
+            if c:
+                s.run("INSERT OR IGNORE INTO sn_name VALUES (?,?,?)", "nrd:" + c, h, t)
+        if lines < 1000:
+            raise RuntimeError("short")
+        done.append(d)
+        meta("nb:done", done)
+        time.sleep(pause)
+    s.run("DELETE FROM sn_name WHERE domain LIKE 'nrd:%' AND first<?", now - (NB_DAYS + 7) * DAY)
+    if len(done) < len(days):
+        return 0
+    end = leaks._ts(max(days)) + DAY
+    for r in s.rows("SELECT domain, COUNT(*) n FROM sn_name WHERE domain LIKE 'nrd:%' AND first>=? GROUP BY domain HAVING n>=?", end - 7 * DAY, 2):
+        c, xs = r["domain"][4:], s.rows("SELECT name, first FROM sn_name WHERE domain=?", r["domain"])
+        w = [sum(1 for x in xs if end - (i + 1) * 7 * DAY <= x["first"] < end - i * 7 * DAY) for i in range(9)]
+        med = sorted(w[1:])
+        med = (med[3] + med[4]) / 2.0
+        kind = "wave" if is_wave(w[0], med) else "lookalike"
+        if c in ix.by and w[0] >= 3 * max(med, 0.5) and not s.one("SELECT 1 x FROM sn_hit WHERE company=? AND kind=? AND ok<>0 AND day>?", c, kind, now - 7 * DAY):
+            new = sorted(x["name"] for x in xs if x["first"] >= end - 7 * DAY)
+            n += _hit(c, kind, "%d new names like a login or payment page registered in 7 days, usually %g a week: %s" % (w[0], med, ", ".join(new[::max(1, len(new) // 6)][:6])),
+                      "https://smet.cz/nrd/", str(w[0]), now, now)
     return n
 
 
@@ -369,7 +417,9 @@ def lookalikes(ix, now, resolve=None, make=None):
 ASK = {"news": "The headline says that the company {name} itself was attacked, hacked, shut down by an attack or had its data stolen. It is false when {name} only warns, comments, "
                "sells protection, is a customer of the attacked company, or when the word means something else.",
        "claim": "The text names the company {name} from {country} (website {domain}) as a victim, not another company with a similar name.",
-       "wave": "These web addresses pretend to belong to the company {name} (website {domain}), for example to its payments, invoices or customer login."}
+       "wave": "These web addresses pretend to belong to the company {name} (website {domain}), for example to its payments, invoices or customer login. "
+               "It is false when they look like names of other people or firms, or like names the company registered itself."}
+ASK["lookalike"] = ASK["wave"]
 
 
 def judge(ix, now, yes=None):
@@ -380,7 +430,7 @@ def judge(ix, now, yes=None):
         import jev
         yes = lambda state, q: jev.yes(state, q, caller="sentinel")          # noqa: E731
     n = 0
-    for h in _db().rows("SELECT * FROM sn_hit WHERE ok=-1 AND kind IN ('news','claim','wave') AND day>? ORDER BY found DESC LIMIT 60", now - WINDOW):
+    for h in _db().rows("SELECT * FROM sn_hit WHERE ok=-1 AND kind IN ('news','claim','wave','lookalike') AND day>? ORDER BY found DESC LIMIT 60", now - WINDOW):
         c = ix.by.get(h["company"])
         if not c:
             continue
@@ -446,8 +496,8 @@ def report(c, level, why, hits, now):
     rows = "".join("<tr><td><b>%s</b></td><td>%s%s</td><td>%s</td><td>%s</td></tr>" % (
         e(NAMES[h["kind"]]), e(h["title"]), "" if h["ok"] == 1 else " <i>(not confirmed)</i>", e(h["who"] if h["kind"] in ("news", "claim") else ""),
         "<a href='%s'>source</a>, %s" % (e(h["url"]), e(day(h["day"]))) if h["url"].startswith("https://") or h["url"].startswith("http://") else e(day(h["day"]))) for h in hits[:40])
-    src = {n: meta("src:" + n, default={}) for n in ("news", "claim", "fakes", "breach", "exposure", "lookalike")}
-    of = {"wave": "fakes"}
+    src = {n: meta("src:" + n, default={}) for n in ("news", "claim", "fakes", "newborn", "breach", "exposure", "lookalike")}
+    of = {"wave": "newborn" if (meta("src:newborn", default={}) or {}).get("ok") else "fakes"}
     pattern = "".join("<tr><td>%s</td><td>%s</td></tr>" % (e(t), "<b class='y'>seen</b>" if k in kinds else "not seen" if src.get(of.get(k, k), {}).get("ok") else "not checked") for k, t in SIGNS)
     todo = "".join("<li>%s</li>" % e(DO[k]) for k, _t in SIGNS if k in kinds)
     sure = [h for h in hits if h["ok"] == 1] or hits                  # a stranger is told only what is proven
@@ -465,7 +515,7 @@ def report(c, level, why, hits, now):
             "<h2>What nobody knows from outside</h2><p>Whether somebody is inside, how he came in, and whether data left. A claim of a criminal group can be a lie. A fake site attacks the customers "
             "of a company and does not show that its servers are open.</p>"
             "<h2>What the company should do today</h2><ol>%s</ol><h2>Text for the company, a person sends it</h2><pre>%s</pre>"
-            "<p>Sources: GDELT Project, RansomLook (CC BY 4.0), Have I Been Pwned (CC BY 4.0), CERT Polska, Phishing.Database, Shodan, CISA, Wikidata.</p></html>") % (
+            "<p>Sources: GDELT Project, RansomLook (CC BY 4.0), Have I Been Pwned (CC BY 4.0), CERT Polska, Phishing.Database, new names by <a href='https://smet.cz/'>smet.cz</a> (CC BY 4.0), Shodan, CISA, Wikidata.</p></html>") % (
         "RED ALERT" if level == "RED" else "Warning", e(c["name"]), color, "RED ALERT WARNING" if level == "RED" else "Warning", e(c["name"]), e(c["country"]),
         "Several signs from open sources", e(c["domain"]), e(day(now)), "".join("<li>%s</li>" % e(w) for w in why) or "<li>one sign alone</li>", rows, pattern, todo, e(text))
 
@@ -528,7 +578,7 @@ def digest(now, send=None):
     """The warnings of the last day in ONE message, and the sources that are silent. Nothing new, no message."""
     s = _db()
     rows = s.rows("SELECT name, country, kinds FROM sn_alert WHERE level='WARNING' AND ts>? ORDER BY country, name", now - DAY)
-    quiet = [k for k in ("news", "claim", "fakes", "breach", "exposure") if (lambda m: m and not m.get("ok") and now - (m.get("last") or 0) > 3 * DAY)(meta("src:" + k, default={}))]
+    quiet = [k for k in ("news", "claim", "fakes", "newborn", "breach", "exposure") if (lambda m: m and not m.get("ok") and now - (m.get("last") or 0) > 3 * DAY)(meta("src:" + k, default={}))]
     if not rows and not quiet:
         return ""
     body = "\n".join("%s  %s: %s" % (r["country"], r["name"], ", ".join(NAMES[k] for k in json.loads(r["kinds"]))) for r in rows[:60]) or "No new warning."
@@ -564,6 +614,9 @@ def work(now=None, get=None, shodan=None, yes=None, send=None, tell=None, resolv
         return []
     if _due("news", 3600, now):
         _asked("news", lambda: news(ix, g, now), now)
+    # Every three hours: until the nine weeks are loaded, and later the new day comes when it is closed. Loaded days are not asked again.
+    if _due("newborn", 3 * 3600, now):
+        _asked("newborn", lambda: newborn(ix, g, now, 0 if get else 2.0), now)
     if _due("daily", DAY, now):
         _asked("claim", lambda: claims(ix, g, now), now)
         _asked("breach", lambda: breaches(ix, g, now), now)
@@ -605,7 +658,7 @@ def board():
     for a in al:
         a["kinds"], a["why"] = json.loads(a["kinds"]), json.loads(a["why"])
     return {"on": on(), "companies": s.one("SELECT COUNT(*) n FROM sn_company")["n"], "countries": s.one("SELECT COUNT(DISTINCT country) n FROM sn_company")["n"], "alerts": al,
-            "sources": [dict(name=k, **{x: v for x, v in meta("src:" + k, default={}).items() if x in ("ok", "last")}) for k in ("companies", "news", "claim", "fakes", "phishing", "breach", "exposure", "lookalike")]}
+            "sources": [dict(name=k, **{x: v for x, v in meta("src:" + k, default={}).items() if x in ("ok", "last")}) for k in ("companies", "news", "claim", "fakes", "newborn", "phishing", "breach", "exposure", "lookalike")]}
 
 
 def page_of(i):

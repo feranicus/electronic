@@ -546,7 +546,7 @@ def render_svg(f):
         y = cv.box("shodan", ex + 12, y, ew - 24, "Passive sources", [
             "Shodan (plan read from api-info), crt.sh + CertSpotter, RIPEstat, PeeringDB, public DNS",
             "CVE Radar: CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI",
-            "Leak watch and alarm watch: RansomLook, Have I Been Pwned (breach list), CERT Polska, Phishing.Database, GDELT news, Wikidata",
+            "Leak watch and alarm watch: RansomLook, Have I Been Pwned (breach list), CERT Polska, Phishing.Database, new domains by smet.cz, GDELT news, Wikidata",
             "Flaws: CISA KEV + Vulnrichment, EPSS, NVD, ENISA, BSI; endoflife.date for old versions; dnstwist makes lookalike names"], C["ext"])
         y = cv.box("mail", ex + 12, y, ew - 24, "Google Workspace s4biz.io", [
             "Gmail API: OTP, alerts, release notes, ship log, CVE plan, deal mail sweep, CRM sync"], C["ext"])

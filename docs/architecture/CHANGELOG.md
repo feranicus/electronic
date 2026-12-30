@@ -2,6 +2,48 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v009 - 2026-12-30 19:55 UTC (git `dc86edc`)
+
+Files: [`versions/v009_2026-12-30/`](versions/v009_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+Compared with v008_2026-12-30.
+
+**White paper**
+
+- **1.2 The business process**: 1 lines added, 1 removed
+  - added: | **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one...
+  - removed: | **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alo...
+- **19.2 Every part**: 2 lines added, 2 removed
+  - added: | `dealmatch.py` | Matches an email to a deal using weighted signals and returns the evidence, so the card can show why. |
+  - added: | `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from open sources and raises the alarm to us by Telegram and email. |
+  - removed: | `dealmatch.py` | WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess. |
+  - removed: | `sentinel.py` **new 2026-12-30** | watches the big companies of Europe and Angola by itself and raises the alarm. |
+
+**Diagrams**
+
+- **architecture diagram**: 22 text lines changed
+
+## v008 - 2026-12-30 19:23 UTC (git `dc86edc`)
+
+Files: [`versions/v008_2026-12-30/`](versions/v008_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The alarm watch reads every domain registered in the world each day (smet.cz, CC BY 4.0). Two bait names in a quiet week are a warning, ten are a wave. No paid source is needed.
+
+Compared with v007_2026-12-30.
+
+**White paper**
+
+- **19.1 What changed, release by release**: 2 lines added, 0 removed
+  - added: **2026-12-30** (after `dc86edc`)
+  - added: - Purpose changed: sentinel.py
+- **19.2 Every part**: 1 lines added, 1 removed
+  - added: | `sentinel.py` **new 2026-12-30** | watches the big companies of Europe and Angola by itself and raises the alarm. |
+  - removed: | `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs. |
+
+**Diagrams**
+
+- **architecture diagram**: 13 text lines changed
+
 ## v007 - 2026-12-30 18:49 UTC (git `a19f7fb`)
 
 Files: [`versions/v007_2026-12-30/`](versions/v007_2026-12-30/HERKOS_ARCHITECTURE.md)
