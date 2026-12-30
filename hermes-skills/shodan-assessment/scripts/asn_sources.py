@@ -62,7 +62,12 @@ def _relevant(seed, holder):
     a, b = _norm(seed), _norm(holder)
     if not a or not b:
         return False
-    return a == b or (" %s " % a) in (" %s " % b)      # whole-token containment only
+    if a == b or (" %s " % a) in (" %s " % b):         # whole-token containment only
+        return True
+    # A DOMAIN seed never contains spaces: "examplebank.com" can only match "EXAMPLE BANK"
+    # when both are squashed. Whole-string equality, so "Access" alone can never pass.
+    lbl = re.sub(r"[^a-z0-9]", "", (seed or "").lower().split(".")[0])
+    return "." in (seed or "") and len(lbl) >= 6 and lbl == b.replace(" ", "")
 
 
 def _terms(seed):

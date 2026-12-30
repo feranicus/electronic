@@ -782,9 +782,58 @@
   "Partial estate.": "Неполный охват.",
   "Hosts not queried are unknown, not absent.": "Неопрошенные хосты неизвестны, а не отсутствуют.",
   "Passive only: every finding is observed from public sources.": "Только пассивно: каждая находка получена из открытых источников.",
-  "partial: recon stopped at time budget": "неполно: разведка остановлена по лимиту времени"
+  "partial: recon stopped at time budget": "неполно: разведка остановлена по лимиту времени",
+  "Cluster or container management port open to the internet": "Порт управления кластером или контейнерами открыт в интернет",
+  "The Kubernetes, etcd or Docker management port is an internal interface. Whoever gets into it controls the workloads and can read their secrets. Whether it refuses strangers was not tested.": "Порт управления Kubernetes, etcd или Docker является внутренним интерфейсом. Кто в него попадёт, управляет приложениями и может читать их секреты. Отклоняет ли он посторонних, не проверялось.",
+  "Managed Firewall — allow the port only between cluster nodes, publish only the application port": "Управляемый межсетевой экран — разрешить порт только между узлами кластера, публиковать только порт приложения",
+  "Confirm that etcd demands client certificates and that the kubelet runs with anonymous-auth=false": "Проверить, что etcd требует клиентские сертификаты, а kubelet работает с anonymous-auth=false",
+  "Web server shows an open file listing": "Веб-сервер показывает открытый список файлов",
+  "The server lists its files instead of a website, which usually means an unattended host.": "Сервер показывает список файлов вместо сайта, обычно это значит, что за ним никто не следит.",
+  "Find the owner, review the files, then close or redirect the site": "Найти ответственного, проверить файлы, затем закрыть или перенаправить сайт",
+  "Names of internal admin consoles are published in certificates": "Имена внутренних консолей управления опубликованы в сертификатах",
+  "Public certificate logs name internal consoles. This is disclosure of names, not an open console.": "Публичные журналы сертификатов называют внутренние консоли. Раскрыты имена, это не открытая консоль.",
+  "Confirm that no console answers from outside": "Проверить, что ни одна консоль не отвечает снаружи",
+  "Use a private or wildcard certificate for internal tools": "Использовать для внутренних систем частный сертификат или wildcard",
+  "VPN gateway still accepts the old IKEv1 key exchange": "VPN-шлюз всё ещё принимает старый обмен ключами IKEv1",
+  "IKEv1 is out of date and has known flaws, one of them used against Check Point gateways by ransomware groups. The scan record shows that the old version is offered. Whether this gateway is patched was not tested.": "IKEv1 устарел и имеет известные уязвимости, одну из них группы вымогателей используют против шлюзов Check Point. Запись сканирования показывает, что старая версия предлагается. Установлено ли исправление на этом шлюзе, не проверялось.",
+  "Install the vendor fix for IKEv1, then allow IKEv2 only": "Установить исправление производителя для IKEv1, затем разрешить только IKEv2",
+  "Limit the VPN peers to known addresses": "Ограничить узлы VPN известными адресами",
+  "OWNER TO CONFIRM": "ВЛАДЕЛЬЦА НУЖНО ПОДТВЕРДИТЬ",
+  "Questions only you can answer": "Вопросы, на которые можете ответить только вы",
+  "These are not findings and are not counted. Something ties each of them to your estate, nothing on them names the owner. A yes turns them into findings on the next run.": "Это не находки, и они не учитываются в подсчёте. Что-то связывает каждую запись с вашей инфраструктурой, но владелец нигде не назван. Ответ «да» превратит их в находки при следующем запуске.",
+  "SERVER": "СЕРВЕР",
+  "PORTS": "ПОРТЫ",
+  "IF IT IS YOURS": "ЕСЛИ ОН ВАШ",
+  "WHY WE ASK": "ПОЧЕМУ МЫ СПРАШИВАЕМ",
+  "DOMAINS THAT MAY BELONG TO YOU": "ДОМЕНЫ, КОТОРЫЕ МОГУТ БЫТЬ ВАШИМИ",
+  "LISTS THAT WERE NOT READ TO THE END": "СПИСКИ, ПРОЧИТАННЫЕ НЕ ДО КОНЦА",
+  "NOT AUDITED — a person must check it first": "НЕ ПРОВЕРЕНО — сначала должен проверить человек",
+  "Shared vendors and internet providers": "Общие поставщики и интернет-провайдеры",
+  "Supply-chain and access-broker crime": "Преступность через поставщиков и продавцов доступов",
+  "Access to one provider or one old VPN is sold and reused across borders": "Доступ к одному поставщику или старому VPN продают и используют повторно в разных странах",
+  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Открытый удалённый доступ и необновлённые устройства на границе сети чаще всего служат путём внутрь в любой стране и отрасли."
  },
  "patterns": [
+  [
+   "^(\\d+) of (\\d+) shown$",
+   "показано $1 из $2"
+  ],
+  [
+   "^\\+(\\d+) more in the data file$",
+   "ещё $1 в файле данных"
+  ],
+  [
+   "^Same block as (.+?); certificate (.+)$",
+   "Тот же блок, что $1; сертификат $2"
+  ],
+  [
+   "^Same block as (.+)$",
+   "Тот же блок, что $1"
+  ],
+  [
+   "^Old name in scan data: (.+)$",
+   "Старое имя в данных: $1"
+  ],
   [
    "^Passive external reconnaissance of (.+?) surfaced (\\d+) findings? across the internet-facing estate\\.(.*)$",
    "Пассивная внешняя разведка $1 выявила находки во внешнем ИТ-периметре, общее количество: $2.$3"

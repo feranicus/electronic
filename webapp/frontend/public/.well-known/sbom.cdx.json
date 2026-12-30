@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:9bddbffb-fce7-1565-8487-a3425c048d3b",
+  "serialNumber": "urn:uuid:d34bbaa1-a278-16ea-61a8-4a922278a01a",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-22T06:21:21Z",
+    "timestamp": "2026-12-30T10:10:56Z",
     "tools": [
       {
         "vendor": "Cybergod LLC",
@@ -15,7 +15,7 @@
     "component": {
       "type": "application",
       "name": "cybergod.ai",
-      "version": "d04232f5759b",
+      "version": "9426810306f6",
       "supplier": {
         "name": "Cybergod LLC / S4Biz Group"
       }
@@ -31,7 +31,7 @@
       },
       {
         "name": "cybergod:components",
-        "value": "136"
+        "value": "137"
       }
     ]
   },
@@ -909,6 +909,13 @@
       "name": "itsdangerous",
       "version": "2.2.0",
       "purl": "pkg:pypi/itsdangerous@2.2.0",
+      "scope": "required"
+    },
+    {
+      "type": "library",
+      "name": "langgraph",
+      "version": "1.2.25",
+      "purl": "pkg:pypi/langgraph@1.2.25",
       "scope": "required"
     },
     {

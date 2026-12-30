@@ -3,6 +3,7 @@ import { startAssess, assessEventsUrl, ackPrivacy, assessStatus,
   assessClarify, assessRefine, assessCancel } from "../api.js";
 import { NOTICE, useLegalLang, LangToggle } from "../legal";
 import BrandChip from "../components/BrandChip.jsx";
+import DeepPanel from "../components/DeepPanel.jsx";
 import { useT } from "../i18n";
 import { useDocLangs } from "../docLangs.js";
 
@@ -32,6 +33,7 @@ export default function NewAssessment() {
   // comes from the shared site store, so only the translator is pulled off useT() here.
   const [, , t] = useT();
   const [company, setCompany] = useState("");
+  const [acquired, setAcquired] = useState("");   // companies they took over, as the person knows them
   // Document language: defaults to the SITE language when the engine can actually render it, English
   // otherwise, and the option list comes from the engine's own dictionaries. Reading
   // `localStorage.cg_legal_lang` directly here was correct while the site and the engine shipped the
@@ -257,7 +259,7 @@ export default function NewAssessment() {
     setPct(0); setShown(0); setElapsed(0); setPhase(t("assess.phaseStart")); setNotice("");
     startedRef.current = Date.now();
 
-    const { ok, data } = await startAssess(name, lang, zoneSurvey);
+    const { ok, data } = await startAssess(name, lang, zoneSurvey, acquired.trim());
     if (!ok || !data.job_id) {
       setStatus("error");
       setErrMsg(data.message || t("assess.errStart"));
@@ -313,6 +315,12 @@ export default function NewAssessment() {
             <div className="label">{t("assess.company")}</div>
             <input className="input" placeholder={t("assess.companyPh")}
               value={company} onChange={(e) => setCompany(e.target.value)}
+              disabled={status === "running"} />
+          </div>
+          <div className="fld">
+            <div className="label">{t("deep.taken")}</div>
+            <input className="input" placeholder={t("deep.takenPh")} maxLength={300}
+              value={acquired} onChange={(e) => setAcquired(e.target.value)}
               disabled={status === "running"} />
           </div>
           <div className="fld fld-lang">
@@ -415,6 +423,10 @@ export default function NewAssessment() {
         )}
       </div>
 
+      {status === "done" && jobId && (
+        <DeepPanel jobId={jobId} onDone={(ds) => { if (ds.length) setDecks(ds); loadClarify(jobId); }} />
+      )}
+
       {status === "done" && clarify && (clarify.questions || []).length > 0 && (
         <div className="panel clarify">
           <h2 className="page-h" style={{ fontSize: 20, marginTop: 0 }}>{t("assess.refineH")}</h2>
@@ -438,6 +450,12 @@ export default function NewAssessment() {
                   })}
                 </div>
               )}
+              {(q.sources || []).filter((s) => /^https?:\/\//i.test(asText(s.url))).map((s) => (
+                <div key={asText(s.domain)} className="clarify-src">
+                  <b>{asText(s.domain)}</b> {asText(s.quote)}{" "}
+                  <a href={asText(s.url)} target="_blank" rel="noreferrer noopener">{t("deep.source")}</a>
+                </div>
+              ))}
 
               {q.kind === "text" && (
                 <input className="input" placeholder={q.placeholder || ""}

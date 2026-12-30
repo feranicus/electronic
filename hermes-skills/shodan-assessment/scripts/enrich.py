@@ -1411,7 +1411,7 @@ def enrich(fj, lang="en"):
                 # MARK IT. Without this flag nothing downstream can tell LLM prose from the canned
                 # TEMPLATES fallback — which is why "coverage 0%" fired a pointless map-reduce
                 # top-up on a run where deepseek-3.2 had in fact rewritten every finding.
-                f["_enriched"] = True
+                f["_enriched"], f["_author"] = True, model
                 # `rem` may be rich objects {tag,title,body} — the findings deck renders the title
                 # bold with the body underneath. normalise_prose validates the tag, caps the rows to
                 # what the box can render and clamps every field on a sentence boundary.

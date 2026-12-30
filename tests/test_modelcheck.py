@@ -241,3 +241,39 @@ def test_the_check_does_not_rest_on_the_catalogue_alone(word, why):
         "no real request is issued, so %s" % why)
     assert remote.index("/models") < remote.index("/chat/completions"), (
         "the catalogue is read for context, and the CALL is what decides")
+
+
+def test_the_judge_is_asked_with_its_own_key_and_never_blocks(monkeypatch, capsys):
+    import io
+    import json
+    import urllib.error
+    import urllib.request
+
+    import modelcheck as M
+    seen = []
+
+    class R(io.BytesIO):
+        status = 200
+
+    def fake(answer):
+        def go(req, timeout=0):
+            seen.append((req.full_url, req.get_header("Authorization")))
+            if req.full_url == M.judge()[1]:
+                if answer is None:
+                    raise urllib.error.HTTPError(req.full_url, 403, "no", {}, io.BytesIO(b"not entitled"))
+                return R(json.dumps({"answers": {"q": {"noul": answer}}}).encode())
+            return R(json.dumps({"data": [{"id": "m1"}]}).encode())
+        return go
+    for k in ("DO_INFERENCE_KEY", "OPENAI_BASE_URL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "shared")
+    monkeypatch.setenv("JEV_API_KEY", "own")
+    monkeypatch.setattr(sys, "argv", ["-", "m1", *M.judge()])
+    for answer, word in ((0.98, "JEV OK"), (None, "JEV NO")):
+        monkeypatch.setattr(urllib.request, "urlopen", fake(answer))
+        try:
+            exec(compile(M.REMOTE, "remote", "exec"), {"__name__": "x"})
+        except SystemExit as e:
+            assert e.code == 0
+        assert word in capsys.readouterr().out
+    assert {a for u, a in seen if u == M.judge()[1]} == {"Bearer own"} and ("Bearer own" not in {a for u, a in seen if u != M.judge()[1]})

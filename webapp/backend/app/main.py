@@ -28,6 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import store, assistant, brand
+from .deep import runner as deep
 from .auth import AUTH, make_session, read_session, session_since, email_ok, _log
 # IMPORTED AFTER .auth ON PURPOSE: importing .auth is what puts the repo root (local dev) and /opt
 # (container) on sys.path, so these two resolve in both places. Moving this line above it would
@@ -262,6 +263,9 @@ class AssessReq(BaseModel):
     # incident. A regulator or researcher may legitimately want exactly that, so they can say so,
     # and the run is then labelled a ZONE SURVEY rather than an assessment of one company.
     zone_survey: bool = False
+    # Companies they took over, as the person knows them: "oldbank.com, Old Bank SA". A domain is
+    # searched at once (a person said so), a name goes to the research of the deep pass.
+    acquired: str = ""
 
 
 class RefineReq(BaseModel):
@@ -1662,13 +1666,22 @@ async def assess(req: AssessReq, request: Request):
     # It used to be the SSE generator that spawned the subprocess — so closing the tab, refreshing,
     # or a phone locking its screen cancelled the generator and killed a 5-minute run. The job is now
     # owned by the server; the stream is just a viewer.
-    _ov = ["--allow-public-suffix"] if req.zone_survey else None
+    _taken = req.acquired.strip()[:300]
+    _ov = (["--allow-public-suffix"] if req.zone_survey else []) + _refine_flags(
+        {"acquired_domains": _taken, "notes": "Taken over: " + _taken if _taken else ""})
+    if _taken:
+        try:
+            (_job_dir(email, job_id) / "refine_request.json").write_text(json.dumps(
+                {"parent": "", "answers": {"notes": "Taken over: " + _taken}, "flags": _ov}, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
     asyncio.create_task(_run_job(job_id, email, company, lang, overrides=_ov))
     return {"job_id": job_id}
 
 
 def _deck_entry(job_id: str, path: Path) -> dict:
-    return {"name": path.name, "url": f"/api/assess/{job_id}/deck/{path.name}"}
+    return {"name": path.name, "url": f"/api/assess/{job_id}/deck/{path.name}",
+            "v": 2 if path.name.startswith("v2_") else 1}
 
 
 def _collect_decks(job_id: str, jobdir: Path) -> list:
@@ -1687,7 +1700,7 @@ def _collect_decks(job_id: str, jobdir: Path) -> list:
     # for ticketing. Names come from report5.build.names() (`<company>_Quantum_CBOM.json`, ...).
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_CBOM.json"))]
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Quantum_Findings.csv"))]
-    return out
+    return sorted(out, key=lambda d: -d["v"])         # version 2 of the deep pass stands first
 
 
 _RUNNING: dict = {}          # job_id -> asyncio.Task, so we can see what is in flight
@@ -1816,6 +1829,7 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
     cmd = [ENGINE_PYTHON, "-u", engine, seed_flag, _seed, "--outdir", str(jobdir), "--lang", lang]
     cmd += _extra
     cmd += list(overrides or [])
+    _then_deep = deep.on() and seed_flag == "--seed" and "--allow-public-suffix" not in cmd
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
@@ -1825,7 +1839,8 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
             # HTML builder is a subprocess of this one and inherits os.environ, so the five
             # artifacts cannot end up half-branded. Absent when the user has no brand, and the
             # builders then render exactly as they always did.
-            env={**os.environ, "COLT_USER": email, **brand.env_for(email)})
+            # QUICK: the first result comes in 3 to 7 minutes, the deep pass goes on after it.
+            env={**os.environ, **(deep.QUICK if _then_deep else {}), "COLT_USER": email, **brand.env_for(email)})
     except Exception as e:
         _w(json.dumps({"evt": "error", "message": f"failed to start engine: {e!r}"}))
         store.finish_job(job_id, [], {}, status="error"); _RUNNING.pop(job_id, None); return
@@ -1905,6 +1920,11 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
             # A missing log must never fail a completed assessment. The decks are the deliverable.
             print('{"evt":"run_log_error","err":"%s"}' % repr(_e)[:140], flush=True)
         decks = _collect_decks(job_id, jobdir)
+        if _then_deep:
+            try:
+                deep.add(job_id, email, company, lang, overrides or [])       # before "done": the page asks at once
+            except Exception as _e:
+                _w(json.dumps({"evt": "warn", "message": "the deep pass was not queued: %s" % type(_e).__name__}))
         store.finish_job(job_id, decks, summary, status="done")
         try:
             from . import notify as _n3
@@ -2052,6 +2072,56 @@ async def assess_cancel(job_id: str, request: Request):
     return {"ok": True, "status": "interrupted", "stopped": False, "already": False}
 
 
+# ------------------------------------------------------------------ the deep pass (deep/) ---
+@app.on_event("startup")
+async def _start_deep():
+    deep.start(_job_dir, _collect_decks)
+
+
+def _own_job(request: Request, job_id: str) -> dict:
+    email = _require_ready(request)
+    job = store.get_job(job_id)
+    if not job or job["email"] != email.lower():
+        raise HTTPException(status_code=404, detail="job not found")
+    return job
+
+
+@app.get("/api/assess/{job_id}/deep")
+def deep_state(job_id: str, request: Request):
+    """Where the deep pass of this run stands. state: off | none | waiting | running | done | failed | stopped."""
+    job = _own_job(request, job_id)
+    d = deep.get(job_id)
+    if not d:
+        return {"state": "none" if deep.on() else "off"}
+    out = {k: d[k] for k in ("state", "step", "note", "ahead", "began", "ended", "result")}
+    return dict(out, decks=job.get("decks") or []) if d["state"] == "done" else out
+
+
+@app.post("/api/assess/{job_id}/deep")
+def deep_start(job_id: str, request: Request):
+    """Start it by hand: for an older run, or once more after a fault."""
+    job = _own_job(request, job_id)
+    d = deep.get(job_id)
+    if job["status"] != "done" or (d and d["state"] in ("waiting", "running")):
+        raise HTTPException(status_code=409, detail="it is already in work, or there is no first result yet")
+    jd = _job_dir(job["email"], job_id)
+    if not (jd / "findings.json").exists():
+        raise HTTPException(status_code=409, detail="only a security assessment can be researched deeper")
+    try:
+        flags = json.loads((jd / "refine_request.json").read_text(encoding="utf-8")).get("flags") or []
+    except (OSError, ValueError):
+        flags = []
+    if not deep.add(job_id, job["email"], job["company"], job["lang"], flags):
+        raise HTTPException(status_code=429, detail="today's deep passes are used, or it is switched off")
+    return {"ok": True}
+
+
+@app.post("/api/assess/{job_id}/deep/stop")
+def deep_stop(job_id: str, request: Request):
+    _own_job(request, job_id)
+    return {"ok": True, "stopped": deep.stop(job_id)}
+
+
 @app.get("/api/assess/{job_id}/events")
 async def assess_events(job_id: str, request: Request):
     email = _require_ready(request)
@@ -2134,6 +2204,9 @@ def _refine_flags(answers: dict) -> list:
 
     for tok in _split_tokens(a.get("include_domains")):
         flags += ["--domain", _host_of(tok)]
+    for tok in _split_tokens(a.get("acquired_domains")):
+        if re.match(r"^(https?://)?([a-z0-9-]+\.)+[a-z]{2,24}(/|$)", tok, re.I):
+            flags += ["--acquired", re.sub(r"^https?://", "", tok.lower()).split("/")[0]]
     for tok in _split_tokens(a.get("include_nets")):
         flags += ["--net", tok]
     for tok in _split_tokens(a.get("include_asns")):
@@ -2159,6 +2232,12 @@ def _refine_flags(answers: dict) -> list:
             flags += ["--net", h]
         elif "." in h:
             flags += ["--domain", h]
+
+    # "do these servers belong to the customer?" checkboxes. Own key: the free-text question above
+    # shares one form field per key, so a shared key would overwrite the ticked boxes.
+    for tok in _split_tokens(a.get("pin_hosts")):
+        if _IP_RE.match(_host_of(tok)):
+            flags += ["--pin", _host_of(tok)]
 
     # "these are NOT mine" — from the exclude checkboxes (host:port) or a free-text list
     for tok in _split_tokens(a.get("exclude_hosts")) + _split_tokens(a.get("exclude_domains")):
@@ -2209,6 +2288,17 @@ async def assess_refine(job_id: str, req: RefineReq, request: Request):
 
     company = parent.get("company") or ""
     lang = doc_lang(req.lang, parent.get("lang"))
+    # WHAT WAS ANSWERED BEFORE STILL HOLDS. Each round used to start from nothing, so the second set
+    # of answers forgot the first.
+    try:
+        before = json.loads((_job_dir(email, job_id) / "refine_request.json").read_text(encoding="utf-8")).get("flags") or []
+    except (OSError, ValueError):
+        before = []
+    flags = list(before) + flags
+    try:
+        deep.stop(job_id)                        # its successor starts now, two would do the same work
+    except Exception:
+        pass
     child_id = uuid.uuid4().hex
     cdir = _job_dir(email, child_id)
     store.create_job(child_id, email, company, lang)

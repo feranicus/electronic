@@ -383,6 +383,10 @@ def run(fj, lang="en", shard_size=SHARD_SIZE, workers=WORKERS, deadline=None):
     # was openai-gpt-oss-120b, which had authored three of the nine itself.
     authors = sorted({m["model"] for m in metas
                       if m.get("model") and (m.get("returned") or [])})
+    for m in metas:                       # who wrote WHICH finding: the audit then finds a reader for each
+        for i in m.get("returned") or []:
+            if isinstance(merged.get(str(i)), dict):
+                merged[str(i)]["_author"] = m.get("model")
     report = {"coverage": round(cov, 3), "total": len(want), "rewritten": rewritten,
               "missing": sorted(want - set(merged)), "shards": metas, "authors": authors,
               "exec_summary": next((m["exec"] for m in metas if m.get("exec")), ""),

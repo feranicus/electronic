@@ -913,6 +913,31 @@ export const keyed = {
   "camp.way": "Weg",
   "camp.whoChecked": "Wer hat es geprüft, und wann",
   // ---- end of the sales campaign
+  // ---- the deep pass (components/DeepPanel.jsx)
+  "deep.h": "Tiefe Recherche",
+  "deep.doneH": "Version 2 ist fertig",
+  "deep.sub": "Das erste Ergebnis steht oben. Wir suchen mit mehr Zeit weiter: im Web, in allen Zertifikaten, auf mehr Servern. Das dauert 30 bis 60 Minuten. Du kannst die Seite schließen, eine E-Mail meldet, wenn es fertig ist.",
+  "deep.waiting": "In der Warteschlange, {n} davor",
+  "deep.s.read": "Erstes Ergebnis lesen",
+  "deep.s.web": "Im Web suchen",
+  "deep.s.prove": "Jede Angabe an der Quelle prüfen",
+  "deep.s.judge": "Der Prüfer liest die Zweifelsfälle",
+  "deep.s.scan": "Alle Server noch einmal suchen, mit Zeit",
+  "deep.s.deliver": "Vergleichen und Version 2 schreiben",
+  "deep.stop": "Stoppen",
+  "deep.start": "Starten",
+  "deep.again": "Noch einmal starten",
+  "deep.none": "Dieser Lauf hat nur das erste Ergebnis. Die tiefe Recherche sucht 30 bis 60 Minuten weiter.",
+  "deep.failed": "Sie wurde nicht fertig. Das erste Ergebnis bleibt gültig.",
+  "deep.stopped": "Gestoppt. Das erste Ergebnis bleibt, wie es ist.",
+  "deep.fail": "Das hat nicht geklappt.",
+  "deep.sum": "Neue Befunde: {n}. Server gesehen: vorher {a}, jetzt {b}.",
+  "deep.partial": "Die Firma ist sehr groß, die Zeit war vor der Liste zu Ende.",
+  "deep.facts": "Was das Web sagt ({n})",
+  "deep.source": "Quelle",
+  "deep.taken": "Übernommen (freiwillig)",
+  "deep.takenPh": "gekaufte Firma: altebank.de",
+  // ---- end of the deep pass
 };
 
 export const byEn = {

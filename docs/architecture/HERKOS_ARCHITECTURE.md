@@ -518,23 +518,23 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-30 07:22 UTC from git `a343b67` (2026-12-28) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-30 15:07 UTC from git `aeb3a24` (2026-12-30) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
 | Model chain | `deepseek-v4.1-flash-1214` -> `openai-gpt-oss-120b` -> `mistral-3-14B` -> `kimi-k2.6` | `enrich._FALLBACKS` |
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
-| HTTP routes | 77 (main.py 43, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | route decorators in `webapp/backend/app` |
+| HTTP routes | 80 (main.py 46, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
 | Backend modules | 41 | `webapp/backend/app/*.py` |
 | UI pages | 23: Admin, Assistant, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 45 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 121 | `tests/test_*.py` |
+| Test files | 122 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |

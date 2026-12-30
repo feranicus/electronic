@@ -782,9 +782,58 @@
   "WHY THIS SERVICE: this finding is derived from public DNS and certificate data, which establishes that the platform is self-hosted and exposed but not which version or which authentication methods it offers. Both change the urgency materially. WHAT YOU GET: the exact cumulative update, whether legacy or basic authentication is still accepted, and a prioritised list. HOW: a short authenticated review with your messaging team, or an authorised external check under written authorisation.": "PORQUE ESTE SERVIÇO: esta constatação deriva de dados públicos de DNS e de certificados, o que estabelece que a plataforma é autoalojada e está exposta, mas não qual a versão nem que métodos de autenticação oferece. Ambos alteram materialmente a urgência. O QUE INCLUI: a atualização cumulativa exata, se a autenticação legada ou básica continua a ser aceite, e uma lista priorizada. COMO: uma revisão autenticada curta com a equipa de mensagens, ou uma verificação externa ao abrigo de autorização escrita.",
   "WHY THIS SERVICE: DMARC cannot simply be switched to reject — that would break legitimate mail sent by payroll, marketing and ticketing systems nobody has inventoried. The work is the inventory, not the DNS record. WHAT YOU GET: a full picture of every system sending as your domain, then an enforcing policy that rejects forgeries without dropping a single legitimate message. HOW: publish at p=none with reporting, read the reports for a few weeks, authorise what is real, then step through quarantine to reject.": "PORQUE ESTE SERVIÇO: o DMARC não pode simplesmente passar a reject — isso quebraria correio legítimo enviado por sistemas de salários, marketing e bilhética que ninguém inventariou. O trabalho está no inventário, não no registo DNS. O QUE INCLUI: um retrato completo de todos os sistemas que enviam em nome do domínio e, depois, uma política de aplicação que rejeita falsificações sem perder uma única mensagem legítima. COMO: publicar com p=none e relatórios, ler os relatórios durante algumas semanas, autorizar o que é legítimo e avançar por quarantine até reject.",
   "WHY THIS SERVICE: a CAA record only constrains authorities that honour it at issuance time; it does not remove certificates already issued, and nothing tells you about them unless somebody is watching the logs. WHAT YOU GET: a reconciled inventory of every live certificate for your names, each one attributed to an owner and an authority, and the ones nobody claims retired. HOW: we pull the Certificate Transparency record for the domain set, match it against your CAA policy and your known estate, and hand back the exceptions with an owner beside each.": "PORQUE ESTE SERVIÇO: um registo CAA apenas limita as autoridades que o respeitam no momento da emissão; não remove certificados já emitidos e nada os dá a conhecer, a não ser que alguém vigie os registos. O QUE INCLUI: um inventário reconciliado de todos os certificados ativos para os nomes da organização, cada um atribuído a um responsável e a uma autoridade, e a retirada daqueles que ninguém reclama. COMO: recolhemos o registo de Certificate Transparency para o conjunto de domínios, comparamo-lo com a política CAA e com a infraestrutura conhecida, e devolvemos as exceções com um responsável ao lado de cada uma.",
-  "WHY THIS SERVICE: an engineering interface cannot be hardened to the standard the internet demands, because the equipment behind it was designed for a private network and cannot be patched on a monthly cycle. The only durable control is that it stops being reachable. WHAT YOU GET: plant and building systems reachable only through authenticated, brokered access, so a stolen credential or an unpatched controller is no longer directly addressable from the internet. HOW: we publish these services through a zero-trust access broker and withdraw the public DNS and firewall exposure, in a change window agreed with the engineering owner.": "PORQUE ESTE SERVIÇO: uma interface de engenharia não pode ser endurecida ao nível que a Internet exige, porque o equipamento que está por trás dela foi concebido para uma rede privada e não pode ser corrigido num ciclo mensal. O único controlo duradouro é deixar de estar acessível. O QUE INCLUI: sistemas industriais e de edifícios acessíveis apenas através de acesso autenticado e intermediado, para que uma credencial roubada ou um controlador sem correção deixem de ser diretamente endereçáveis a partir da Internet. COMO: publicamos estes serviços através de um corretor de acesso de confiança zero e retiramos a exposição no DNS público e na firewall, numa janela de alteração acordada com o responsável de engenharia."
+  "WHY THIS SERVICE: an engineering interface cannot be hardened to the standard the internet demands, because the equipment behind it was designed for a private network and cannot be patched on a monthly cycle. The only durable control is that it stops being reachable. WHAT YOU GET: plant and building systems reachable only through authenticated, brokered access, so a stolen credential or an unpatched controller is no longer directly addressable from the internet. HOW: we publish these services through a zero-trust access broker and withdraw the public DNS and firewall exposure, in a change window agreed with the engineering owner.": "PORQUE ESTE SERVIÇO: uma interface de engenharia não pode ser endurecida ao nível que a Internet exige, porque o equipamento que está por trás dela foi concebido para uma rede privada e não pode ser corrigido num ciclo mensal. O único controlo duradouro é deixar de estar acessível. O QUE INCLUI: sistemas industriais e de edifícios acessíveis apenas através de acesso autenticado e intermediado, para que uma credencial roubada ou um controlador sem correção deixem de ser diretamente endereçáveis a partir da Internet. COMO: publicamos estes serviços através de um corretor de acesso de confiança zero e retiramos a exposição no DNS público e na firewall, numa janela de alteração acordada com o responsável de engenharia.",
+  "Cluster or container management port open to the internet": "Porta de gestão de cluster ou contentores aberta à Internet",
+  "The Kubernetes, etcd or Docker management port is an internal interface. Whoever gets into it controls the workloads and can read their secrets. Whether it refuses strangers was not tested.": "A porta de gestão do Kubernetes, etcd ou Docker é uma interface interna. Quem entrar controla as aplicações e pode ler os seus segredos. Não foi testado se recusa estranhos.",
+  "Managed Firewall — allow the port only between cluster nodes, publish only the application port": "Firewall gerida — permitir a porta apenas entre os nós do cluster, publicar apenas a porta da aplicação",
+  "Confirm that etcd demands client certificates and that the kubelet runs with anonymous-auth=false": "Confirmar que o etcd exige certificados de cliente e que o kubelet corre com anonymous-auth=false",
+  "Web server shows an open file listing": "Servidor web mostra uma listagem de ficheiros aberta",
+  "The server lists its files instead of a website, which usually means an unattended host.": "O servidor lista os seus ficheiros em vez de um site, o que normalmente indica uma máquina sem responsável.",
+  "Find the owner, review the files, then close or redirect the site": "Encontrar o responsável, rever os ficheiros e depois fechar ou redirecionar o site",
+  "Names of internal admin consoles are published in certificates": "Nomes de consolas internas de administração publicados em certificados",
+  "Public certificate logs name internal consoles. This is disclosure of names, not an open console.": "Os registos públicos de certificados mencionam consolas internas. É divulgação de nomes, não uma consola aberta.",
+  "Confirm that no console answers from outside": "Confirmar que nenhuma consola responde a partir do exterior",
+  "Use a private or wildcard certificate for internal tools": "Usar um certificado privado ou wildcard para ferramentas internas",
+  "VPN gateway still accepts the old IKEv1 key exchange": "Gateway VPN ainda aceita a antiga troca de chaves IKEv1",
+  "IKEv1 is out of date and has known flaws, one of them used against Check Point gateways by ransomware groups. The scan record shows that the old version is offered. Whether this gateway is patched was not tested.": "O IKEv1 está desatualizado e tem falhas conhecidas, uma delas usada por grupos de ransomware contra gateways Check Point. O registo mostra que a versão antiga é oferecida. Não foi testado se este gateway está corrigido.",
+  "Install the vendor fix for IKEv1, then allow IKEv2 only": "Instalar a correção do fabricante para IKEv1 e depois permitir apenas IKEv2",
+  "Limit the VPN peers to known addresses": "Limitar os pares da VPN a endereços conhecidos",
+  "OWNER TO CONFIRM": "PROPRIETÁRIO A CONFIRMAR",
+  "Questions only you can answer": "Perguntas a que só vocês podem responder",
+  "These are not findings and are not counted. Something ties each of them to your estate, nothing on them names the owner. A yes turns them into findings on the next run.": "Não são constatações e não são contadas. Algo liga cada uma à vossa infraestrutura, mas nada indica o proprietário. Um sim transforma-as em constatações na próxima execução.",
+  "SERVER": "SERVIDOR",
+  "PORTS": "PORTAS",
+  "IF IT IS YOURS": "SE FOR VOSSO",
+  "WHY WE ASK": "PORQUE PERGUNTAMOS",
+  "DOMAINS THAT MAY BELONG TO YOU": "DOMÍNIOS QUE PODEM SER VOSSOS",
+  "LISTS THAT WERE NOT READ TO THE END": "LISTAS QUE NÃO FORAM LIDAS ATÉ AO FIM",
+  "NOT AUDITED — a person must check it first": "NÃO AUDITADO — uma pessoa tem de verificar primeiro",
+  "Shared vendors and internet providers": "Fornecedores e operadores de Internet partilhados",
+  "Supply-chain and access-broker crime": "Crime através da cadeia de fornecimento e de vendedores de acessos",
+  "Access to one provider or one old VPN is sold and reused across borders": "O acesso a um fornecedor ou a uma VPN antiga é vendido e reutilizado além-fronteiras",
+  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Acessos remotos expostos e equipamentos de periferia sem correções são a via de entrada mais usada, em todos os países e setores."
  },
  "patterns": [
+  [
+   "^(\\d+) of (\\d+) shown$",
+   "$1 de $2 mostrados"
+  ],
+  [
+   "^\\+(\\d+) more in the data file$",
+   "+$1 no ficheiro de dados"
+  ],
+  [
+   "^Same block as (.+?); certificate (.+)$",
+   "Mesmo bloco que $1; certificado $2"
+  ],
+  [
+   "^Same block as (.+)$",
+   "Mesmo bloco que $1"
+  ],
+  [
+   "^Old name in scan data: (.+)$",
+   "Nome antigo nos dados: $1"
+  ],
   [
    "^Passive external reconnaissance of (.+?) surfaced (\\d+) findings? across the internet-facing estate\\.(.*)$",
    "O reconhecimento externo passivo de $1 revelou $2 constatações na infraestrutura exposta à Internet.$3"

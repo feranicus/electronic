@@ -50,6 +50,8 @@ LANG_SERVICES = {
            "contabilita", "manutenzione", "fabbrica", "produzione", "energia", "climatizzazione"),
     "pl": ("ogrzewanie", "wentylacja", "kamera", "dostep", "magazyn", "ksiegowosc", "produkcja",
            "utrzymanie", "fabryka", "energia", "klimatyzacja", "serwerownia"),
+    "pt": ("banco", "teste", "homologacao", "producao", "correio", "portal", "gestao", "agencia",
+           "pagamentos", "clientes", "recursos", "contabilidade", "manutencao", "energia", "acesso"),
 }
 
 # Which language a country's infrastructure is likely to be named in. Only entries we can defend;
@@ -61,10 +63,14 @@ COUNTRY_LANG = {
     "ES": "es", "MX": "es", "AR": "es", "CL": "es", "CO": "es", "PE": "es",
     "IT": "it", "SM": "it",
     "PL": "pl",
+    "PT": "pt", "BR": "pt", "AO": "pt", "MZ": "pt", "CV": "pt", "GW": "pt", "ST": "pt",
+    "CI": "fr", "SN": "fr", "CM": "fr", "CD": "fr", "CG": "fr", "GA": "fr", "MA": "fr", "TN": "fr", "DZ": "fr",
 }
 # ccTLD -> country, for the TLDs whose language differs from the obvious reading.
 TLD_COUNTRY = {"de": "DE", "at": "AT", "ch": "CH", "ru": "RU", "su": "RU", "by": "BY", "kz": "KZ",
-               "fr": "FR", "be": "BE", "es": "ES", "mx": "MX", "it": "IT", "pl": "PL"}
+               "fr": "FR", "be": "BE", "es": "ES", "mx": "MX", "it": "IT", "pl": "PL",
+               "pt": "PT", "br": "BR", "ao": "AO", "mz": "MZ", "cv": "CV", "gw": "GW", "ci": "CI", "sn": "SN",
+               "cm": "CM", "cd": "CD", "ga": "GA", "ma": "MA", "tn": "TN", "dz": "DZ"}
 
 
 def langs_for(domains=(), countries=(), country=None, max_langs=3):

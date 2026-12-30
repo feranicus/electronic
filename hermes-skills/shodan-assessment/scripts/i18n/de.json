@@ -782,9 +782,58 @@
   "Partial estate.": "Unvollständige Erhebung.",
   "Hosts not queried are unknown, not absent.": "Nicht abgefragte Hosts sind unbekannt, nicht abwesend.",
   "Passive only: every finding is observed from public sources.": "Rein passiv: jeder Befund stammt aus öffentlichen Quellen.",
-  "partial: recon stopped at time budget": "unvollständig: Recon am Zeitbudget gestoppt"
+  "partial: recon stopped at time budget": "unvollständig: Recon am Zeitbudget gestoppt",
+  "Cluster or container management port open to the internet": "Verwaltungsport eines Clusters oder Containers offen im Internet",
+  "The Kubernetes, etcd or Docker management port is an internal interface. Whoever gets into it controls the workloads and can read their secrets. Whether it refuses strangers was not tested.": "Der Verwaltungsport von Kubernetes, etcd oder Docker ist eine interne Schnittstelle. Wer hineinkommt, steuert die Anwendungen und kann ihre Geheimnisse lesen. Ob er Fremde abweist, wurde nicht getestet.",
+  "Managed Firewall — allow the port only between cluster nodes, publish only the application port": "Managed Firewall — den Port nur zwischen den Cluster-Knoten erlauben, nur den Anwendungsport veröffentlichen",
+  "Confirm that etcd demands client certificates and that the kubelet runs with anonymous-auth=false": "Prüfen, dass etcd Client-Zertifikate verlangt und der Kubelet mit anonymous-auth=false läuft",
+  "Web server shows an open file listing": "Webserver zeigt eine offene Dateiliste",
+  "The server lists its files instead of a website, which usually means an unattended host.": "Der Server listet seine Dateien statt einer Website auf, was meist auf einen unbetreuten Host hindeutet.",
+  "Find the owner, review the files, then close or redirect the site": "Den Verantwortlichen finden, die Dateien prüfen, dann die Seite schließen oder umleiten",
+  "Names of internal admin consoles are published in certificates": "Namen interner Verwaltungskonsolen stehen in öffentlichen Zertifikaten",
+  "Public certificate logs name internal consoles. This is disclosure of names, not an open console.": "Öffentliche Zertifikatsprotokolle nennen interne Konsolen. Das verrät Namen, es ist keine offene Konsole.",
+  "Confirm that no console answers from outside": "Prüfen, dass keine Konsole von außen antwortet",
+  "Use a private or wildcard certificate for internal tools": "Für interne Werkzeuge ein privates oder ein Wildcard-Zertifikat verwenden",
+  "VPN gateway still accepts the old IKEv1 key exchange": "VPN-Gateway akzeptiert noch den alten Schlüsselaustausch IKEv1",
+  "IKEv1 is out of date and has known flaws, one of them used against Check Point gateways by ransomware groups. The scan record shows that the old version is offered. Whether this gateway is patched was not tested.": "IKEv1 ist veraltet und hat bekannte Schwachstellen, eine davon nutzen Ransomware-Gruppen gegen Check-Point-Gateways. Der Scan-Eintrag zeigt, dass die alte Version angeboten wird. Ob dieses Gateway gepatcht ist, wurde nicht getestet.",
+  "Install the vendor fix for IKEv1, then allow IKEv2 only": "Den Hersteller-Patch für IKEv1 einspielen, dann nur noch IKEv2 erlauben",
+  "Limit the VPN peers to known addresses": "Die VPN-Gegenstellen auf bekannte Adressen beschränken",
+  "OWNER TO CONFIRM": "EIGENTÜMER BESTÄTIGEN",
+  "Questions only you can answer": "Fragen, die nur Sie beantworten können",
+  "These are not findings and are not counted. Something ties each of them to your estate, nothing on them names the owner. A yes turns them into findings on the next run.": "Das sind keine Befunde und sie werden nicht gezählt. Etwas verbindet jeden Eintrag mit Ihrer Infrastruktur, aber nichts nennt den Eigentümer. Ein Ja macht sie im nächsten Lauf zu Befunden.",
+  "SERVER": "SERVER",
+  "PORTS": "PORTS",
+  "IF IT IS YOURS": "WENN ES IHRER IST",
+  "WHY WE ASK": "WARUM WIR FRAGEN",
+  "DOMAINS THAT MAY BELONG TO YOU": "DOMAINS, DIE IHNEN GEHÖREN KÖNNTEN",
+  "LISTS THAT WERE NOT READ TO THE END": "LISTEN, DIE NICHT BIS ZUM ENDE GELESEN WURDEN",
+  "NOT AUDITED — a person must check it first": "NICHT GEPRÜFT — zuerst muss ein Mensch prüfen",
+  "Shared vendors and internet providers": "Gemeinsame Dienstleister und Internetanbieter",
+  "Supply-chain and access-broker crime": "Kriminalität über Lieferketten und Zugangshändler",
+  "Access to one provider or one old VPN is sold and reused across borders": "Der Zugang zu einem Anbieter oder einem alten VPN wird über Grenzen hinweg verkauft und wiederverwendet",
+  "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.": "Offene Fernzugänge und ungepatchte Geräte am Netzrand sind in jedem Land und jeder Branche der häufigste Weg hinein."
  },
  "patterns": [
+  [
+   "^(\\d+) of (\\d+) shown$",
+   "$1 von $2 gezeigt"
+  ],
+  [
+   "^\\+(\\d+) more in the data file$",
+   "+$1 weitere in der Datendatei"
+  ],
+  [
+   "^Same block as (.+?); certificate (.+)$",
+   "Gleicher Block wie $1; Zertifikat $2"
+  ],
+  [
+   "^Same block as (.+)$",
+   "Gleicher Block wie $1"
+  ],
+  [
+   "^Old name in scan data: (.+)$",
+   "Alter Name in den Scandaten: $1"
+  ],
   [
    "^Passive external reconnaissance of (.+?) surfaced (\\d+) findings? across the internet-facing estate\\.(.*)$",
    "Die passive externe Aufklärung von $1 hat $2 Befunde in der internetseitigen Infrastruktur zutage gefördert.$3"

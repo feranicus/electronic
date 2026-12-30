@@ -935,6 +935,31 @@ export const keyed = {
   "camp.way": "Modo",
   "camp.whoChecked": "Chi ha verificato, e quando",
   // ---- end of the sales campaign
+  // ---- the deep pass (components/DeepPanel.jsx)
+  "deep.h": "Ricerca approfondita",
+  "deep.doneH": "La versione 2 è pronta",
+  "deep.sub": "Il primo risultato è qui sopra. Continuiamo con più tempo: il web, tutti i certificati, altri server. Servono da 30 a 60 minuti. Puoi chiudere la pagina, un'email ti avvisa alla fine.",
+  "deep.waiting": "In coda, {n} prima",
+  "deep.s.read": "Leggere il primo risultato",
+  "deep.s.web": "Cercare nel web",
+  "deep.s.prove": "Verificare ogni dato alla fonte",
+  "deep.s.judge": "Il giudice legge i casi dubbi",
+  "deep.s.scan": "Cercare di nuovo tutti i server, con calma",
+  "deep.s.deliver": "Confrontare e scrivere la versione 2",
+  "deep.stop": "Ferma",
+  "deep.start": "Avvia",
+  "deep.again": "Riavvia",
+  "deep.none": "Questa esecuzione ha solo il primo risultato. La ricerca approfondita continua per 30-60 minuti.",
+  "deep.failed": "Non è stata completata. Il primo risultato resta valido.",
+  "deep.stopped": "Fermata. Il primo risultato resta com'è.",
+  "deep.fail": "Non ha funzionato.",
+  "deep.sum": "Nuovi risultati: {n}. Server visti: prima {a}, ora {b}.",
+  "deep.partial": "L'azienda è molto grande, il tempo è finito prima dell'elenco.",
+  "deep.facts": "Che cosa dice il web ({n})",
+  "deep.source": "fonte",
+  "deep.taken": "Acquisite (facoltativo)",
+  "deep.takenPh": "azienda comprata: vecchiabanca.it",
+  // ---- end of the deep pass
 };
 
 export const byEn = {
