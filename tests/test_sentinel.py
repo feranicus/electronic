@@ -37,12 +37,19 @@ def S(C, monkeypatch):
     return sentinel
 
 
-def world(S, news=(), posts=(), breaches=(), fakes=(), phish=None, down=()):
+def world(S, news=(), posts=(), breaches=(), fakes=(), phish=None, down=(), born=None, asked=None):
     from app import leaks
+    born = born or {}
 
     def get(url, stream=False, timeout=0):
         if url in down:
             raise OSError("down")
+        if asked is not None:
+            asked.append(url)
+        if url.startswith(S.NEWBORN):
+            if url.endswith("manifest.json"):
+                return {"days": [{"date": iso(NOW - i * DAY, "%Y-%m-%d")} for i in range(91)]}
+            return ["name%d.example.net" % i for i in range(1000)] + born.get(url[-14:-4], [])
         return {S.GDELT: {"articles": [{"title": t, "url": "https://%s/x" % who, "domain": who, "seendate": iso(NOW - 3600, "%Y%m%dT%H%M%SZ")} for t, who in news]},
                 leaks.POSTS: {"posts": [{"group_name": "somegroup", "post_title": t, "discovered": iso(NOW - DAY)} for t in posts]},
                 leaks.BREACHES: [{"Name": n, "Title": n, "Domain": d, "AddedDate": iso(NOW - 2 * DAY)} for n, d in breaches],
@@ -82,7 +89,7 @@ def test_no_question_to_a_source_holds_a_company(S):
     asked = []
     get = world(S)
     S.work(now=NOW, get=lambda u, *a, **k: (asked.append(u), get(u))[1], yes=lambda s, q: {}, send=None, tell=lambda b: None, resolve=lambda h: False, make=lambda d: [])
-    assert set(asked) == {S.GDELT, leaks.POSTS, leaks.BREACHES, leaks.FAKES, S.PHISH}
+    assert {u for u in asked if not u.startswith(S.NEWBORN)} == {S.GDELT, leaks.POSTS, leaks.BREACHES, leaks.FAKES, S.PHISH}
     assert not re.search("volta|vse|acme", " ".join(asked), re.I)
 
 
@@ -232,6 +239,51 @@ def test_the_first_look_at_an_undated_list_is_no_alarm(S):
     assert go(S, phish=old) == [] and S.board()["alerts"] == []
     red = go(S, now=NOW + DAY + 10, phish=old + new)
     assert len(red) == 1 and "25 new fake sites" in red[0][2]
+
+
+def born(week, usual=0):
+    d = {iso(NOW - i * DAY, "%Y-%m-%d"): ["voltastrom-login%d-%d.shop" % (i, k) for k in range(usual)] + ["voltastrom-fans%d.club" % i] for i in range(1, 64)}
+    for i in range(1, 8):
+        d[iso(NOW - i * DAY, "%Y-%m-%d")] += ["voltastrom-pay%d-%d.top" % (i, k) for k in range(week)]
+    return d
+
+
+def loaded(S, **kw):
+    ix, asked, n = S.index(), [], 0
+    for _ in range(9):
+        n = S.newborn(ix, world(S, asked=asked, **kw), NOW, 0)
+    return n, asked
+
+
+def test_a_wave_of_new_names_anywhere_in_the_world_is_seen(S):
+    n, asked = loaded(S, born=born(4))
+    assert n == 1 and "28 new names like a login or payment page registered in 7 days, usually 0 a week" in S._db().one("SELECT title FROM sn_hit")["title"]
+    days = [u for u in asked if "/daily/" in u]
+    assert len(days) == len(set(days)) == 63, "a closed day is loaded once"
+    assert iso(NOW, "%Y-%m-%d") not in " ".join(days), "the open day is still growing"
+    red = go(S, down=(S.PHISH,))
+    assert len(red) == 1 and "smet.cz" in red[0][2]
+
+
+def test_two_baits_in_a_quiet_week_are_a_warning_days_before_the_wave(S):
+    d = born(0)
+    d[iso(NOW - 2 * DAY, "%Y-%m-%d")] += ["voltastrom-ebok971071.cloud", "voltastrom-login.shop"]
+    assert loaded(S, born=d)[0] == 1 and go(S, down=(S.PHISH,)) == []
+    a = S.board()["alerts"][0]
+    assert a["level"] == "WARNING" and a["kinds"] == ["lookalike"]
+    assert S._db().one("SELECT COUNT(*) n FROM sn_name WHERE name LIKE '%fans%'")["n"] == 0
+
+
+@pytest.mark.parametrize("host,want", [("volta-loginuser.help", 1), ("volta-ebok971071.cloud", 1), ("volta-lokalni382773818.click", 1), ("volta-paczki.pics", 1), ("bpost-colis.com", 1),
+                                       ("volta-berlin.de", 0), ("voltafans.club", 0), ("volta2027.com", 1), ("payton-volta.com", 0)])
+def test_what_a_bait_is(S, host, want):
+    assert bool(S.TRAP.search(host)) is bool(want)
+
+
+def test_new_names_every_week_are_no_wave_and_nothing_is_said_before_all_weeks_are_there(S):
+    assert loaded(S, born=born(3, usual=2))[0] == 0 and not S._db().one("SELECT 1 x FROM sn_hit")
+    S.meta("nb:done", [])
+    assert S.newborn(S.index(), world(S, born=born(9)), NOW, 0) == 0
 
 
 def test_new_lookalike_names_count_from_the_second_look(S):

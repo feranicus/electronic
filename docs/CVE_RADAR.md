@@ -91,12 +91,13 @@ website, from [Wikidata](https://www.wikidata.org) (CC0), one country in each pa
 | newspapers report an attack | [GDELT](https://www.gdeltproject.org/), 65 languages, free with its name | every hour |
 | a ransomware group names it | RansomLook | every day |
 | a wave of fake sites with its name | CERT Polska; [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT) | every day |
+| newly registered names with its name and a bait (login, payment, parcel, long number), all countries. 2 in a quiet week: warning, 10: wave | every name registered that day, about 380,000, by [smet.cz](https://smet.cz/) (CC BY 4.0) | every day, compared with the eight weeks before |
 | its own service in a known breach | Have I Been Pwned | every day |
 | a device under fresh attack answers there | Shodan's store and the CVE Radar, 50 companies in one question | every day, each group again after two weeks |
 | new names that look like its own | [dnstwist](https://github.com/elceef/dnstwist) and public DNS, 15 companies a day | every day |
 
 **RED ALERT** (Telegram and email at once, with a report as a file): a group names the company; or three different newspapers report an attack on it;
-or 20 new fake sites in a week and four times the usual number; or two different proven signs within 14 days. A visible product plus some new names
+or 20 new fake sites or newly registered names in a week and four times the usual number, and Jev says they pretend to be the company; or two different proven signs within 14 days. A visible product plus some new names
 is no alarm: that is the normal day of a big company. **Warning:** one sign alone, one list a day. More than 8 reds on a day end in one line.
 
 Code finds, Jev reads (is the company itself attacked, or does it only warn others?), code decides. If Telegram or Gmail does not answer, it is tried
@@ -106,6 +107,10 @@ Off: `SENTINEL=0`. The test server has it off, otherwise each alarm would come t
 
 **Measured on 30 December 2026** with 129,410 real entries of the Polish list: the rule finds a real wave against customers of one large energy group
 (31 fake payment and login sites in 6 days, before that 0 or 1 a week) and stays quiet for a shop that has hundreds every week.
+**Measured on 25,433,435 newly registered names** of 28 October to 29 December (smet.cz) with 41 big brands: 1,936 names carry a brand, 160 of them also a
+bait, and these are nearly all fraud: five "loginuser, verifyuser" names of one bank on one day, 23 parcel names of one carrier in a week. For the energy group
+above two bait names were registered on 15 December, two days before the wave on the Polish list began. Not seen by this list: fake pages that are only a
+subdomain of a foreign name. For these the next step is our own stream of new certificates.
 **What it would not have seen:** a big attack in December had no wave of fake sites before it. There only the sign "device under fresh attack" was
 visible in the week before, and one such sign alone is a warning, not red.
 
@@ -126,8 +131,10 @@ Licences read at GitHub on 30 December 2026.
 | [endoflife.date](https://github.com/endoflife-date/endoflife.date) | MIT | **in**: "out of support" for every product it knows |
 | [dnstwist](https://github.com/elceef/dnstwist) | Apache 2.0 | **in**: names that look like a company's |
 | Wikidata, GDELT, Phishing.Database | CC0; free with its name; MIT | **in**: alarm watch |
+| [smet.cz new domains](https://github.com/smetcz/newly-registered-domains) | CC BY 4.0, commercial use allowed | **in**: does what we wanted from urlscan.io, for the whole world |
+| [certstream-server-rust](https://github.com/reloading01/certstream-server-rust) | MIT | next: new certificates by the second, sees names below a foreign domain too |
 | [nuclei-templates](https://github.com/projectdiscovery/nuclei-templates) | MIT | later: it tests servers actively, so only with a written order of the customer. Its version checks are useful for our table |
 | [Artemis](https://github.com/CERT-Polska/Artemis) | BSD 3 | later: active scanner, same condition |
 | [Vulnerability-Lookup](https://github.com/vulnerability-lookup/vulnerability-lookup), [cve-search](https://github.com/cve-search/cve-search), [IntelOwl](https://github.com/intelowlproject/IntelOwl) | AGPL 3.0 | not needed: our five lists answer the same. As a separate service only |
-| [urlscan.io](https://urlscan.io/pricing/) | paid | not in. The price of the OEM plan is not public (sales@urlscan.io). Free account: personal use only. Paid plans forbid automatic warnings to third parties, only OEM allows them. Free warnings by a company still need their written yes: ask for it |
+| [urlscan.io](https://urlscan.io/pricing/) | paid | not in. The price of the OEM plan is not public (sales@urlscan.io). Free account: personal use only. Paid plans forbid automatic warnings to third parties, only OEM allows them. The goal is reached without it (smet.cz). A letter asks for their yes as an extra source |
 | Shodan CVEDB | paid for business | not used |
