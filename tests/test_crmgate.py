@@ -250,3 +250,12 @@ def test_one_client_never_uses_what_belongs_to_the_other(client):
     assert _swap(client, _code_for_sign(client), "warpdrive", "warpdrive", "documenso").status_code == 400
     assert _authorize(client, client_id="documenso").status_code == 400, "the CRM's callback address with the other client"
     assert _authorize(client, client_id="nobody").status_code == 400
+
+
+def test_the_sign_in_page_names_the_service_it_opens():
+    """30 Dec 2026: sign.herkos.net asked people to sign in to "Herkos CRM"."""
+    from app import crmgate as g
+    sign = g._login_form("/api/crmgate/oidc/authorize?client_id=documenso&state=x").body.decode()
+    crm = g._login_form("/").body.decode()
+    assert "<h1>Herkos Sign</h1>" in sign and "Herkos CRM" not in sign and "<h1>Herkos CRM</h1>" in crm
+    assert "Herkos Sign" in g._code_form("/x?client_id=documenso", "a@s4biz.io").body.decode()

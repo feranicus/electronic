@@ -225,10 +225,16 @@ def _client(request, form_id, form_secret):
 
 
 # ------------------------------------------------------------------------------------------ pages
+def _service(nxt):
+    """Whose door is this? The words only; who gets in is decided by CLIENTS and the code."""
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(nxt).query)
+    return "Herkos Sign" if q.get("client_id") == ["documenso"] else "Herkos CRM"
+
+
 def _login_form(nxt, email="", err=""):
-    return _page("Sign in - Herkos CRM", (
+    return _page("Sign in - " + _service(nxt), (
         "<form method='post' action='%s/begin'>"
-        "<h1>Herkos CRM</h1><p>Sign in with your @s4biz.io address. A code will be emailed to "
+        "<h1>%s</h1><p>Sign in with your @s4biz.io address. A code will be emailed to "
         "you.</p>"
         "<input type='hidden' name='next' value='%s'>"
         "<label for='e'>Email</label><input id='e' name='email' type='email' required "
@@ -236,12 +242,12 @@ def _login_form(nxt, email="", err=""):
         "<label for='p'>Access password</label><input id='p' name='password' type='password' "
         "required autocomplete='current-password'>"
         "<button type='submit'>Email me a code</button>%s</form>"
-        % (PREFIX, html.escape(nxt, quote=True), html.escape(email, quote=True),
+        % (PREFIX, _service(nxt), html.escape(nxt, quote=True), html.escape(email, quote=True),
            ("<div class='err'>%s</div>" % html.escape(err)) if err else "")))
 
 
 def _code_form(nxt, email, err=""):
-    return _page("Enter your code - Herkos CRM", (
+    return _page("Enter your code - " + _service(nxt), (
         "<form method='post' action='%s/verify'>"
         "<h1>Check your email</h1><p>We sent a 6-digit code to %s.</p>"
         "<input type='hidden' name='next' value='%s'><input type='hidden' name='email' value='%s'>"

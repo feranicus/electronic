@@ -781,6 +781,7 @@ export const keyed = {
   "camp.tab.replies": "Réponses",
   "camp.tab.rules": "Règles",
   "camp.first": "Avant le premier e-mail",
+  "camp.s0": "Autoriser la lecture de votre boîte sur la page Gestion, pour qu'un non soit entendu",
   "camp.s1": "Charger vos contacts LinkedIn",
   "camp.s2": "Autoriser l'envoi depuis votre boîte",
   "camp.s3": "Saisir l'adresse postale placée sous chaque e-mail",

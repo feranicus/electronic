@@ -787,6 +787,7 @@ export const keyed = {
   "camp.tab.replies": "Respuestas",
   "camp.tab.rules": "Reglas",
   "camp.first": "Antes del primer correo",
+  "camp.s0": "Permite leer tu buzón en la página Gestión, para que se oiga un no",
   "camp.s1": "Carga tus contactos de LinkedIn",
   "camp.s2": "Permite enviar desde tu buzón",
   "camp.s3": "Escribe la dirección postal que va debajo de cada correo",

@@ -72,6 +72,40 @@ def test_images_are_pinned_and_mail_downloads_nothing_more():
     assert STACK["mail"]["image"] == STACK["app"]["image"] and "@sha256:" in STACK["app"]["image"]
 
 
+def test_what_a_container_reads_is_readable_for_its_user(tmp_path):
+    """30 Dec 2026, first installation: mail.js came with umask 077, Documenso's user is uid 1001 and not root, so node ended with EACCES."""
+    ours = {v.split(":")[0][2:] for s in STACK.values() for v in s.get("volumes", []) if v.startswith("./")} & set(run.FILES)
+    assert ours == set(run.SHARED), "a mounted file nobody but root can read, or an open file nobody mounts: %s" % sorted(ours ^ set(run.SHARED))
+    from test_teamwork import shell_harness_allowed
+    if not shell_harness_allowed():
+        pytest.skip("no POSIX shell here; the gate on GitHub runs it")
+    here = str(tmp_path / "sign")
+    script = run.put().replace(run.REMOTE + "/", here + "/").replace("mkdir -p " + run.REMOTE, "mkdir -p " + here).replace("/etc/systemd/system/", here + "/")
+    p = subprocess.run(["bash", "-s"], input=script.encode(), capture_output=True)
+    assert p.returncode == 0, p.stderr
+    modes = {f: os.stat(os.path.join(here, f)).st_mode & 0o777 for f in run.FILES}
+    assert modes == {f: 0o644 if f in run.SHARED else 0o600 for f in run.FILES}
+
+
+def test_a_mail_container_that_ended_says_why(agent, monkeypatch, capsys):
+    monkeypatch.setattr(agent, "ports_taken", lambda: "")
+    monkeypatch.setattr(agent, "certificate", lambda p: None)
+    monkeypatch.setattr(agent, "has_data", lambda: False)
+    monkeypatch.setattr(agent, "wake", lambda *a, **k: "")
+    monkeypatch.setattr(agent, "mem_mb", lambda: 1)
+    monkeypatch.setattr(agent.shutil, "disk_usage", lambda p: type("D", (), {"free": 50e9}))
+
+    def sh(cmd, **k):
+        if "logs" in cmd:
+            return 0, "", "Error: EACCES: permission denied, open '/mail/mail.js'"
+        if "--check" in cmd:
+            return 1, "", "container abc is not running"
+        return 0, '{"isAvailable":true}', ""
+    monkeypatch.setattr(agent, "sh", sh)
+    assert agent.install(LENT) == 1
+    assert "EACCES" in capsys.readouterr().out
+
+
 # ---- who gets in
 
 def test_the_sign_in_matches_the_provider_exactly():

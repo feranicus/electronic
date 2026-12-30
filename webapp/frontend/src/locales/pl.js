@@ -793,6 +793,7 @@ export const keyed = {
   "camp.tab.replies": "Odpowiedzi",
   "camp.tab.rules": "Zasady",
   "camp.first": "Przed pierwszym e-mailem",
+  "camp.s0": "Zezwól na czytanie swojej skrzynki na stronie Zarządzanie, aby odmowa dotarła",
   "camp.s1": "Wczytaj swoje kontakty z LinkedIn",
   "camp.s2": "Zezwól na wysyłkę ze swojej skrzynki",
   "camp.s3": "Wpisz adres pocztowy, który stoi pod każdym e-mailem",

@@ -749,6 +749,7 @@ export const keyed = {
   "camp.tab.replies": "Antworten",
   "camp.tab.rules": "Regeln",
   "camp.first": "Vor der ersten E-Mail",
+  "camp.s0": "Lesen deines Postfachs auf der Seite Verwaltung erlauben, damit ein Nein ankommt",
   "camp.s1": "LinkedIn-Kontakte laden",
   "camp.s2": "Senden aus deinem Postfach erlauben",
   "camp.s3": "Postanschrift eintragen, die unter jeder E-Mail steht",

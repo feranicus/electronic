@@ -137,10 +137,12 @@ def build_router(view, work, start, rule):
     def board(user=Depends(view)):
         org = store.org_of(user)
         me = store.one("SELECT ok, name, paused FROM sc_senders WHERE email=?", user) or {"ok": 0, "name": "", "paused": ""}
+        from .. import gmail_read
         from .jobhw import network, people_search
         camps = [_camp(c) for c in store.rows("SELECT * FROM sc_campaigns WHERE org=? ORDER BY created DESC", org)]
         now = time.time()
         return {"me": {"email": user, "ok": bool(me["ok"]), "name": me["name"], "paused": me["paused"], "why": mailer.sender_no(org, user),
+                       "readable": user in gmail_read.mailboxes(),
                        "contacts": len(network.load(user).get("people") or [])},
                 "campaigns": camps, "numbers": numbers(org), "settings": store.settings(org), "worker": worker.state(),
                 "search_off": people_search.off(),

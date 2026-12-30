@@ -771,6 +771,7 @@ export const keyed = {
   "camp.tab.replies": "Risposte",
   "camp.tab.rules": "Regole",
   "camp.first": "Prima della prima email",
+  "camp.s0": "Consenti la lettura della tua casella nella pagina Gestione, così un no viene sentito",
   "camp.s1": "Carica i tuoi contatti LinkedIn",
   "camp.s2": "Consenti l'invio dalla tua casella",
   "camp.s3": "Scrivi l'indirizzo postale che compare sotto ogni email",
