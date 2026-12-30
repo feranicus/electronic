@@ -76,7 +76,7 @@ services:
       retries: 60
   db:
     <<: *quiet
-    image: postgres:16.16-alpine3.25
+    image: postgres:19.0-alpine3.25
     container_name: sign-db
     restart: "no"
     mem_limit: 256m
