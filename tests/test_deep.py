@@ -312,3 +312,19 @@ def test_the_key_of_the_judge_comes_from_jobhw_by_itself(tmp_path):
     src = open(os.path.join(ROOT, "ship.py"), encoding="utf-8").read()
     at = src.index("_sj.jev_key_from_jobhw()")
     assert "GATES_OFFLINE" in src[at - 700:at] and "held(" in src[at - 300:at]
+
+
+def test_a_run_number_from_the_web_never_leaves_the_folder_of_the_runs(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+
+    from app import main
+    monkeypatch.setattr(main, "JOBS_DIR", str(tmp_path / "jobs"))
+    good = main._job_dir(ME, "a" * 32)
+    assert good.is_dir() and good.parent.parent == (tmp_path / "jobs").resolve()
+    for bad in ("..", "../../x", "/etc", "a/b", "..\\x", "", ".", "a\0b"):
+        with pytest.raises(HTTPException) as e:
+            main._job_dir(ME, bad)
+        assert e.value.status_code == 404, bad
+    with pytest.raises(HTTPException):
+        main._job_dir("..", "a" * 32)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["jobs"]

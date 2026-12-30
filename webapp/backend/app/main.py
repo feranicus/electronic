@@ -1605,10 +1605,17 @@ def brand_logo(request: Request):
 
 # ---------------- assessment ----------------
 def _job_dir(email: str, job_id: str) -> Path:
+    """The one door to the files of a run. The run number can come from a web address, so the finished path
+    is checked: it has to lie inside the folder of all runs."""
+    base = os.path.realpath(str(JOBS_DIR))
     safe_email = re.sub(r"[^a-z0-9._-]", "_", email.lower())
-    d = Path(JOBS_DIR) / safe_email / job_id
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", job_id) or safe_email.strip(".") == "":
+        raise HTTPException(status_code=404, detail="job not found")
+    full = os.path.normpath(os.path.join(base, safe_email, job_id))
+    if not full.startswith(base + os.sep):
+        raise HTTPException(status_code=404, detail="job not found")
+    os.makedirs(full, exist_ok=True)
+    return Path(full)
 
 
 def _enforce_quota(email: str) -> None:
