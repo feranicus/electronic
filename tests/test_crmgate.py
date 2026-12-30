@@ -219,3 +219,34 @@ def test_main_mounts_the_gate_before_the_spa_catch_all():
     src = open(os.path.join(ROOT, "webapp", "backend", "app", "main.py"), "rb").read().decode()
     assert src.index("app.include_router(_crmgate.build_router(") < \
         src.index('@app.get("/{full_path:path}")')
+
+
+# ---- the second client: document signing on the test platform (28 Dec 2026)
+
+def _code_for_sign(c, email="anna.k@s4biz.io"):
+    _sign_in(c, email)
+    r = _authorize(c, client_id="documenso", redirect_uri=C.CLIENTS["documenso"][0])
+    assert r.status_code == 302 and r.headers["location"].startswith("https://sign.herkos.net/api/auth/callback/oidc?")
+    return urllib.parse.parse_qs(urllib.parse.urlsplit(r.headers["location"]).query)["code"][0]
+
+
+def _swap(c, code, client, secret_of, uri_of):
+    return c.post("/api/crmgate/oidc/token", headers=H, data={
+        "grant_type": "authorization_code", "code": code, "redirect_uri": C.CLIENTS[uri_of][0], "code_verifier": VERIFIER,
+        "client_id": client, "client_secret": C.client_secret(secret_of)})
+
+
+def test_the_signing_service_gets_a_token_made_for_it(client):
+    r = _swap(client, _code_for_sign(client), "documenso", "documenso", "documenso")
+    assert r.status_code == 200
+    body = r.json()["id_token"].split(".")[1]
+    claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    assert claims["aud"] == "documenso" and claims["email"] == "anna.k@s4biz.io"
+
+
+def test_one_client_never_uses_what_belongs_to_the_other(client):
+    assert C.client_secret("documenso") != C.client_secret() != C.sign_backup_key()
+    assert _swap(client, _code_for_sign(client), "documenso", "warpdrive", "documenso").status_code == 401
+    assert _swap(client, _code_for_sign(client), "warpdrive", "warpdrive", "documenso").status_code == 400
+    assert _authorize(client, client_id="documenso").status_code == 400, "the CRM's callback address with the other client"
+    assert _authorize(client, client_id="nobody").status_code == 400

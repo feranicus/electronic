@@ -61,6 +61,11 @@ PERMISSIONS = {
     "dealreg.view.all":  "open EVERY deal registration on the platform (S4biz only — a "
                          "registration is a rival reseller's pipeline)",
     "dealreg.decide":    "approve, return, reject or expire a registration, and extend protection",
+    # THE SALES CAMPAIGN. S4biz only: it writes in the name of our own people, from their mailboxes.
+    "campaign.view":     "open the sales campaign",
+    "campaign.work":     "add companies and contacts, switch on the own mailbox, work the LinkedIn desk and the answers",
+    "campaign.start":    "start and pause a campaign and approve the texts that leave",
+    "campaign.rules":    "change countries, limits and the stop button of the sales campaign",
     "users.invite.org":  "create and disable accounts INSIDE their own company",
     "users.invite.any":  "create accounts in any company, and create companies",
     "users.manage.all":  "create, disable and delete any account anywhere",
@@ -79,7 +84,8 @@ _R = [
      "the platform.",
      {"assess.run", "assess.read.own", "assess.read.org", "assess.read.all", "brand.manage",
       "pipeline.view", "pipeline.edit", "pipeline.admin", "users.invite.any", "fleet.read",
-      "dealreg.submit", "dealreg.view.own", "dealreg.view.all", "dealreg.decide"}),
+      "dealreg.submit", "dealreg.view.own", "dealreg.view.all", "dealreg.decide",
+      "campaign.view", "campaign.work", "campaign.start", "campaign.rules"}),
 
     ("reseller_admin", "Reseller administrator",
      "A distributor. Administers their own people AND the companies they sell to.",
@@ -142,18 +148,25 @@ def role_of(email, stored=None):
     return r if r in ROLES else DEFAULT_ROLE
 
 
-def perms_of(role):
-    return set(ROLES.get(role, ROLES[DEFAULT_ROLE])["perms"])
+# WHAT A PERSON MAY DO BECAUSE OF THE COMPANY, whatever the role. Only for things that are open to the
+# whole house: every colleague at s4biz.io may see the sales campaign and work in it. Starting it and its
+# rules stay with the two S4biz roles. A partner's sales person holds the role `sales_rep` too, and must
+# never see this, which is why it hangs on the company and not on that role.
+ORG_PERMS = {"s4biz.io": {"campaign.view", "campaign.work"}}
 
 
-def can(perm, role):
+def perms_of(role, email=""):
+    return set(ROLES.get(role, ROLES[DEFAULT_ROLE])["perms"]) | set(ORG_PERMS.get(org_of(email), ()))
+
+
+def can(perm, role, email=""):
     """The ONE question every route asks. Unknown permission answers NO.
 
     An unknown verb must not be a silent yes: a typo in a route decorator would otherwise open
     it to everybody, which is the deny-by-default rule the authz audit exists to enforce."""
     if perm not in PERMISSIONS:
         return False
-    return perm in perms_of(role)
+    return perm in perms_of(role, email)
 
 
 def may_grant(actor_role, target_role):

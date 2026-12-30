@@ -400,6 +400,10 @@ const PRIVACY_SRC = {
        "Bereitstellung der Analyse, Kostenzuordnung, Nachvollziehbarkeit",
        "Art. 6(1)(b), Art. 6(1)(f)", "90 Tage bzw. bis zur Löschung durch den Nutzer"],
       ["Sicherheitsmeldungen (Regel, Betreff, Forensik)", "Incident Response", "Art. 6(1)(f)", "30 Tage"],
+      ["Geschäftskontakte: Name, Funktion, Unternehmen, Link zum öffentlichen Profil, geschäftliche E-Mail-Adresse",
+       "Erste Ansprache für eine Partnerschaft. Herkunft: öffentliche Webseiten und Profile, Geschäftskontakte unseres Teams oder Ihre eigene Anfrage auf /partner-news",
+       "Art. 6 Abs. 1 lit. f, bei Ihrer Einwilligung lit. a. Sie können jederzeit widersprechen, der Link steht in jeder E-Mail",
+       "180 Tage ohne Kontakt, 12 Monate nach dem letzten Kontakt. Nach einem Nein bleibt nur ein Hashwert, damit wir nie wieder schreiben"],
     ],
     s2note: (<><strong>Keine</strong> Werbe-Cookies, <strong>kein</strong> Tracking über Websites
              hinweg, <strong>kein</strong> Profiling, <strong>keine</strong> automatisierte
@@ -479,6 +483,10 @@ const PRIVACY_SRC = {
        "Delivering the analysis, cost attribution, traceability",
        "Art. 6(1)(b), Art. 6(1)(f)", "90 days, or until deleted by the user"],
       ["Security alerts (rule, subject, forensics)", "Incident response", "Art. 6(1)(f)", "30 days"],
+      ["Business contacts: name, role, company, link to the public profile, work email address",
+       "First contact about a partnership. Source: public web pages and profiles, business contacts of our team, or your own request on /partner-news",
+       "Art. 6(1)(f), or Art. 6(1)(a) where you said yes. You can object at any time, the link stands in every email",
+       "180 days without contact, 12 months after the last contact. After a no we keep only a hash, so that we never write again"],
     ],
     s2note: (<><strong>No</strong> advertising cookies, <strong>no</strong> cross-site tracking,
              <strong> no</strong> profiling, <strong>no</strong> automated decision-making with legal

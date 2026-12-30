@@ -36,7 +36,7 @@ the size budget, because a rule that is only written down goes stale, and this o
    in the droplet's own env files (`chmod 600`). `.gitignore` blocks `*.env`, `*_sa.json`, `data/`,
    `*.sqlite`, and `gitleaks` runs in CI. The only credential in GitHub-as-code is the deploy SSH
    key (a secret).
-4. **Non-destructive on the droplet.** Never disturb VideoDead's caddy/loki/grafana (its app: retired); joplin: `ship.py --joplin`. The
+4. **Non-destructive on the droplet.** Never disturb VideoDead's caddy/loki/grafana (its app: retired); joplin: `ship.py --joplin`; signing: `--sign`, on the TWIN (`docs/SIGNING.md`). The
    colt-stack is an isolated compose project (`-p colt-stack`, `colt-*` names). No firewall
    changes. **No database is changed without a backup RESTORED and counted. "Works" = the PAGE
    was opened, never /health. Every break: HTML RCA**, `docs/RCA_PLAYBOOK.md` [CRM]
@@ -255,6 +255,8 @@ another. `npm ci` from the committed lockfile, never `npm install`. React2Shell 
 (18.3.1+Vite, no RSC/Next, asserted architecturally); its PAYLOAD needs no CVE, so NO dotfile may
 reach `dist/` - the catch-all serves it.
 [2026-12-01] `tests/test_js_supply_chain.py` · `docs/decisions/2026-12-react2shell-exposure.md`
+
+**SALES CAMPAIGN** (`campaign/`): sends only after yes of owner, mailbox and reader; `jobhw/` copies are never edited here. `docs/SALES_CAMPAIGN.md`
 
 ## STANDING RULE — always end with the exact command to run — and it is ONE command
 

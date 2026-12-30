@@ -37,6 +37,16 @@ export async function patchJSON(path, body) {
   return { ok: r.ok, status: r.status, data };
 }
 
+// A file. Same contract as postJSON: { ok, status, data }.
+export async function postForm(path, fields) {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(fields)) body.append(k, v);
+  const r = await fetch(path, { method: "POST", credentials: "include", body });
+  let data = {};
+  try { data = await r.json(); } catch { /* empty body ok */ }
+  return { ok: r.ok, status: r.status, data };
+}
+
 // ---- Auth ----
 export const authBegin  = (email, password) => postJSON("/api/auth/begin",  { email, password });
 export const authVerify = (email, code)     => postJSON("/api/auth/verify", { email, code });

@@ -173,7 +173,9 @@ def json_file(path):
 def tls_days(name):
     try:
         with socket.create_connection((name, 443), timeout=10) as s:
-            with ssl.create_default_context().wrap_socket(s, server_hostname=name) as t:
+            ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            with ctx.wrap_socket(s, server_hostname=name) as t:
                 return round((ssl.cert_time_to_seconds(t.getpeercert()["notAfter"]) - time.time()) / 86400, 1)
     except (OSError, ValueError, KeyError):
         return None

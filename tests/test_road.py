@@ -281,6 +281,18 @@ def test_a_green_gate_does_not_hide_a_red_scanner(monkeypatch):
     assert body.index("wait_for_gate(sha)") < body.index("other_checks(sha)") < body.index("merge_pr(num)")
 
 
+def test_a_red_check_says_what_and_where(monkeypatch):
+    """28 Dec 2026: "[X] CodeQL" and a link. The finding was one line in one file, and nobody could see it here."""
+    note = [{"path": "deploy/sign/run.py", "start_line": 139, "title": "Use of insecure SSL/TLS version", "message": "TLSv1 allowed\nby x"}]
+    asked = []
+    monkeypatch.setattr(shipflow, "_json", lambda args: asked.append(args[1]) or note)
+    url = "https://github.com/o/r/runs/161993966562"
+    assert shipflow.reasons(url) == ["deploy/sign/run.py:139  Use of insecure SSL/TLS version TLSv1 allowed by x"]
+    assert asked[0].endswith("/check-runs/161993966562/annotations")
+    monkeypatch.setattr(shipflow, "_json", lambda args: None)
+    assert shipflow.reasons(url) == shipflow.reasons("") == [], "no answer never stops the report"
+
+
 def test_a_failed_secret_write_says_a_fixed_sentence_never_the_answer():
     import ci_key
     assert "signed in" in ci_key.why("gh is installed but not authenticated (gh auth login)")

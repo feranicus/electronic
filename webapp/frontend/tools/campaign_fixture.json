@@ -1,0 +1,1432 @@
+{
+ "board": {
+  "me": {
+   "email": "eva@s4biz.io",
+   "ok": true,
+   "name": "Eva Example",
+   "paused": "",
+   "why": "",
+   "contacts": 1
+  },
+  "campaigns": [
+   {
+    "id": "k1",
+    "org": "s4biz.io",
+    "name": "Pilot",
+    "sender": "eva@s4biz.io",
+    "state": "running",
+    "countries": [
+     "GB"
+    ],
+    "types": [],
+    "sources": [
+     "web"
+    ],
+    "max_companies": 100,
+    "created": 1799748000.0,
+    "by": "eva@s4biz.io",
+    "started": 0.0,
+    "note": "",
+    "hunted": 0.0,
+    "counts": {
+     "notforus": 1,
+     "talks": 1,
+     "text": 2
+    },
+    "approved": 4,
+    "approve_first": 20,
+    "mailbox": ""
+   }
+  ],
+  "numbers": {
+   "companies": 4,
+   "good": 3,
+   "people": 7,
+   "mails": 4,
+   "back": 0,
+   "linkedin": 0,
+   "answers": 1,
+   "yes": 1,
+   "no": 0,
+   "meetings": 0,
+   "to_approve": 6,
+   "searches_today": 0,
+   "usd_today": 0.0,
+   "usd_total": 0
+  },
+  "settings": {
+   "on": true,
+   "day_searches": 120,
+   "day_usd": 1.5,
+   "demo_places": 8,
+   "linkedin_day": 15,
+   "address": "S4Biz Example, Street 1, 12345 Town, Country"
+  },
+  "worker": {
+   "alive": false,
+   "beat": 0.0,
+   "fault": ""
+  },
+  "search_off": "",
+  "today": {
+   "answers": [
+    {
+     "id": "in1",
+     "sender": "Tom Test <tom.test@acme-networks.example>",
+     "subject": "Re: Partners",
+     "kind": "yes",
+     "ts": 1799748000.0
+    }
+   ],
+   "linkedin": 5,
+   "calls": [
+    {
+     "id": "m-60e217f6c4e6",
+     "body": "Ina Sample, Managing Director, Nordlicht IT",
+     "company": "Nordlicht IT"
+    },
+    {
+     "id": "m-2b709fa5dd9e",
+     "body": "Ina Sample, Managing Director, Cumbria Cyber",
+     "company": "Cumbria Cyber"
+    }
+   ]
+  },
+  "log": [
+   {
+    "ts": 1800525600.0,
+    "line": " set address to S4Biz Example, Street 1, 12345 Town, Country"
+   },
+   {
+    "ts": 1800525600.0,
+    "line": "Acme Networks: 100 points, A"
+   },
+   {
+    "ts": 1800525600.0,
+    "line": "Acme Networks: 3 of 3 people proven, 16 texts written"
+   }
+  ],
+  "countries": [
+   {
+    "code": "AO",
+    "name": "Angola",
+    "door": "yes"
+   },
+   {
+    "code": "AU",
+    "name": "Australia",
+    "door": "yes"
+   },
+   {
+    "code": "AT",
+    "name": "Austria",
+    "door": "yes"
+   },
+   {
+    "code": "BH",
+    "name": "Bahrain",
+    "door": "yes"
+   },
+   {
+    "code": "BE",
+    "name": "Belgium",
+    "door": "company"
+   },
+   {
+    "code": "BW",
+    "name": "Botswana",
+    "door": "yes"
+   },
+   {
+    "code": "BG",
+    "name": "Bulgaria",
+    "door": "open"
+   },
+   {
+    "code": "CA",
+    "name": "Canada",
+    "door": "yes"
+   },
+   {
+    "code": "CV",
+    "name": "Cape Verde",
+    "door": "yes"
+   },
+   {
+    "code": "HR",
+    "name": "Croatia",
+    "door": "yes"
+   },
+   {
+    "code": "CY",
+    "name": "Cyprus",
+    "door": "yes"
+   },
+   {
+    "code": "CZ",
+    "name": "Czechia",
+    "door": "yes"
+   },
+   {
+    "code": "DK",
+    "name": "Denmark",
+    "door": "yes"
+   },
+   {
+    "code": "EG",
+    "name": "Egypt",
+    "door": "yes"
+   },
+   {
+    "code": "EE",
+    "name": "Estonia",
+    "door": "open"
+   },
+   {
+    "code": "FI",
+    "name": "Finland",
+    "door": "open"
+   },
+   {
+    "code": "FR",
+    "name": "France",
+    "door": "open"
+   },
+   {
+    "code": "GE",
+    "name": "Georgia",
+    "door": "yes"
+   },
+   {
+    "code": "DE",
+    "name": "Germany",
+    "door": "yes"
+   },
+   {
+    "code": "GH",
+    "name": "Ghana",
+    "door": "yes"
+   },
+   {
+    "code": "GR",
+    "name": "Greece",
+    "door": "yes"
+   },
+   {
+    "code": "HU",
+    "name": "Hungary",
+    "door": "yes"
+   },
+   {
+    "code": "IN",
+    "name": "India",
+    "door": "yes"
+   },
+   {
+    "code": "IE",
+    "name": "Ireland",
+    "door": "open"
+   },
+   {
+    "code": "IL",
+    "name": "Israel",
+    "door": "ask"
+   },
+   {
+    "code": "IT",
+    "name": "Italy",
+    "door": "yes"
+   },
+   {
+    "code": "CI",
+    "name": "Ivory Coast",
+    "door": "yes"
+   },
+   {
+    "code": "JO",
+    "name": "Jordan",
+    "door": "yes"
+   },
+   {
+    "code": "KZ",
+    "name": "Kazakhstan",
+    "door": "yes"
+   },
+   {
+    "code": "KE",
+    "name": "Kenya",
+    "door": "company"
+   },
+   {
+    "code": "KW",
+    "name": "Kuwait",
+    "door": "yes"
+   },
+   {
+    "code": "LV",
+    "name": "Latvia",
+    "door": "yes"
+   },
+   {
+    "code": "LT",
+    "name": "Lithuania",
+    "door": "open"
+   },
+   {
+    "code": "LU",
+    "name": "Luxembourg",
+    "door": "yes"
+   },
+   {
+    "code": "MT",
+    "name": "Malta",
+    "door": "yes"
+   },
+   {
+    "code": "MU",
+    "name": "Mauritius",
+    "door": "yes"
+   },
+   {
+    "code": "MA",
+    "name": "Morocco",
+    "door": "yes"
+   },
+   {
+    "code": "MZ",
+    "name": "Mozambique",
+    "door": "yes"
+   },
+   {
+    "code": "NA",
+    "name": "Namibia",
+    "door": "yes"
+   },
+   {
+    "code": "NL",
+    "name": "Netherlands",
+    "door": "yes"
+   },
+   {
+    "code": "NZ",
+    "name": "New Zealand",
+    "door": "yes"
+   },
+   {
+    "code": "NG",
+    "name": "Nigeria",
+    "door": "company"
+   },
+   {
+    "code": "NO",
+    "name": "Norway",
+    "door": "company"
+   },
+   {
+    "code": "OM",
+    "name": "Oman",
+    "door": "yes"
+   },
+   {
+    "code": "PL",
+    "name": "Poland",
+    "door": "yes"
+   },
+   {
+    "code": "PT",
+    "name": "Portugal",
+    "door": "company"
+   },
+   {
+    "code": "QA",
+    "name": "Qatar",
+    "door": "yes"
+   },
+   {
+    "code": "RO",
+    "name": "Romania",
+    "door": "yes"
+   },
+   {
+    "code": "RW",
+    "name": "Rwanda",
+    "door": "yes"
+   },
+   {
+    "code": "SA",
+    "name": "Saudi Arabia",
+    "door": "company"
+   },
+   {
+    "code": "SN",
+    "name": "Senegal",
+    "door": "yes"
+   },
+   {
+    "code": "SG",
+    "name": "Singapore",
+    "door": "yes"
+   },
+   {
+    "code": "SK",
+    "name": "Slovakia",
+    "door": "yes"
+   },
+   {
+    "code": "SI",
+    "name": "Slovenia",
+    "door": "yes"
+   },
+   {
+    "code": "ZA",
+    "name": "South Africa",
+    "door": "ask"
+   },
+   {
+    "code": "ES",
+    "name": "Spain",
+    "door": "yes"
+   },
+   {
+    "code": "SE",
+    "name": "Sweden",
+    "door": "open"
+   },
+   {
+    "code": "CH",
+    "name": "Switzerland",
+    "door": "yes"
+   },
+   {
+    "code": "TZ",
+    "name": "Tanzania",
+    "door": "yes"
+   },
+   {
+    "code": "TH",
+    "name": "Thailand",
+    "door": "open"
+   },
+   {
+    "code": "TR",
+    "name": "Turkey",
+    "door": "yes"
+   },
+   {
+    "code": "UG",
+    "name": "Uganda",
+    "door": "yes"
+   },
+   {
+    "code": "AE",
+    "name": "United Arab Emirates",
+    "door": "company"
+   },
+   {
+    "code": "GB",
+    "name": "United Kingdom",
+    "door": "open"
+   },
+   {
+    "code": "US",
+    "name": "United States",
+    "door": "open"
+   },
+   {
+    "code": "ZM",
+    "name": "Zambia",
+    "door": "yes"
+   }
+  ],
+  "types": [
+   {
+    "key": "msp",
+    "label": "MSP"
+   },
+   {
+    "key": "mssp",
+    "label": "MSSP / SOC"
+   },
+   {
+    "key": "si",
+    "label": "Integrator"
+   },
+   {
+    "key": "var",
+    "label": "VAR"
+   },
+   {
+    "key": "isp",
+    "label": "ISP / carrier"
+   },
+   {
+    "key": "consulting",
+    "label": "Consulting"
+   },
+   {
+    "key": "distributor",
+    "label": "Distributor"
+   }
+  ]
+ },
+ "companies": {
+  "companies": [
+   {
+    "id": "co-c0a3a5350071",
+    "org": "s4biz.io",
+    "campaign": "k1",
+    "name": "Acme Networks",
+    "domain": "acme-networks.example",
+    "country": "GB",
+    "ctype": "msp",
+    "source": "by hand",
+    "source_url": "",
+    "state": "talks",
+    "score": 100,
+    "grade": "A",
+    "parts": [
+     {
+      "key": "mid",
+      "points": 20,
+      "of": 20,
+      "why": "its customers have 50 to 500 people"
+     },
+     {
+      "key": "security",
+      "points": 20,
+      "of": 20,
+      "why": "sells security today or hires for it"
+     },
+     {
+      "key": "strong",
+      "points": 15,
+      "of": 15,
+      "why": "strong in its own country"
+     },
+     {
+      "key": "country",
+      "points": 15,
+      "of": 15,
+      "why": "a country of this campaign with an open door"
+     },
+     {
+      "key": "size",
+      "points": 10,
+      "of": 10,
+      "why": "20 to 500 employees"
+     },
+     {
+      "key": "few",
+      "points": 10,
+      "of": 10,
+      "why": "few vendors, clear focus"
+     },
+     {
+      "key": "fresh",
+      "points": 10,
+      "of": 10,
+      "why": "a fresh reason to write"
+     }
+    ],
+    "facts": {
+     "pages": [
+      "https://www.acme-networks.example/about"
+     ],
+     "mid": "Our customers are small and medium-sized companies in the north",
+     "mid_url": "https://www.acme-networks.example/about",
+     "security": "We offer managed firewall services",
+     "security_url": "https://www.acme-networks.example/about",
+     "strong": "We are a managed service provider in Leeds since 2004",
+     "strong_url": "https://www.acme-networks.example/about",
+     "fresh": "New: our NIS2 check",
+     "fresh_url": "https://www.acme-networks.example/about",
+     "employees": 80,
+     "vendors": 2,
+     "service": "managed firewall services",
+     "service_url": "https://www.acme-networks.example/about",
+     "emails": [
+      "partners@acme-networks.example"
+     ]
+    },
+    "shape": "first.last",
+    "why": "answer: yes",
+    "tries": 0,
+    "deal": "",
+    "created": 1800525600.0,
+    "updated": 1800525600.0,
+    "rest": 0.0,
+    "country_name": "United Kingdom",
+    "door": "open"
+   },
+   {
+    "id": "co-24cc9e01851f",
+    "org": "s4biz.io",
+    "campaign": "k1",
+    "name": "Nordlicht IT",
+    "domain": "nordlicht-it.example",
+    "country": "GB",
+    "ctype": "msp",
+    "source": "web search",
+    "source_url": "",
+    "state": "text",
+    "score": 100,
+    "grade": "A",
+    "parts": [
+     {
+      "key": "mid",
+      "points": 20,
+      "of": 20,
+      "why": "its customers have 50 to 500 people"
+     },
+     {
+      "key": "security",
+      "points": 20,
+      "of": 20,
+      "why": "sells security today or hires for it"
+     },
+     {
+      "key": "strong",
+      "points": 15,
+      "of": 15,
+      "why": "strong in its own country"
+     },
+     {
+      "key": "country",
+      "points": 15,
+      "of": 15,
+      "why": "a country of this campaign with an open door"
+     },
+     {
+      "key": "size",
+      "points": 10,
+      "of": 10,
+      "why": "20 to 500 employees"
+     },
+     {
+      "key": "few",
+      "points": 10,
+      "of": 10,
+      "why": "few vendors, clear focus"
+     },
+     {
+      "key": "fresh",
+      "points": 10,
+      "of": 10,
+      "why": "a fresh reason to write"
+     }
+    ],
+    "facts": {
+     "pages": [
+      "https://nordlicht-it.example/about"
+     ],
+     "mid": "Our customers are small and medium-sized companies in the north",
+     "mid_url": "https://nordlicht-it.example/about",
+     "security": "We offer managed firewall services",
+     "security_url": "https://nordlicht-it.example/about",
+     "strong": "We are a managed service provider in Leeds since 2004",
+     "strong_url": "https://nordlicht-it.example/about",
+     "fresh": "New: our NIS2 check",
+     "fresh_url": "https://nordlicht-it.example/about",
+     "employees": 80,
+     "vendors": 2,
+     "service": "managed firewall services",
+     "service_url": "https://nordlicht-it.example/about",
+     "emails": []
+    },
+    "shape": "first.last",
+    "why": "",
+    "tries": 0,
+    "deal": "",
+    "created": 1800525600.0,
+    "updated": 1800525600.0,
+    "rest": 0.0,
+    "country_name": "United Kingdom",
+    "door": "open"
+   }
+  ]
+ },
+ "people": {
+  "people": [
+   {
+    "id": "p-dc10d7179a80",
+    "org": "s4biz.io",
+    "company": "co-24cc9e01851f",
+    "slot": "FRIEND",
+    "name": "Lea Beispiel",
+    "role": "CEO",
+    "url": "https://www.linkedin.com/in/lea",
+    "how": "own contact on LinkedIn",
+    "addrs": "[]",
+    "idx": 0,
+    "known_by": "eva@s4biz.io",
+    "state": "proven",
+    "why": "",
+    "proven": 1800439200.0,
+    "company_name": "Nordlicht IT",
+    "country": "GB"
+   },
+   {
+    "id": "p-04d9dd81e90d",
+    "org": "s4biz.io",
+    "company": "co-24cc9e01851f",
+    "slot": "OWNER",
+    "name": "Ina Sample",
+    "role": "Managing Director",
+    "url": "https://www.linkedin.com/in/ina",
+    "how": "test",
+    "addrs": "[\"ina.sample@acme-networks.example\", \"isample@acme-networks.example\"]",
+    "idx": 0,
+    "known_by": "",
+    "state": "proven",
+    "why": "",
+    "proven": 1800439200.0,
+    "company_name": "Nordlicht IT",
+    "country": "GB"
+   },
+   {
+    "id": "p-2b0507f1dffc",
+    "org": "s4biz.io",
+    "company": "co-24cc9e01851f",
+    "slot": "PARTNER",
+    "name": "Ole Muster",
+    "role": "Head of Partnerships",
+    "url": "https://www.linkedin.com/in/ole",
+    "how": "test",
+    "addrs": "[\"ole.muster@acme-networks.example\", \"omuster@acme-networks.example\"]",
+    "idx": 0,
+    "known_by": "",
+    "state": "proven",
+    "why": "",
+    "proven": 1800439200.0,
+    "company_name": "Nordlicht IT",
+    "country": "GB"
+   }
+  ],
+  "slots": [
+   {
+    "key": "OWNER",
+    "label": "Owner, managing director"
+   },
+   {
+    "key": "SALES",
+    "label": "Head of sales"
+   },
+   {
+    "key": "PARTNER",
+    "label": "Partners, alliances, product or practice lead"
+   }
+  ]
+ },
+ "messages": {
+  "messages": [
+   {
+    "id": "m-f90ea378bd9d",
+    "org": "s4biz.io",
+    "campaign": "k1",
+    "company": "co-24cc9e01851f",
+    "person": "general",
+    "channel": "email",
+    "step": 0,
+    "template": "general",
+    "rcpt": "info@nordlicht-it.example",
+    "sender": "eva@s4biz.io",
+    "subject": "Lorem ipsum",
+    "body": "Lorem ipsum dolor sit amet",
+    "state": "draft",
+    "due": 1800439200.0,
+    "sent": 0.0,
+    "gmail": "",
+    "thread": "",
+    "why": "",
+    "approved": "",
+    "stop": "",
+    "created": 1800439200.0,
+    "company_name": "Nordlicht IT",
+    "country": "GB",
+    "score": 100,
+    "person_name": null,
+    "person_role": null
+   },
+   {
+    "id": "m-6f417e9c3e41",
+    "org": "s4biz.io",
+    "campaign": "k1",
+    "company": "co-24cc9e01851f",
+    "person": "general",
+    "channel": "email",
+    "step": 1,
+    "template": "general",
+    "rcpt": "info@nordlicht-it.example",
+    "sender": "eva@s4biz.io",
+    "subject": "Lorem ipsum",
+    "body": "Lorem ipsum dolor sit amet",
+    "state": "draft",
+    "due": 0.0,
+    "sent": 0.0,
+    "gmail": "",
+    "thread": "",
+    "why": "",
+    "approved": "",
+    "stop": "",
+    "created": 1800439200.0,
+    "company_name": "Nordlicht IT",
+    "country": "GB",
+    "score": 100,
+    "person_name": null,
+    "person_role": null
+   }
+  ]
+ },
+ "linkedin": {
+  "messages": [
+   {
+    "id": "m-7e79c9d642bc",
+    "template": "friend",
+    "url": "https://www.linkedin.com/in/lea",
+    "body": "Lorem ipsum dolor sit amet",
+    "company_name": "Nordlicht IT",
+    "country": "GB",
+    "person_name": "Lea Beispiel",
+    "person_role": "CEO"
+   },
+   {
+    "id": "m-e03cd04c3f7a",
+    "template": "note",
+    "url": "https://www.linkedin.com/in/ina",
+    "body": "Lorem ipsum dolor sit amet",
+    "company_name": "Nordlicht IT",
+    "country": "GB",
+    "person_name": "Ina Sample",
+    "person_role": "Managing Director"
+   }
+  ],
+  "done": 0,
+  "of": 15
+ },
+ "replies": {
+  "replies": [
+   {
+    "id": "in1",
+    "org": "s4biz.io",
+    "campaign": "k1",
+    "company": "co-c0a3a5350071",
+    "person": "p-789ff32d7dbf",
+    "msg": "m-12569294db38",
+    "sender": "Tom Test <tom.test@acme-networks.example>",
+    "subject": "Lorem",
+    "body": "Lorem ipsum",
+    "kind": "yes",
+    "ts": 1799748000.0,
+    "state": "open",
+    "link": "https://mail.google.com/mail/?authuser=eva@s4biz.io#all/t3",
+    "draft": "Lorem ipsum",
+    "company_name": "Acme Networks",
+    "company_state": "talks",
+    "deal": ""
+   }
+  ]
+ },
+ "rules": {
+  "countries": [
+   {
+    "code": "AO",
+    "name": "Angola",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "AU",
+    "name": "Australia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "AT",
+    "name": "Austria",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "BH",
+    "name": "Bahrain",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "BE",
+    "name": "Belgium",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "BW",
+    "name": "Botswana",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "BG",
+    "name": "Bulgaria",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CA",
+    "name": "Canada",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CV",
+    "name": "Cape Verde",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "HR",
+    "name": "Croatia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CY",
+    "name": "Cyprus",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CZ",
+    "name": "Czechia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "DK",
+    "name": "Denmark",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "EG",
+    "name": "Egypt",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "EE",
+    "name": "Estonia",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "FI",
+    "name": "Finland",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "FR",
+    "name": "France",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "GE",
+    "name": "Georgia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "DE",
+    "name": "Germany",
+    "door": "yes",
+    "by": "eva@s4biz.io",
+    "note": "lawyer, 12 January",
+    "ts": 1800525600.0
+   },
+   {
+    "code": "GH",
+    "name": "Ghana",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "GR",
+    "name": "Greece",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "HU",
+    "name": "Hungary",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "IN",
+    "name": "India",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "IE",
+    "name": "Ireland",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "IL",
+    "name": "Israel",
+    "door": "ask",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "IT",
+    "name": "Italy",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CI",
+    "name": "Ivory Coast",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "JO",
+    "name": "Jordan",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "KZ",
+    "name": "Kazakhstan",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "KE",
+    "name": "Kenya",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "KW",
+    "name": "Kuwait",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "LV",
+    "name": "Latvia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "LT",
+    "name": "Lithuania",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "LU",
+    "name": "Luxembourg",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "MT",
+    "name": "Malta",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "MU",
+    "name": "Mauritius",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "MA",
+    "name": "Morocco",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "MZ",
+    "name": "Mozambique",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "NA",
+    "name": "Namibia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "NL",
+    "name": "Netherlands",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "NZ",
+    "name": "New Zealand",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "NG",
+    "name": "Nigeria",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "NO",
+    "name": "Norway",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "OM",
+    "name": "Oman",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "PL",
+    "name": "Poland",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "PT",
+    "name": "Portugal",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "QA",
+    "name": "Qatar",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "RO",
+    "name": "Romania",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "RW",
+    "name": "Rwanda",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SA",
+    "name": "Saudi Arabia",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SN",
+    "name": "Senegal",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SG",
+    "name": "Singapore",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SK",
+    "name": "Slovakia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SI",
+    "name": "Slovenia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "ZA",
+    "name": "South Africa",
+    "door": "ask",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "ES",
+    "name": "Spain",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "SE",
+    "name": "Sweden",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "CH",
+    "name": "Switzerland",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "TZ",
+    "name": "Tanzania",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "TH",
+    "name": "Thailand",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "TR",
+    "name": "Turkey",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "UG",
+    "name": "Uganda",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "AE",
+    "name": "United Arab Emirates",
+    "door": "company",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "GB",
+    "name": "United Kingdom",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "US",
+    "name": "United States",
+    "door": "open",
+    "by": "",
+    "note": "",
+    "ts": 0
+   },
+   {
+    "code": "ZM",
+    "name": "Zambia",
+    "door": "yes",
+    "by": "",
+    "note": "",
+    "ts": 0
+   }
+  ],
+  "doors": [
+   "open",
+   "company",
+   "ask",
+   "yes"
+  ],
+  "settings": {
+   "on": true,
+   "day_searches": 120,
+   "day_usd": 1.5,
+   "demo_places": 8,
+   "linkedin_day": 15,
+   "address": "S4Biz Example, Street 1, 12345 Town, Country"
+  },
+  "score": [
+   {
+    "key": "mid",
+    "points": 20,
+    "why": "its customers have 50 to 500 people"
+   },
+   {
+    "key": "security",
+    "points": 20,
+    "why": "sells security today or hires for it"
+   },
+   {
+    "key": "strong",
+    "points": 15,
+    "why": "strong in its own country"
+   },
+   {
+    "key": "country",
+    "points": 15,
+    "why": "a country of this campaign with an open door"
+   },
+   {
+    "key": "size",
+    "points": 10,
+    "why": "20 to 500 employees"
+   },
+   {
+    "key": "few",
+    "points": 10,
+    "why": "few vendors, clear focus"
+   },
+   {
+    "key": "fresh",
+    "points": 10,
+    "why": "a fresh reason to write"
+   }
+  ],
+  "senders": [
+   {
+    "email": "eva@s4biz.io",
+    "org": "s4biz.io",
+    "name": "Eva Example",
+    "ok": 1,
+    "ts": 1799748000.0,
+    "paused": "",
+    "first_ts": 1799748000.0,
+    "health": {
+     "sent": 0,
+     "back": 0,
+     "tired": false
+    },
+    "today": 10
+   }
+  ],
+  "stopped": 0,
+  "yes": 0,
+  "optin_page": "https://herkos.net/partner-news"
+ }
+}

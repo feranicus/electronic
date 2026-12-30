@@ -42,6 +42,11 @@ const PIPE_ITEM = ["/app/pipeline", "side.pipeline", (
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="7" rx="1" /></svg>
 )];
 
+// The sales campaign, below Admin. Every colleague at S4biz holds `campaign.view`; nobody else does.
+const CAMP_ITEM = ["/app/campaign", "side.campaign", (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v3a1 1 0 0 0 1 1h3l7 4V6L7 10H4a1 1 0 0 0-1 1z" /><path d="M17.5 9.5a4 4 0 0 1 0 6" /><path d="M8 15l1 5h2.5" /></svg>
+)];
+
 export default function Sidebar({ email, isAdmin = false, perms = [] }) {
   const nav = useNavigate();
   const [, , t] = useT();
@@ -76,6 +81,12 @@ export default function Sidebar({ email, isAdmin = false, perms = [] }) {
             <NavLink key={ADMIN_ITEM[0]} to={ADMIN_ITEM[0]}>
               <span className="nav-ico">{ADMIN_ITEM[2]}</span>
               <span className="nav-label">{t(ADMIN_ITEM[1])}</span>
+            </NavLink>
+          ) : null}
+          {(perms || []).includes("campaign.view") ? (
+            <NavLink key={CAMP_ITEM[0]} to={CAMP_ITEM[0]}>
+              <span className="nav-ico">{CAMP_ITEM[2]}</span>
+              <span className="nav-label">{t(CAMP_ITEM[1])}</span>
             </NavLink>
           ) : null}
         </nav>

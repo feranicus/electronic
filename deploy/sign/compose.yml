@@ -1,0 +1,107 @@
+# Document signing (Documenso, open source, AGPL-3.0) on the test platform. Put there by `python ship.py --sign`.
+# Only `web` and the waker (agent.py) are always on: together under 100 MB. `app`, `db` and `mail` start when somebody opens
+# a page and stop after an hour without use, so a release test has the server to itself. docs/SIGNING.md
+# No container name here may contain "caddy": the release gate finds ITS proxy by that word.
+name: sign
+x-quiet: &quiet
+  cpu_shares: 256            # a release test on the same server always goes first
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+services:
+  web:
+    <<: *quiet
+    image: caddy:2.11.9-alpine
+    container_name: sign-web
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    mem_limit: 128m
+    environment: {SIGN_HOST: "${SIGN_HOST}"}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./run:/run/sign
+      - ./logs:/logs
+      - webdata:/data
+    networks: [front]
+  app:
+    <<: *quiet
+    image: documenso/documenso:v2.23.1@sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2
+    container_name: sign-app
+    restart: "no"            # after the gate's reboot it stays asleep until somebody opens a page
+    mem_limit: 1100m
+    depends_on:
+      db: {condition: service_healthy}
+      mail: {condition: service_started}
+    environment:
+      PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=768"
+      NEXTAUTH_SECRET: "${NEXTAUTH_SECRET}"
+      NEXT_PRIVATE_ENCRYPTION_KEY: "${ENCRYPTION_KEY}"
+      NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: "${ENCRYPTION_SECONDARY_KEY}"
+      NEXT_PUBLIC_WEBAPP_URL: "https://${SIGN_HOST}"
+      NEXT_PRIVATE_INTERNAL_WEBAPP_URL: "http://localhost:3000"
+      NEXT_PRIVATE_DATABASE_URL: "postgresql://sign:${POSTGRES_PASSWORD}@db:5432/sign"
+      NEXT_PRIVATE_DIRECT_DATABASE_URL: "postgresql://sign:${POSTGRES_PASSWORD}@db:5432/sign"
+      NEXT_PUBLIC_UPLOAD_TRANSPORT: "database"
+      NEXT_PUBLIC_DOCUMENT_SIZE_UPLOAD_LIMIT: "25"
+      NEXT_PRIVATE_JOBS_PROVIDER: "local"
+      # The team signs in with the herkos.net address and the e-mailed code. No passwords here, no sign-up from outside.
+      NEXT_PRIVATE_OIDC_WELL_KNOWN: "${OIDC_WELL_KNOWN}"
+      NEXT_PRIVATE_OIDC_CLIENT_ID: "documenso"
+      NEXT_PRIVATE_OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET}"
+      NEXT_PRIVATE_OIDC_PROVIDER_LABEL: "Herkos"
+      NEXT_PRIVATE_OIDC_SKIP_VERIFY: "true"
+      NEXT_PRIVATE_ALLOWED_SIGNUP_DOMAINS: "s4biz.io"
+      NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP: "true"
+      NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNIN: "true"
+      # DigitalOcean closes the mail ports. `mail` takes the message and hands it to the Gmail API over HTTPS.
+      NEXT_PRIVATE_SMTP_TRANSPORT: "smtp-auth"
+      NEXT_PRIVATE_SMTP_HOST: "mail"
+      NEXT_PRIVATE_SMTP_PORT: "2525"
+      NEXT_PRIVATE_SMTP_SECURE: "false"
+      NEXT_PRIVATE_SMTP_UNSAFE_IGNORE_TLS: "true"
+      NEXT_PRIVATE_SMTP_FROM_NAME: "Herkos Sign"
+      NEXT_PRIVATE_SMTP_FROM_ADDRESS: "${MAIL_FROM}"
+      NEXT_PRIVATE_SIGNING_TRANSPORT: "local"
+      NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH: "/opt/documenso/cert.p12"
+      NEXT_PRIVATE_SIGNING_PASSPHRASE: "${CERT_PASSPHRASE}"
+      # An independent clock in every signed PDF: it proves the time also after our own certificate has ended.
+      NEXT_PRIVATE_SIGNING_TIMESTAMP_AUTHORITY: "http://timestamp.digicert.com,http://timestamp.sectigo.com"
+      DOCUMENSO_DISABLE_TELEMETRY: "true"
+    volumes: ["./cert.p12:/opt/documenso/cert.p12:ro"]
+    networks: [front, back]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  db:
+    <<: *quiet
+    image: postgres:16.16-alpine3.25
+    container_name: sign-db
+    restart: "no"
+    mem_limit: 256m
+    environment: {POSTGRES_USER: sign, POSTGRES_DB: sign, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [back]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sign -d sign"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  mail:
+    <<: *quiet
+    # The same image a second time, only for its Node: nothing more to download, nothing more to patch.
+    image: documenso/documenso:v2.23.1@sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2
+    container_name: sign-mail
+    restart: "no"
+    mem_limit: 128m
+    command: ["node", "/mail/mail.js"]
+    env_file: [mail.env]
+    volumes: ["./mail.js:/mail/mail.js:ro"]
+    networks: [front]
+networks:
+  front: {}
+  back: {internal: true}
+volumes:
+  pgdata: {}
+  webdata: {}

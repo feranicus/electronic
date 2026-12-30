@@ -518,7 +518,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-28 15:26 UTC from git `01329d7` (2026-12-28) by `docs/architecture/archgen.py`. Do not edit by hand.*
+*Generated 2026-12-30 07:22 UTC from git `a343b67` (2026-12-28) by `docs/architecture/archgen.py`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -527,25 +527,25 @@ releases. No firewall changes, ever.
 | HTTP routes | 77 (main.py 43, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
 | Backend modules | 41 | `webapp/backend/app/*.py` |
-| UI pages | 22: Admin, Assistant, Cabinet, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
+| UI pages | 23: Admin, Assistant, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
 | Engine modules | 41 (+21 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 26 | `ship.ENGINE_FILES` |
-| Test files | 119 | `tests/test_*.py` |
+| Test files | 121 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
-| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, stackretire, stagegate, tasks | `deploy/` |
+| Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
 | GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
 | The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
 | Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
 | Go programs rebuilt by us | alloy, caddy, cadvisor, grafana-loki-plugin, grafana-prometheus-plugin, loki, node-exporter, prometheus, tailscale, trivy | `deploy/critfix/agent.py` `REBUILDS` |
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; estate-storage *-*-* 02:20:00; import_dashboard *:0/5; joplin-nightly *-*-* 02:50:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
-| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --storage --test --web | `ship.py` argparse |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --sign --storage --test --web | `ship.py` argparse |
 | Running on production | 21 images, 9304 SBOM components, measured 2026-12-23: colt-assessbot, colt-cassandra, colt-promtail, colt-web, crm-app, crm-garage, crm-postgres, crm-worker, crm-ws, ever-jobs, jhw-web, joplin-db, polara-promtail, s4biz-promtail, s4biz-web, tasks-kaneo, tasks-postgres, videodead-caddy-1, videodead-cadvisor-1, videodead-grafana-1, videodead-loki-1, videodead-node-exporter-1, videodead-prometheus-1, videodead-promtail-1, videodead-redis-1 | last CVE-watch scan |
-| Staging gate | 47/47 deterministic checks (2026-12-23_163615_ae59500_OK.log) | last OK release log |
+| Staging gate | n/a | last OK release log |
 | CVE watch | CVE watch 2026-12-23_165444 - ACTION | `security-reports/latest.md` |
 | Retired hosts | cybergod.ai (2026-12-17); godeyes.ai (2026-11-21); jev.best (2026-11-19); jobhuntwow.com (2026-12-06); klimaanlage-montieren.de (2026-11-19); klimaanlage-preise.de (2026-11-19); www.cybergod.ai (2026-12-17); www.jev.best (2026-11-19); www.jobhuntwow.com (2026-12-06); www.klimaanlage-montieren.de (2026-11-19); www.klimaanlage-preise.de (2026-11-19) | `estate.RETIRED` |
 | Retirable stacks | amnezia, jev, videodead-app | `stackretire.RETIRABLE` |
