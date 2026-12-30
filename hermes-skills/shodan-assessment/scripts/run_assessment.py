@@ -873,6 +873,14 @@ def main():
         print("[warn] claim check: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
     _pg("Auditing findings for false positives (independent model)", 88)
     fj = _audit(a.outdir, fj, _tag, _ev, _pg)
+    # A server the audit took out of the findings leaves the radar slide too: two slides must not disagree.
+    _left = {h for f in fj.get("findings") or [] for h in f.get("hosts") or []}
+    for _r in (fj.get("radar") or {}).get("rows") or []:
+        _r["hosts"], _r["maybe"] = ([h for h in _r.get(k) or [] if h in _left] for k in ("hosts", "maybe"))
+    if fj.get("radar"):
+        fj["radar"]["rows"] = [r for r in fj["radar"].get("rows") or [] if r["hosts"]]
+        with open(os.path.join(a.outdir, "findings.json"), "w", encoding="utf-8") as _fh:
+            json.dump(fj, _fh, ensure_ascii=False, indent=2)
 
     co = a.company or fj["target"]["company"]
     safe = "".join(c if c.isalnum() or c in ".-" else "_" for c in co)

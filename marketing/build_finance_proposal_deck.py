@@ -11,7 +11,7 @@ but the argument is different in four places, and those four are the reason this
      target. That single fact reorders the whole risk model.
   2. THE ATTACK IS EMAIL, not ransomware. Payment redirection against a firm that clients trust to
      send instructions is the crown-jewel attack in this sector, and sender authentication is the
-     control that stops it. We already measure that from DNS with no packets, so it is a real
+     control that stops it. We already measure that from DNS with no scan, so it is a real
      capability and not a promise.
   3. THE CALENDAR IS PUBLISHED. Year-end close and filing deadlines are a known window in which
      the practice is overloaded and least able to respond. Testing has to be scheduled around it,
@@ -142,7 +142,7 @@ def build(template, out, firm):
     # =========================================================================== 05 REAL EVIDENCE ===
     s = d.slide("evidence", "What we found at a", " peer group",
                 "A German advisory group with transaction and leasing arms. No contact, no access, "
-                "no packets.", FOOT)
+                "no scan.", FOOT)
     for i, (k, kc, h, b) in enumerate([
             ("FINDING", RED, "The mail cluster",
              "The group's mail infrastructure was presenting an expired certificate across seven "
@@ -170,7 +170,7 @@ def build(template, out, firm):
     for i, (k, kc, h, b) in enumerate([
             ("LAYER 1 · CYBERGOD", CYAN, "What can be seen",
              "The external estate of every entity in the group as an attacker enumerates it, with "
-             "no packets sent to you. Findings, priced risk, threat profile and a full evidence "
+             "no scan, no login. Findings, priced risk, threat profile and a full evidence "
              "log, in five to seven minutes, repeatable on a schedule."),
             ("LAYER 2 · BAS", INDIGO, "How far they get",
              "Attack simulation inside the network. Once a credential is phished or a laptop is "
@@ -230,7 +230,7 @@ def build(template, out, firm):
             ("WHAT WE DO", GREEN, "Measured, not assumed",
              "The assessment reads those records for every domain the group owns, including the "
              "ones nobody remembers registering, and reports which are enforcing, which are "
-             "advisory only and which are absent. No packets, no access, no cost to check.")]):
+             "advisory only and which are absent. No scan, no access, no cost to check.")]):
         card(s, X3[i], 2.05, W3, 2.95, k, kc, h, b, bsize=9.5)
     _rect(s, 0.55, 5.30, 12.23, 1.20, INK, LINE)
     _rect(s, 0.55, 5.30, 12.23, 0.06, AMBER, None)

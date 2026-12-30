@@ -294,6 +294,11 @@ def tick(dir_of, collect, **hands):
     if not r or not _run("UPDATE deep SET state='running', began=?, tries=tries+1 WHERE job_id=? AND state='waiting'", time.time(), r["job_id"]):
         return ""
     row = get(r["job_id"])
+    from .. import leaks
+    why = leaks.stop_reason(row["company"])          # marked after the first result: the second look does not start
+    if why:
+        _run("UPDATE deep SET state='failed', note=?, ended=? WHERE job_id=?", why[:180], time.time(), row["job_id"])
+        return "failed"
     return work(row, Path(dir_of(row["email"], row["job_id"])), collect, **hands)
 
 

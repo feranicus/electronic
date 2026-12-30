@@ -286,7 +286,7 @@ const PRINCIPLES = [
   ["Absence of evidence is never a finding.",
    "When a lookup fails, the report says the answer is unknown and claims no gap."],
   ["Nothing is sent to the company being assessed.",
-   "A Cybergod assessment is built from data that is already public. Not one packet reaches the "
+   "A Cybergod assessment is built from data that is already public. No scan and no login at the "
    + "company's own systems, which is why no authorisation from them is needed."],
 ];
 

@@ -191,7 +191,7 @@ def build(template, out):
         card(s, X3[i], 2.05, W3, 3.15, k, kc, h, b, bsize=9.5)
     _tb(s, 0.55, 5.45, 12.23, 0.90,
         "None of this is mass scanning. We are not building a worse copy of somebody else's port "
-        "scanner, and the promise that we send no packets to the assessed company stays exactly "
+        "scanner, and the promise of no scan and no login at the assessed company stays exactly "
         "as it is written on the partner pack and in the Terms of Use.",
         11, MUTED, TEXT, space=1.25)
 
@@ -225,7 +225,7 @@ def build(template, out):
 
     # ============================================================== 08 PILLAR 2 - CLOUD + IDP ===
     s = d.slide("pillar 2 · cloud and identity", "Where the breach actually", " starts",
-                "All of it from public metadata. Still no packets to the customer's own systems.",
+                "All of it from public metadata. Still no scan of the customer's own systems.",
                 FOOT)
     for i, (k, kc, h, b) in enumerate([
             ("STORAGE", CYAN, "Public buckets",
@@ -399,7 +399,7 @@ def build(template, out):
     for i, (k, h, b) in enumerate([
             ("REFUSED", "Mass internet scanning",
              "It would break the promise printed on the partner pack, the Terms of Use and the "
-             "Article 13 notice, that we send no packets to the assessed company. It is also "
+             "Article 13 notice, that we do not scan the assessed company. It is also "
              "capital-intensive and we would be a worse version of an existing product."),
             ("REFUSED", "Anything offensive",
              "No scanning back, no probing an attacker's infrastructure, no exploitation. It is "

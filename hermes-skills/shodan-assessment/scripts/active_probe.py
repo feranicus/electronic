@@ -78,7 +78,7 @@ def status():
                 "note": "Active probing was requested but REFUSED: no ACTIVE_PROBE_AUTH reference "
                         "was recorded. Set it to the written authorisation you hold."}
     return {"active": False, "authorisation": "",
-            "note": "Passive assessment: not one packet was sent to the assessed organisation."}
+            "note": "No scan, no login, no attack: public sources and a few pages of the public website, under our own name."}
 
 
 # =================================================================================================

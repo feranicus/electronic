@@ -284,7 +284,7 @@ def build(template, out):
          19, WHITE, x=6.98, w=5.80, h=1.90, space=1.30)
 
     # ============================================================= 07 PRODUCT
-    s = d.slide("PRODUCT", "NO SCAN. NO PROBE.", " NO PERMISSION.",
+    s = d.slide("PRODUCT", "NO SCAN. NO LOGIN.", " NO ATTACK.",
                 "Host data comes from public indexes and logs. We read the company's own "
                 "published site and certificate, which is what any browser does.", FOOT)
     line(s, 2.55,
@@ -306,7 +306,7 @@ def build(template, out):
                 "what makes the first recurring.", FOOT)
     for i, (lab, head, body, col) in enumerate([
             ("PRODUCT ONE", "Security assessment",
-             "A company name in, four boardroom decks out, in minutes. No packet reaches the "
+             "A company name in, four boardroom decks out, in minutes. No scan touches the "
              "assessed company, so it runs pre-sale, on a prospect, with nobody's permission. "
              "Sold per assessment and through partners.", CYAN),
             ("PRODUCT TWO", "AI SOC",
@@ -525,7 +525,7 @@ def build(template, out):
 
     # ============================================================= A4 HOW THE ENGINE WORKS
     s = d.slide("APPENDIX A4 · ARCHITECTURE", "HOW THE ENGINE", " WORKS.",
-                "One name in. Four stages. Not one packet is sent to the company being "
+                "One name in. Four stages. No scan, no login and no attack on the company being "
                 "assessed.", FOOT)
     stages = [("01", "PUBLIC INDEXES",
                "Shodan · RIPEstat · RDAP · crt.sh · DNS over HTTPS", CYAN),

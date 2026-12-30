@@ -371,8 +371,8 @@ def test_the_menu_contains_no_offensive_action(sh):
     Scanning or connecting back to the attacker is a criminal offence in every jurisdiction this
     platform operates in (DE StGB s.202a/303b, EU Directive 2013/40, US CFAA s.1030, Canada
     Criminal Code s.342.1). The address is also usually a compromised third party rather than the
-    attacker. And one such packet would end the "not one packet is sent to the company being
-    assessed" promise that /partners, the Terms of Use and the signed partner pack all rest on.
+    attacker. And it would end the "no scan, no login, no attack" promise that /partners and the Terms of Use
+    rest on.
     """
     from app import shield_console as sc
     banned = ("scan", "nmap", "exploit", "attack", "hack", "retaliat", "counter", "probe_them",

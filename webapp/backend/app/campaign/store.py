@@ -85,6 +85,10 @@ def con():
         if p not in _READY or not c.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='sc_log'").fetchone():
             c.executescript(SCHEMA)
+            have = {r["name"] for r in c.execute("PRAGMA table_info(sc_campaigns)")}
+            for col in ("kind", "flaw"):            # added 30 Dec 2026: a campaign for partners, or a notice about one flaw
+                if col not in have:
+                    c.execute("ALTER TABLE sc_campaigns ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % col)
             _READY.add(p)
     return c
 

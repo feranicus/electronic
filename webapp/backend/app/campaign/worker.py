@@ -4,6 +4,8 @@
     every 5 min    answers and returned mails
     every minute   one company further: check it, or find its people, or write its letters
     every 10 min   new names, when few are left
+    every day      leak watch (leaks.py), when somebody is watched
+    every 6 hours  the CVE Radar (radar.py), also when no campaign runs: the reports read the same file
 
 It starts with the web server and stops with it. CAMPAIGN_WORKER=0 keeps it off. On the staging
 twin it finds an empty database and no mailbox that said yes, so it has nothing to do there.
@@ -13,7 +15,7 @@ import os
 import threading
 import time
 
-from . import finder, mailer, people, rules, store
+from . import door, finder, mailer, notice, people, rules, store
 
 _state = {"beat": 0.0, "last": "", "fault": ""}
 _next = {}
@@ -38,12 +40,12 @@ def prepare(camp, now=None, ask=None, find=None):
     if ready:
         return search_people(ready, camp, now, find)
     if co:
-        return "checked: " + (finder.check(co, camp, ask) or "no answer")
+        return "checked: " + ((notice if camp["kind"] == "notice" else finder).check(co, camp, ask) or "no answer")
     return ""
 
 
 def search_people(co, camp, now, find=None):
-    for k in people.known(co)[:3]:
+    for k in [] if camp["kind"] == "notice" else people.known(co)[:3]:
         store.run("INSERT OR IGNORE INTO sc_people(id, org, company, slot, name, role, url, how, known_by, proven) VALUES (?,?,?,?,?,?,?,?,?,?)",
                   store.nid("p"), co["org"], co["id"], "FRIEND", k["name"], k["position"], k["url"], "own contact on LinkedIn", k["owner"], now)
     r = (find or people.find)(co)
@@ -84,9 +86,28 @@ def forget_old(now):
     return len(old)
 
 
+_radar = {"t": None}
+
+
+def radar_now():
+    """The 30 flaws of the CVE Radar, fresh every 6 hours. NIST wants pauses between questions, so it has its own thread."""
+    if _radar["t"] is not None and _radar["t"].is_alive():
+        return
+    def go():
+        door.engine()
+        import radar
+        _safe("the CVE radar", radar.refresh)
+    _radar["t"] = threading.Thread(target=go, name="radar", daemon=True)
+    _radar["t"].start()
+
+
 def tick(now=None):
     now = now or time.time()
     _state["beat"] = now
+    if _due("radar", 1800, now):
+        _safe("the CVE radar", radar_now)
+        from .. import leaks
+        _safe("leak watch", leaks.daily)
     running = store.rows("SELECT * FROM sc_campaigns WHERE state='running' ORDER BY created")
     boxes = sorted({r["sender"] for r in store.rows("SELECT DISTINCT sender FROM sc_msgs WHERE channel='email' AND sent>?", now - 120 * 86400)})
     for b in boxes:

@@ -55,6 +55,8 @@ The `fetch` argument is a seam so tests inject fixtures instead of hitting the n
 """
 import argparse, html as _html, json, re, sys, urllib.parse, urllib.request
 
+import contact
+
 try:                                    # authoritative scope denylist (shared with shodan_recon)
     from scope_deny import is_denied as _denied, why_denied as _deny_why
 except Exception:                       # never let a missing import kill discovery
@@ -66,7 +68,7 @@ try:                                    # registrable domain via the Public Suff
 except Exception:
     _PSL = None
 
-UA = "Mozilla/5.0 (compatible; cybergod-recon/1.0; +https://herkos.net)"
+UA = contact.NAME
 TIMEOUT = 8
 MAX_PAGES = 4           # structure pages to read (a company has ONE structure page)
 MAX_CANDIDATES = 25     # hard cap: a group page cannot legitimately name 200 companies
@@ -174,6 +176,7 @@ def _http(url, fetch=None):
         except Exception:
             return ""
     try:
+        contact.opened(url, "public web page")
         req = urllib.request.Request(url, headers={"User-Agent": UA,
                                                    "Accept": "text/html,application/xhtml+xml"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:

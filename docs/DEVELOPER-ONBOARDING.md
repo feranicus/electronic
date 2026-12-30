@@ -184,7 +184,7 @@ because each line was paid for.
 - Do not deploy from your machine.
 - Do not add a path to `.gitleaks.toml` to make a scan finding go away. Fix the content. The
   allowlist is capped at four entries and has its own guard.
-- Do not run anything against a customer's infrastructure. The engine sends no packets to the
+- Do not run anything against a customer's infrastructure. The engine never scans, logs in or attacks the
   company being assessed, and that claim is published in the terms of use, the Article 13 notice
   and the signed partner pack.
 - Do not scan back, connect back, or build tooling for it, no matter what an attacker did first.

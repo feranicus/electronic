@@ -29,6 +29,10 @@ starts it, approves the first texts, presses Send on LinkedIn and answers people
 Everything is in `webapp/backend/app/campaign/`. Tables start with `sc_` and lie in `colt.sqlite`, so
 the normal backup carries them.
 
+## Two kinds of campaign
+
+**Find partners** is described here. **Security notices** warn companies that show a flaw attackers use now: `docs/CVE_RADAR.md`.
+
 ## The country decides the way
 
 | Way | Countries today | What happens |

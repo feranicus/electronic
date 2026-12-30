@@ -11,5 +11,5 @@
     api.py      the routes. public.py: "yes, write to me" and "never again".
 
 Design: docs/SALES_CAMPAIGN.md. Nothing is sent before a person starts a campaign AND approves its
-first texts. No packet goes to a company: facts come from the search engine's own copy of its pages.
+first texts. This server opens no page of a company: facts come from the search engine's own copy of its pages.
 """

@@ -196,6 +196,9 @@ _LINK = re.compile(r"https?://[^\s,|]+")
 def check(m, sender, stop, address):
     """-> [] when the text may go, else the reasons. Asked again directly before sending, so a text a
     person changed by hand is held to the same rules."""
+    if m.get("template") == "notice":
+        from . import notice
+        return notice.wrong(m, sender, stop, address)
     body, bad = str(m.get("body") or ""), []
     main = body.split("\n\n")
     text = "\n\n".join(main[:-1]) if len(main) > 1 else body

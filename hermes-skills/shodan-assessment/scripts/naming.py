@@ -19,7 +19,7 @@ So the language set is DERIVED from the target's own evidence — ccTLDs, the co
 hosted in, and the jurisdiction the engine already resolved — and English is always included
 because it is the lingua franca of infrastructure naming.
 
-ZERO PACKETS TO THE TARGET. A candidate is tested by RESOLVING it, which asks a public DNS resolver.
+NO CONTACT WITH THE COMPANY'S SERVERS. A candidate is tested by RESOLVING it, which asks a public DNS resolver.
 Nothing is sent to the customer's infrastructure, so this stays in the default tier.
 """
 import re

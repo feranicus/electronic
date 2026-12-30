@@ -32,7 +32,7 @@ deliverables. There are four front doors into the same engines.
 | Public demo (`/demo`) | Real deliverables built from fabricated data | None |
 | Public landing + partners | Marketing, legal, contact | None |
 
-**The product promise that constrains everything:** *not one packet is sent to the company being
+**The product promise that constrains everything:** *no scan, no login and no attack on the company being
 assessed.* It is stated on `/partners`, in the Terms of Use, in the Article 13 privacy notice and
 in the signed partner pack. Every recon technique must therefore be passive. An active tier exists
 but is gated behind written authorisation and is off by default (§4.7).
@@ -382,7 +382,7 @@ BOUNDS = {
 - **NEVER**: scanning back, connecting to their host, any hack-back. Criminal under StGB
   §202a/§202b/§303a/§303b (and §202c covers even the tooling), EU Directive 2013/40, US CFAA
   §1030, Canada CC s.342.1. The address is usually a compromised third party, and one such packet
-  ends the "not one packet" promise. **A test fails the build if an offensive action is added.**
+  ends the "no scan, no login, no attack" promise. **A test fails the build if an offensive action is added.**
 
 Two implementation rules:
 
@@ -431,7 +431,7 @@ reference says somebody is accountable, and the reference is what a court, custo
 asks for. It is recorded in the run and printed into the artifact.
 
 Its passive half ships and is the highest-value part: `eol_from_banner()` derives end-of-support
-from a banner a scan engine already stored, at zero cost and zero packets.
+from a banner a scan engine already stored, at zero cost.
 
 ---
 

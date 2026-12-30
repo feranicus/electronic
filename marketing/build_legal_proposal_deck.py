@@ -7,7 +7,7 @@ THIS IS NOT THE EXISTING legal.pptx. That deck sells law firms as a CHANNEL: the
 assessments to its own clients, and it is organised by country and NIS2 deadline. This deck sells
 TO the firm, about the firm's own estate, and it combines the three things we actually deliver:
 
-    1. cybergod.ai   the outside view, with no packets sent to the firm
+    1. cybergod.ai   the outside view, with no scan of the firm
     2. BAS           the inside view, blast radius once someone is already in
     3. the stack     the managed remediation that closes what the two views find
 
@@ -146,7 +146,7 @@ def build(template, out, firm):
 
     # =========================================================================== 05 REAL EVIDENCE ===
     s = d.slide("evidence", "What we found at a", " peer firm",
-                "A mid-sized German firm. No contact, no access, no credentials, no packets sent.",
+                "A mid-sized German firm. No contact, no access, no credentials, no scan.",
                 FOOT)
     for i, (k, kc, h, b) in enumerate([
             ("FINDING", RED, "The mail archive",
@@ -173,7 +173,7 @@ def build(template, out, firm):
                 "Three layers. Each answers a question the other two cannot.", FOOT)
     for i, (k, kc, h, b) in enumerate([
             ("LAYER 1 · CYBERGOD", CYAN, "What can be seen",
-             "The external estate as an attacker enumerates it, with no packets sent to you. "
+             "The external estate as an attacker enumerates it, with no scan and no login. "
              "Findings, priced risk, threat profile and a full evidence log. Five to seven "
              "minutes per run, repeatable on a schedule."),
             ("LAYER 2 · BAS", INDIGO, "How far they get",

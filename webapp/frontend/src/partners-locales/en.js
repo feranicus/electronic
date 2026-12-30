@@ -49,9 +49,9 @@ export const meta = {
   h1c: "whole risk picture",
   h1d: " in minutes.",
   lede:
-    "Not one packet is sent to the company being assessed. Everything is built from sources any " +
-    "researcher may lawfully consult. So there is nothing to install, nobody to ask for " +
-    "permission, and no questionnaire to wait for. Four documents come back every time.",
+    "No scan, no login, no attack. Everything is built from the public website and from sources any " +
+    "researcher may lawfully consult. So there is nothing to install " +
+    "and no questionnaire to wait for. Four documents come back every time.",
   artsNote:
     "There is also a fifth document: a single self-contained web report that combines all four and " +
     "opens in any browser. That is the one people forward internally. Every document is available " +
@@ -150,7 +150,7 @@ export const sections = [
       ] },
       { h: "3. What your sales team gains", li: [
         "A reason to call anyone, with something specific to say.",
-        "New logos: you need no permission and no access, so you can do the work before you are invited.",
+        "New logos: you need no access to their systems, so you can do the work before you are invited.",
         "Renewal defence: run it before a competitor's renewal date and show what changed.",
       ] },
     ],
@@ -474,9 +474,9 @@ export const sections = [
         "**Disputes:** a technical exhibit that another expert can reproduce.",
       ] },
       { h: "2. Why it is lawful to use", li: [
-        "Entirely passive. Not one packet reaches the company being assessed.",
+        "No scan, no login, no attack. We read public sources and a few pages of the public website, under our own name.",
         "Nothing is exploited and nothing is logged into.",
-        "Built only from sources any researcher may lawfully consult, so no authorisation is required from anyone.",
+        "Built only from sources any researcher may lawfully consult.",
       ] },
       { h: "3. What you can put in front of a client", li: [
         "Each finding with its evidence and the date it was retrieved.",
@@ -559,7 +559,7 @@ export const sections = [
         "Where a source cannot be reached it reports \"unknown\" and asserts no breach.",
       ] },
       { h: "3. Lawful by construction", li: [
-        "Entirely passive. No entity is touched, so no notice or authorisation arises.",
+        "No scan, no login, no attack. Only public sources and the entity's public website.",
         "Reproducible, so it withstands review by the entity's own experts.",
         "Deployable inside your own or a national environment where the mandate requires it.",
       ] },
@@ -573,8 +573,8 @@ export const sections = [
     ] },
     win: { h: "The claim, stated plainly", p:
       "You stop choosing who to inspect by reputation. You start supervising the whole sector by " +
-      "evidence, without sending an inspector to a single building, and without a single packet " +
-      "reaching a supervised entity." },
+      "evidence, without sending an inspector to a single building, and without scanning a " +
+      "supervised entity." },
     steps: [
       { k: "Pilot", v: "One sector, one group of entities. Rank them." },
       { k: "Compare", v: "Set the ranking against your own supervisory knowledge." },

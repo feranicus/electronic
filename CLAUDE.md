@@ -476,8 +476,8 @@ for the domain named in brackets.
   the LABEL at render time; translating a key makes rows silently vanish.
 - **Headline numbers are computed AFTER the last thing that can change them.** A count taken
   mid-pipeline describes a state the deck never had.
-- **Not one packet is sent to the company being assessed.** It is on /partners, in the ToU, in the
-  Art. 13 notice and in the signed partner pack, and it is why no customer authorisation is needed.
+- **No scan, no login, no attack** (30 Dec 2026). A run opens a few public pages under our name
+  (`contact.py`). Under attack = no run (`leaks.py`). Signed packs carry the old words.
   `active_probe.enabled()` requires `ACTIVE_PROBE=1` **AND** `ACTIVE_PROBE_AUTH=<written
   authorisation reference>` — a flag says somebody wanted it, a reference says somebody is
   accountable.

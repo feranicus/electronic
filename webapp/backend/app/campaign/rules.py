@@ -251,7 +251,8 @@ def last_questions(f):
     door, step = f.get("door"), f.get("step") or 0
     general, asked = bool(f.get("general")), bool(f.get("opted_in"))
     allowed = asked or door == "open" or (door == "company" and (general or step > 0)) \
-        or (door == "ask" and f.get("template") == "ask")
+        or (door == "ask" and f.get("template") == "ask") \
+        or (general and f.get("template") == "notice")        # a warning to the security mailbox is no advertisement
     return [
         line("no_said", f.get("stopped") is False, "nobody there ever said no"),
         line("known", f.get("ours") is False, "no customer, partner or registered deal of ours"),
@@ -259,7 +260,7 @@ def last_questions(f):
              % SAME_COMPANY_DAYS),
         line("person_rest", f.get("person_free") is True, "this person had nothing from us lately"),
         line("country", allowed and door != "never", "the country allows this way (%s)" % (door or "?")),
-        line("proof", f.get("proven") is True, "the person is proven and the proof is fresh"),
+        line("proof", f.get("proven") is True and f.get("still", True) is True, "the person is proven, the proof is fresh, and the server still shows it"),
         line("text", f.get("text_ok") is True and f.get("approved") is True,
              "the text is checked and approved, with sender and a way to say no"),
         line("room", f.get("room") is True and f.get("healthy") is True,

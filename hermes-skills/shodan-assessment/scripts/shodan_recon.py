@@ -22,7 +22,8 @@ import os, re, sys, json, socket, time, argparse, datetime, urllib.request, urll
 
 _SEV_ORDER = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 
-UA = {"User-Agent": "colt-shodan-recon/1.2"}
+import contact
+UA = {"User-Agent": contact.NAME}
 # ISPs/telcos: the assigned netblock IS the target's — net: sweep is valid.
 CARRIERS = ("deutsche telekom","telekom","vodafone","telefonica","orange","bt ","gtt",
             "level 3","lumen","init7","1&1","ionos","kpn","swisscom","telia","telefonica")
@@ -246,6 +247,8 @@ import cert_intel
 import naming
 import active_probe
 import kev
+import products
+import radar
 import places
 
 # Authoritative scope denylist, shared with group_discovery.py. Enforced at the ownership gate
@@ -696,7 +699,7 @@ def _mx(domain):
     silently fallen back to its other two paths and nobody would have noticed. Read the data, or
     create it.
 
-    One DoH query, no packets to the target.
+    One DoH query, through a public resolver.
     """
     try:
         j = _get_json("https://dns.google/resolve?name=%s&type=MX"
@@ -986,6 +989,7 @@ def _cert_info(domain, port=443):
     import ssl as _ssl
     for host in (domain, "www." + domain):
         try:
+            contact.opened(host, "certificate of the website")
             ctx = _ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = _ssl.CERT_NONE
@@ -1503,6 +1507,7 @@ def _favicon_hash(domain):
     """Favicon MurmurHash3 for the http.favicon.hash pivot (best-effort; needs mmh3)."""
     try:
         import mmh3, codecs
+        contact.opened("www." + domain, "icon of the website")
         req = urllib.request.Request("https://www." + domain + "/favicon.ico", headers=UA)
         with urllib.request.urlopen(req, timeout=12) as r:
             return str(mmh3.hash(codecs.encode(r.read(), "base64")))
@@ -2147,7 +2152,7 @@ VPN_PORTS = {4433,8443,10443,4443,500,4500,1194}
 _APPLIANCE_RE = re.compile(
     r"(?i)watchguard|firebox|barracuda|sonicwall|fortigate|fortinet|forti-?os|citrix|netscaler|"
     r"pulse\s*secure|ivanti|palo\s*alto|globalprotect|pan-os|check\s*point|sophos|sma\b|"
-    r"cisco\s*asa|meraki|zyxel|draytek|kemp|f5\s*big-?ip|big-?ip|silverpeak|velocloud")
+    r"cisco\s*asa|meraki|zyxel|draytek|kemp|f5\s*big-?ip|big-?ip|silverpeak|velocloud|hx-dmz|trellix|\bfireeye\b")
 
 
 # CATEGORIES THAT PRODUCED "CRIT 0" ON A GENUINELY CRITICAL ESTATE (angermann.de, 2026-07)
@@ -2375,7 +2380,7 @@ def ot_names(resolved, apexes=()):
 def _eol_hit(m):
     """(sev, kind, detail) when the banner we ALREADY hold names an out-of-support version.
 
-    ZERO PACKETS. The ns03.ru engagement read the OWA build path by connecting to the server; the
+    STORED DATA ONLY. The ns03.ru engagement read the OWA build path by connecting to the server; the
     same string is frequently present in a scan engine's stored record, and mapping it there costs
     nothing and touches nobody. Running software past its end of support means no security update
     exists for the next vulnerability, whatever the patching process does.
@@ -2732,7 +2737,7 @@ TEMPLATES = {
              {"tag": "OSS", "title": "Certificate Transparency monitoring",
               "body": "WHY THIS SERVICE: CAA prevents; CT detects. Free CT monitors watch every public log and notify on certificates issued for your names, including ones you did not request. WHAT YOU GET: notification within minutes of an unexpected issuance. HOW: subscribe the domain set to a CT monitor and route alerts to the same mailbox that receives your security notifications."}],
             ["RFC 8659", "CA/Browser Forum Baseline Requirements", "BSI TR-02102"]),
- # EMAIL AUTHENTICATION. Pure DNS, zero packets, and the biggest gap the engine had: a company's
+ # EMAIL AUTHENTICATION. Pure DNS, and the biggest gap the engine had: a company's
  # domain can be forged without a single exposed host. This is the delivery mechanism for the
  # business-email-compromise losses the C-BIQ deck prices, so it belongs beside the host findings.
  "eol_software": ("Software running past its end of support",
@@ -2961,6 +2966,18 @@ def _neighbourhood(api, shodan, hosts, own_names, over):
         print("[auto] neighbourhood: %d service(s) beside confirmed servers need an owner; domain "
               "candidate(s): %s" % (len(ask), ", ".join(sorted(cands)) or "none"), file=sys.stderr)
     return ask, [{"domain": d, "seen_on": sorted(i)} for d, i in sorted(cands.items())]
+
+
+def _radar_block(hosts):
+    """The world's 30 current flaws against these hosts. The bot has no worker that keeps the list, so an old list is
+    renewed here once, without the slow part (NIST). A fault costs the slide, never the report."""
+    try:
+        if time.time() - radar.load().get("at", 0) > 86400:
+            radar.refresh(nvd=False)
+        return radar.report(hosts)
+    except Exception as e:
+        print("[warn] the CVE radar was not read (%s)" % type(e).__name__, file=sys.stderr)
+        return {"date": "", "checked": 0, "rows": [], "sources": {}}
 
 
 def _crypto_services(hosts):
@@ -3826,7 +3843,9 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
         _bought = any(_names_the_target(m, _added_aps) for m in ms)
         for m, sev, ft in [(_x, _s, _f) for _x in ms for _s, _f in classify_all(_x)]:
             sev, _note = rate(m, sev, ft, _bought)
-            b = buckets.setdefault((sev, ft), {"evidence": [], "ips": set(), "prods": {}, "cves": []})
+            # ONE FINDING PER PRODUCT: ten firewalls of A, five of B and three of C were one finding named after A.
+            _pk = (products.match(m) or [""])[0] if ft == "edge_appliance" else ""
+            b = buckets.setdefault((sev, ft, _pk), {"evidence": [], "ips": set(), "prods": {}, "cves": []})
             b["ips"].add(ip)
             svc = m.get("product") or DB_PORTS.get(m.get("port")) or ICS_PORTSET.get(m.get("port")) or REMOTE_HI.get(m.get("port")) or ""
             pf = (svc + (" " + str(m.get("version")) if m.get("version") else "")).strip()
@@ -3845,13 +3864,15 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             if len(b["evidence"]) < 8 and ev not in b["evidence"]: b["evidence"].append(ev)
     findings = []; counts = {s: 0 for s in SEV_ORDER}; idc = {s: 0 for s in SEV_ORDER}
     for sev in SEV_ORDER:
-        for (s, ft), b in sorted(buckets.items()):
+        for (s, ft, _pk), b in sorted(buckets.items()):
             if s != sev: continue
             idc[sev] += 1; counts[sev] += 1
             title, why, rem, refs = TEMPLATES.get(ft, (ft.replace("_"," ").title(), ["Exposure"], ["Review"], []))
             extra = ""
             if b.get("cves"):
                 extra = ": " + b["cves"][0] + (f" +{len(b['cves'])-1} more CVEs" if len(b["cves"]) > 1 else "")
+            elif _pk:
+                extra = " — " + products.BY_KEY[_pk].name
             elif b.get("prods") and any(len(x) == len(b["ips"]) for x in (b.get("pips") or {}).values()):
                 # A product stands in the title only when EVERY host shows it.
                 extra = " — " + max(b["pips"], key=lambda k: (len(b["pips"][k]), k))
@@ -3897,7 +3918,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             # LIVE certificate for this name issued by an authority the policy actually allows?
             # CT logging is mandatory for publicly-trusted certificates, so this sees issuance the
             # customer never told anyone about -- including on hosts Shodan can never observe
-            # because the front end requires SNI (the abakus-tk.de lesson). Zero packets to them.
+            # because the front end requires SNI (the abakus-tk.de lesson). Stored data only.
             try:
                 _uz = _unauthorised_issuances(_seedd, _ct_issuances, _c)
             except Exception as _e:
@@ -3922,7 +3943,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 print("[auto] CT: %d live certificate(s) outside the CAA policy of %s"
                       % (len(_uz), _seedd), file=sys.stderr)
 
-    # ---- SELF-HOSTED EXCHANGE, AND NAMES NO CERTIFICATE COVERS (zero packets: DNS + CT) --------
+    # ---- SELF-HOSTED EXCHANGE, AND NAMES NO CERTIFICATE COVERS (stored data: DNS + CT) --------
     # BOTH WERE MISSED ON ns03.ru while the operator's own browser was looking at an Outlook Web
     # Access sign-in page on the raw address, over a certificate the browser rejected. Every
     # Exchange detector we had read a scan-engine BANNER, and this estate has no scan-engine
@@ -3967,7 +3988,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             print("[auto] %d live name(s) covered by NO certificate: %s"
                   % (len(_gap), ", ".join(g["name"] for g in _gap[:5])), file=sys.stderr)
 
-    # ---- OPERATIONAL TECHNOLOGY, NAMED BY THE CUSTOMER (zero packets: DNS + CT) ----------------
+    # ---- OPERATIONAL TECHNOLOGY, NAMED BY THE CUSTOMER (stored data: DNS + CT) ----------------
     # CRITICAL, not HIGH. A ventilation or building-services controller reachable from the internet
     # threatens PRODUCTION, and the loss scale is different in kind from an office exposure -- the
     # Jaguar Land Rover precedent is in the template. Identified from the customer's own hostnames
@@ -3990,7 +4011,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
         print("[auto] OT/BMS named on the public internet (CRITICAL): %s"
               % ", ".join(o["name"] for o in _ot[:6]), file=sys.stderr)
 
-    # ---- EMAIL AUTHENTICATION (zero packets: DNS only) -----------------------------------------
+    # ---- EMAIL AUTHENTICATION (stored data: DNS only) -----------------------------------------
     # A domain with no DMARC can be forged without a single exposed host, and that forgery is the
     # delivery mechanism for the invoice fraud the C-BIQ deck prices. The engine described servers
     # and said nothing about the asset every customer and supplier sees daily.
@@ -4030,7 +4051,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 print("[auto] email auth %s: %s" % (_seedd, " | ".join(_mail["context"][:3])),
                       file=sys.stderr)
 
-    # ---- CERTIFICATE INTELLIGENCE (zero packets: Certificate Transparency) ----------------------
+    # ---- CERTIFICATE INTELLIGENCE (stored data: Certificate Transparency) ----------------------
     # CT cannot be blocked and records INTENT rather than reachability, so it sees hosts a scanner
     # never will -- the ns03.ru estate returned nothing to Shodan across twelve query families.
     if _seedd and _ct_issuances:
@@ -4282,6 +4303,8 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             # zero is what SHODAN could see, because the estate is SNI-only and filters scanners.
             # Publishing only the scanner's number tells the customer they have no internet presence,
             # which is false, and it is the single most damaging thing this deck can say.
+            # What circulates in the world this month and shows on exactly these hosts (radar.py).
+            "radar": _radar_block(hosts),
             "summary": _summary,
             "findings": findings}
 

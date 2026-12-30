@@ -66,7 +66,7 @@ DAILY_CAP = int(os.environ.get("OUTREACH_DAILY_CAP", "200"))
 #
 # The findings example is the Rosatom FINDINGS deck. OPERATOR DECISION 2026-08-22: send it as-is.
 # Recorded because it is a decision and not a default. It is a real organisation's externally
-# observable exposure, derived entirely from public sources with no packet sent to them, and it is
+# observable exposure, derived entirely from public sources with no scan and no login, and it is
 # going to third parties. That is the operator's call and he made it explicitly. What matters is
 # that the framing in the message stays true: passive OSINT, public data, no access of any kind.
 # A PDF, NOT THE DECK. Most of these are read on a phone inside LinkedIn, where a PDF opens inline

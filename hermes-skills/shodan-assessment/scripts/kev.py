@@ -2,7 +2,7 @@
 
 The list used to be four CVEs typed by hand in 2024, while the slides cited CISA. Now the free file
 is loaded once a day and kept on disk. When the download fails the last copy is used and its date is
-shown: "not checked" must never look like "clean". No packet goes to the assessed company.
+shown: "not checked" must never look like "clean".
 """
 import json
 import os

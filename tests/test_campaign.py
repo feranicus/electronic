@@ -46,6 +46,7 @@ def C(tmp_path, monkeypatch):
     monkeypatch.setenv("PIPELINE_MAIL_READ", "1")
     from app import gmail_read, pipeline
     from app.campaign import api, door, finder, mailer, people, public, rules, store, worker, writer
+    monkeypatch.setattr(worker, "radar_now", lambda: None)            # tests never ask the internet
     monkeypatch.setattr(gmail_read, "SA_B64", "x")
     monkeypatch.setattr(gmail_read, "SENDER", "codes@s4biz.io")
 
@@ -503,7 +504,7 @@ def test_the_graph_of_jobhw_finds_our_three_people(C):
 
 
 def test_this_server_opens_no_page_of_a_company(C):
-    """The promise on our own site: not one packet. The only addresses in this package are Google, the model gateway and the list of networks."""
+    """This server opens no page of a company. The only addresses in this package are Google, the model gateway and the list of networks."""
     for f in sorted(os.listdir(PKG)):
         if f.endswith(".py"):
             s = open(os.path.join(PKG, f), encoding="utf-8").read()
@@ -511,7 +512,7 @@ def test_this_server_opens_no_page_of_a_company(C):
                 if isinstance(n, ast.Attribute) and n.attr in ("urlopen", "safe_fetch", "build_opener"):
                     raise AssertionError("%s opens a page" % f)
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) and n.func.value.id == "requests":
-                    assert f in ("door.py", "mailer.py", "finder.py"), f
+                    assert f in ("door.py", "mailer.py", "finder.py", "notice.py"), f          # notice.py asks api.shodan.io
     with pytest.raises(PermissionError):
         C.people._no_page("https://acme-networks.example")
 

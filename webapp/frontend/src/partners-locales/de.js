@@ -20,9 +20,9 @@ export const meta = {
   h1c: "vollständige Risikobild",
   h1d: " in wenigen Minuten.",
   lede:
-    "An das untersuchte Unternehmen wird kein einziges Datenpaket gesendet. Alles entsteht aus " +
+    "Kein Scan, kein Login, kein Angriff. Alles entsteht aus der öffentlichen Website und aus " +
     "Quellen, die für jede Recherche rechtmäßig zugänglich sind. Es gibt also nichts zu " +
-    "installieren, niemanden um Erlaubnis zu fragen und keinen Fragebogen abzuwarten. Vier " +
+    "installieren und keinen Fragebogen abzuwarten. Vier " +
     "Dokumente kommen jedes Mal zurück.",
   artsNote:
     "Hinzu kommt ein fünftes Dokument: ein einzelner, in sich geschlossener Webbericht, der alle " +
@@ -125,7 +125,7 @@ export const sections = [
       ] },
       { h: "3. Was Ihr Vertrieb gewinnt", li: [
         "Einen Anlass, jeden anzurufen, und etwas Konkretes zu sagen.",
-        "Neue Kunden: Sie brauchen weder Erlaubnis noch Zugang und können die Arbeit tun, bevor Sie eingeladen werden.",
+        "Neue Kunden: Sie brauchen keinen Zugang zu deren Systemen und können die Arbeit tun, bevor Sie eingeladen werden.",
         "Bestandsschutz: Lassen Sie es vor dem Verlängerungstermin eines Wettbewerbers laufen und zeigen Sie, was sich verändert hat.",
       ] },
     ],
@@ -454,7 +454,7 @@ export const sections = [
         "**Streitigkeiten:** ein technisches Beweisstück, das ein anderer Sachverständiger nachvollziehen kann.",
       ] },
       { h: "2. Warum die Nutzung rechtmäßig ist", li: [
-        "Vollständig passiv. Kein einziges Datenpaket erreicht das untersuchte Unternehmen.",
+        "Kein Scan, kein Login, kein Angriff. Wir lesen öffentliche Quellen und einige Seiten der öffentlichen Website, unter unserem Namen.",
         "Nichts wird ausgenutzt und an keinem System wird sich angemeldet.",
         "Aufgebaut allein aus Quellen, die für jede Recherche rechtmäßig zugänglich sind. Eine Befugnis von irgendjemandem ist deshalb nicht erforderlich.",
       ] },
@@ -539,7 +539,7 @@ export const sections = [
         "Wo eine Quelle nicht erreichbar ist, meldet es \"unbekannt\" und behauptet keinen Verstoß.",
       ] },
       { h: "3. Rechtmäßig durch Bauweise", li: [
-        "Vollständig passiv. Kein Unternehmen wird berührt, es entsteht also weder Anzeige- noch Genehmigungsbedarf.",
+        "Kein Scan, kein Login, kein Angriff. Nur öffentliche Quellen und die öffentliche Website.",
         "Reproduzierbar, es hält damit der Prüfung durch die eigenen Sachverständigen des Unternehmens stand.",
         "In Ihrer eigenen oder einer nationalen Umgebung betreibbar, wo das Mandat es verlangt.",
       ] },
@@ -553,8 +553,8 @@ export const sections = [
     ] },
     win: { h: "Die Aussage, klar benannt", p:
       "Sie wählen nicht länger nach Ruf aus, wen Sie prüfen. Sie beaufsichtigen den gesamten Sektor " +
-      "nach Nachweisen, ohne einen Prüfer in ein einziges Gebäude zu schicken und ohne dass ein " +
-      "einziges Datenpaket ein beaufsichtigtes Unternehmen erreicht." },
+      "nach Nachweisen, ohne einen Prüfer in ein einziges Gebäude zu schicken und ohne ein " +
+      "beaufsichtigtes Unternehmen zu scannen." },
     steps: [
       { k: "Pilot", v: "Ein Sektor, eine Gruppe von Unternehmen. Bringen Sie sie in eine Rangfolge." },
       { k: "Vergleichen", v: "Stellen Sie die Rangfolge neben Ihr eigenes Aufsichtswissen." },

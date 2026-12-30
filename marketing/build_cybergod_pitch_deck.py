@@ -24,7 +24,7 @@ THREE CONTENT RULES, carried over from the consensus deck and applied again here
    build date and the deck says so rather than presenting them as future deadlines, because a
    prospect who checks one date and finds it wrong stops checking the rest.
 
-3. WHAT THE PRODUCT IS NOT GETS ITS OWN SLIDE. Public sources only, no packet sent, not a
+3. WHAT THE PRODUCT IS NOT GETS ITS OWN SLIDE. Public sources only, no scan, not a
    penetration test, not a certification. That is the promise the whole product rests on: it is why
    an assessment needs no authorisation from the target, and it is the first thing a large
    customer's security team asks about. Burying it in a footnote would be the one dishonest slide
@@ -108,7 +108,7 @@ def build(template, out):
     ], dot=MUTED, size=10.5)
     bullets(s, 7.04, 2.85, 5.53, [
         "You already know what they have, before the first call.",
-        "No technical resource. No permission. No wait.",
+        "No technical resource. No scan. No wait.",
         "Nothing is sent to them, so nothing needs approving.",
         "Minutes. The first meeting IS the deal.",
         "The CFO gets the number, in euros, with the method attached.",
@@ -363,7 +363,7 @@ def build(template, out):
                 footer=FOOT)
     nots = [
         ("NOT A PENETRATION TEST", "No port scan. No vulnerability probe. No authentication "
-                                   "attempt. Not one packet is sent to the organisation being "
+                                   "attempt. There is no scan of the organisation being "
                                    "assessed."),
         ("NOT A CERTIFICATION", "It is not an audit opinion, not an ISO certificate and not legal "
                                 "advice. It is an assessment of what public information showed at "

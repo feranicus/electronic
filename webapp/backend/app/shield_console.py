@@ -19,7 +19,7 @@ THE THREE TIERS, and the split is deliberate:
          criminal offence in every jurisdiction this platform operates in (DE StGB s.202a/303b,
          EU Directive 2013/40, US CFAA s.1030, Canada Criminal Code s.342.1), the attacker's
          address is usually a compromised third party rather than the attacker, and one such
-         packet would end the "not one packet is sent to the company being assessed" promise the
+         packet would end the "no scan, no login, no attack" promise the
          whole product rests on. There is no button for it and there will not be.
 
 HOW A BUTTON REACHES THE APP. colt-web writes the pending decision to the shared `colt_events`

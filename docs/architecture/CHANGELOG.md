@@ -1,0 +1,228 @@
+# Architecture change log
+
+One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
+
+## v005 - 2026-12-30 17:50 UTC (git `ecc4cf1`)
+
+Files: [`versions/v005_2026-12-30/`](versions/v005_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+Compared with v004_2026-12-30.
+
+**White paper**
+
+- **19.2 Every part**: 130 lines added, 130 removed
+  - added: | `abuse_report.py` | Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, rate-limited and deduped locally so an IP is not reported twice within a day. |
+  - added: | `alerts.py` | Runs in-memory sliding-window detection rules that send Telegram and email alerts, rate-limited by a cooldown and a global storm cap, and never blocks requests. |
+  - added: | `asset_trace.py` | Records whether a browser engine rendered a page, and may only confirm a browser, never conclude that something is a script. |
+  - added: | `assistant.py` | Calls a DeepSeek LLM with a MEDDPICC, outreach and help-desk system prompt, plus an allowlisted live-research OSINT fetch that treats fetched web content as data, never instructions. |
+  - added: | `attack_digest.py` | Builds a daily attack digest whose unknowns() reads the event log for sources that collected 404s across many distinct paths and subtracts what the corpus already names. |
+  - added: | `auth.py` | Provides an in-memory colt_auth.Auth instance using email as uid and signed session cookies, adding both candidate colt_auth locations to sys.path. |
+  - added: | `campaign/` **new 2026-12-30** | Finds companies that can become partners, proves their people, writes, waits and listens, sending nothing before a person approves. |
+  - added: | `client_truth.py` | Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring. |
+  - added: | `crmgate.py` **new 2026-12-18** | Gates crm.herkos.net behind herkos.net sign-in using strict OpenID Connect, with Caddy checking /api/crmgate/check before every request. |
+  - added: | `daily_report.py` | Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, reading the jobs SQLite and events.log as a background task inside colt-web. |
+  - added: | `dealreg_panel.py` | Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides. |
+  - added: | `deep/` **new 2026-12-30** | Takes a second, long look at a company after the first result is on the page, with research, graph and runner. |
+  - removed: | `abuse_report.py` | submit hostile IPs to AbuseIPDB (the correct, community-consumed way). |
+  - removed: | `alerts.py` | secure-by-design detection for cybergod.ai. Sliding-window rules -> Telegram + email. |
+  - removed: | `asset_trace.py` | did a BROWSER ENGINE actually render the page this address asked for? |
+  - removed: | `assistant.py` | Cassandra assistant , ported from cassandra-bot/cassandra_bot.py for the web app. |
+  - removed: | `attack_digest.py` | The daily attack digest: what happened, what is NEW, and what the four models say to change. |
+  - removed: | `auth.py` | Auth glue: an in-memory colt_auth.Auth instance (email as uid) + signed session cookies. |
+  - removed: | `campaign/` **new 2026-12-30** | The Sales campaign: find companies that can become partners, prove their people, write, wait, listen. |
+  - removed: | `client_truth.py` | does the client's OWN behaviour agree with the client's OWN claim? |
+  - removed: | `crmgate.py` **new 2026-12-18** | herkos.net's sign-in in front of the CRM (warpdrive, crm.herkos.net). |
+  - removed: | `daily_report.py` | "who used cybergod.ai yesterday, and what did they run?" -> emailed to ALERT_EMAIL. |
+  - removed: | `dealreg_panel.py` | the four-model second opinion on "are these two registrations the same deal?" |
+  - removed: | `deep/` **new 2026-12-30** | deep - the second, long look at a company, after the first result is already on the page. |
+  - and 236 more lines (git diff shows all)
+
+**Diagrams**
+
+- **architecture diagram**: 260 text lines changed
+
+## v004 - 2026-12-30 17:25 UTC (git `ecc4cf1`)
+
+Files: [`versions/v004_2026-12-30/`](versions/v004_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** CVE Radar, security notices, leak watch, the stop for a company under attack, and the new promise: no scan, no login, no attack.
+
+Compared with v003_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 109 (main.py 46, campaign/api.py 23, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 119 (main.py 46, campaign/api.py 25, crmgate.py 10, pipeline.py 9, leaks.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| Backend modules | 41, and the packages campaign, deep | 42, and the packages campaign, deep |
+| Engine modules | 45 (+22 self-tests) | 50 (+22 self-tests) |
+| Engine files hash-verified per deploy | 26 | 32 |
+| Test files | 122 | 126 |
+
+**White paper**
+
+- **1.1 The rules everything else follows**: 1 lines added, 1 removed
+  - added: | **No scan, no login, no attack on the company assessed.** What we open ourselves is in the log (`contact.py`). Active probing needs `ACTIVE_PROBE=1` AND a written authorisation reference. | `active_probe.enabled()` |
+  - removed: | **Not one packet to the company assessed.** Active probing needs `ACTIVE_PROBE=1` AND a written authorisation reference. | `active_probe.enabled()` |
+- **1.2 The business process**: 4 lines added, 4 removed
+  - added: | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners. or warn companies: one flaw of the CVE Radar,...
+  - added: The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login, no attack.
+  - added: | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back. under attack right now? then it does not start | no AI | the person who starts it | `seedparse.py`, `clarify.py`...
+  - added: | **4 HOW BAD?** | severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py` |
+  - removed: | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners | models read the web (Exa) and must quote the...
+  - removed: The first result takes 3 to 7 minutes, the deep pass 30 to 60. Not one packet is sent to the company assessed.
+  - removed: | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back | no AI | the person who starts it | `seedparse.py`, `clarify.py` |
+  - removed: | **4 HOW BAD?** | severity from what was seen, and from the CISA list of exploited flaws | no AI | code | `kev.py`, `shodan_recon.py` |
+- **5.5a CVE Radar and leak watch**: new section
+- **19.1 What changed, release by release**: 6 lines added, 0 removed
+  - added: **2026-12-30** (after `26b3c0a`)
+  - added: - New: egress.py, entry_point.py
+  - added: - Purpose changed: kev.py
+  - added: **2026-12-30** (after `26b3c0a`)
+  - added: - New: leaks.py, contact.py, products.py, radar.py
+  - added: - Purpose changed: shield_console.py, cert_intel.py, email_auth.py, naming.py, campaign/
+- **19.2 Every part**: 8 lines added, 2 removed
+  - added: **APPLICATION (webapp/backend/app): 44**
+  - added: | `leaks.py` **new 2026-12-30** | leak watch: did a criminal group name one of our customers or its suppliers, is one of its services on the list of known breaches, and are fake sites using its name? |
+  - added: **ENGINE (shodan-assessment/scripts): 42**
+  - added: | `contact.py` **new 2026-12-30** | what we open at the company itself, in one place and under one name. |
+  - added: | `egress.py` **new 2026-12-30** | stored-only mode: this process may talk to data providers and to nobody else. |
+  - added: | `entry_point.py` **new 2026-12-30** | "this company was attacked on day D. Which doors were open, and what do you check first?" |
+  - added: | `products.py` **new 2026-12-30** | the ONE table that names products: in a scan record, in CISA's list, and in a Shodan search. |
+  - added: | `radar.py` **new 2026-12-30** | the 30 flaws that matter in the world today, and which of them our eyes can see from outside. |
+  - removed: **APPLICATION (webapp/backend/app): 43**
+  - removed: **ENGINE (shodan-assessment/scripts): 37**
+
+**Diagrams**
+
+- **architecture diagram**: new box '1. Scope (no scan, no login)'; box removed '1. Scope (no packet to the target)'; 47 text lines changed
+
+## v003 - 2026-12-30 16:34 UTC (git `ecc4cf1`)
+
+Files: [`versions/v003_2026-12-30/`](versions/v003_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The business process stands on top of the diagram: one customer and one assessment, step by step, with who decides. Documenso by name.
+
+Compared with v002_2026-12-30.
+
+**White paper**
+
+- **1.2 The business process**: new section
+- **9. Business tools**: 2 lines added, 2 removed
+  - added: - **Document signing, Documenso** (`deploy/sign/agent.py`, guide `docs/SIGNING.md`): Documenso at sign.herkos.net on the test platform. It
+  - added: label never moves a card; the gates are signatures, and a person moves the card.
+  - removed: - **Document signing** (`deploy/sign/agent.py`, guide `docs/SIGNING.md`): Documenso at sign.herkos.net on the test platform. It
+  - removed: label never moves a card, signature events do.
+- **17. Keeping this current**: 3 lines added, 0 removed
+  - added: - **The business process** (`archflow.py`) stands on top of the diagram and in section 1.2. The stages are read from
+  - added: `pipeline.py`. The words of the steps are written by a person: the weekly review compares them with what changed. A test
+  - added: fails when a step names a file that is gone.
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+  - removed: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `notify.py`, `release_notes....
+
+**Diagrams**
+
+- **architecture diagram**: new box '1 FIND PARTNERS'; new box '2 WRITE'; new box '3 MEET'; new box '4 SIGN THE NDA'; new box '5 REGISTER THE DEAL'; new box '6 ASSESS WITH HERKOS'; new box '7 PROVE IT'; new box '8 CONTRACT + MONEY'; new box '9 RUN + GROW'; new box '1 ASK'; new box '2 DISCOVER'; new box '3 WHOSE IS IT?'; new box '4 HOW BAD?'; new box '5 WRITE'; new box '6 CHECK'; new box '7 VERSION 1'; new box '8 DEEP PASS'; new box '9 VERSION 2'; new box 'DOCUMENSO - signing'; box removed 'Document signing (deploy/sign)'; 172 text lines changed
+
+## v002 - 2026-12-30 16:11 UTC (git `ecc4cf1`)
+
+Files: [`versions/v002_2026-12-30/`](versions/v002_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Jev, the deep pass, the Sales campaign and document signing are drawn. From now on code finds every part at each release and DeepSeek describes it.
+
+Compared with v001_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 80 (main.py 46, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7) | 109 (main.py 46, campaign/api.py 23, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| Backend modules | 41 | 41, and the packages campaign, deep |
+| The judge | (none) | `typesafe-jev-1.13.0` |
+| Deep pass | (none) | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day |
+
+**White paper**
+
+- **(top of the document)**: 3 lines added, 2 removed
+  - added: > is MEASURED from the repository and from the operator's last production scan. Chapter 19 (every
+  - added: > part, and what each release changed) is found by code and worded by DeepSeek at every release; the other
+  - added: > chapters are reviewed every week. Where this text and the code disagree, the code is right and this text is a bug.
+  - removed: > is MEASURED from the repository and from the operator's last production scan; the narrative is
+  - removed: > reviewed every week. Where this text and the code disagree, the code is right and this text is a bug.
+- **2. Topology**: 2 lines added, 2 removed
+  - added: | **Staging twin 165.245.244.174** (same size, image, region) | the release gate's copy of colt-web; jobhw.org's 24/7 apply agent; document signing (`deploy/sign`, sign.herkos.net), awake only while somebody uses it |...
+  - added: | **DigitalOcean Serverless Inference** | the four-model chain (see Facts), the web search tool (Exa), and Jev, the judge, through the System One API | - |
+  - removed: | **Staging twin 165.245.244.174** (same size, image, region) | the release gate's copy of colt-web; jobhw.org's 24/7 apply agent | `pipeline.yml` deploys and reboots every release here first |
+  - removed: | **DigitalOcean Serverless Inference** | the four-model chain (see Facts) | - |
+- **4.2 What the app does**: 2 lines added, 0 removed
+  - added: | Deep pass | `DeepPanel` on the assessment page, `/api/assess/*/deep`, package `deep` | version 2 of a result, see section 5.6 |
+  - added: | Sales campaign | `Campaign`, `/api/campaign/*`, package `campaign` | finds companies, proves people, writes, sends after a person's yes; its own purse and stop list. `docs/SALES_CAMPAIGN.md` |
+- **5.2 Recon and the ownership gates (`shodan_recon.py`)**: 4 lines added, 0 removed
+  - added: - **Three answers, not two:** confirmed; owner to confirm (servers beside confirmed ones, or tied only by a host name that
+  - added: no longer exists: asked on a slide of its own, never counted); not theirs (dropped, with the reason).
+  - added: - **A list that was cut or not read to its end is written down** and forbids the conclusions that need all of it.
+  - added: - **The country** a seed names by itself (`places.py`) sets priority and wording, never a guess.
+- **5.3 Classification and passive checks**: 4 lines added, 2 removed
+  - added: `classify_all()` names every condition of a service and `rate()` takes the severity from evidence: a flaw on
+  - added: CISA's list of exploited flaws (`kev.py`, loaded daily) or a device of a company they bought is CRITICAL, a firewall
+  - added: whose version nobody sees is HIGH with the flaw to check. Exposed PBX and NAS, secrets managers, cluster
+  - added: ports and SNMP have rules of their own. Passive modules add email authentication
+  - removed: `classify()` grades what it found (edge appliances such as WatchGuard or Barracuda are CRITICAL,
+  - removed: exposed PBX and NAS, secrets managers, SNMP). Passive modules add email authentication
+- **5.4 Enrichment: the only place a model is called**: 5 lines added, 2 removed
+  - added: - **Claim check:** `claims.py` compares what a model wrote with the evidence, by code, before a slide is drawn. A cloud,
+  - added: malware or a CVE that no evidence names loses its sentence.
+  - added: - **Audit:** `audit_fp.py` lets every finding be read by a model that did not write it, and by **Jev** (`jev.py`),
+  - added: a System One model that answers yes or no with a probability and never writes a word. A flag is a vote, ownership
+  - added: data decides. When nobody could read the report, the cover says NOT AUDITED.
+  - removed: - **False-positive audit:** `audit_fp.py` asks a different model, from a different vendor, to flag
+  - removed: suspects. It is a signal; deterministic ownership data decides.
+- **5.6 The deep pass**: new section
+- **6. The model layer, estate-wide**: 1 lines added, 0 removed
+  - added: | The judge | Jev, through its own key `JEV_API_KEY`, which ship.py takes from jobhw.org's env file; `modelcheck.py` asks it one question at every check |
+- **9. Business tools**: 2 lines added, 0 removed
+  - added: - **Document signing** (`deploy/sign/agent.py`, guide `docs/SIGNING.md`): Documenso at sign.herkos.net on the test platform. It
+  - added: sleeps, wakes for a signature and stays asleep during a release test. `python ship.py --sign` installs or repairs it.
+- **17. Keeping this current**: 7 lines added, 2 removed
+  - added: - **Every part, at every release** (`archparts.py`): code finds each module, package, page, agent, workflow, library and
+  - added: model outside the chain. The first DeepSeek model of the chain describes what is new or changed and writes what the
+  - added: release changed in the architecture. Code checks each sentence: a file it names must exist, a number must stand in the source.
+  - added: Without a model the part's own first sentence is taken, so a new part is never missing. `parts.json` keeps the result.
+  - added: sections, then the next ship publishes them. Chapter 19.3 names
+  - added: the parts that no chapter mentions yet: that list is its work.
+  - added: - To regenerate by hand: `python docs/architecture/archgen.py`, without a model: `--no-model`.
+  - removed: sections, then the next ship publishes them.
+  - removed: - To regenerate by hand: `python docs/architecture/archgen.py`.
+- **19. Every part, and what each release changed**: new section
+- **19.1 What changed, release by release**: new section
+- **19.2 Every part**: new section
+- **19.3 For the weekly review**: new section
+
+**Diagrams**
+
+- **architecture diagram**: new box 'Deep pass - version 2 (app/deep)'; new box 'Sales campaign (app/campaign)'; new box 'Document signing (deploy/sign)'; new box 'Jev - the judge'; 369 text lines changed
+
+## v001 - 2026-12-30 16:06 UTC (git `ecc4cf1`)
+
+Files: [`versions/v001_2026-12-30/`](versions/v001_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Weekly review of 28 Dec 2026: Joplin, the estate agent and disk report, MOM to tasks, the CRM Gmail patch and the new critfix guards described with their files; the Go rebuilds and two timers measured again on a Windows checkout. From this version on every version is kept in versions/ and logged here.
+
+First versioned copy, compared with the newest committed one that differs (git `ecc4cf1`). Before it: 16 commits changed the white paper since 2026-12-21; `git log -- docs/architecture/` holds them.
+
+**White paper**
+
+- **(top of the document)**: 2 lines added, 0 removed
+  - added: > **Versions.** This file is always the newest version. Every earlier one is kept in `versions/`, and
+  - added: > `CHANGELOG.md` says what changed in each.
+- **17. Keeping this current**: 8 lines added, 0 removed
+  - added: - **Every version is kept.** When the white paper or a diagram changes in substance, `archgen.py` freezes
+  - added: the white paper and both diagrams in `docs/architecture/versions/vNNN_<date>/` and writes an entry at the
+  - added: top of `docs/architecture/CHANGELOG.md`: the facts before and after, the sections with the lines added and
+  - added: removed, and the diagram boxes that appeared or went. The entry is measured by comparing the two copies,
+  - added: so it lists nothing that was not changed. A new time or commit alone is no new version.
+  - added: - The files in `docs/architecture/` keep their names and are always the newest version, so links keep
+  - added: working. The version number stands in the generated line of the Facts section. The Word file and the PNGs
+  - added: are only kept for the newest version, because they are made from the copies in `versions/`.
+

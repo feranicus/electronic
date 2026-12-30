@@ -14,7 +14,7 @@ import re
 import time
 import zipfile
 
-from . import mailer, rules, store, worker, writer
+from . import mailer, notice, rules, store, worker, writer
 
 UPLOAD_MAX = 12 * 1024 * 1024
 
@@ -31,6 +31,7 @@ def _camp(c):
     c = dict(c)
     for k in ("countries", "types", "sources"):
         c[k] = json.loads(c[k] or "[]")
+    c["flaw"] = {k: v for k, v in json.loads(c["flaw"] or "{}").items() if k in ("cve", "key", "name", "link", "since")}
     c["counts"] = {r["state"]: r["n"] for r in store.rows("SELECT state, COUNT(*) n FROM sc_companies WHERE campaign=? GROUP BY state", c["id"])}
     c["approved"] = mailer.seen_by_person(c["id"])
     c["approve_first"] = rules.APPROVE_FIRST
@@ -98,6 +99,8 @@ def build_router(view, work, start, rule):
         types: list = []
         sources: list = []
         max_companies: int = 100
+        cve: str = ""
+        key: str = ""
 
     class StateReq(BaseModel):
         state: str = ""
@@ -166,12 +169,34 @@ def build_router(view, work, start, rule):
         if not q.name.strip() or not ccs:
             no("a campaign needs a name and at least one country")
         src = [s for s in ("contacts", "web", "networks") if s in q.sources] or ["contacts", "web"]
+        row = notice.chosen(q.cve, q.key) if q.cve else None
+        if q.cve and not row:
+            no("this flaw is not on the radar any more, or it can not be seen from outside")
         i = store.nid("k")
-        store.run("INSERT INTO sc_campaigns(id, org, name, sender, state, countries, types, sources, max_companies, created, by) VALUES (?,?,?,?,'draft',?,?,?,?,?,?)",
+        store.run("INSERT INTO sc_campaigns(id, org, name, sender, state, countries, types, sources, max_companies, created, by, kind, flaw) VALUES (?,?,?,?,'draft',?,?,?,?,?,?,?,?)",
                   i, org, q.name.strip()[:80], user, json.dumps(ccs), json.dumps([t for t in q.types if t in rules.TYPE_KEYS]), json.dumps(src),
-                  max(5, min(2000, q.max_companies)), time.time(), user)
+                  max(5, min(2000, q.max_companies)), time.time(), user, "notice" if row else "", json.dumps(row) if row else "")
         store.say(org, "%s made the campaign %s" % (user, q.name.strip()[:80]), i)
         return _camp(mine("c", i, org))
+
+    # ------------------------------------------------ the CVE Radar
+    @r.get("/radar")
+    def radar_rows(user=Depends(view)):
+        return notice.problems()
+
+    @r.post("/radar/count")
+    def radar_count(q: CampReq, user=Depends(work)):
+        """How many servers would it be? Counting is free at Shodan and touches nobody."""
+        row = notice.chosen(q.cve, q.key)
+        ccs = [c for c in (rules.country_code(x) for x in q.countries[:10]) if c in rules.NAMES and c not in rules.NEVER]
+        if not row or not ccs:
+            no("choose a flaw and a country")
+        try:
+            return {"count": notice.count(row, ccs)}
+        except notice.Refused as e:
+            return no(str(e))
+        except Exception as e:
+            return no("Shodan did not answer (%s)" % type(e).__name__, 502)
 
     @r.post("/campaigns/{cid}/state")
     def camp_state(cid: str, q: StateReq, user=Depends(start)):

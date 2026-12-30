@@ -19,9 +19,9 @@ export const meta = {
   h1c: "quadro completo del rischio",
   h1d: " in pochi minuti.",
   lede:
-    "Non viene inviato un solo pacchetto all'azienda analizzata. Tutto è costruito a partire da " +
+    "Nessuna scansione, nessun accesso, nessun attacco. Tutto è costruito a partire dal sito pubblico e da " +
     "fonti che qualsiasi ricercatore può consultare legittimamente. Non c'è quindi nulla da " +
-    "installare, nessuno a cui chiedere il permesso e nessun questionario da attendere. Ogni volta " +
+    "installare e nessun questionario da attendere. Ogni volta " +
     "tornano quattro documenti.",
   artsNote:
     "Esiste anche un quinto documento: un unico report web autonomo che riunisce tutti e quattro e " +
@@ -449,9 +449,9 @@ export const sections = [
         "**Contenziosi:** un allegato tecnico che un altro perito può riprodurre.",
       ] },
       { h: "2. Perché è lecito usarlo", li: [
-        "Interamente passivo. Non un solo pacchetto raggiunge l'azienda analizzata.",
+        "Nessuna scansione, nessun accesso, nessun attacco. Leggiamo fonti pubbliche e alcune pagine del sito pubblico, con il nostro nome.",
         "Nulla viene sfruttato e in nulla si effettua un accesso.",
-        "Costruito solo su fonti che qualsiasi ricercatore può consultare legittimamente, quindi non serve l'autorizzazione di nessuno.",
+        "Costruito solo su fonti che qualsiasi ricercatore può consultare legittimamente.",
       ] },
       { h: "3. Che cosa può mettere davanti a un cliente", li: [
         "Ogni rilievo con le sue prove e la data in cui è stato acquisito.",
@@ -534,7 +534,7 @@ export const sections = [
         "Dove una fonte non è raggiungibile riporta \"sconosciuto\" e non afferma alcuna violazione.",
       ] },
       { h: "3. Lecito per costruzione", li: [
-        "Interamente passivo. Nessun soggetto viene toccato, quindi non sorge alcun obbligo di notifica o autorizzazione.",
+        "Nessuna scansione, nessun accesso, nessun attacco. Solo fonti pubbliche e il sito pubblico.",
         "Riproducibile, quindi resiste alla revisione dei periti del soggetto stesso.",
         "Installabile nel suo ambiente o in un ambiente nazionale dove il mandato lo richieda.",
       ] },
@@ -548,8 +548,8 @@ export const sections = [
     ] },
     win: { h: "La promessa, detta con chiarezza", p:
       "Smette di scegliere chi ispezionare in base alla reputazione. Inizia a vigilare sull'intero " +
-      "settore in base alle prove, senza mandare un ispettore in un solo edificio e senza che un " +
-      "solo pacchetto raggiunga un soggetto vigilato." },
+      "settore in base alle prove, senza mandare un ispettore in un solo edificio e senza " +
+      "scansionare un soggetto vigilato." },
     steps: [
       { k: "Pilota", v: "Un settore, un gruppo di soggetti. Li metta in ordine." },
       { k: "Confronto", v: "Metta la classifica a confronto con la sua conoscenza di vigilanza." },

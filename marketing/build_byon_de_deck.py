@@ -115,7 +115,7 @@ def build(template, out):
          "Vertrag setzt genau die Beziehung voraus, die noch nicht existiert.")
     card(s, 6.77, 2.02, 5.95, 2.3, "cybergod.ai", GREEN, "Braucht gar nichts",
          "Wir lesen ausschliesslich oeffentliche Quellen: Shodan, Certificate Transparency, "
-         "oeffentliches DNS, RIPE, BGP.\n\nKein Paket an den Interessenten, kein Auftrag, kein "
+         "oeffentliches DNS, RIPE, BGP.\n\nKein Scan beim Interessenten, kein Auftrag, kein "
          "NDA, kein Jurist. Die Unterlage liegt VOR dem ersten Termin auf dem Tisch, nicht danach.")
     _rect(s, 0.62, 4.58, 12.1, 1.22, fill=INDIGO)
     _tb(s, 0.86, 4.72, 11.6, 0.3, "WAS DAS FUER DEN TERMIN BEDEUTET", 12, WHITE, MONO, bold=True)

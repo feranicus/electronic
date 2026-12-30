@@ -195,6 +195,10 @@ const CANDS = (Array.isArray(OWNED.domain_candidates) ? OWNED.domain_candidates 
 const CUTS = Array.isArray(sum.truncated) ? sum.truncated : [];
 const hasAsk = ASK.length + CANDS.length + CUTS.length > 0;
 if (hasAsk) TOTAL += 1;
+// WHAT CIRCULATES IN THE WORLD NOW AND SHOWS HERE (radar.py -> findings.json `radar`). Ranked by code from the lists of
+// CISA, ENISA, FIRST, NIST and the BSI. No row, no slide: "not seen from outside" is no proof of "not there".
+const RADAR = ((d.radar && Array.isArray(d.radar.rows)) ? d.radar.rows : []).filter(r => r && r.cve && Array.isArray(r.hosts) && r.hosts.length);
+if (RADAR.length) TOTAL += 1;
 if (hasInventory) TOTAL += 1; // asset inventory
 for (const sev of order) {
   if (!bySev[sev].length) continue;
@@ -589,7 +593,7 @@ function drawTable(slide, rows, opts) {
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 9.3, h: 0.42, fill: { color: C.light }, line: { type: "none" } });
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 0.07, h: 0.42, fill: { color: C.teal }, line: { type: "none" } });
   s.addText([{ text: "Passive, non-intrusive.  ", options: { bold: true, color: C.tealDark } },
-    { text: "Every finding derives from public sources (scan data, certificates, DNS, BGP) " + EMDASH + " no packets sent to the target. Visible is not the same as vulnerable.", options: { color: C.ink } }],
+    { text: "Every finding derives from public sources (scan data, certificates, DNS, BGP) and the public website. No scan, no login, no attack. Visible is not the same as vulnerable.", options: { color: C.ink } }],
     { x: 0.58, y: 4.86, w: 9.0, h: 0.42, fontSize: 8.4, fontFace: FB, valign: "middle", margin: 0 });
   footer(s); tracer(s);
 })();
@@ -759,6 +763,34 @@ function ccCell(v) {
     s.addText(CUTS.slice(0, 3).map(c => String(c.source) + ": " + c.kept + " / " + c.found).join("   " + MIDDOT + "   "),
       { x: 0.4, y: y + 0.2, w: 9.3, h: 0.3, fontSize: 8, fontFace: FB, color: C.ink, margin: 0, valign: "top" });
   }
+  footer(s); tracer(s);
+})();
+
+// ===================================================================
+// THE WORLD'S CURRENT PROBLEMS, SEEN IN THIS ESTATE
+// ===================================================================
+(function radarSlide() {
+  if (!RADAR.length) return;
+  const s = content("IN THE NEWS, AND IN YOUR ESTATE", "Flaws attackers use now that concern you");
+  s.addText("Each of these flaws is on an official list of flaws used in real attacks. Next to it: why it concerns you, and what to do.",
+    { x: 0.4, y: 1.24, w: 9.3, h: 0.3, fontSize: 9, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
+  const hopt = { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 };
+  const rows = [["FLAW", "WHERE", "WHY IT CONCERNS YOU", "WHAT YOU NEED TO DO"].map(x => ({ text: x, options: hopt }))];
+  RADAR.slice(0, 4).forEach((r, i) => {
+    const z = i % 2 ? C.light : C.white;
+    const link = /^https:\/\//.test(String(r.link || "")) ? String(r.link) : "https://nvd.nist.gov/vuln/detail/" + r.cve;
+    rows.push([
+      { text: [{ text: String(r.name).slice(0, 44), options: { bold: true, breakLine: true } }, { text: r.cve, options: { fontFace: FM, breakLine: true, hyperlink: { url: link } } },
+               { text: String(r.since) }], options: { fill: z, fontSize: 7.8 } },
+      { text: r.hosts.slice(0, 3).join("\n") + (r.hosts.length > 3 ? "\n+" + (r.hosts.length - 3) : ""), options: { fill: z, fontFace: FM, fontSize: 7.4 } },
+      { text: String(r.because), options: { fill: z, fontSize: 7.8, bold: r.level !== "product", color: r.level !== "product" ? C.crit : C.ink } },
+      { text: String(r.do), options: { fill: z, fontSize: 7.8 } }]);
+  });
+  drawTable(s, rows, { x: 0.4, y: 1.6, w: 9.3, colW: [2.3, 1.3, 2.4, 3.3], rowH: [0.24].concat(rows.slice(1).map(() => 0.56)) });
+  if (RADAR.length > 4) s.addText("+" + (RADAR.length - 4) + " more in the data file", { x: 0.4, y: 4.4, w: 9.3, h: 0.16, fontSize: 7.4, fontFace: FB, color: C.inkMuted, margin: 0 });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.6, w: 9.3, h: 0.42, fill: { color: C.light }, line: { type: "none" } });
+  s.addText(String(RADAR[0].help || ""), { x: 0.55, y: 4.6, w: 9.0, h: 0.42, fontSize: 9, fontFace: FB, bold: true, color: C.tealDark, margin: 0, valign: "middle" });
+  s.addText("Sources: CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI. Scan data: Shodan.", { x: 0.4, y: 5.05, w: 8, h: 0.16, fontSize: 7, fontFace: FB, color: C.inkMuted, margin: 0 });
   footer(s); tracer(s);
 })();
 
