@@ -39,7 +39,7 @@ export default function Campaign({ perms = [] }) {
       const list = url ? await getJSON(url) : null;
       setD(list ? { tab: which, ...list } : { tab: which });
     } catch (e) {
-      setErr(t("camp.loadFail"));
+      setErr(t("leak.unasked"));
     }
   }, [tab, state, t]);
   useEffect(() => { load(); }, [load]);
@@ -360,6 +360,38 @@ function Doors({ t, id, setErr }) {
 }
 
 /* ---- leak watch: claims of criminal groups, known breaches, fake sites. A person confirms. ---- */
+/* The alarm watch: big companies of Europe and Angola. It watches by itself, nobody enters a list. */
+export function Red({ t, may, setErr, setOk, first = null }) {
+  const [d, setD] = useState(first);
+  const get = () => getJSON("/api/leaks/red").then((r) => setD(r && r.alerts ? r : { alerts: [], sources: [] })).catch(() => setD({ alerts: [], sources: [], fault: true }));
+  useEffect(() => { get(); }, []);
+  if (!d) return <span className="spinner" />;
+  async function wrong(a) {
+    const r = await postJSON("/api/leaks/red/" + a.id + "/false", {});
+    if (r && r.ok === false) { setErr(txt((r.data && r.data.detail) || t("camp.saveFail"))); return; }
+    setOk(t("camp.saved")); get();
+  }
+  const quiet = (d.sources || []).filter((s) => s.ok === false);
+  return (
+    <div className="card camp-card">
+      <h3>{t("red.h")} <span className="tag muted">{d.on ? t("red.n").replace("{n}", txt(d.companies)).replace("{c}", txt(d.countries)) : t("red.off")}</span></h3>
+      <p className="hint">{t("red.note")}</p>
+      {d.fault ? <p className="hint">{t("leak.unasked")}</p> : null}
+      {quiet.length ? <p className="hint">{t("leak.unasked")}: {quiet.map((s) => t("red.s." + s.name)).join(", ")}</p> : null}
+      <ul className="pipe-notes camp-list">
+        {(d.alerts || []).map((a) => (
+          <li key={a.id}><span className={"tag " + (a.level === "RED" ? "bad" : "warn")}>{a.level === "RED" ? t("red.red") : t("red.warning")}</span>{" "}
+            <b>{txt(a.name)}</b> <small className="muted">{txt(a.country)}, {clock(a.ts)}{a.state === "false" ? " · " + t("red.false") : ""}</small>
+            <div className="hint">{(a.kinds || []).map((k) => t("red.k." + k)).join(", ")}</div>
+            <div className="admin-actions">
+              <a className="btn sm" href={"/api/leaks/red/" + a.id}>{t("red.report")}</a>
+              {may("campaign.work") && a.state === "open" ? <button type="button" className="btn ghost sm" onClick={() => window.confirm(t("red.falseAsk")) && wrong(a)}>{t("red.wrong")}</button> : null}</div></li>))}
+        {!(d.alerts || []).length ? <li className="muted">{t("red.nothing")}</li> : null}
+      </ul>
+    </div>);
+}
+
+
 export function Leaks({ t, d, busy, may, setErr, setOk, load }) {
   const [f, setF] = useState({ company: "", domains: "", supplier_of: "" });
   if (!d) return <span className="spinner" />;
@@ -375,6 +407,7 @@ export function Leaks({ t, d, busy, may, setErr, setOk, load }) {
   const work = may("campaign.work"), full = f.company.trim() && f.domains.trim();
   return (
     <>
+      <Red t={t} may={may} setErr={setErr} setOk={setOk} />
       <div className="card camp-card">
         <h3>{t("leak.h")}</h3>
         <p className="hint">{t("leak.note")}</p>

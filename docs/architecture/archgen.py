@@ -5,6 +5,7 @@
     python docs/architecture/archgen.py --summary "text"   the same, with a line for the change log
 
 OUTPUTS (docs/architecture/):
+    process.json                 the words of the business steps, renewed when their parts change (archflow.py)
     parts.json                   every part of the estate, found by code, described by DeepSeek (archparts.py)
     herkos_delivery.svg          the road from a change to production, and the security repairs
     herkos_architecture.svg      the diagram: every box names the file or container that implements it
@@ -545,7 +546,8 @@ def render_svg(f):
         y = cv.box("shodan", ex + 12, y, ew - 24, "Passive sources", [
             "Shodan (plan read from api-info), crt.sh + CertSpotter, RIPEstat, PeeringDB, public DNS",
             "CVE Radar: CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI",
-            "Leak watch: RansomLook, Have I Been Pwned (breach list), CERT Polska"], C["ext"])
+            "Leak watch and alarm watch: RansomLook, Have I Been Pwned (breach list), CERT Polska, Phishing.Database, GDELT news, Wikidata",
+            "Flaws: CISA KEV + Vulnrichment, EPSS, NVD, ENISA, BSI; endoflife.date for old versions; dnstwist makes lookalike names"], C["ext"])
         y = cv.box("mail", ex + 12, y, ew - 24, "Google Workspace s4biz.io", [
             "Gmail API: OTP, alerts, release notes, ship log, CVE plan, deal mail sweep, CRM sync"], C["ext"])
         y = cv.box("tgapi", ex + 12, y, ew - 24, "Telegram Bot API", ["bots + operator alerts"], C["ext"])
@@ -1128,6 +1130,9 @@ def main(argv=None):
         print("    %-28s %s" % (k, f["parts"]["parts"][k]["text"][:110]))
     for x in got["refused"][:5]:
         print("    [i] a sentence of the model was refused - %s" % x)
+    import archflow
+    for k in archflow.renew(f["parts"]["parts"], ask, AP.sound):
+        print("    [i] business process renewed: %s" % k)
     svg, road = render_svg(f), render_road(f)
     summary = argv[argv.index("--summary") + 1] if "--summary" in argv[:-1] else " ".join(got["lines"])
     # the version number goes INTO the white paper, so measure it first, without writing

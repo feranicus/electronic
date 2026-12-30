@@ -50,7 +50,7 @@ remains of VideoDead (the shared proxy, Loki and Grafana).
 
 <!-- PROCESS:BEGIN -->
 
-*Made from `docs/architecture/archflow.py` and `pipeline.STAGES_BY_TRACK`. Do not edit by hand.*
+*Made from `docs/architecture/archflow.py`, `process.json` and `pipeline.STAGES_BY_TRACK`. Do not edit by hand.*
 
 #### The business process - what happens to one customer
 
@@ -58,6 +58,7 @@ From a company that never heard of us to a paying customer, left to right. The s
 
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
+| **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alone comes once a day | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py` |
 | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners. or warn companies: one flaw of the CVE Radar, who shows it in a country | models read the web (Exa) and must quote the sentence | code: no quote on the company's own page, no points | `finder.py`, `people.py`, `notice.py` |
 | **2 WRITE** | up to 4 emails from a colleague's own mailbox, LinkedIn text ready to send. each country has its own rule: email, or only after a yes | no AI writes the letter: fixed words plus one fact from their page | a person approves the first texts and presses Send on LinkedIn | `writer.py`, `mailer.py`, `rules.py` |
 | **3 MEET** | a meeting is booked: one card in the Pipeline. the minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour. contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.py`, `mom_tasks.py`, `agent.py`, `agent.py` |
@@ -275,6 +276,8 @@ gate checks text fit, overlaps and placeholder leakage on every ship.
 Guide: `docs/CVE_RADAR.md`. `radar.py` ranks the 30 flaws attackers use now from five free lists (CISA, ENISA, FIRST, NIST, BSI), by code. `products.py` is the
 one table that names products: in a scan record, in CISA's list and in a Shodan search. The findings deck gets one slide with the flaws that show in the
 estate: why, what to do, how we help. The Sales campaign (`campaign/notice.py`) turns one flaw and a country into notices for the security mailboxes there.
+`sentinel.py` watches about 2,000 big companies of Europe and Angola by itself (Wikidata, GDELT news, ransomware claims, fake-site lists, lookalike names, devices
+under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `eol.py` says since when a product is out of support.
 `leaks.py` compares public claim, breach and fake-site lists with our customers once a day. A company under attack gets no normal run; `entry_point.py` answers
 "which doors were open?" from stored scans, in a process that `egress.py` lets talk to Shodan only. `contact.py` writes down what a normal run opens itself.
 
@@ -598,7 +601,8 @@ releases. No firewall changes, ever.
   sections, then the next ship publishes them. Chapter 19.3 names
   the parts that no chapter mentions yet: that list is its work.
 - **The business process** (`archflow.py`) stands on top of the diagram and in section 1.2. The stages are read from
-  `pipeline.py`. The words of the steps are written by a person: the weekly review compares them with what changed. A test
+  `pipeline.py`. The first words of a step are written by a person. When its parts change, or a new part joins, DeepSeek writes the
+  step again, code checks the words, and `process.json` keeps them; a person's edit wins again. "What is new" under it comes from the last releases. A test
   fails when a step names a file that is gone.
 - **Every version is kept.** When the white paper or a diagram changes in substance, `archgen.py` freezes
   the white paper and both diagrams in `docs/architecture/versions/vNNN_<date>/` and writes an entry at the
@@ -616,25 +620,25 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-30 17:50 UTC from git `ecc4cf1` (2026-12-30) by `docs/architecture/archgen.py`. Version v005: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2026-12-30 18:49 UTC from git `a19f7fb` (2026-12-30) by `docs/architecture/archgen.py`. Version v007: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
 | Model chain | `deepseek-v4.1-flash-1214` -> `openai-gpt-oss-120b` -> `mistral-3-14B` -> `kimi-k2.6` | `enrich._FALLBACKS` |
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
-| HTTP routes | 119 (main.py 46, campaign/api.py 25, crmgate.py 10, pipeline.py 9, leaks.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | route decorators in `webapp/backend/app` |
+| HTTP routes | 122 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
-| Backend modules | 42, and the packages campaign, deep | `webapp/backend/app` |
+| Backend modules | 43, and the packages campaign, deep | `webapp/backend/app` |
 | The judge | `typesafe-jev-1.13.0` | `jev.py` |
 | Deep pass | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day | `app/deep` |
 | UI pages | 23: Admin, Assistant, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 50 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 51 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
-| Engine files hash-verified per deploy | 32 | `ship.ENGINE_FILES` |
-| Test files | 126 | `tests/test_*.py` |
+| Engine files hash-verified per deploy | 33 | `ship.ENGINE_FILES` |
+| Test files | 127 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -659,6 +663,11 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2026-12-30** (after `a19f7fb`)
+
+- New: sentinel.py, eol.py, dnstwist
+- Purpose changed: radar.py
 
 **2026-12-30** (after `26b3c0a`)
 
@@ -690,7 +699,7 @@ releases. No firewall changes, ever.
 
 Found by code at each release. The sentence comes from DeepSeek and is checked by code, or it is the part's own first sentence.
 
-**APPLICATION (webapp/backend/app): 44**
+**APPLICATION (webapp/backend/app): 45**
 
 | Part | What it does |
 |---|---|
@@ -703,11 +712,11 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `brand.py` | White Label storage: one partner brand per user, shared by the web app and the bots. |
 | `campaign/` **new 2026-12-30** | Finds companies that can become partners, proves their people, writes, waits and listens, sending nothing before a person approves. |
 | `client_truth.py` | Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring. |
-| `crmboard.py` **new 2026-12-18** | who may use the CRM (warpdrive, crm.herkos.net), who administers it, and what they do there. |
+| `crmboard.py` **new 2026-12-18** | Holds the CRM roster and snapshot files in colt-web's /data volume, written by an administrator and the droplet agent, using taskboard's shared helpers. |
 | `crmgate.py` **new 2026-12-18** | Gates crm.herkos.net behind herkos.net sign-in using strict OpenID Connect, with Caddy checking /api/crmgate/check before every request. |
 | `daily_report.py` | Emails ALERT_EMAIL who used cybergod.ai yesterday and what they ran, reading the jobs SQLite and events.log as a background task inside colt-web. |
 | `dealmatch.py` | WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess. |
-| `dealreg.py` | deal registration: a reseller tells us about a large deal BEFORE it closes, and in return gets price protection, a discount and dedicated support on it. |
+| `dealreg.py` | Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written. |
 | `dealreg_panel.py` | Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides. |
 | `deep/` **new 2026-12-30** | Takes a second, long look at a company after the first result is on the page, with research, graph and runner. |
 | `fleet.py` | Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence. |
@@ -723,13 +732,14 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `pipeline.py` | The channel sales board for deals, stages, notes and filed mail, reusing the stage machinery and deterministic matcher from dealmatch.py. |
 | `release_notes.py` | Has the same four panel models write release notes from facts piped in by ship.py, then delivers them by Gmail API and Telegram. |
 | `security_headers.py` | Adds HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy headers inside the app instead of the shared Caddyfile. |
+| `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs. |
 | `settings.py` | Central configuration for the web app backend, read from environment variables with the same names the bots use. |
 | `shield.py` | Deterministic inline active defence for cybergod.ai that enforces HTTP-layer blocks inside colt-web without model calls. |
 | `shield_console.py` | Sends attack alerts on Telegram with buttons for auto actions, ask-first escalations and no hack-back option. |
-| `shield_panel.py` | the SAME four models, now reviewing what the shield did. |
+| `shield_panel.py` | Asks four models to review the shield's evidence, requires consensus of at least 3 of 4, clamps changes through shield_tuning.propose(), and sends one report. |
 | `shield_tuning.py` | Stores the six numeric threshold keys the model panel may propose, enforcing shield.BOUNDS on every read and clamping changes to MAX_STEP_PCT per cycle, with every write logged as an event. |
 | `ship_log.py` **new 2026-12-20** | Delivers the full ship.py console log as a file to email and Telegram, running inside colt-web where the Gmail API service account and BOT_TOKEN live. |
-| `siege.py` | Live attack feed for the public siege page - redacted at the source. |
+| `siege.py` | Feeds the public siege page from an in-memory ring buffer, truncating addresses on the way in and echoing paths only when they match the probe corpus. |
 | `slow_store.py` | Stores long-horizon scan evidence in SQLite on the persistent colt_events volume, accumulating distinct probe paths per /24 across redeploys for scoring only. |
 | `spend_watch.py` | Detects AI Serverless spend spikes against the account's own baseline using the llm_meter and the DO balance, then alerts Telegram and email. |
 | `store.py` | A tiny SQLite store for assessment history keyed by user email, holding only job metadata and deck filenames, never secrets. |
@@ -767,7 +777,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Tasks` **new 2026-12-17** | Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert. |
 | `WhiteLabel` | Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand. |
 
-**ENGINE (shodan-assessment/scripts): 42**
+**ENGINE (shodan-assessment/scripts): 43**
 
 | Part | What it does |
 |---|---|
@@ -793,6 +803,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `enrich.py` | Makes one DO-Qwen call driven by the deltas bible to turn raw findings into a report, emitting token and cost telemetry as a JSON event. |
 | `enrich_parallel.py` | Does map-reduce enrichment with an enforced coverage contract, splitting findings deterministically into shards and aggregating the results. |
 | `entry_point.py` **new 2026-12-30** | Uses stored data only to say which doors to check first after an attack, with a counter-argument and one proving and one clearing test. |
+| `eol.py` **new 2026-12-30** | Answers whether a software version is still supported using endoflife.date, loaded weekly, with no statement when data is missing. |
 | `group_discovery.py` | Finds the customer's subsidiaries from first-party evidence, such as the company's own group page, instead of a brand-token gate. |
 | `i18n/` | Translates the Python engine's templated English strings in findings/cbiq/geopol.json using the same committed de.json as the JS layer. |
 | `jev.py` **new 2026-12-30** | Answers yes/no questions with a probability as a vote while the code decides, using its own JEV_API_KEY and the llm_meter purse. |
@@ -806,7 +817,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `products.py` **new 2026-12-30** | The one table that names products in a scan record, in CISA's list, and in a Shodan search, used by shodan_recon, radar.py and the Sales campaign. |
 | `proteus.py` | Turns a partner's own PowerPoint into a theme for our artifacts, extracting brand colours, fonts and images from the file. |
 | `psl.py` | Finds the registrable domain (eTLD+1) from the official public suffix list or a committed structural rule, which is what same owner means. |
-| `radar.py` **new 2026-12-30** | Lists the 30 flaws that matter today and which of them our eyes can see from outside, with arithmetic points and no model ranking anything. |
+| `radar.py` **new 2026-12-30** | radar.py lists the 30 flaws that matter today and which our eyes can see from outside. |
 | `report5/` **new 2026-12-19** | Builds Report 5 on PKI, crypto exposure and quantum readiness from already-fetched Shodan banners, with deterministic severity, score and euro figures. |
 | `run_assessment.py` | Runs one command, the full autonomous pipeline with no LLM in the data path, from seed to findings to three Colt decks. |
 | `run_log.py` | Turns the raw engine log into a document the assessed company may read, keeping phases and refusals and removing operator email, paths, cost ledger and token counts. |
@@ -844,12 +855,13 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 |---|---|
 | `typesafe-jev-1.13.0` **new 2026-12-30** | Answers yes/no questions with a probability as a vote, abstains between SURE and its opposite, uses JEV_API_KEY, asks llm_meter before and tells it after, and never raises. |
 
-**LIBRARIES WE BUILD ON: 14**
+**LIBRARIES WE BUILD ON: 15**
 
 | Part | What it does |
 |---|---|
 | `certifi` | Python library certifi, version 2026.10.19, used by the assessment engine. |
 | `cryptography` | Python library cryptography, version 51.0.1, used by the assessment engine. |
+| `dnstwist` **new 2026-12-30** | dnstwist is a Python library, version 20250130, used by the web application. |
 | `fastapi` | Python library fastapi, version 0.141.1, used by the web application. |
 | `google-auth` | Python library google-auth, version 2.62.0, used by the web application. |
 | `itsdangerous` | Python library itsdangerous, version 2.2.0, used by the web application. |
@@ -875,7 +887,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `go-rebuild.yml` **new 2026-12-24** | Rebuilds Go services with a fixed Go on a GitHub runner using the pins in deploy/critfix/agent.py REBUILDS, and critfix on the droplet downloads, checks, scans and rehearses the result. |
 | `pipeline.yml` | Runs the one pipeline gate, build once, scan the artifact, staging, production, with CI orchestrating the repo's scripts and the approval as its own job. |
 | `provision-patchwatch.yml` | Sets up and refreshes the droplet auto-patcher from the repo, with secrets only as encrypted GitHub Actions secrets, in its own lane and no manual approval gate. |
-| `security.yml` | Security. |
+| `security.yml` | security.yml is the Security workflow. |
 | `uptime.yml` | Runs external uptime monitoring on GitHub Actions, off the droplet, and emails the repo owner on a failed run. |
 
 ### 19.3 For the weekly review

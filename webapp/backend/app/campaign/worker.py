@@ -5,6 +5,7 @@
     every minute   one company further: check it, or find its people, or write its letters
     every 10 min   new names, when few are left
     every day      leak watch (leaks.py), when somebody is watched
+    every 10 min   the alarm watch (sentinel.py): news every hour, the other lists every day
     every 6 hours  the CVE Radar (radar.py), also when no campaign runs: the reports read the same file
 
 It starts with the web server and stops with it. CAMPAIGN_WORKER=0 keeps it off. On the staging
@@ -101,6 +102,12 @@ def radar_now():
     _radar["t"].start()
 
 
+def sentinel_now():
+    """The big companies of Europe and Angola, watched by itself (sentinel.py). It has its own thread and its own clocks."""
+    from .. import sentinel
+    sentinel.tick()
+
+
 def tick(now=None):
     now = now or time.time()
     _state["beat"] = now
@@ -108,6 +115,8 @@ def tick(now=None):
         _safe("the CVE radar", radar_now)
         from .. import leaks
         _safe("leak watch", leaks.daily)
+    if _due("sentinel", 600, now):
+        _safe("the alarm watch", sentinel_now)
     running = store.rows("SELECT * FROM sc_campaigns WHERE state='running' ORDER BY created")
     boxes = sorted({r["sender"] for r in store.rows("SELECT DISTINCT sender FROM sc_msgs WHERE channel='email' AND sent>?", now - 120 * 86400)})
     for b in boxes:

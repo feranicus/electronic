@@ -2,6 +2,90 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v007 - 2026-12-30 18:49 UTC (git `a19f7fb`)
+
+Files: [`versions/v007_2026-12-30/`](versions/v007_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+Compared with v006_2026-12-30.
+
+**White paper**
+
+- **19.2 Every part**: 9 lines added, 9 removed
+  - added: | `crmboard.py` **new 2026-12-18** | Holds the CRM roster and snapshot files in colt-web's /data volume, written by an administrator and the droplet agent, using taskboard's shared helpers. |
+  - added: | `dealreg.py` | Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written. |
+  - added: | `sentinel.py` **new 2026-12-30** | Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs. |
+  - added: | `shield_panel.py` | Asks four models to review the shield's evidence, requires consensus of at least 3 of 4, clamps changes through shield_tuning.propose(), and sends one report. |
+  - added: | `siege.py` | Feeds the public siege page from an in-memory ring buffer, truncating addresses on the way in and echoing paths only when they match the probe corpus. |
+  - added: | `eol.py` **new 2026-12-30** | Answers whether a software version is still supported using endoflife.date, loaded weekly, with no statement when data is missing. |
+  - added: | `radar.py` **new 2026-12-30** | radar.py lists the 30 flaws that matter today and which our eyes can see from outside. |
+  - added: | `dnstwist` **new 2026-12-30** | dnstwist is a Python library, version 20250130, used by the web application. |
+  - added: | `security.yml` | security.yml is the Security workflow. |
+  - removed: | `crmboard.py` **new 2026-12-18** | who may use the CRM (warpdrive, crm.herkos.net), who administers it, and what they do there. |
+  - removed: | `dealreg.py` | deal registration: a reseller tells us about a large deal BEFORE it closes, and in return gets price protection, a discount and dedicated support on it. |
+  - removed: | `sentinel.py` **new 2026-12-30** | watches the big companies of Europe and Angola by itself and raises the alarm. |
+  - removed: | `shield_panel.py` | the SAME four models, now reviewing what the shield did. |
+  - removed: | `siege.py` | Live attack feed for the public siege page - redacted at the source. |
+  - removed: | `eol.py` **new 2026-12-30** | is this version still supported by its maker? |
+  - removed: | `radar.py` **new 2026-12-30** | the 30 flaws that matter in the world today, and which of them our eyes can see from outside. |
+  - removed: | `dnstwist` **new 2026-12-30** | Python library dnstwist, version 20250130, used by the web application. |
+  - removed: | `security.yml` | Security. |
+
+**Diagrams**
+
+- **architecture diagram**: 26 text lines changed
+
+## v006 - 2026-12-30 18:28 UTC (git `a19f7fb`)
+
+Files: [`versions/v006_2026-12-30/`](versions/v006_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Alarm watch: big companies of Europe and Angola are watched by themselves, RED ALERT by Telegram and email. Vulnrichment, endoflife.date and dnstwist joined. The business steps and the news on the picture renew themselves at each release.
+
+Compared with v005_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 119 (main.py 46, campaign/api.py 25, crmgate.py 10, pipeline.py 9, leaks.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 122 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| Backend modules | 42, and the packages campaign, deep | 43, and the packages campaign, deep |
+| Engine modules | 50 (+22 self-tests) | 51 (+22 self-tests) |
+| Engine files hash-verified per deploy | 32 | 33 |
+| Test files | 126 | 127 |
+
+**White paper**
+
+- **1.2 The business process**: 2 lines added, 1 removed
+  - added: *Made from `docs/architecture/archflow.py`, `process.json` and `pipeline.STAGES_BY_TRACK`. Do not edit by hand.*
+  - added: | **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alo...
+  - removed: *Made from `docs/architecture/archflow.py` and `pipeline.STAGES_BY_TRACK`. Do not edit by hand.*
+- **5.5a CVE Radar and leak watch**: 2 lines added, 0 removed
+  - added: `sentinel.py` watches about 2,000 big companies of Europe and Angola by itself (Wikidata, GDELT news, ransomware claims, fake-site lists, lookalike names, devices
+  - added: under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `eol.py` says since when a product is out of support.
+- **17. Keeping this current**: 2 lines added, 1 removed
+  - added: `pipeline.py`. The first words of a step are written by a person. When its parts change, or a new part joins, DeepSeek writes the
+  - added: step again, code checks the words, and `process.json` keeps them; a person's edit wins again. "What is new" under it comes from the last releases. A test
+  - removed: `pipeline.py`. The words of the steps are written by a person: the weekly review compares them with what changed. A test
+- **19.1 What changed, release by release**: 3 lines added, 0 removed
+  - added: **2026-12-30** (after `a19f7fb`)
+  - added: - New: sentinel.py, eol.py, dnstwist
+  - added: - Purpose changed: radar.py
+- **19.2 Every part**: 7 lines added, 4 removed
+  - added: **APPLICATION (webapp/backend/app): 45**
+  - added: | `sentinel.py` **new 2026-12-30** | watches the big companies of Europe and Angola by itself and raises the alarm. |
+  - added: **ENGINE (shodan-assessment/scripts): 43**
+  - added: | `eol.py` **new 2026-12-30** | is this version still supported by its maker? |
+  - added: | `radar.py` **new 2026-12-30** | the 30 flaws that matter in the world today, and which of them our eyes can see from outside. |
+  - added: **LIBRARIES WE BUILD ON: 15**
+  - added: | `dnstwist` **new 2026-12-30** | Python library dnstwist, version 20250130, used by the web application. |
+  - removed: **APPLICATION (webapp/backend/app): 44**
+  - removed: **ENGINE (shodan-assessment/scripts): 42**
+  - removed: | `radar.py` **new 2026-12-30** | Lists the 30 flaws that matter today and which of them our eyes can see from outside, with arithmetic points and no model ranking anything. |
+  - removed: **LIBRARIES WE BUILD ON: 14**
+
+**Diagrams**
+
+- **architecture diagram**: new box '0 WATCH THE WORLD'; 173 text lines changed
+
 ## v005 - 2026-12-30 17:50 UTC (git `ecc4cf1`)
 
 Files: [`versions/v005_2026-12-30/`](versions/v005_2026-12-30/HERKOS_ARCHITECTURE.md)

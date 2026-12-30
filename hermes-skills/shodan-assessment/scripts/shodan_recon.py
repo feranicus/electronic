@@ -246,6 +246,7 @@ import email_auth
 import cert_intel
 import naming
 import active_probe
+import eol
 import kev
 import products
 import radar
@@ -2556,7 +2557,7 @@ def classify_all(m):
     out = [first]
     ssl = m.get("ssl") or {}
     on = [str(v) for v in (ssl.get("versions") or []) if not str(v).startswith("-")]
-    if _iis_eol(m): out.append(("HIGH", "eol_software"))
+    if _iis_eol(m) or eol.hit(m): out.append(("HIGH", "eol_software"))
     if m.get("vulns"): out.append(("HIGH", "vuln_tagged"))
     if any(v in ("TLSv1", "TLSv1.0", "SSLv3", "SSLv2", "TLSv1.1") for v in on):
         out.append(("MEDIUM", "legacy_tls"))
@@ -3856,6 +3857,8 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             ev = f"{ip}:{m.get('port')}  {pf}".strip()
             if vs: ev += "  vulns:" + ",".join(sorted(vs, key=lambda c: not kev.row(c))[:3])
             if _note: ev += "  (%s)" % _note
+            _end = eol.hit(m) if ft == "eol_software" else None
+            if _end: ev += "  (%s %s, support ended %s)" % _end
             if _old(m): ev += "  last seen %s, confirm" % _old(m)
             b.setdefault("holders", set()).add(str(m.get("org") or m.get("isp") or ""))
             if pf: b.setdefault("pips", {}).setdefault(pf, set()).add(ip)

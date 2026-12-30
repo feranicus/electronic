@@ -1740,5 +1740,87 @@
     "old": false
    }
   ]
+ },
+ "red": {
+  "on": true,
+  "companies": 1834,
+  "countries": 33,
+  "alerts": [
+   {
+    "id": "sa-1",
+    "name": "Volta Strom S.A.",
+    "country": "PL",
+    "level": "RED",
+    "kinds": [
+     "wave",
+     "news",
+     "claim"
+    ],
+    "why": [
+     "31"
+    ],
+    "ts": 1798600000,
+    "state": "open"
+   },
+   {
+    "id": "sa-2",
+    "name": "Acme Banco",
+    "country": "AO",
+    "level": "WARNING",
+    "kinds": [
+     "exposure",
+     "breach"
+    ],
+    "why": [],
+    "ts": 1798500000,
+    "state": "open"
+   },
+   {
+    "id": "sa-3",
+    "name": "Kiosk",
+    "country": "DE",
+    "level": "WARNING",
+    "kinds": [
+     "lookalike"
+    ],
+    "why": [],
+    "ts": 1798400000,
+    "state": "false"
+   }
+  ],
+  "sources": [
+   {
+    "name": "companies",
+    "ok": false
+   },
+   {
+    "name": "news",
+    "ok": true
+   },
+   {
+    "name": "claim",
+    "ok": false
+   },
+   {
+    "name": "fakes",
+    "ok": true
+   },
+   {
+    "name": "phishing",
+    "ok": false
+   },
+   {
+    "name": "breach",
+    "ok": false
+   },
+   {
+    "name": "exposure",
+    "ok": false
+   },
+   {
+    "name": "lookalike",
+    "ok": false
+   }
+  ]
  }
 }

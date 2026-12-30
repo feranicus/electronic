@@ -41,7 +41,7 @@ import Sidebar from "../src/components/Sidebar.jsx";
 // the shape that fails at execution rather than at compile time.
 import Admin from "../src/pages/Admin.jsx";
 import Pipeline from "../src/pages/Pipeline.jsx";
-import Campaign, { Today, Camps, Radar, Leaks, Companies, People, Texts, Desk, Replies, Rules } from "../src/pages/Campaign.jsx";
+import Campaign, { Today, Camps, Radar, Leaks, Red, Companies, People, Texts, Desk, Replies, Rules } from "../src/pages/Campaign.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
 import { TasksView } from "../src/pages/Tasks.jsx";
@@ -109,6 +109,7 @@ function CampToday() { const [, , t] = useT(); return <Today {...campProps(t)} /
 function CampCamps() { const [, , t] = useT(); return <Camps {...campProps(t, CAMP.radar)} flaw={CAMP.radar.rows[0].cve + "|" + CAMP.radar.rows[0].key} />; }
 function CampRadar() { const [, , t] = useT(); return <Radar {...campProps(t, CAMP.radar)} />; }
 function CampLeaks() { const [, , t] = useT(); return <Leaks {...campProps(t, CAMP.leaks)} />; }
+function CampRed() { const [, , t] = useT(); return <Red {...campProps(t, null)} first={CAMP.red} />; }
 function CampCompanies() { const [, , t] = useT(); return <Companies {...campProps(t, CAMP.companies)} />; }
 function CampPeople() { const [, , t] = useT(); return <People {...campProps(t, CAMP.people)} />; }
 function CampTexts() { const [, , t] = useT(); return <Texts {...campProps(t, CAMP.messages)} />; }
@@ -119,7 +120,7 @@ function CampRules() { const [, , t] = useT(); return <Rules {...campProps(t, CA
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
                 WhiteLabel, KaneoTab, CrmTab, Perseus,
-                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks };
+                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 

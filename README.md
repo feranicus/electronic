@@ -49,7 +49,7 @@ The rules the engine never breaks are the reason the reports can be trusted:
   never pulls somebody else's servers into a customer's report.
 - **No invented identifiers.** A CVE that is not in the raw scan evidence is stripped before it
   reaches a slide, and the removal is logged.
-- **CVE Radar, security notices, leak watch:** `docs/CVE_RADAR.md`.
+- **CVE Radar, security notices, leak watch, alarm watch (RED ALERT):** `docs/CVE_RADAR.md`.
 - **No scan, no login, no attack.** Public sources and the company's public website, under our own name.
 
 ## How Perseus works

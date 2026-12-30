@@ -22,6 +22,7 @@ stamp, and it fails the build if:
     widens over time as paths are reused;
   * the allowlist grows without this test being updated.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -239,6 +240,44 @@ def test_the_service_account_keys_are_not_in_the_repository():
     leaked = [f for f in tracked
               if f.endswith("_sa.json") or re.match(r"colt-bots-[0-9a-f]+\.json$", f)]
     assert not leaked, "a service-account key is TRACKED in a public repository: %s" % leaked
+
+
+# gitleaks 8.24.3, rule `generic-api-key`, as it stands in its default config. PR #41 (30 Dec 2026) was red for a test
+# value beside a variable named ..._API_KEY, and the laptop had said green: this rule was not looked at here.
+GENERIC = re.compile(r"""(?i)[\w.-]{0,50}?(?:access|auth|api|credential|creds|key|passw(?:or)?d|secret|token)(?:[ \t\w.-]{0,20})[\s'"]{0,3}"""
+                     r"""(?:=|>|:{1,3}=|\|\||:|=>|\?=|,)[\x60'"\s=]{0,5}([\w.=-]{10,150}|[a-z0-9][a-z0-9+/]{11,}={0,3})(?:[\x60'"\s;]|\\[nr]|$)""")
+
+
+# Values the real scanner has let through for weeks (its own word lists do that): invented tokens of tests, a word in Italian.
+PASSED = {"34511351b032", "557e105e0b4e", "705643b3dd26", "859a8a288ae5", "aff9a41e4f1c", "e770de6260bf"}
+
+
+def generic_hits(text):
+    """What that rule would report: a value of 10 letters or more, a digit in it, entropy from 3.5."""
+    import math
+    out = []
+    for m in GENERIC.finditer(text):
+        v = m.group(1)
+        if re.search(r"\d", v) and -sum(v.count(c) / len(v) * math.log2(v.count(c) / len(v)) for c in set(v)) >= 3.5:
+            if hashlib.sha256(v.encode()).hexdigest()[:12] not in PASSED:
+                out.append((text[:m.start()].count("\n") + 1, v[:4] + "..."))
+    return out
+
+
+def test_no_tracked_file_trips_the_generic_rule():
+    probe = "monkeypatch.setenv(\"SHODAN_API_" + "KEY\", \"q1-" + "placeholder\")"
+    assert generic_hits(probe), "the copy of the rule sees what stopped PR #41"
+    out = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True, timeout=60).stdout.decode("utf-8", "replace").split("\0")
+    if not any(out):
+        pytest.skip("no git here: the scanner itself runs on GitHub")
+    skip, bad = {os.path.normpath(p) for p in allowlisted_paths()}, []
+    for f in out:
+        p = os.path.join(ROOT, f)
+        if not f or os.path.normpath(f) in skip or f.endswith(("README.md", ".env.example", ".svg", ".png", ".docx", ".pptx", "package-lock.json")) or not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            bad += ["%s:%d %s" % (f, n, v) for n, v in generic_hits(fh.read())]
+    assert not bad, "\n".join(bad[:20])
 
 
 def test_NO_tracked_file_trips_the_scanner_unless_it_is_allowlisted():

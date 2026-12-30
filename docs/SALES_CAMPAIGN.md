@@ -37,7 +37,7 @@ the normal backup carries them.
 
 | Way | Countries today | What happens |
 |---|---|---|
-| email at once | GB IE FR SE FI EE LT BG US TH | up to four emails, day 0, 5 and 12 |
+| email at once | GB IE FR SE FI EE LT BG US TH AO | up to four emails, day 0, 5 and 12 |
 | company address first | BE NO PT KE NG SA AE | only the general address |
 | one question first | ZA IL | one short question, nothing without a yes |
 | only after a yes | all others, for example DE AT CH NL IT ES PL | no email. LinkedIn without an offer, and the page `/partner-news` |

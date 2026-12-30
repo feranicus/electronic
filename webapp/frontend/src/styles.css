@@ -1423,6 +1423,7 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .camp-card .tag{padding:3px 8px;font-size:11px;font-weight:600}
 .camp-card .tag.ok{color:var(--green);border-color:var(--green-f);background:var(--green-l)}
 .camp-card .tag.warn{color:#92400E;border-color:var(--line2);background:var(--navy)}
+.camp-card .tag.bad{color:var(--red);border-color:var(--red);background:var(--red-l);font-weight:700}
 .camp-card .tag.muted{color:var(--mut);background:var(--navy)}
 .camp-n{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--cta-l);color:var(--cta);font-size:11px;font-weight:700}
 .camp-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0}

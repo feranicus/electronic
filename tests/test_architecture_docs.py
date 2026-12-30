@@ -274,8 +274,8 @@ def test_the_business_process_stands_on_top_with_every_step_and_documenso_by_nam
     import archflow
     pic = _pictured()
     assert pic.index("THE BUSINESS PROCESS") < pic.index("STEP 6 IN DETAIL") < pic.index("PRODUCTION DROPLET")
-    for _, _, steps in archflow.BANDS:
-        assert len(steps) == 9
+    for _, _, steps in archflow.bands():
+        assert len(steps) >= 9
         for t, lines, ai, who, _, _ in steps:
             assert t in pic and lines and ai and who, t
     assert "DOCUMENSO, sign.herkos.net" in pic and "DOCUMENSO - signing" in pic
@@ -296,7 +296,7 @@ def test_the_stages_are_the_process_map_word_for_word():
 
 def test_every_file_the_process_names_exists():
     import archflow
-    missing = [p for _, _, steps in archflow.BANDS for s in steps for p in s[5] if not os.path.isfile(os.path.join(ROOT, p))]
+    missing = [p for _, _, steps in archflow.bands() for s in steps for p in s[5] if not os.path.exists(os.path.join(ROOT, p))]
     assert not missing, missing
 
 
@@ -305,3 +305,81 @@ def test_the_white_paper_carries_the_same_process():
     md = open(archgen.MD, encoding="utf-8").read()
     assert archflow.md(F).split("\n") == (archflow.B1 + md.split(archflow.B1, 1)[1].split(archflow.E1, 1)[0]
                                           + archflow.E1).replace("\r\n", "\n").split("\n")
+
+
+# ---------------------------------------------------------------- the business steps renew themselves (30 Dec 2026)
+def _flow(tmp_path, digest="1", more=()):
+    import archflow as F
+    ps = {f: {"path": f, "digest": digest, "text": "Does the work of this file for the customer.", "since": ""} for b in F.BANDS for s in b[2] for f in s[5]}
+    ps.update({p: {"path": p, "digest": "n", "text": t, "since": "2027-01-02"} for p, t in more})
+    return F, ps, str(tmp_path / "process.json")
+
+
+def test_a_step_is_written_again_when_its_parts_change_and_only_then(tmp_path):
+    F, ps, store = _flow(tmp_path)
+    asked = []
+
+    def ask(prompt):
+        asked.append(prompt)
+        return {"lines": ["Now a robot calls the partner and asks for a day.", "The meeting stands in the calendar of both."]}
+    assert F.renew(ps, ask, AP.sound, store) == [] and not asked, "the first run keeps the words of a person"
+    assert F.bands(store)[0][2][1][1] == F.CUSTOMER[2][1][1]
+    before = open(store, "rb").read()
+    assert F.renew(ps, ask, AP.sound, store) == [] and not asked and open(store, "rb").read() == before, "no churn"
+    f = F.CUSTOMER[2][3][5][0]
+    ps[f] = dict(ps[f], digest="2")
+    assert F.renew(ps, None, AP.sound, store) == [], "without a model the old words stay"
+    got = F.renew(ps, ask, AP.sound, store)
+    assert "customer: " + F.CUSTOMER[2][3][0] in got and "robot" in F.bands(store)[0][2][3][1][0]
+    assert F.renew(ps, ask, AP.sound, store) == []
+
+
+@pytest.mark.parametrize("lines", [["one line that is alone here"], ["See https://evil.example now", "and a second line here"], ["It saves 4711 hours a year.", "and a second line here"], []])
+def test_bad_words_never_reach_the_picture(tmp_path, lines):
+    F, ps, store = _flow(tmp_path)
+    F.renew(ps, None, AP.sound, store)
+    ps = {k: dict(v, digest="2") for k, v in ps.items()}
+    assert F.renew(ps, lambda p: {"lines": lines}, AP.sound, store) == []
+    assert [s[1] for s in F.bands(store)[0][2]] == [s[1] for s in F.CUSTOMER[2]]
+
+
+def test_a_new_part_finds_its_step_by_itself(tmp_path):
+    F, ps, store = _flow(tmp_path)
+    F.renew(ps, None, AP.sound, store)
+    new, room, odd = F.APP + "phonecall.py", F.APP + "cleaner.py", F.APP + "odd.py"
+    _, ps, _ = _flow(tmp_path, more=((new, "Calls a partner."), (room, "Cleans old logs."), (odd, "Something.")))
+    step = "customer: " + F.CUSTOMER[2][3][0]
+
+    def ask(prompt):
+        if "NEW PARTS" in prompt:
+            return {"parts": {new: step, room: "none", odd: "a step nobody knows", "../../etc/passwd": step}}
+        return {"lines": ["A partner gets a call from us.", "A day for the meeting is found."]}
+    assert F.renew(ps, ask, AP.sound, store) == [step]
+    b = F.bands(store)[0][2]
+    assert new in b[3][5] and "call" in b[3][1][0] and not any(room in s[5] or odd in s[5] for s in b)
+    assert set(F._load(store)["placed"]) == {new, room}
+
+
+def test_the_words_of_a_person_win_again_when_he_edits_a_step(tmp_path, monkeypatch):
+    F, ps, store = _flow(tmp_path)
+    F.renew(ps, None, AP.sound, store)
+    F.renew({k: dict(v, digest="2") for k, v in ps.items()}, lambda p: {"lines": ["Words of a model stand here.", "And here a second line."]}, AP.sound, store)
+    assert "model" in F.bands(store)[0][2][3][1][0]
+    s = F.CUSTOMER[2][3]
+    mine = (F.CUSTOMER[0], F.CUSTOMER[1], F.CUSTOMER[2][:3] + [(s[0], ["edited by a person"]) + s[2:]] + F.CUSTOMER[2][4:])
+    monkeypatch.setattr(F, "CUSTOMER", mine)
+    monkeypatch.setattr(F, "BANDS", (mine, F.ASSESSMENT))
+    assert F.bands(store)[0][2][3][1] == ["edited by a person"]
+
+
+def test_the_picture_shows_what_is_new_and_the_alarm_watch():
+    f = archgen.measure()
+    f["parts"] = {"parts": {}, "history": [{"date": "2027-01-02", "after": "", "lines": ["A new watch looks after big companies."], "new": [], "changed": [], "gone": []}]}
+    svg = archgen.render_svg(f)
+    import archflow
+    f2 = {"parts": {"parts": {"app:w.py": {"text": "Watches the gate."}}, "history": [{"date": "2027-01-02", "lines": ["New: w.py"], "new": ["app:w.py"]}]}}
+    assert archflow.news(f2) == [("2027-01-02", "w.py: Watches the gate.")]
+    assert "WHAT IS NEW" in svg and "A new watch looks after big companies." in svg and "WATCH THE WORLD" in svg
+    src = open(os.path.join(ROOT, "docs", "architecture", "archgen.py"), encoding="utf-8").read()
+    main = src[src.index("def main("):]
+    assert main.index("archflow.renew(") < main.index("render_svg(f), render_road(f)"), "renewed after the picture was drawn is one release late"

@@ -286,6 +286,27 @@ def build_router(view, work, boss=None, hosts_of=lambda user, company: []):
                 "sources": [{"name": n, "url": u, "asked": (src.get(n) or {}).get("asked") or 0, "ok": bool((src.get(n) or {}).get("ok")), "n": (src.get(n) or {}).get("n") or 0,
                              "old": n == "RansomLook" and bool((src.get(n) or {}).get("newest")) and now - src[n]["newest"] > OLD_S} for n, u in SOURCES.items()]}
 
+    @r.get("/red")
+    def red(user=Depends(view)):
+        """The alarm watch belongs to one house: other organisations on the platform do not see whom it found."""
+        from . import sentinel
+        return sentinel.board() if db.org_of(user) == sentinel.ORG else {"on": False, "alerts": [], "sources": [], "companies": 0, "countries": 0}
+
+    @r.get("/red/{i}")
+    def red_report(i: str, user=Depends(view)):
+        from fastapi.responses import Response
+        from . import sentinel
+        p = (sentinel.page_of(i) if db.org_of(user) == sentinel.ORG else None) or no("not found", 404)
+        name = "Warning_%s.html" % (re.sub(r"[^A-Za-z0-9]+", "_", p["name"])[:40].strip("_") or "report")
+        return Response(p["report"], media_type="text/html; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+    @r.post("/red/{i}/false")
+    def red_false(i: str, user=Depends(work)):
+        from . import sentinel
+        if db.org_of(user) != sentinel.ORG or not sentinel.false_alarm(i, user):
+            no("not found", 404)
+        return {"ok": True}
+
     @r.post("/watch")
     def add(q: WatchReq, user=Depends(work)):
         name = " ".join(q.company.split())[:120]

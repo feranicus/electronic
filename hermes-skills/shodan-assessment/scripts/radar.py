@@ -5,6 +5,7 @@
     FIRST EPSS      how likely an attack is in the next 30 days                          free, no key
     NIST NVD        affected versions, severity                                          free, no key, 5 questions in 30 s
     BSI CERT-Bund   German warnings, by product                                          free RSS, no key
+    CISA Vulnrichment  can the attack run by itself, does it give full control           CC0, no key
 
 NO MODEL RANKS ANYTHING. The points are arithmetic and stand beside each row (`why`). A source that did not answer is
 named in `sources`; the last good copy is used and its date is shown. Nothing here asks the assessed company anything.
@@ -32,6 +33,7 @@ EUVD = "https://euvdservices.enisa.europa.eu/api/exploitedvulnerabilities"
 EPSS = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 NVD = "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId="
 BSI = "https://wid.cert-bund.de/content/public/securityAdvisory/rss"
+ADP = "https://raw.githubusercontent.com/cisagov/vulnrichment/develop/%s/%sxxx/%s.json"
 UA = "Herkos-Radar/1.0 (+https://herkos.net)"
 TOP, PER_PRODUCT, MAX_AGE_S, NVD_GAP_S = 30, 2, 6 * 3600, 6.5
 _CVE = re.compile(r"CVE-\d{4}-\d{4,7}")
@@ -103,6 +105,22 @@ def read_nvd(d, cve):
     return {"cvss": score, "ranges": out[:200]}
 
 
+def read_adp(d):
+    """{'auto': bool, 'total': bool} from CISA's own enrichment of one CVE, or None. "poc" and "partial" are no plus."""
+    for c in ((d or {}).get("containers") or {}).get("adp") or []:
+        for m in c.get("metrics") or []:
+            o = m.get("other") or {}
+            if o.get("type") == "ssvc":
+                v = {k.lower(): str(x).lower() for r in (o.get("content") or {}).get("options") or [] if isinstance(r, dict) for k, x in r.items()}
+                return {"auto": v.get("automatable") == "yes", "total": v.get("technical impact") == "total"}
+    return None
+
+
+def adp_url(cve):
+    _c, year, n = cve.split("-")
+    return ADP % (year, n[:-3] or "0", cve)
+
+
 # ---------------------------------------------------------------- the ranking. PURE arithmetic.
 def _link(row):
     """The vendor's own page. CISA writes it first in the notes; its own pages and NVD are no repair guide."""
@@ -112,17 +130,19 @@ def _link(row):
     return ""
 
 
-def points(age, ransom, epss, eu, visible, bsi):
+def points(age, ransom, epss, eu, visible, bsi, adp=None):
     """(points, [why]) of 100. New and visible beats old and hidden."""
-    new = 35 if age <= 14 else 28 if age <= 45 else 18 if age <= 120 else 9 if age <= 365 else 0
+    adp = adp or {}
+    new = 30 if age <= 14 else 24 if age <= 45 else 15 if age <= 120 else 8 if age <= 365 else 0
     got = [(new, "used by attackers since %d days" % age if age < 9999 else "date not known"), (15 if ransom else 0, "used by ransomware groups"),
-           (round(20 * epss), "%d %% chance of an attack in the next 30 days (EPSS)" % round(100 * epss)),
+           (round(15 * epss), "%d %% chance of an attack in the next 30 days (EPSS)" % round(100 * epss)),
            (5 if eu else 0, "also on the European list (ENISA)"), (20 if visible else 0, "can be seen from outside"),
-           (5 if bsi else 0, "the BSI warns about this product now")]
+           (5 if bsi else 0, "the BSI warns about this product now"), (5 if adp.get("auto") else 0, "the attack can run by itself (CISA)"),
+           (5 if adp.get("total") else 0, "it gives full control (CISA)")]
     return sum(n for n, _ in got), [w for n, w in got if n]
 
 
-def rank(kev_rows, eu, epss, bsi, nvd, today):
+def rank(kev_rows, eu, epss, bsi, nvd, today, adp=None, most=TOP):
     """The 30 rows. At most 2 of one product, so one bad week of one vendor does not hide the rest."""
     rows = []
     for cve in sorted(set(kev_rows) | set(eu)):
@@ -132,19 +152,19 @@ def rank(kev_rows, eu, epss, bsi, nvd, today):
         d = _day(k["dateAdded"] if k else e.get("since"))
         warned = next((b for b in bsi if p and p.seen.search(b[0])), None)
         n, why = points((today - d).days if d else 9999, bool(k) and str(k.get("knownRansomwareCampaignUse")).lower() == "known",
-                        float(epss.get(cve) or 0), bool(e), bool(p and p.find), bool(warned))
+                        float(epss.get(cve) or 0), bool(e), bool(p and p.find), bool(warned), (adp or {}).get(cve))
         text = " ".join(str(k["shortDescription"] if k else e.get("text") or "").split())
         rows.append({"cve": cve, "vendor": vendor, "product": name or (p.name if p else ""), "key": p.key if p else "",
                      "name": p.name if p else ("%s %s" % (vendor, name)).strip(), "group": p.group if p else "Other",
                      "visible": bool(p and p.find), "since": str(d or ""), "score": n, "why": why, "text": text[:600],
                      "ransomware": "used by ransomware groups" in why, "epss": round(float(epss.get(cve) or 0), 4), "eu": bool(e),
-                     "link": _link(k) or e.get("link") or "", "bsi": warned[1] if warned else "",
+                     "link": _link(k) or e.get("link") or "", "bsi": warned[1] if warned else "", "auto": bool(((adp or {}).get(cve) or {}).get("auto")), "total": bool(((adp or {}).get(cve) or {}).get("total")),
                      "cvss": (nvd.get(cve) or {}).get("cvss") or e.get("cvss"), "ranges": (nvd.get(cve) or {}).get("ranges") or []})
     rows.sort(key=lambda r: (-r["score"], r["since"] and -int(r["since"].replace("-", "")), r["cve"]))
     out, per = [], {}
     for r in rows:
         k = r["key"] or r["name"]
-        if per.get(k, 0) < PER_PRODUCT and len(out) < TOP:
+        if per.get(k, 0) < PER_PRODUCT and len(out) < most:
             per[k] = per.get(k, 0) + 1
             out.append(r)
     return out
@@ -196,10 +216,23 @@ def refresh(get=None, now=None, nvd=True, sleep=time.sleep, force=False):
     take("EPSS", lambda: {c: v for c, v in read_epss(ask(EPSS)).items() if c in want})
     take("BSI", lambda: read_bsi(ask(BSI)))
     have = {c: v for c, v in (raw.get("NVD") or {}).items()}
+    adp = dict(raw.get("ADP") or {})
     today = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).date()
 
     def ranked():
-        return rank(cves, raw.get("ENISA") or {}, raw.get("EPSS") or {}, raw.get("BSI") or [], have, today)
+        return rank(cves, raw.get("ENISA") or {}, raw.get("EPSS") or {}, raw.get("BSI") or [], have, today, adp)
+    # CISA's enrichment is one small file for each flaw: asked for the 60 that lead without it, then ranked again.
+    bad = 0
+    lead = rank(cves, raw.get("ENISA") or {}, raw.get("EPSS") or {}, raw.get("BSI") or [], have, today, adp, 60)
+    for r in (x for x in lead if x["cve"] not in adp):
+        try:
+            adp[r["cve"]] = read_adp(json.loads(ask(adp_url(r["cve"])))) or {"auto": False, "total": False}
+        except Exception:
+            bad += 1
+            if bad > 8:
+                break
+    if lead:
+        src["Vulnrichment"] = {"ok": bad <= 8, "date": day}
     rows = ranked()
     if nvd and rows:
         bad = 0
@@ -219,6 +252,7 @@ def refresh(get=None, now=None, nvd=True, sleep=time.sleep, force=False):
     if not rows:
         return old
     raw["NVD"] = {r["cve"]: have[r["cve"]] for r in rows if r["cve"] in have}
+    raw["ADP"] = {r["cve"]: adp[r["cve"]] for r in lead if r["cve"] in adp}
     d = {"at": now, "date": day, "rows": rows, "sources": src, "raw": raw, "known": len(cves), "full": bool(nvd)}
     _save(d)
     return d

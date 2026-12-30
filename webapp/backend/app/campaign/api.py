@@ -370,7 +370,7 @@ def build_router(view, work, start, rule):
     def rules_page(user=Depends(view)):
         org = store.org_of(user)
         ch = {x["code"]: x for x in store.rows("SELECT * FROM sc_countries")}
-        return {"countries": [dict({"code": c, "name": n, "door": rules.door_of(c, store.doors())}, by=(ch.get(c) or {}).get("by", ""), note=(ch.get(c) or {}).get("note", ""), ts=(ch.get(c) or {}).get("ts", 0))
+        return {"countries": [dict({"code": c, "name": n, "door": rules.door_of(c, store.doors())}, by=(ch.get(c) or {}).get("by", ""), note=(ch.get(c) or {}).get("note", "") or rules.SOURCE.get(c, ""), ts=(ch.get(c) or {}).get("ts", 0))
                               for c, n in sorted(rules.NAMES.items(), key=lambda x: x[1])],
                 "doors": list(rules.DOORS), "settings": store.settings(org), "score": [{"key": k, "points": n, "why": w} for k, n, w in rules.SCORE],
                 "senders": [dict(s, health=mailer.health(s["email"]), today=rules.ramp(s["first_ts"], time.time())) for s in store.rows("SELECT * FROM sc_senders WHERE org=? ORDER BY email", org)],

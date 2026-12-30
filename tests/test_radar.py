@@ -55,10 +55,17 @@ def nvd(cve):
         {"vulnerable": True, "criteria": "cpe:2.3:a:f5:big-ip_access_policy_manager:*:*:*:*:*:*:*:*", "versionStartIncluding": "17.1.0", "versionEndExcluding": "17.1.3"}]}]}]}}]}
 
 
+def adp(cve):
+    yes = cve == "CVE-2026-145717"
+    return {"containers": {"adp": [{"metrics": [{"other": {"type": "ssvc", "content": {"options": [{"Exploitation": "active"}, {"Automatable": "yes" if yes else "no"},
+                                                                                                 {"Technical Impact": "total" if yes else "partial"}]}}}]}]}}
+
+
 def world(down=()):
     def get(url):
         for k, v in ((kev.URL, json.dumps({"dateReleased": "2027-01-11", "vulnerabilities": list(KEV.values())})), (radar.EUVD, json.dumps(EUVD)), (radar.EPSS, gzip.compress(CSV.encode())),
-                     (radar.BSI, RSS), (radar.NVD, json.dumps(nvd(url.split("=")[-1])))):
+                     (radar.BSI, RSS), (radar.NVD, json.dumps(nvd(url.split("=")[-1]))),
+                     ("https://raw.githubusercontent.com/cisagov/vulnrichment/", json.dumps(adp(url.split("/")[-1][:-5])))):
             if url.startswith(k):
                 if k in down:
                     raise OSError("down")
@@ -82,11 +89,11 @@ def test_code_ranks_and_says_why(R):
     f5 = top["CVE-2026-145717"]
     assert d["rows"][0]["cve"] == "CVE-2026-145717" and f5["key"] == "f5_bigip" and f5["eu"] and f5["epss"] == 0.9
     assert f5["link"] == "https://my.f5.com/manage/s/article/K000163963", "the vendor's page, not CISA's own and not NVD"
-    assert f5["score"] == 28 + 18 + 5 + 20 and len(f5["why"]) == 4
+    assert f5["score"] == 24 + 14 + 5 + 20 + 5 + 5 and len(f5["why"]) == 6 and f5["auto"] and f5["total"]
     assert top["CVE-2026-123903"]["bsi"] == "https://wid.cert-bund.de/1" and not top["CVE-2020-15175"]["bsi"], "only high and critical warnings"
     assert top["CVE-2026-94182"]["name"] == "PaperCut", "Europe's list adds what CISA does not have"
     assert not top["CVE-2026-145459"]["visible"] and top["CVE-2026-145459"]["score"] < top["CVE-2020-15175"]["score"]
-    assert all(v["ok"] for v in d["sources"].values()) and set(d["sources"]) == {"CISA", "ENISA", "EPSS", "BSI", "NVD"}
+    assert all(v["ok"] for v in d["sources"].values()) and set(d["sources"]) == {"CISA", "ENISA", "EPSS", "BSI", "NVD", "Vulnrichment"}
 
 
 def test_a_silent_source_keeps_its_last_copy_and_is_named(R):
@@ -112,6 +119,24 @@ def test_two_of_one_product_and_thirty_at_most():
 ])
 def test_how_much_a_record_says(R, rec, level):
     assert R.evidence(rec, R.find("CVE-2026-145717")) == level
+
+
+def test_where_the_enrichment_of_one_flaw_lies():
+    assert radar.adp_url("CVE-2026-145717").endswith("/develop/2026/145xxx/CVE-2026-145717.json") and radar.adp_url("CVE-2020-0342").endswith("/2020/0xxx/CVE-2020-0342.json")
+    assert radar.read_adp({}) is None
+
+
+def test_out_of_support_needs_a_version_and_a_date(monkeypatch):
+    import eol
+    import shodan_recon as SR
+    t = {"php": eol.read({"result": {"releases": [{"name": "8.4", "isEol": False, "eolFrom": "2028-12-31"}, {"name": "8.1", "isEol": True, "eolFrom": "2025-12-31"}]}})}
+    assert eol.ended("php", "8.1.27", t) == ("8.1", "2025-12-31") or eol.ended("php", "8.1.27", t) == ["8.1", "2025-12-31"]
+    assert eol.ended("php", "8.4.2", t) is None and eol.ended("php", "8.10.1", t) is None and eol.ended("php", "", t) is None and eol.ended("perl", "5", t) is None
+    monkeypatch.setattr(eol, "load", lambda *a, **k: t)
+    m = {"port": 443, "product": "nginx", "cpe23": ["cpe:2.3:a:php:php:8.1.27"]}
+    assert eol.hit(m) == ("php", "8.1.27", "2025-12-31") and ("HIGH", "eol_software") in SR.classify_all(m)
+    assert ("HIGH", "eol_software") not in SR.classify_all(dict(m, cpe23=["cpe:2.3:a:php:php:8.4.2"]))
+    assert all("_" not in v or v.islower() for v in eol.CPE.values())
 
 
 def test_versions():
@@ -184,7 +209,7 @@ def staff(c):
             "why": {}, "shape": "first.last", "off": ""}
 
 
-def full(C, R, country="AO"):
+def full(C, R, country="CV"):
     n, sh, camp = notices(C, R, country)
     co = C.store.one("SELECT * FROM sc_companies")
     assert n.check(co, camp(), lambda q: dict(site(q), data=dict(site(q)["data"], country=C.rules.NAMES[country]))) == "good"
@@ -326,7 +351,7 @@ def test_the_routes(C, R):
 def test_the_key_never_stands_in_a_fault(C, R, monkeypatch):
     import requests
     from app.campaign import notice as n
-    monkeypatch.setenv("SHODAN_API_KEY", "q1-placeholder")
+    monkeypatch.setenv("SHODAN_API_KEY", "placeholder")
 
     def boom(url, **k):
         raise requests.ConnectionError("GET %s?key=%s" % (url, k["params"]["key"]))

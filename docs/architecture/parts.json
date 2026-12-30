@@ -1,6 +1,24 @@
 {
  "history": [
   {
+   "after": "a19f7fb",
+   "changed": [
+    "engine:radar.py"
+   ],
+   "date": "2026-12-30",
+   "gone": [],
+   "lines": [
+    "New: sentinel.py, eol.py, dnstwist",
+    "Purpose changed: radar.py"
+   ],
+   "new": [
+    "app:sentinel.py",
+    "engine:eol.py",
+    "library:dnstwist"
+   ],
+   "notes": "2026-12-alarm-watch.md"
+  },
+  {
    "after": "26b3c0a",
    "changed": [
     "engine:kev.py"
@@ -304,12 +322,12 @@
    "text": "Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring."
   },
   "app:crmboard.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "4702c9706348",
    "kind": "app",
    "path": "webapp/backend/app/crmboard.py",
    "since": "2026-12-18",
-   "text": "who may use the CRM (warpdrive, crm.herkos.net), who administers it, and what they do there."
+   "text": "Holds the CRM roster and snapshot files in colt-web's /data volume, written by an administrator and the droplet agent, using taskboard's shared helpers."
   },
   "app:crmgate.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -336,12 +354,12 @@
    "text": "WHICH DEAL IS THIS EMAIL ABOUT? Deterministic, explainable, refuses to guess."
   },
   "app:dealreg.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "adda414f6c2f",
    "kind": "app",
    "path": "webapp/backend/app/dealreg.py",
    "since": "2026-11-23",
-   "text": "deal registration: a reseller tells us about a large deal BEFORE it closes, and in return gets price protection, a discount and dedicated support on it."
+   "text": "Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written."
   },
   "app:dealreg_panel.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -463,6 +481,14 @@
    "since": "2026-08-13",
    "text": "Adds HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy headers inside the app instead of the shared Caddyfile."
   },
+  "app:sentinel.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a8e33ee2980e",
+   "kind": "app",
+   "path": "webapp/backend/app/sentinel.py",
+   "since": "2026-12-30",
+   "text": "Watches big companies of Europe and Angola from Wikidata and open sources, and raises Telegram and email alarms on red signs."
+  },
   "app:settings.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "fb1e1e1212e9",
@@ -488,12 +514,12 @@
    "text": "Sends attack alerts on Telegram with buttons for auto actions, ask-first escalations and no hack-back option."
   },
   "app:shield_panel.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "53f8ad5fb71d",
    "kind": "app",
    "path": "webapp/backend/app/shield_panel.py",
    "since": "2026-08-10",
-   "text": "the SAME four models, now reviewing what the shield did."
+   "text": "Asks four models to review the shield's evidence, requires consensus of at least 3 of 4, clamps changes through shield_tuning.propose(), and sends one report."
   },
   "app:shield_tuning.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -512,12 +538,12 @@
    "text": "Delivers the full ship.py console log as a file to email and Telegram, running inside colt-web where the Gmail API service account and BOT_TOKEN live."
   },
   "app:siege.py": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "5fcf7456fa60",
    "kind": "app",
    "path": "webapp/backend/app/siege.py",
    "since": "2026-08-12",
-   "text": "Live attack feed for the public siege page - redacted at the source."
+   "text": "Feeds the public siege page from an in-memory ring buffer, truncating addresses on the way in and echoing paths only when they match the probe corpus."
   },
   "app:slow_store.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -759,6 +785,14 @@
    "since": "2026-12-30",
    "text": "Uses stored data only to say which doors to check first after an attack, with a counter-argument and one proving and one clearing test."
   },
+  "engine:eol.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "16ab6e34754c",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/eol.py",
+   "since": "2026-12-30",
+   "text": "Answers whether a software version is still supported using endoflife.date, loaded weekly, with no statement when data is missing."
+  },
   "engine:group_discovery.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "97565b6275f6",
@@ -865,11 +899,11 @@
   },
   "engine:radar.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "1d582094892b",
+   "digest": "597fc7f4f495",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/radar.py",
    "since": "2026-12-30",
-   "text": "Lists the 30 flaws that matter today and which of them our eyes can see from outside, with arithmetic points and no model ranking anything."
+   "text": "radar.py lists the 30 flaws that matter today and which our eyes can see from outside."
   },
   "engine:report5/": {
    "by": "deepseek-v4.1-flash-1214",
@@ -934,6 +968,14 @@
    "path": "hermes-skills/shodan-assessment/requirements.txt",
    "since": "",
    "text": "Python library cryptography, version 51.0.1, used by the assessment engine."
+  },
+  "library:dnstwist": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f57eba4da16e",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "2026-12-30",
+   "text": "dnstwist is a Python library, version 20250130, used by the web application."
   },
   "library:fastapi": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1288,12 +1330,12 @@
    "text": "Sets up and refreshes the droplet auto-patcher from the repo, with secrets only as encrypted GitHub Actions secrets, in its own lane and no manual approval gate."
   },
   "workflow:security.yml": {
-   "by": "code",
+   "by": "deepseek-v4.1-flash-1214",
    "digest": "7a3029bed8a0",
    "kind": "workflow",
    "path": ".github/workflows/security.yml",
    "since": "2026-07-09",
-   "text": "Security."
+   "text": "security.yml is the Security workflow."
   },
   "workflow:uptime.yml": {
    "by": "deepseek-v4.1-flash-1214",

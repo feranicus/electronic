@@ -47,6 +47,7 @@ def C(tmp_path, monkeypatch):
     from app import gmail_read, pipeline
     from app.campaign import api, door, finder, mailer, people, public, rules, store, worker, writer
     monkeypatch.setattr(worker, "radar_now", lambda: None)            # tests never ask the internet
+    monkeypatch.setattr(worker, "sentinel_now", lambda: None)
     monkeypatch.setattr(gmail_read, "SA_B64", "x")
     monkeypatch.setattr(gmail_read, "SENDER", "codes@s4biz.io")
 
@@ -182,9 +183,15 @@ def test_a_search_that_does_not_answer_is_no_verdict(C):
 
 
 # ---------------------------------------------------------------- the country decides
+def test_angola_is_open_because_somebody_read_the_law(C):
+    """The map said "only after a yes" for Angola and named no source. The owner doubted it, and he was right: Lei 22/11, article 19 no. 2 a)
+    lets a company write to people in their role at a company, without consent and without a notice to the authority."""
+    assert C.rules.door_of("AO") == "open" and "artigo 19" in C.rules.SOURCE["AO"] and "https://" in C.rules.SOURCE["AO"]
+
+
 def test_no_country_is_open_that_nobody_wrote_down(C):
     assert C.rules.door_of("GB") == "open" and C.rules.door_of("Germany") == "yes"
-    for cc in ("AO", "XX", "", "JP"):
+    for cc in ("CV", "XX", "", "JP"):
         assert C.rules.door_of(cc) == "yes", cc
     assert C.rules.door_of("RU") == "never" and C.store.add_company(ORG, "k", "Romashka", "", "RU")[0] == ""
     assert C.store.set_door("DE", "open", ME) != "", "a country can be opened without a word about who checked it"

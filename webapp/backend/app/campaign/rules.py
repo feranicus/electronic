@@ -13,13 +13,19 @@ import time
 
 DOORS = ("open", "company", "ask", "yes")
 COUNTRIES = {}
-for _door, _codes in (("open", "GB IE FR SE FI EE LT BG US TH"),
+for _door, _codes in (("open", "GB IE FR SE FI EE LT BG US TH AO"),
                       ("company", "BE NO PT KE NG SA AE"),
                       ("ask", "ZA IL"),
-                      ("yes", "DE AT CH NL IT ES PL DK CZ RO GR CY MT AO")):
+                      ("yes", "DE AT CH NL IT ES PL DK CZ RO GR CY MT")):
     for _c in _codes.split():
         COUNTRIES[_c] = _door
 
+# Why a line stands where it stands, when somebody read the law itself. Shown on the page Rules.
+SOURCE = {
+    "AO": "Lei 22/11, artigo 19.º n.º 2 a): no consent and no notice to the APD when the mail goes to a person as representative or employee "
+          "of a company. The mail names us, says where the address is from and offers a free no; we keep the list of objections. Read 30 Dec 2026: "
+          "https://lex.ao/docs/assembleia-nacional/2011/lei-n-o-22-11-de-17-de-junho/",
+}
 NAMES = {
     "GB": "United Kingdom", "IE": "Ireland", "FR": "France", "SE": "Sweden", "FI": "Finland",
     "EE": "Estonia", "LT": "Lithuania", "BG": "Bulgaria", "US": "United States", "TH": "Thailand",

@@ -1,0 +1,181 @@
+{
+ "placed": {
+  "hermes-skills/shodan-assessment/scripts/active_probe.py": "none",
+  "hermes-skills/shodan-assessment/scripts/author_geopol.py": "none",
+  "hermes-skills/shodan-assessment/scripts/bgp_resilience.py": "none",
+  "hermes-skills/shodan-assessment/scripts/compliance_assess.py": "none",
+  "hermes-skills/shodan-assessment/scripts/compliance_clarify.py": "none",
+  "hermes-skills/shodan-assessment/scripts/compliance_enrich.py": "none",
+  "hermes-skills/shodan-assessment/scripts/contact.py": "none",
+  "hermes-skills/shodan-assessment/scripts/cost_ledger.py": "none",
+  "hermes-skills/shodan-assessment/scripts/deck_langs.py": "none",
+  "hermes-skills/shodan-assessment/scripts/demo_build.py": "none",
+  "hermes-skills/shodan-assessment/scripts/egress.py": "none",
+  "hermes-skills/shodan-assessment/scripts/email_auth.py": "none",
+  "hermes-skills/shodan-assessment/scripts/engine_config.py": "none",
+  "hermes-skills/shodan-assessment/scripts/entry_point.py": "none",
+  "hermes-skills/shodan-assessment/scripts/eol.py": "none",
+  "hermes-skills/shodan-assessment/scripts/group_discovery.py": "none",
+  "hermes-skills/shodan-assessment/scripts/i18n/": "none",
+  "hermes-skills/shodan-assessment/scripts/llm_meter.py": "none",
+  "hermes-skills/shodan-assessment/scripts/model_probe.py": "none",
+  "hermes-skills/shodan-assessment/scripts/model_watch.py": "none",
+  "hermes-skills/shodan-assessment/scripts/naming.py": "none",
+  "hermes-skills/shodan-assessment/scripts/places.py": "none",
+  "hermes-skills/shodan-assessment/scripts/pptx_preview.py": "none",
+  "hermes-skills/shodan-assessment/scripts/proteus.py": "none",
+  "hermes-skills/shodan-assessment/scripts/psl.py": "none",
+  "hermes-skills/shodan-assessment/scripts/report5/": "none",
+  "hermes-skills/shodan-assessment/scripts/run_log.py": "none",
+  "hermes-skills/shodan-assessment/scripts/scope_deny.py": "none",
+  "webapp/backend/app/abuse_report.py": "none",
+  "webapp/backend/app/asset_trace.py": "none",
+  "webapp/backend/app/assistant.py": "none",
+  "webapp/backend/app/attack_digest.py": "none",
+  "webapp/backend/app/auth.py": "none",
+  "webapp/backend/app/client_truth.py": "none",
+  "webapp/backend/app/crmboard.py": "none",
+  "webapp/backend/app/crmgate.py": "none",
+  "webapp/backend/app/daily_report.py": "none",
+  "webapp/backend/app/fleet.py": "none",
+  "webapp/backend/app/geoip.py": "none",
+  "webapp/backend/app/gmail_read.py": "none",
+  "webapp/backend/app/ip_reputation.py": "none",
+  "webapp/backend/app/llm_guard.py": "none",
+  "webapp/backend/app/main.py": "none",
+  "webapp/backend/app/perseus_client.py": "none",
+  "webapp/backend/app/release_notes.py": "none",
+  "webapp/backend/app/security_headers.py": "none",
+  "webapp/backend/app/settings.py": "none",
+  "webapp/backend/app/shield.py": "none",
+  "webapp/backend/app/shield_console.py": "none",
+  "webapp/backend/app/shield_panel.py": "none",
+  "webapp/backend/app/shield_tuning.py": "none",
+  "webapp/backend/app/ship_log.py": "none",
+  "webapp/backend/app/siege.py": "none",
+  "webapp/backend/app/slow_store.py": "none",
+  "webapp/backend/app/spend_watch.py": "none",
+  "webapp/backend/app/store.py": "none",
+  "webapp/backend/app/taskboard.py": "none",
+  "webapp/backend/app/taskgate.py": "none",
+  "webapp/backend/app/telemetry.py": "none",
+  "webapp/backend/app/threat_intel.py": "none",
+  "webapp/backend/app/visitors.py": "none"
+ },
+ "steps": {
+  "assessment: 1 ASK": {
+   "by": "person",
+   "hand": "7c807eb04e64",
+   "lines": [],
+   "mark": "3d9135003de9"
+  },
+  "assessment: 2 DISCOVER": {
+   "by": "person",
+   "hand": "d4d923ca53b5",
+   "lines": [],
+   "mark": "1fd06cad2494"
+  },
+  "assessment: 3 WHOSE IS IT?": {
+   "by": "person",
+   "hand": "2614d5c2512c",
+   "lines": [],
+   "mark": "f4e49478fd41"
+  },
+  "assessment: 4 HOW BAD?": {
+   "by": "person",
+   "hand": "98441e9b120f",
+   "lines": [],
+   "mark": "e8624ca52537"
+  },
+  "assessment: 5 WRITE": {
+   "by": "person",
+   "hand": "fc33e722aca3",
+   "lines": [],
+   "mark": "c3ef146d434d"
+  },
+  "assessment: 6 CHECK": {
+   "by": "person",
+   "hand": "0ff8c4a9d8b5",
+   "lines": [],
+   "mark": "c1a5c38292d5"
+  },
+  "assessment: 7 VERSION 1": {
+   "by": "person",
+   "hand": "6591cf4f1ea4",
+   "lines": [],
+   "mark": "3ae0a75e2188"
+  },
+  "assessment: 8 DEEP PASS": {
+   "by": "person",
+   "hand": "561fdb96d733",
+   "lines": [],
+   "mark": "331bec5d68df"
+  },
+  "assessment: 9 VERSION 2": {
+   "by": "person",
+   "hand": "302609ef6826",
+   "lines": [],
+   "mark": "c5c3da3b6249"
+  },
+  "customer: 0 WATCH THE WORLD": {
+   "by": "person",
+   "hand": "4ba920391a86",
+   "lines": [],
+   "mark": "bf87ebe81e3d"
+  },
+  "customer: 1 FIND PARTNERS": {
+   "by": "person",
+   "hand": "a6ad4b4e9015",
+   "lines": [],
+   "mark": "df7e11b2485f"
+  },
+  "customer: 2 WRITE": {
+   "by": "person",
+   "hand": "20bde1231c06",
+   "lines": [],
+   "mark": "99fb1c96145c"
+  },
+  "customer: 3 MEET": {
+   "by": "person",
+   "hand": "28eed7dd9e88",
+   "lines": [],
+   "mark": "84d1c1458605"
+  },
+  "customer: 4 SIGN THE NDA": {
+   "by": "person",
+   "hand": "d919ad3837b9",
+   "lines": [],
+   "mark": "b7b6ab2f3cfc"
+  },
+  "customer: 5 REGISTER THE DEAL": {
+   "by": "person",
+   "hand": "814e5da386d9",
+   "lines": [],
+   "mark": "c80a86e1003f"
+  },
+  "customer: 6 ASSESS WITH HERKOS": {
+   "by": "person",
+   "hand": "07d661d9ca06",
+   "lines": [],
+   "mark": "1b57113c11b9"
+  },
+  "customer: 7 PROVE IT": {
+   "by": "person",
+   "hand": "1e8bf5e97be7",
+   "lines": [],
+   "mark": "8fe5385146ca"
+  },
+  "customer: 8 CONTRACT + MONEY": {
+   "by": "person",
+   "hand": "9978a81c0560",
+   "lines": [],
+   "mark": "d603ba5ea421"
+  },
+  "customer: 9 RUN + GROW": {
+   "by": "person",
+   "hand": "ddb3a978f7b4",
+   "lines": [],
+   "mark": "459b4e5c60fb"
+  }
+ }
+}
