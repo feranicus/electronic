@@ -381,7 +381,7 @@ def _require_perm(perm: str):
         import roles as _roles
         email = _require_ready(request)
         role = role_for(email)
-        if _roles.can(perm, role):
+        if _roles.can(perm, role, email):
             return email
         _log(evt="perm_denied", user=email, role=role, perm=perm)
         raise HTTPException(status_code=403, detail="permission required: %s" % perm)
@@ -831,7 +831,7 @@ def me(request: Request, response: Response):
     try:
         import roles as _roles
         role = role_for(email)
-        perms = sorted(_roles.perms_of(role))
+        perms = sorted(_roles.perms_of(role, email))
     except Exception:
         pass
     return {"email": email, "is_admin": is_admin, "must_change": _must_change(email),
@@ -1223,6 +1223,26 @@ app.include_router(_dealreg.build_router(
     require_decide=_require_perm("dealreg.decide"),
     perms_of=lambda email: __import__("roles").perms_of(role_for(email)),
 ))
+
+
+# THE SALES CAMPAIGN (docs/SALES_CAMPAIGN.md). Wired at import like the pipeline: a fault in it must
+# stop the start, not hide. The loop itself starts with the server, below.
+from .campaign import api as _campaign, public as _campaign_public, worker as _campaign_worker  # noqa: E402
+from .telemetry import client_ip as _client_ip  # noqa: E402
+
+app.include_router(_campaign.build_router(
+    view=_require_perm("campaign.view"),
+    work=_require_perm("campaign.work"),
+    start=_require_perm("campaign.start"),
+    rule=_require_perm("campaign.rules"),
+))
+# Two pages without a sign-in, on purpose: "yes, write to me" and "never again".
+app.include_router(_campaign_public.build_router(_client_ip))
+
+
+@app.on_event("startup")
+async def _start_campaign():
+    _campaign_worker.start()
 
 
 def _mail_possible(email):
@@ -2346,7 +2366,7 @@ if (_DIST / "assets").is_dir():
 # missing) — harmless only because _is_probe ALSO requires a probe hint, but a whitelist that does
 # not list the real routes is a trap waiting for the first route whose name contains ".git" or "sh".
 _APP_ROUTES = {"", "login", "app", "privacy", "impressum", "contact", "demo",
-               "experience", "partners", "perseus"}
+               "experience", "partners", "perseus", "partner-news"}
 _PROBE_HINT = (".php", ".asp", ".aspx", ".jsp", ".cgi", ".env", ".git", ".sql", ".bak", ".old",
                ".zip", ".tar", ".gz", ".yml", ".yaml", ".ini", ".conf", ".sh", ".py", ".rb",
                ".db", ".sqlite", ".pem", ".key", ".log", ".swp", ".htpasswd",

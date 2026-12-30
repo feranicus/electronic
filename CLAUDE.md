@@ -256,6 +256,8 @@ another. `npm ci` from the committed lockfile, never `npm install`. React2Shell 
 reach `dist/` - the catch-all serves it.
 [2026-12-01] `tests/test_js_supply_chain.py` · `docs/decisions/2026-12-react2shell-exposure.md`
 
+**SALES CAMPAIGN** (`campaign/`): sends only after yes of owner, mailbox and reader; `jobhw/` copies are never edited here. `docs/SALES_CAMPAIGN.md`
+
 ## STANDING RULE — always end with the exact command to run — and it is ONE command
 
 After finishing ANY piece of work the user must trigger, end the reply with the exact command,

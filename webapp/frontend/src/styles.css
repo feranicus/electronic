@@ -1394,3 +1394,67 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .ps-ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--ink)}
 .ps-n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--purple);color:#fff;font-weight:900;margin-bottom:10px}
 @media (max-width:720px){.ps-nums,.ps-obj{grid-template-columns:1fr}}
+
+/* ---- sales campaign (pages/Campaign.jsx) ---- */
+/* The tab row is wider than a small window. Without min-width:0 the grid column grows with it and the
+   whole page scrolls sideways; now only the row scrolls. */
+.cab>.main{min-width:0}
+.camp-tabs{overflow-x:auto;scrollbar-width:thin}
+.camp-tabs{gap:2px}
+.camp-tabs .admin-tab{white-space:nowrap;flex:0 0 auto;padding:9px 10px;font-size:14px}
+.camp-card{margin:14px 0;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.camp-card .hint{font-size:13.5px;line-height:1.5;max-width:80ch}
+.camp-card .chip{border:1px solid var(--line2);background:var(--card)}
+.camp-card h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.camp-card .label{margin-top:12px}
+.camp-card .tag{padding:3px 8px;font-size:11px;font-weight:600}
+.camp-card .tag.ok{color:var(--green);border-color:var(--green-f);background:var(--green-l)}
+.camp-card .tag.warn{color:#92400E;border-color:var(--line2);background:var(--navy)}
+.camp-card .tag.muted{color:var(--mut);background:var(--navy)}
+.camp-n{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--cta-l);color:var(--cta);font-size:11px;font-weight:700}
+.camp-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0}
+.camp-num{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.camp-num b{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
+.camp-num span{font-size:12px;color:var(--mut)}
+.camp-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.camp-steps li{display:flex;gap:10px;align-items:baseline}
+.camp-steps li.done{color:var(--mut)}
+.camp-steps li.done span{color:var(--green)}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--cta);cursor:pointer;text-align:left}
+.linkish:hover{text-decoration:underline}
+.camp-card .chips{margin:6px 0 10px;align-items:center}
+.camp-card button.chip{cursor:pointer;font-family:inherit;color:var(--ink)}
+.camp-card .chip.on{background:var(--cta-l);border-color:var(--cta);color:var(--cta);font-weight:700}
+.camp-card .input.camp-pick{width:auto;max-width:100%;padding:7px 10px;font-size:13px}
+.camp-short{max-width:240px}
+.camp-warn{color:#92400E}
+.camp-more{margin:10px 0}
+.camp-more summary{cursor:pointer;font-size:13px;color:var(--cta)}
+.camp-more .input{margin:8px 0}
+.camp-in{margin:8px 0 4px;padding:10px 14px;border-left:3px solid var(--line2)}
+.camp-part{display:flex;gap:12px;padding:3px 0;font-size:13px}
+.camp-part b{flex:0 0 26px;text-align:right;color:var(--green)}
+.camp-part.zero,.camp-part.zero b{color:var(--mut)}
+.camp-in .admin-actions,.camp-letter .admin-actions{margin-top:10px;flex-wrap:wrap}
+.camp-letter{border-top:1px solid var(--line);padding:14px 0}
+.camp-letter.old{opacity:.65}
+.camp-to{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.camp-addr{flex:1 1 100%}
+.camp-subj{font-weight:700;margin:8px 0 4px}
+.camp-body{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.5;margin:6px 0 0;padding:12px 14px;background:var(--navy);border:1px solid var(--line);border-radius:12px;max-width:68ch}
+.camp-letter .input{margin:6px 0;max-width:68ch}
+.camp-file{position:relative;overflow:hidden}
+.camp-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.camp-file:focus-within{outline:3px solid var(--cta);outline-offset:2px}
+.camp-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.camp-cc .input{flex:1 1 160px}
+.camp-door{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.camp-door>span>span:not(:last-child)::after{content:", "}
+.camp-log{max-height:320px;overflow:auto}
+@media (max-width:720px){
+  .camp-door{grid-template-columns:1fr;gap:2px}
+  .camp-body{font-size:14px;max-height:none}
+  /* An administrator of S4biz has eight entries now. They keep a thumb's width and the bar scrolls. */
+  .side .nav{overflow-x:auto;scrollbar-width:none}
+  .side .nav a{min-width:60px}
+}

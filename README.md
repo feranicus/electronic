@@ -80,6 +80,7 @@ authenticated session is never blocked.
 | AI | Four models from four vendors through DigitalOcean's inference gateway. The chain is `enrich._FALLBACKS`; every call is metered and priced. |
 | Observability | Loki and Grafana at `herkos.net/observe` (eight boards as code in `deploy/estate/`, fed by a collector every 5 minutes, every panel proved against real data by each ship), Telegram alerts, an off-box uptime workflow. |
 | Team board | Kaneo at `tasks.herkos.net`, behind the same emailed-code sign-in ([docs/TASKS_KANEO.md](docs/TASKS_KANEO.md)). |
+| Sales campaign | Finds partner companies, proves their people, writes from our own mailboxes after a person approved it ([docs/SALES_CAMPAIGN.md](docs/SALES_CAMPAIGN.md)). |
 | CRM | warpdrive at `crm.herkos.net`, behind the same emailed-code sign-in ([docs/CRM_WARPDRIVE.md](docs/CRM_WARPDRIVE.md)). |
 
 ## Repository map
@@ -87,7 +88,7 @@ authenticated session is never blocked.
 | Path | What it is |
 |---|---|
 | `hermes-skills/shodan-assessment/scripts/` | The engine: recon, ownership gates, classification, AI prose, decks, compliance. |
-| `webapp/backend/app/` | FastAPI: sign-in, assessments, compliance, admin, the partner pipeline, Perseus client. |
+| `webapp/backend/app/` | FastAPI: sign-in, assessments, compliance, admin, the partner pipeline, the sales campaign (`campaign/`), Perseus client. |
 | `webapp/frontend/` | The React site and app, in six interface languages (en, de, it, fr, es, pl). |
 | `assess-bot/`, `cassandra-bot/` | The two Telegram bots: the assessor and the research assistant. |
 | `perseus/` | The Perseus hub: rules, vetting, abuse handling, incidents. |

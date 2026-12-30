@@ -238,6 +238,14 @@ def other_checks(sha, sleep=time.sleep, now=time.time, wait=900):
         sleep(POLL_S)
 
 
+def reasons(url):
+    """What a red check says, with file and line. 28 Dec 2026: "[X] CodeQL" and a link named nothing, and the finding was one line."""
+    n = url.rstrip("/").rsplit("/", 1)[-1]
+    notes = _json(["api", "repos/%s/check-runs/%s/annotations" % (REPO, n)]) if n.isdigit() else None
+    return ["%s:%s  %s" % (a.get("path"), a.get("start_line"), " ".join("{} {}".format(a.get("title") or "", a.get("message") or "").split())[:300])
+            for a in (notes or [])[:10]]
+
+
 def run(message, dry=False):
     """branch -> push -> PR -> wait for the gate -> merge. (ok, info).
 
@@ -310,6 +318,8 @@ def run(message, dry=False):
     if red and os.environ.get("SHIP_ALLOW_CHECKS") != "1":
         for name, url_ in red:
             print("  [X] %s   %s" % (name, url_))
+            for r in reasons(url_):
+                print("      " + r)
         return False, dict(info, error="another check says no: %s. Looked at it and it is wrong? Dismiss it on GitHub, or SHIP_ALLOW_CHECKS=1"
                            % ", ".join(n for n, _ in red))
     print("  others : %s" % ("OVERRIDDEN by SHIP_ALLOW_CHECKS=1" if red else "PASS"))

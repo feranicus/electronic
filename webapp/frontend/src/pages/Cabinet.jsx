@@ -7,6 +7,7 @@ import Assistant from "./Assistant.jsx";
 import History from "./History.jsx";
 import Admin from "./Admin.jsx";
 import Pipeline from "./Pipeline.jsx";
+import Campaign from "./Campaign.jsx";
 import WhiteLabel from "./WhiteLabel.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import { getMe } from "../api.js";
@@ -84,6 +85,8 @@ export default function Cabinet() {
               refuses on its own. */}
           {me && (me.perms || []).includes("pipeline.view")
             ? <Route path="pipeline" element={<Pipeline />} /> : null}
+          {me && (me.perms || []).includes("campaign.view")
+            ? <Route path="campaign" element={<Campaign perms={me.perms || []} />} /> : null}
           {me && me.is_admin ? <Route path="admin" element={<Admin />} /> : null}
         </Routes>
       </main>

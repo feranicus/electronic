@@ -323,3 +323,11 @@ def test_ship_knows_it():
         src = fh.read()
     assert '"--sign"' in src and "do_sign(a.sign)" in src
     assert tuple(json.loads(re.search(r'"--sign".*?choices=(\[.*?\])', src, re.S).group(1))) == run.VERBS
+
+
+def test_no_old_encryption_anywhere_we_open_a_connection_ourselves():
+    """CodeQL, 28 Dec 2026. The default context leaves the lowest version to the machine it runs on."""
+    for p in (("deploy", "sign", "run.py"), ("deploy", "estate", "agent.py")):
+        with open(os.path.join(ROOT, *p), encoding="utf-8") as fh:
+            src = fh.read()
+        assert "create_default_context().wrap_socket" not in src and "minimum_version = ssl.TLSVersion.TLSv1_2" in src, p

@@ -41,6 +41,7 @@ import Sidebar from "../src/components/Sidebar.jsx";
 // the shape that fails at execution rather than at compile time.
 import Admin from "../src/pages/Admin.jsx";
 import Pipeline from "../src/pages/Pipeline.jsx";
+import Campaign, { Today, Camps, Companies, People, Texts, Desk, Replies, Rules } from "../src/pages/Campaign.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
 import { TasksView } from "../src/pages/Tasks.jsx";
@@ -99,9 +100,24 @@ function CrmTab() {
                   onToggleAdmin={nop} onLock={nop} />;
 }
 
+// THE SALES CAMPAIGN loads its data after the first render, so the page alone would show the audit a
+// heading and a spinner. Its eight tabs are rendered here with invented data in every state they know.
+import CAMP from "./campaign_fixture.json";
+const campProps = (t, d) => ({ t, b: CAMP.board, d, act: () => Promise.resolve(null), busy: "", may: () => true,
+  setErr() {}, setOk() {}, load() {}, go() {}, state: "draft", setState() {} });
+function CampToday() { const [, , t] = useT(); return <Today {...campProps(t)} />; }
+function CampCamps() { const [, , t] = useT(); return <Camps {...campProps(t)} />; }
+function CampCompanies() { const [, , t] = useT(); return <Companies {...campProps(t, CAMP.companies)} />; }
+function CampPeople() { const [, , t] = useT(); return <People {...campProps(t, CAMP.people)} />; }
+function CampTexts() { const [, , t] = useT(); return <Texts {...campProps(t, CAMP.messages)} />; }
+function CampDesk() { const [, , t] = useT(); return <Desk {...campProps(t, CAMP.linkedin)} />; }
+function CampReplies() { const [, , t] = useT(); return <Replies {...campProps(t, CAMP.replies)} />; }
+function CampRules() { const [, , t] = useT(); return <Rules {...campProps(t, CAMP.rules)} />; }
+
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
-                WhiteLabel, KaneoTab, CrmTab, Perseus };
+                WhiteLabel, KaneoTab, CrmTab, Perseus,
+                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -122,7 +138,7 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus)\.(?!herkos\.net)[a-z0-9]+\b/i;
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus|camp)\.(?!herkos\.net)[a-z0-9]+\b/i;
 // "tasks.herkos.net" and "crm.herkos.net" are real hostnames on the admin tabs, not keys.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",

@@ -136,7 +136,9 @@ def http(ip, path, method="GET", timeout=20, host=HOST):
     class Direct(http.client.HTTPSConnection):
         def connect(self):
             raw = socket.create_connection((ip, 443), self.timeout)
-            self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            self.sock = ctx.wrap_socket(raw, server_hostname=host)
     c = Direct(host, timeout=timeout)
     try:
         c.request(method, path, headers={"User-Agent": "ship.py --sign", "Accept": "*/*", "Content-Length": "0"} if method == "POST"

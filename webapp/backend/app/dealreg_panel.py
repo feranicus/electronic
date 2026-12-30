@@ -110,7 +110,7 @@ def ask(a, b, chain=None, call=None):
                 # injected test double and does not reach the meter, so only this branch
                 # needs the label.
                 with enrich.as_caller("dealreg-panel"):
-                    raw = enrich._call(m, prompt)     # the ONE metered chokepoint
+                    raw = enrich._call(prompt, m)[0]  # the ONE metered chokepoint: (text, model) -> (answer, usage)
             txt = raw if isinstance(raw, str) else json.dumps(raw)
             d = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
             same = d.get("same")
