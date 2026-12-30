@@ -169,9 +169,7 @@ skipped on Windows and was never reached in CI, so two red tests sat unseen for 
 fixture's own path and the test asserts the stub WAS consulted. Module gate is
 `shell_harness_allowed()` (ONE HOME), never `shutil.which("bash")`.
 [2026-10-15] `tests/test_caddy_wiring.py` · `docs/decisions/2026-10-caddy-wiring-harness.md`
-**124 FILES "BROKEN", NONE OF THEM BROKEN.** `py_compile` writes the .pyc beside the source, the
-gate container cannot, so EACCES rendered as a syntax verdict on every file (classes 1 and 26).
-Compile IN-PROCESS from BYTES. `do_tests()` mutates the tree (git index, SBOM), so CI mounts the
+**CHECK SYNTAX IN MEMORY** (the gate container is read-only). Compile IN-PROCESS from BYTES. `do_tests()` mutates the tree (git index, SBOM), so CI mounts the
 checkout **`:ro`** and the gate works on a copy it owns (`GATE_WORKDIR`). [2026-10-15]
 `tests/test_pipeline_architecture.py` · `docs/decisions/2026-10-pipeline-architecture.md`
 
@@ -213,8 +211,7 @@ output is emitted BY stagegate.py** so the gate keeps one home: `::error::`, a
 `$GITHUB_STEP_SUMMARY` table from `last_evidence()` (failures first, appended never clobbered),
 log tee'd to an artifact (`set -o pipefail`, class 42). [2026-10-15] `tests/test_gate_diagnostics.py`
 
-**ASSERT THE REMOTE STATE, NEVER DEDUCE IT FROM A DOOR THAT OPENS FOR YOU.** `--fix-ci-key`
-re-authorizes BEFORE `check()`, which only proves THIS machine can log in; asserted on source ORDER.
+**ASSERT THE REMOTE STATE, NEVER A DOOR THAT OPENS FOR YOU**: `check()` proves only THIS machine.
 `tests/test_ci_key.py`
 
 **`-i` WAS NEVER PASSED — "which key" had TWO HOMES.** deploy.py read `SSH_KEY`; recover.py (whose
@@ -255,6 +252,8 @@ another. `npm ci` from the committed lockfile, never `npm install`. React2Shell 
 (18.3.1+Vite, no RSC/Next, asserted architecturally); its PAYLOAD needs no CVE, so NO dotfile may
 reach `dist/` - the catch-all serves it.
 [2026-12-01] `tests/test_js_supply_chain.py` · `docs/decisions/2026-12-react2shell-exposure.md`
+
+**NEARNESS ASKS, A NAME PROVES**: a finding, a question, or dropped with a reason; cuts are reported. First result 3-7 min, then `deep/`: version 2 on the page + link by mail, never to the assessed company. PUBLIC repo: no customer names. `docs/DEEP_PASS.md`
 
 **SALES CAMPAIGN** (`campaign/`): sends only after yes of owner, mailbox and reader; `jobhw/` copies are never edited here. `docs/SALES_CAMPAIGN.md`
 

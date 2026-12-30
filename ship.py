@@ -20,6 +20,7 @@ What it orchestrates (each of these is still runnable alone for debugging, but y
     pytest tests/                              unit tests: auth + recon
     hermes-skills/.../test_ca_pivot.py         CA-pivot regression (bibeltv false POSITIVES)
     hermes-skills/.../test_recall.py           recall regression (bibeltv false NEGATIVES)
+    hermes-skills/.../test_missed_estate.py    17 reviewed findings the engine lost, replayed offline (30 Dec 2026)
     hermes-skills/.../test_scope_abakus.py     scope regression (abakus wa.me -> 236 Meta hosts)
     hermes-skills/.../test_recon_budget.py     recon is bounded by RECON_BUDGET_S (caixabank 22 min)
     hermes-skills/.../test_enrich_deadline.py  enrichment phase bounded by ENRICH_WALL_S (AS37468 19 min)
@@ -688,6 +689,7 @@ def do_tests():
     #    (recall collapse). They pull in opposite directions, so both must run every time.
     run([sys.executable, os.path.join(engine, "test_ca_pivot.py")])
     run([sys.executable, os.path.join(engine, "test_recall.py")])
+    run([sys.executable, os.path.join(engine, "test_missed_estate.py")])
     # b') the Kenya Airways regression. The same tension as the two above and it needs its own
     #     file: a brand token must be rare enough to prove ownership (`airways` adopted nine rival
     #     airlines) WITHOUT costing the S-KON recall, which depends on `kontor` — an ordinary
@@ -3138,6 +3140,16 @@ def main():
         if _sk.rotate_inference_key() != 0:
             print("\n  [X] the new inference key was not installed - nothing shipped.")
             sys.exit(2)
+    if not (a.test or DRY or GATES_OFFLINE or ON_RUNNER):
+        try:                                            # the judge of the reports: its key comes from jobhw.org by itself
+            import set_secret as _sj
+            import teamlock as _tl
+            if _sj.jev_key_from_jobhw(write=lambda *k: 9, say=lambda t: None) == 9:      # is there anything to do?
+                with _tl.held("Jev key") as got:
+                    if got and _sj.jev_key_from_jobhw() != 0:
+                        print("  [!] the Jev key was not installed. The release goes on, the reports are read by the other models.")
+        except Exception as _e:
+            print("  [!] Jev key: %s. The release goes on." % type(_e).__name__)
     if a.fleet:
         sys.exit(do_fleet())
     if a.joplin and not (a.test or DRY or GATES_OFFLINE):

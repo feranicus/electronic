@@ -4,6 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import "./styles.css";
 
+// The link in the letter of the deep pass: /app?job=<id>. Kept over the sign-in, the page picks it up.
+try {
+  const j = new URLSearchParams(window.location.search).get("job") || "";
+  if (/^[0-9a-f]{32}$/.test(j)) localStorage.setItem("cg_job", j);
+} catch { /* private mode */ }
+
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <App />

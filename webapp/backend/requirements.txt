@@ -54,6 +54,9 @@ maxminddb==2.8.2
 #     package. They matched today. Nothing asserted they would.
 python-multipart==0.0.32
 
+# The order of the steps in the deep pass (app/deep/graph.py). The same version jobhw.org runs.
+langgraph==1.2.25
+
 # THE INSTALLER ITSELF, pinned like everything else (22 Dec 2026, estate CVE watch). python:3.12-slim
 # bundles pip 25.0.1 and `docker build --pull` does not move it, so every image carried four MEDIUM
 # pip advisories (CVE-2025-8869, CVE-2026-13346, CVE-2026-3219, CVE-2026-6357; PyPI also lists

@@ -354,7 +354,7 @@ pageNum++;
      "  Exposure-fit " + ARROW + " C/H/M/L"]);
   col(6.70, 3.0, "RED-TEAM BRIDGE",
     ["TIBER-EU (ECB) " + MIDDOT + " DORA TLPT", "TISAX " + MIDDOT + " UNECE R155 (automotive)",
-     "BSI / BaFin " + MIDDOT + " ENISA " + MIDDOT + " NIS2", "CBEST " + MIDDOT + " CISA KEV + advisories",
+     "National CERT " + MIDDOT + " ENISA " + MIDDOT + " NIS2", "CBEST " + MIDDOT + " CISA KEV + advisories",
      "GEOPOL " + ARROW + " intel-led test (the sale)"], C.tealMid);
   s.addShape(R(), { x: 0.4, y: 4.62, w: 9.3, h: 0.6, fill: { color: C.light }, line: { type: "none" } });
   s.addShape(R(), { x: 0.4, y: 4.62, w: 0.07, h: 0.6, fill: { color: C.teal }, line: { type: "none" } });

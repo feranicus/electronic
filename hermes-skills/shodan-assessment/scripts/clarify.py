@@ -102,6 +102,27 @@ def build(fj):
             "maps_to": "platform_operator",
         })
 
+    # 1a) Another company's domain on a server standing beside the customer's own servers: often a
+    #     bank or company they bought. Never scoped without a yes.
+    cands = [c.get("domain") for c in (owned.get("domain_candidates") or []) if c.get("domain")]
+    if cands:
+        qs.append({"id": "predecessor_domains", "kind": "domains_multi",
+                   "title": "Did %s take over any of these companies?" % company,
+                   "body": ("These domains sit on servers right beside confirmed ones. Tick those that "
+                            "belong to the same customer and I will search them too."),
+                   "options": cands[:20], "maps_to": "acquired_domains"})
+    ask = owned.get("owner_to_confirm") or []
+    if ask:
+        ips = {}
+        for a in ask:
+            ips.setdefault(a["ip"], []).append(str(a.get("port")))
+        qs.append({"id": "confirm_neighbours", "kind": "hosts_multi",
+                   "title": "Do these servers belong to %s?" % company,
+                   "body": ("They stand in the same small address block as confirmed servers, but "
+                            "nothing on them names the owner: " +
+                            "; ".join("%s ports %s" % (i, ",".join(p)) for i, p in list(ips.items())[:12])),
+                   "options": list(ips)[:40], "maps_to": "pin_hosts"})
+
     # 1b) Certificate discovery crossed into a SEPARATE registrable domain. That is strong evidence
     #     (a cert named it) but not proof of the same legal entity — a shared surname is enough to
     #     match. angermann.de pulled in ra-angermann.de / renner-angermann.de this way.

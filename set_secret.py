@@ -388,6 +388,30 @@ def _google_oauth_shape(value, fetch=None):
 
 # ONE HOME for "can this secret be proven before it is written". A name that is not here is written
 # unchecked, exactly as before - this adds a gate where one is possible, it does not invent one.
+def jev_key_from_jobhw(write=None, say=print, jhw=None, local=None):
+    """Jev has its own key, and jobhw.org on this PC already has it (the owner, 30 Dec 2026: "reuse it").
+    Every ship looks: when Herkos has none, or an older one, the key is copied to Herkos' own env files,
+    as set_secret always does. Nothing is asked and the key is never printed. A fault never stops a ship."""
+    def read(path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                return next((ln.split("=", 1)[1].strip().strip("'\"") for ln in fh if ln.startswith("JEV_API_KEY=")), "")
+        except OSError:
+            return ""
+    want = read(jhw or JHW_ENV)
+    if not want:
+        say("  Jev key: jobhw.org has none on this PC, the reports are read by the other models only")
+        return 0
+    if read(local or LOCAL) == want:
+        return 0
+    ok, why = credential_shape(want)
+    if not ok:
+        say("  [!] Jev key: the value of jobhw.org is not usable (%s)" % why)
+        return 2
+    say("  Jev key: taken from jobhw.org, installed for Herkos")
+    return (write or run)("JEV_API_KEY", want)
+
+
 VALIDATORS = {"SHODAN_API_KEY": _shodan_probe, "CRM_GOOGLE_OAUTH": _google_oauth_shape}
 
 
@@ -555,7 +579,7 @@ def jhw_models(path=None):
 def required_models():
     """Every model the SHARED key must reach, in first-seen order, DERIVED (class 35), never typed:
     herkos.net's chain (also the staging panels of herkos.net and s4biz.io) + jobhw.org's roles.
-    Jev is NOT here: it has its own key (JEV_API_KEY), which this rotation never touches.
+    Jev is NOT here: it has its own key (JEV_API_KEY, jev_key_from_jobhw), which this rotation never touches.
     DigitalOcean cannot widen a key's scope after creation (manage-model-access-keys, 15 Dec 2026),
     so a key that misses one of these must be refused BEFORE it replaces a working one."""
     sys.path.insert(0, os.path.join(HERE, "hermes-skills", "shodan-assessment", "scripts"))

@@ -51,10 +51,15 @@ def revoked_live(issuances, resolves):
     """
     live = resolves if callable(resolves) else (lambda n: n in set(resolves or ()))
     out = []
+    good = set()                                # names a valid, unrevoked certificate also covers
+    for row in issuances or []:
+        if row.get("revoked") is not True:
+            good.update(_names(row))
     for row in issuances or []:
         if row.get("revoked") is not True:      # null = unknown, never treat as revoked
             continue
-        names = [n for n in _names(row) if live(n)]
+        names = [n for n in _names(row) if live(n) and n not in good
+                 and ("*." + n.split(".", 1)[-1]) not in good]
         if names:
             out.append({"names": names,
                         "issuer": str((row.get("issuer") or {}).get("friendly_name") or "unknown"),
@@ -280,3 +285,14 @@ def uncovered_names(resolved, issuances, apexes=(), is_saas=None):
             continue
         out.append({"name": n, "addresses": sorted(resolved[name])[:3]})
     return out
+
+
+_CONSOLE = re.compile(r"(?i)(?:^|[.-])(grafana|prometheus|kibana|redis-?insight|longhorn|rancher|"
+                      r"argo-?cd|jenkins|gitlab|sonarqube|harbor|portainer|minio|vault|keycloak|"
+                      r"rabbitmq|pgadmin|phpmyadmin|traefik|kubernetes-dashboard)(?:[.-]|$)")
+
+
+def console_names(issuances, apexes):
+    """Admin-console names published in certificate logs. Disclosure of a NAME, not an exposure."""
+    return sorted({n for row in issuances or [] for n in _names(row)
+                   if any(n.endswith("." + a) for a in (apexes or [])) and _CONSOLE.search(n)})

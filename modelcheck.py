@@ -62,6 +62,13 @@ def repo_chain():
                      % ENRICH)
 
 
+def judge():
+    """(model, address) of the judge, from the one file that owns them."""
+    with open(os.path.join(os.path.dirname(ENRICH), "jev.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    return tuple(re.search(r'^%s = os\.environ\.get\("JEV_%s", "([^"]+)"\)' % (k, k), src, re.M).group(1) for k in ("MODEL", "URL"))
+
+
 # The remote half. It prints a verdict line per model and nothing else that a parser could confuse
 # with one. `%s` is the chain, comma-joined, in argv.
 REMOTE = r'''
@@ -176,6 +183,25 @@ for m, i, why in bad:
         print("        -> this key cannot call ANY of them, so the grant is the problem, not the "
               "id (DigitalOcean console -> the model access key -> model list).")
 
+# THE JUDGE of the reports (jev.py) speaks another language than the chain, so it is asked apart, with its
+# own key. It never changes the exit code: without it the reports are read by the other models.
+jm, ju = (sys.argv[2:4] + ["", ""])[:2]
+jk = os.environ.get("JEV_API_KEY", "").strip()
+if jm and ju and not jk:
+    print("JEV OFF no JEV_API_KEY in this container. Reports are read by the other models only.")
+elif jm and ju:
+    try:
+        req = urllib.request.Request(ju, data=json.dumps({"model": jm, "state": {"text": "Paris is a city"}, "questions": {
+            "q": {"type": "noul", "instructions": "The text names a city"}}}).encode(),
+            headers={"Authorization": "Bearer " + jk, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            print("JEV OK  %s answered %.2f" % (jm, float(json.load(r)["answers"]["q"]["noul"])))
+    except urllib.error.HTTPError as e:
+        print("JEV NO  %s: HTTP %s. %s" % (jm, e.code, e.read().decode("utf-8", "replace")[:160].replace("\n", " ")))
+        print("        -> this key has no access to Jev. Reports still go out, read by the other models only.")
+    except Exception as e:
+        print("JEV ?   %s not asked: %s" % (jm, type(e).__name__))
+
 # THE HEAD IS DIFFERENT FROM THE REST. The chain is built to degrade, so an unusable model at
 # position 2+ is a warning. An unusable HEAD costs every single call a wasted round-trip before
 # it fails over - measured on the Verint run: two shards burned 261ms and 144ms on 403s.
@@ -193,8 +219,8 @@ def main():
     # the path INSIDE the container (class 55), where a host temp file does not exist - so the
     # script is piped to `python3 -` on stdin and the chain travels in argv. One ssh session.
     cmd = ("S=$(mktemp) && printf %%s '%s' | base64 -d > \"$S\" && "
-           "docker exec -i colt-web python3 - '%s' < \"$S\"; rc=$?; rm -f \"$S\"; exit $rc"
-           % (b64, ",".join(chain)))
+           "docker exec -i colt-web python3 - '%s' '%s' '%s' < \"$S\"; rc=$?; rm -f \"$S\"; exit $rc"
+           % (b64, ",".join(chain), *judge()))
     try:
         r = subprocess.run(SSH + ["%s@%s" % (USER, HOST), cmd], capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=120)

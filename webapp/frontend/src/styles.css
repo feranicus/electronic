@@ -572,6 +572,18 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
   font-size:13px;color:var(--ink);transition:.15s}
 .clarify .chip:hover{border-color:var(--teal);transform:none}
 .clarify .chip input{accent-color:var(--teal);margin:0}
+.clarify-src{font-size:12.5px;color:var(--mut);line-height:1.5;margin-top:6px}
+.deep{margin-top:18px}
+.deep-h{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.deep-h h2{font-size:20px;margin:0}
+.deep-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;color:var(--mut);font-size:14px}
+.deep-steps li.past::before{content:"\2713";margin-right:8px;color:var(--teal)}
+.deep-steps li.now{color:var(--ink);font-weight:700}
+.deep-steps li .spinner{margin-right:8px}
+.deep-steps small{display:block;font-weight:400;color:var(--mut);margin:2px 0 0 26px;overflow-wrap:anywhere}
+.deep-new,.deep-facts{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px;font-size:14px}
+.deep-sev{display:inline-block;min-width:74px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.deep-sev.s-critical{color:var(--red)}
 .clarify .chip-on{border-color:var(--teal);background:rgba(0,178,169,.14)}
 .clarify .input{margin-top:2px}
 .clarify .btn{margin-top:14px}

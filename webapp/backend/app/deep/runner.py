@@ -1,0 +1,318 @@
+"""runner.py - the queue of deep passes, one at a time, and what comes out of one.
+
+State of a row: waiting -> running -> done | failed | stopped. A restart puts `running` back to
+`waiting` (two tries). DEEP_PASS=0 keeps the whole thing off, and the first result then takes the
+time it always took.
+"""
+import json
+import os
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from .. import store
+from . import graph, research
+
+SITE = "https://herkos.net"
+WALL_S = int(os.environ.get("DEEP_WALL_S") or 5400)
+DAY = int(os.environ.get("DEEP_PER_DAY") or 25)
+# The first result: 3 to 7 minutes. The sum of the phases is the promise, tests/test_deep.py adds it up.
+QUICK = {"RECON_BUDGET_S": "150", "ENRICH_BUDGET_S": "120", "ENRICH_WALL_S": "150", "ENRICH_SHARD_TIMEOUT": "70",
+         "FP_AUDIT_TIMEOUT": "30", "GEOPOL_HTML_TIMEOUT": "40", "CERTSPOTTER_PAGES": "8"}
+LONG = {"RECON_BUDGET_S": "1500", "CERTSPOTTER_PAGES": "200", "CT_NAME_CAP": "10000", "CT_RESOLVE_CAP": "5000",
+        "NAMING_CAP": "600", "PIN_LOOKUP_CAP": "120", "NEIGHBOUR_MAX_BLOCKS": "64", "ENRICH_WALL_S": "900"}
+_state = {"beat": 0.0, "fault": "", "proc": None, "job": ""}
+_stop = set()
+
+
+def on():
+    return os.environ.get("DEEP_PASS", "1") != "0"
+
+
+def _con():
+    c = store._conn()
+    c.execute("CREATE TABLE IF NOT EXISTS deep (job_id TEXT PRIMARY KEY, email TEXT, company TEXT, lang TEXT, state TEXT, step TEXT, "
+              "note TEXT, made REAL, began REAL, ended REAL, tries INTEGER DEFAULT 0, flags TEXT DEFAULT '[]', result TEXT DEFAULT '{}')")
+    return c
+
+
+def _run(sql, *a):
+    with store._LOCK:
+        c = _con()
+        try:
+            with c:
+                return c.execute(sql, a).rowcount
+        finally:
+            c.close()
+
+
+def get(job_id):
+    c = _con()
+    try:
+        r = c.execute("SELECT * FROM deep WHERE job_id=?", (job_id,)).fetchone()
+        ahead = c.execute("SELECT COUNT(*) FROM deep WHERE state='running' OR (state='waiting' AND made<?)",
+                          (r["made"],)).fetchone()[0] if r and r["state"] == "waiting" else 0
+    finally:
+        c.close()
+    if not r:
+        return None
+    d = dict(r)
+    d["result"], d["flags"], d["ahead"] = json.loads(d["result"] or "{}"), json.loads(d["flags"] or "[]"), ahead
+    return d
+
+
+def add(job_id, email, company, lang, flags=()):
+    """Put a finished first result into the queue. -> True when it stands there now."""
+    if not on():
+        return False
+    c = _con()
+    try:
+        n = c.execute("SELECT COUNT(*) FROM deep WHERE made>?", (time.time() - 86400,)).fetchone()[0]
+    finally:
+        c.close()
+    if n >= DAY:
+        print(json.dumps({"evt": "deep_day_full", "job": job_id, "limit": DAY}), flush=True)
+        return False
+    _stop.discard(job_id)
+    _run("INSERT OR REPLACE INTO deep(job_id, email, company, lang, state, step, note, made, began, ended, tries, flags, result) "
+         "VALUES (?,?,?,?,'waiting','','',?,0,0,0,?,'{}')", job_id, email.lower(), company, lang, time.time(), json.dumps(list(flags)))
+    return True
+
+
+def stop(job_id):
+    _stop.add(job_id)
+    p = _state["proc"]
+    if _state["job"] == job_id and p is not None:
+        try:
+            p.kill()
+        except OSError:
+            pass
+    return bool(_run("UPDATE deep SET state='stopped', ended=? WHERE job_id=? AND state IN ('waiting','running')", time.time(), job_id))
+
+
+def after_restart():
+    _run("UPDATE deep SET state='failed', note='the server restarted twice' WHERE state='running' AND tries>=2")
+    return _run("UPDATE deep SET state='waiting' WHERE state='running'")
+
+
+def _say(job_id, step="", note=""):
+    _run("UPDATE deep SET step=?, note=? WHERE job_id=? AND state='running'", step, note[:200], job_id)
+
+
+def _load(p):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write(p, v):
+    t = Path(str(p) + ".tmp")
+    t.write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(t, p)
+
+
+def engine_run(row, out, flags, env, say):
+    """The engine once more, with time. Lower priority than a first result that somebody waits for."""
+    from ..settings import ENGINE
+    import seedparse
+    p = seedparse.parse(row["company"])
+    cmd = [os.environ.get("ENGINE_PYTHON") or "python3", "-u", ENGINE, "--seed", p["seed"] or row["company"], "--outdir", str(out),
+           "--lang", row["lang"]] + seedparse.engine_args(p) + list(flags)
+    if shutil.which("nice"):
+        cmd = ["nice", "-n", "10"] + cmd
+    done, t0 = False, time.time()
+    with open(out / "run.log", "a", encoding="utf-8") as log:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, encoding="utf-8", errors="replace")
+        _state["proc"] = proc
+        wall = threading.Timer(WALL_S, proc.kill)
+        wall.start()
+        try:
+            for line in proc.stdout:
+                log.write(line)
+                done = done or "ASSESSMENT COMPLETE" in line
+                if line.startswith("PROGRESS:"):
+                    say(line[9:].strip()[:160])
+            proc.wait()
+        finally:
+            wall.cancel()
+            _state["proc"] = None
+    if not done:
+        raise RuntimeError("the long run ended after %d min without a result" % ((time.time() - t0) // 60))
+
+
+def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
+    """The six steps with their hands. Everything that reaches the network can be replaced in a test."""
+    from ..campaign import door
+    door.engine()
+    import scope_deny
+    import shodan_recon as R
+    out = jobdir / "deep"
+    out.mkdir(exist_ok=True)
+    say = lambda k, n="": _say(row["job_id"], k, n)                                       # noqa: E731
+    denied = getattr(scope_deny, "is_denied", None) or R._DENY
+
+    def read(s):
+        fj = _load(jobdir / "findings.json")
+        t, i = fj.get("target") or {}, fj.get("identity") or {}
+        doms = [d for d in i.get("domains") or [] if "." in str(d)]
+        s.update(company=t.get("company") or row["company"], domain=R._apex(doms[0]) if doms else "",
+                 country=i.get("seed_country") or "", web=s.get("web") or {})
+        ref = _load(jobdir / "refine_request.json")
+        old = _load(jobdir.parent / str(ref.get("parent") or "-") / "deep" / "state.json") if ref else {}
+        if old.get("web") and old.get("domain") == s["domain"]:
+            s["web"] = old["web"]                        # the same company was looked up for the run before this one
+        s["hint"] = str((ref.get("answers") or {}).get("notes") or "")[:300]
+
+    def web(s):
+        todo = [(k, q) for k, q in research.questions(s["company"], s["domain"], s["country"], s["hint"]) if k not in s["web"]]
+        if not todo or not s["domain"]:
+            s["asked"] = True
+            return
+        k, q = todo[0]
+        say("web", {"who": "legal name and country", "taken": "companies they took over", "own": "own sites and networks"}[k])
+        door.use(research.ORG)
+        a = (ask or door.ask)({"kind": "site", "prompt": q, "uses": 3, "item": "deep"})
+        s["web"][k] = {"data": a.get("data") or {}, "seen": a.get("seen") or [], "why": str(a.get("why") or "")[:160]}
+        s["asked"] = len(todo) == 1
+
+    def prove(s):
+        say("prove")
+        s["proof"] = research.prove(s["web"], s["company"], s["domain"], holder_of or R._ripe_holder, denied) if s["domain"] else \
+            {"flags": [], "ask": [], "country": "", "facts": [], "thrown": 0}
+        print(json.dumps({"evt": "deep_proof", "job": row["job_id"], "facts": len(s["proof"]["facts"]), "ask": len(s["proof"]["ask"]),
+                          "thrown": s["proof"]["thrown"], "why": [v["why"] for v in s["web"].values() if v.get("why")][:3]}), flush=True)
+
+    def judge(s):
+        import jev
+        say("judge")
+        s["proof"]["ask"] = research.judge(s["proof"]["ask"], s["company"], yes or jev.yes)
+
+    def scan(s):
+        say("scan", "")
+        flags = list(row["flags"]) + [x for x in s["proof"]["flags"]]
+        if s["proof"]["country"] and "--country" not in flags and not s["country"]:
+            flags += ["--country", s["proof"]["country"]]
+        from .. import brand
+        env = {**os.environ, **LONG, "COLT_USER": row["email"], **brand.env_for(row["email"])}
+        (engine or engine_run)(row, out, flags, env, lambda n: say("scan", n))
+
+    def deliver(s):
+        say("deliver")
+        old, new = _load(jobdir / "findings.json"), _load(out / "findings.json")
+        diff = research.compare(old, new)
+        cl = _load(out / "clarify.json") or {"questions": [], "summary": {}}
+        known = {str(x) for x in ((new.get("target") or {}).get("owned") or {}).get("domains") or []}
+        web_ask = [a for a in s["proof"]["ask"] if a["domain"] not in known]
+        q = next((x for x in cl["questions"] if x["id"] == "predecessor_domains"), None)
+        if web_ask:
+            if q is None:
+                q = {"id": "predecessor_domains", "kind": "domains_multi", "title": "Do these companies and sites belong to %s?" % s["company"],
+                     "body": "Tick those that do and I will search them too.", "options": [], "maps_to": "acquired_domains"}
+                cl["questions"].insert(0, q)
+            q["options"] = list(dict.fromkeys([a["domain"] for a in web_ask] + q["options"]))[:24]
+            q["sources"] = [{"domain": a["domain"], "name": a["name"], "kind": a["kind"], "url": a["source"], "quote": a["quote"]} for a in web_ask]
+        _write(jobdir / "clarify.json", cl)
+        _write(jobdir / "findings_v2.json", new)
+        for p in sorted(out.iterdir()):
+            if p.suffix in (".pptx", ".html") or p.name.endswith(("_Quantum_CBOM.json", "_Quantum_Findings.csv")):
+                shutil.copyfile(p, jobdir / ("v2_" + p.name))
+        s["result"] = dict(diff, facts=[{k: f[k] for k in ("kind", "name", "domain", "year", "source")} for f in s["proof"]["facts"]][:20],
+                           summary={k: (new.get("summary") or {}).get(k) for k in ("critical", "high", "medium", "low")},
+                           truncated=bool((new.get("summary") or {}).get("partial_estate")))
+    return {"read": read, "web": web, "prove": prove, "judge": judge, "scan": scan, "deliver": deliver}
+
+
+LETTER = {
+    "en": ("Herkos: version 2 for %s is ready", "Hello,\n\nthe deep research for %(co)s is finished.\n\n%(what)s\n\nOpen it here (sign in first):\n%(url)s\n\nThe documents stay on the platform, because they describe open doors.\n%(ask)s\nHerkos"),
+    "de": ("Herkos: Version 2 für %s ist fertig", "Hallo,\n\ndie tiefe Recherche zu %(co)s ist fertig.\n\n%(what)s\n\nHier öffnen (vorher anmelden):\n%(url)s\n\nDie Dokumente bleiben auf der Plattform, weil sie offene Türen beschreiben.\n%(ask)s\nHerkos"),
+    "pt": ("Herkos: a versão 2 para %s está pronta", "Olá,\n\na pesquisa aprofundada sobre %(co)s terminou.\n\n%(what)s\n\nAbrir aqui (iniciar sessão primeiro):\n%(url)s\n\nOs documentos ficam na plataforma, porque descrevem portas abertas.\n%(ask)s\nHerkos"),
+    "ru": ("Herkos: версия 2 для %s готова", "Здравствуйте!\n\nГлубокое исследование по %(co)s завершено.\n\n%(what)s\n\nОткрыть здесь (сначала войдите):\n%(url)s\n\nДокументы остаются на платформе, потому что они описывают открытые двери.\n%(ask)s\nHerkos")}
+WORDS = {"en": ("%d new findings, servers seen: %d before, %d now.", "It has questions for you: a yes makes the next version better.\n"),
+         "de": ("%d neue Befunde, Server gesehen: vorher %d, jetzt %d.", "Es gibt Fragen an Sie: Ein Ja macht die nächste Version besser.\n"),
+         "pt": ("%d novas constatações, servidores vistos: antes %d, agora %d.", "Há perguntas para si: um sim melhora a próxima versão.\n"),
+         "ru": ("Новых находок: %d, серверов было видно %d, теперь %d.", "Есть вопросы к вам: ответ «да» улучшит следующую версию.\n")}
+
+
+def letter(row, r, questions):
+    """The mail to the person who started the run. No finding, no address and no file in it."""
+    lg = row["lang"] if row["lang"] in LETTER else "en"
+    subj, body = LETTER[lg]
+    what, more = WORDS[lg]
+    return subj % row["company"], body % {"co": row["company"], "what": what % (len(r["new"]), r["servers"][0], r["servers"][1]),
+                                          "url": "%s/app?job=%s" % (SITE, row["job_id"]), "ask": more if questions else ""}
+
+
+def work(row, jobdir, collect, send=None, **hands):
+    """One deep pass from beginning to end. `collect(job_id, jobdir)` = the list of decks for the page."""
+    job = row["job_id"]
+    st = jobdir / "deep" / "state.json"
+    s = _load(st) or {"did": [], "step": ""}
+    _state["job"] = job
+    try:
+        graph.run(steps_of(row, jobdir, **hands), s, lambda v: _write(st, v), lambda v: not v.get("asked"),
+                  lambda: job in _stop, lambda t: print(json.dumps({"evt": "deep_note", "note": t}), flush=True))
+    except Exception as e:
+        if job in _stop:
+            return "stopped"
+        why = str(e)[:180] if isinstance(e, RuntimeError) else "%s: %s" % (type(e).__name__, str(e)[:140])
+        _run("UPDATE deep SET state='failed', note=?, ended=? WHERE job_id=? AND state='running'", why, time.time(), job)
+        print(json.dumps({"evt": "deep_failed", "job": job, "step": s.get("step"), "err": why}), flush=True)
+        return "failed"
+    finally:
+        _state["job"] = ""
+    if not _run("UPDATE deep SET state='done', step='', note='', ended=?, result=? WHERE job_id=? AND state='running'",
+                time.time(), json.dumps(s["result"], ensure_ascii=False), job):
+        return "stopped"
+    old = store.get_job(job) or {}
+    summary = dict(old.get("summary") or {}, version=2, **{k: v for k, v in s["result"]["summary"].items() if v is not None})
+    store.finish_job(job, collect(job, jobdir), summary, status="done")
+    print(json.dumps({"evt": "deep_done", "job": job, "user": row["email"], "company": row["company"], "new": len(s["result"]["new"]),
+                      "minutes": round((time.time() - row["began"]) / 60, 1)}), flush=True)
+    try:
+        if send is None:
+            from .. import notify
+            send = lambda subj, body: notify.email(subj, body, to=[row["email"]])        # noqa: E731
+        qs = _load(jobdir / "clarify.json").get("questions")
+        if not send(*letter(row, s["result"], qs)):
+            print(json.dumps({"evt": "deep_mail", "job": job, "result": "not sent"}), flush=True)
+    except Exception as e:
+        print(json.dumps({"evt": "deep_mail", "job": job, "err": type(e).__name__}), flush=True)
+    return "done"
+
+
+def tick(dir_of, collect, **hands):
+    """The next one in the queue, or nothing. A person who waits for a first result goes first."""
+    _state["beat"] = time.time()
+    c = _con()
+    try:
+        r = c.execute("SELECT job_id FROM deep WHERE state='waiting' ORDER BY made LIMIT 1").fetchone()
+    finally:
+        c.close()
+    if not r or not _run("UPDATE deep SET state='running', began=?, tries=tries+1 WHERE job_id=? AND state='waiting'", time.time(), r["job_id"]):
+        return ""
+    row = get(r["job_id"])
+    return work(row, Path(dir_of(row["email"], row["job_id"])), collect, **hands)
+
+
+def start(dir_of, collect):
+    if not on():
+        print('{"evt":"deep_worker","state":"off by DEEP_PASS=0"}', flush=True)
+        return None
+    after_restart()
+
+    def loop():
+        while True:
+            try:
+                did = tick(dir_of, collect)
+            except Exception as e:
+                did = ""
+                _state["fault"] = "%s: %s" % (type(e).__name__, str(e)[:160])
+                print(json.dumps({"evt": "deep_fault", "err": _state["fault"]}), flush=True)
+            time.sleep(1 if did else 10)
+    t = threading.Thread(target=loop, name="deep", daemon=True)
+    t.start()
+    print('{"evt":"deep_worker","state":"on"}', flush=True)
+    return t

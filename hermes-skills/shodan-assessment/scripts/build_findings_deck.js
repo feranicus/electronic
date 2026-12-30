@@ -178,6 +178,23 @@ function indexPages() {
 const INDEX_PAGES = indexPages();
 let TOTAL = 2 + INDEX_PAGES.length; // title + exec + findings-index page(s)
 TOTAL += 1; // methodology & data scope
+// SERVERS WHOSE OWNER ONLY THE CUSTOMER CAN NAME. Never in the counts, never in a severity: a slide
+// of questions, one row per server. Written by shodan_recon.run() -> target.owned.owner_to_confirm.
+const OWNED = (t && typeof t.owned === "object" && t.owned) ? t.owned : {};
+const ASK = (() => {
+  const by = new Map();
+  for (const a of (Array.isArray(OWNED.owner_to_confirm) ? OWNED.owner_to_confirm : [])) {
+    if (!a || !a.ip) continue;
+    const e = by.get(a.ip) || { ip: a.ip, ports: [], sev: a.severity_if_owned || "LOW", why: a };
+    if (a.port != null && !e.ports.includes(a.port)) e.ports.push(a.port);
+    by.set(a.ip, e);
+  }
+  return [...by.values()];
+})();
+const CANDS = (Array.isArray(OWNED.domain_candidates) ? OWNED.domain_candidates : []).filter(c => c && c.domain);
+const CUTS = Array.isArray(sum.truncated) ? sum.truncated : [];
+const hasAsk = ASK.length + CANDS.length + CUTS.length > 0;
+if (hasAsk) TOTAL += 1;
 if (hasInventory) TOTAL += 1; // asset inventory
 for (const sev of order) {
   if (!bySev[sev].length) continue;
@@ -321,7 +338,8 @@ function drawTable(slide, rows, opts) {
     ["PREPARED", "S4Biz Group"],
     ["FOR", clamp(t.audience || "Internal " + EMDASH + " S4Biz Group", 110)],
     ["DATA SOURCE", clamp(t.scope || "Public scan data, certificates, DNS, BGP", 190)],
-    ["STATUS", "INTERNAL " + EMDASH + " CONFIDENTIAL"],
+    ["STATUS", (t.audit && t.audit.verdict === "unaudited") ? "NOT AUDITED " + EMDASH + " a person must check it first"
+                                                            : "INTERNAL " + EMDASH + " CONFIDENTIAL"],
   ];
   let mx = 0.5;
   meta.forEach(([k, v], i) => {
@@ -706,6 +724,45 @@ function ccCell(v) {
 })();
 
 // ===================================================================
+// OWNER TO CONFIRM  (questions, never findings)
+// ===================================================================
+(function ownerToConfirm() {
+  if (!hasAsk) return;
+  const s = content("OWNER TO CONFIRM", "Questions only you can answer");
+  s.addText("These are not findings and are not counted. Something ties each of them to your estate, nothing on them names the owner. A yes turns them into findings on the next run.",
+    { x: 0.4, y: 1.24, w: 9.3, h: 0.36, fontSize: 9, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
+  const hopt = { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 };
+  const rows = [["SERVER", "PORTS", "IF IT IS YOURS", "WHY WE ASK"].map(x => ({ text: x, options: hopt }))];
+  ASK.slice(0, 9).forEach((a, i) => {
+    const z = i % 2 ? C.light : C.white, w = a.why;
+    const why = w.old_name ? "Old name in scan data: " + w.old_name
+      : "Same block as " + (Array.isArray(w.confirmed_neighbours) ? w.confirmed_neighbours : []).slice(0, 2).join(", ")
+        + (w.cn ? "; certificate " + String(w.cn).slice(0, 28) : "");
+    rows.push([{ text: a.ip, options: { fill: z, fontFace: FM, fontSize: 7.8, bold: true } },
+      { text: a.ports.slice(0, 8).join(", "), options: { fill: z, fontFace: FM, fontSize: 7.6 } },
+      { text: String(a.sev), options: { fill: z, fontSize: 7.8, bold: true, color: a.sev === "CRITICAL" ? C.crit : C.ink } },
+      { text: why, options: { fill: z, fontSize: 7.6 } }]);
+  });
+  let y = 1.68;
+  if (ASK.length) {
+    drawTable(s, rows, { x: 0.4, y, w: 9.3, colW: [1.5, 1.9, 1.3, 4.6], rowH: 0.24 });
+    y += rows.length * 0.26 + 0.1;
+    if (ASK.length > 9) { s.addText("+" + (ASK.length - 9) + " more in the data file", { x: 0.4, y, w: 9.3, h: 0.18, fontSize: 7.4, fontFace: FB, color: C.inkMuted, margin: 0 }); y += 0.22; }
+  }
+  if (CANDS.length) {
+    s.addText("DOMAINS THAT MAY BELONG TO YOU", { x: 0.4, y, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, charSpacing: 1.4, margin: 0 });
+    s.addText(CANDS.slice(0, 12).map(c => c.domain).join("   " + MIDDOT + "   "), { x: 0.4, y: y + 0.2, w: 9.3, h: 0.34, fontSize: 8, fontFace: FM, color: C.ink, margin: 0, valign: "top" });
+    y += 0.6;
+  }
+  if (CUTS.length && y < 4.9) {
+    s.addText("LISTS THAT WERE NOT READ TO THE END", { x: 0.4, y, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, charSpacing: 1.4, margin: 0 });
+    s.addText(CUTS.slice(0, 3).map(c => String(c.source) + ": " + c.kept + " / " + c.found).join("   " + MIDDOT + "   "),
+      { x: 0.4, y: y + 0.2, w: 9.3, h: 0.3, fontSize: 8, fontFace: FB, color: C.ink, margin: 0, valign: "top" });
+  }
+  footer(s); tracer(s);
+})();
+
+// ===================================================================
 // SECTION DIVIDER  (big Arial-Black label + white chevrons)
 // ===================================================================
 function sectionDivider(label, bgColor) {
@@ -753,7 +810,11 @@ function findingCard(f) {
 
   s.addText("EVIDENCE", { x: 0.4, y: 3.26, w: 4.5, h: 0.18, fontSize: 8.5, fontFace: FB,
     color: C.tealDark, bold: true, charSpacing: 2, margin: 0 });
-  evidenceBlock(s, dedupEvidence(asLines(f.evidence)), 0.4, 3.46, 4.55, 1.14);
+  // SAY HOW MANY THERE ARE. Eight lines used to stand here whatever the finding held.
+  const evAll = dedupEvidence(asLines(f.evidence_all && f.evidence_all.length ? f.evidence_all : f.evidence)).length;
+  const evs = dedupEvidence(asLines(f.evidence)).map(l => l.length > 92 ? l.slice(0, 91) + "\u2026" : l);
+  const evFit = evs.length > 7 ? 6 : evs.length;
+  evidenceBlock(s, evs.slice(0, evFit).concat(evAll > evFit ? [evFit + " of " + evAll + " shown"] : []), 0.4, 3.46, 4.55, 1.14);
 
   s.addText("WHY IT MATTERS", { x: 0.4, y: 4.64, w: 4.5, h: 0.18, fontSize: 8.5, fontFace: FB,
     color: C.tealDark, bold: true, charSpacing: 2, margin: 0 });

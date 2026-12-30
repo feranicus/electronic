@@ -84,6 +84,23 @@ def authors_of(tgt, chain):
 LAST_RESORT = ("deepseek-v4.1-flash-1214", "kimi-k2.6")
 
 
+def _audit_parts(fj, chain, author, prompt, E):
+    groups, used, fps = {}, set(), []
+    for f in fj["findings"]:
+        m = next((x for x in chain if x != f["_author"] and _vendor(x) != _vendor(f["_author"])), None)
+        groups.setdefault(m, []).append(f)
+    if None in groups:
+        return {"auditor": None, "author": author, "verdict": "unaudited", "false_positives": [], "notes": "no second vendor"}
+    for m, part in groups.items():
+        txt, _ = E._call(prompt(part), model=m, timeout=int(os.environ.get("FP_AUDIT_TIMEOUT", "90")))
+        ids = {f["id"] for f in part}
+        fps += [x for x in ((E._json(txt) or {}).get("false_positives") or []) if isinstance(x, dict) and x.get("id") in ids]
+        used.add(m)
+    print("[fp-audit] every finding was read by a model that did not write it: %s" % ", ".join(sorted(used)), file=sys.stderr)
+    return {"auditor": ", ".join(sorted(used)), "author": author, "verdict": "dirty" if fps else "clean",
+            "false_positives": fps, "notes": "per finding"}
+
+
 def _pick_auditor(authors, chain):
     """Return a model GUARANTEED to differ from EVERY deck author — different vendor if possible,
     but at minimum a different model id. An audit by a model that wrote part of the deck is not an
@@ -126,18 +143,64 @@ def _pick_auditor(authors, chain):
     return None                                        # the caller REFUSES rather than fakes it
 
 
+def jev_flags(fj, yes=None):
+    """The judge that wrote nothing (jev.py): is this evidence somebody else's? -> (flags, asked).
+
+    One question per finding, all in as few calls as possible. A clear yes is a flag, the middle is an
+    abstention. A flag is a vote like the one of the other model: _host_is_off_estate still decides."""
+    import jev
+    if yes is None and not jev.enabled():
+        return [], 0
+    t = fj.get("target") or {}
+    o = t.get("owned") or {}
+    fs = [f for f in fj.get("findings") or [] if f.get("id")]
+    flags, asked = [], 0
+    for i in range(0, len(fs), 12):
+        part = fs[i:i + 12]
+        state = {"company": t.get("company"), "its_domains": (o.get("domains") or [])[:30],
+                 "its_networks": (o.get("asns") or [])[:10],
+                 "findings": {f["id"]: {"title": f.get("engine_title") or f.get("title"),
+                                        "registered_holders": (f.get("holders") or [])[:6],
+                                        "evidence": [str(e)[:160] for e in (f.get("evidence") or [])[:6]]} for f in part}}
+        got = (yes or jev.yes)(state, {f["id"]: "The servers in the evidence of finding %s belong to a company "
+                                       "other than %s" % (f["id"], t.get("company")) for f in part}, "herkos.audit")
+        asked += len(got)
+        flags += [{"id": k, "reason": "judge: %.0f%% sure that it is another company's" % (p * 100)}
+                  for k, p in got.items() if p >= jev.SURE]
+    return flags, asked
+
+
 def audit(fj):
+    """The other model, and the judge. Either may flag; code decides. When every model has written a
+    part of the deck, the judge alone is the independent reviewer; when neither answered the deck is
+    'unaudited', and that word reaches the cover."""
+    v = _audit_model(fj)
+    try:
+        flags, asked = jev_flags(fj)
+    except Exception as e:
+        print("[fp-audit] judge failed: %s" % type(e).__name__, file=sys.stderr)
+        flags, asked = [], 0
+    if asked:
+        have = {x["id"] for x in v["false_positives"]}
+        v["false_positives"] += [x for x in flags if x["id"] not in have]
+        v["auditor"] = " + ".join(x for x in (v.get("auditor"), "jev") if x)
+        v["verdict"] = "dirty" if v["false_positives"] else "clean"
+        print("[fp-audit] judge jev read %d finding(s), flagged %d" % (asked, len(flags)), file=sys.stderr)
+    return v
+
+
+def _audit_model(fj):
     tgt = fj.get("target") or {}
     owned = tgt.get("owned") or {}                     # written by run_assessment (real ownership data)
     company = tgt.get("company", "Target")
-    prompt = PROMPT % {
+    prompt = lambda part: PROMPT % {
         "company": company,
         "domains": ",".join(owned.get("domains", []) or tgt.get("domains", []))[:300],
         "tokens": ",".join(owned.get("brand_tokens", []))[:200],
         "asns": ",".join(map(str, owned.get("asns", [])))[:120],
         "certorg": owned.get("cert_org", "") or "",
         "unscoped": ",".join(owned.get("related_unscoped", []))[:400],
-        "findings": _slim(fj),
+        "findings": _slim({"findings": part}),
     }
     try:
         sys.path.insert(0, HERE)
@@ -148,13 +211,18 @@ def audit(fj):
         authors = authors_of(tgt, chain)
         author = ", ".join(authors) if authors else None
         auditor = _pick_auditor(authors, chain)
+        by = {f.get("id"): f.get("_author") for f in fj.get("findings") or []}
+        if not auditor and len(set(by.values())) > 1 and all(by.values()):
+            # Every model wrote a part, none wrote all of it: each part is read by a model that did
+            # not write THAT part. This is how a deck written by all four used to ship unread.
+            return _audit_parts(fj, chain, author, prompt, E)
         if not auditor or auditor in authors:          # must never happen — refuse rather than fake independence
             print("[fp-audit] every available model authored part of this deck (%s) — skipping "
                   "the audit rather than letting a model review its own prose" % (author or "?"),
                   file=sys.stderr)
             return {"auditor": None, "author": author, "verdict": "unaudited",
                     "false_positives": [], "notes": "no distinct auditor available"}
-        txt, usage = E._call(prompt, model=auditor, timeout=int(os.environ.get("FP_AUDIT_TIMEOUT", "90")))
+        txt, usage = E._call(prompt(fj.get("findings") or []), model=auditor, timeout=int(os.environ.get("FP_AUDIT_TIMEOUT", "90")))
         j = E._json(txt) or {}
         fps = [x for x in (j.get("false_positives") or []) if isinstance(x, dict) and x.get("id")]
         # NAME EVERY AUTHOR (class 26). "deck-author=?" sent the reader nowhere; the whole point of

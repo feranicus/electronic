@@ -299,10 +299,12 @@ R._resolve = _slow_resolve
 ident_d = {"seed": "x"}
 found = R._probe_subdomains(["caixabank.es", "caixabank.com"],
                             stop=lambda d, t: R.recon_budget().check(ident_d, "identity discovery", "DNS probes", d, t))
-late = [s for s in seen if s[1] >= 30]
-check(len(seen) == 3 and not late,
-      "DNS probe: 3 lookups issued (0, 10, 20 s), none at or after the 30 s deadline; %d total names skipped"
-      % (2 * len(R.PROBE_SUBS) - len(seen)))
+# 30 Dec 2026: lookups run DNS_WORKERS at once, because one after another 1,000 names cost more than the
+# whole budget. The unit the clock is asked about is now the BATCH: the first one starts at 0 s, the
+# second is never started. (It used to be the single lookup: 0, 10, 20 s, then stop.)
+check(0 < len(seen) <= R.DNS_WORKERS,
+      "DNS probe: one batch of %d lookups was issued, no second one after the deadline; %d total names skipped"
+      % (len(seen), 2 * len(R.PROBE_SUBS) - len(seen)))
 check(ident_d.get("recon_truncated", {}).get("phase") == "identity discovery",
       "the truncation is recorded on ident with phase 'identity discovery'")
 check(isinstance(found, dict), "the probe returns the (partial) map rather than raising")

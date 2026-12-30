@@ -35,6 +35,7 @@ def _suffix(lang):
     return "" if c == "en" else "_" + c.upper()
 sys.path.insert(0, HERE)
 import shodan_recon as R
+import places
 
 # ---------------- finding-type inference ----------------
 def ftype(title):
@@ -428,11 +429,16 @@ def derive_geopol(fj, ident, cj=None):
             "note": a["eyebrow"], "linkedFindingId": fid})
     # exposure map: per-jurisdiction / named-entity rows (§F). Prefer real identity data.
     entity = ident.get("brand") or ident.get("org") or ident.get("asn_holder") or fj["target"]["company"]
+    # THE COUNTRY IS THE CUSTOMER'S OR UNKNOWN. It used to fall back to Germany, so a bank in Africa
+    # was told what KRITIS and BaFin want from it.
+    hq = str((fj.get("target") or {}).get("country") or ident.get("seed_country") or "").upper()
     exposureMap = [
-        {"driver":f"German {sector} / KRITIS-adjacent","attracts":"eCrime RaaS + hacktivists",
+        {"driver":(f"German {sector} / KRITIS-adjacent" if hq == "DE" else f"{places.name(hq)} {sector} sector".strip().capitalize()),"attracts":"eCrime RaaS + hacktivists",
          "why":f"{entity}: high-value, internet-exposed OT/IT surface"},
-        {"driver":"EU / NATO alignment","attracts":"Russia-nexus APTs (GRU/hacktivist)",
-         "why":"Sanctions posture + arms-to-Ukraine draw disruptive interest"}]
+        ({"driver":"EU / NATO alignment","attracts":"Russia-nexus APTs (GRU/hacktivist)",
+         "why":"Sanctions posture + arms-to-Ukraine draw disruptive interest"} if hq in places.EU | {"GB", "NO", "US", "CA"}
+         else {"driver":"Shared vendors and internet providers","attracts":"Supply-chain and access-broker crime",
+               "why":"Access to one provider or one old VPN is sold and reused across borders"})]
     if sector in ("automotive","manufacturing"):
         exposureMap.insert(1, {"driver":"China market dependency + EV/IP crown jewels",
             "attracts":"China-nexus IP theft (APT41/Winnti)",
@@ -443,14 +449,18 @@ def derive_geopol(fj, ident, cj=None):
         for ev in (f.get("evidence") or []):
             for cc in ("DE","AT","CH","NL","US","SG","FR","GB","CN","PL","CZ"):
                 if f" {cc}" in f" {ev} " and cc not in countries: countries.append(cc)
-    hq = (countries[0] if countries else "DE")
+    if not hq and countries and (ident.get("asns") or ident.get("nets")): hq = countries[0]
     _reg = {"automotive":"UNECE R155 · TISAX · NIS2","manufacturing":"NIS2 · IEC 62443",
             "energy":"NIS2 · KRITIS · IEC 62443","finance":"DORA · BaFin/BAIT","healthcare":"NIS2 · GDPR",
             "retail":"GDPR · PCI-DSS"}.get(sector,"NIS2")
+    if hq not in places.EU:                      # the national regulator is named by a person, never guessed
+        _reg = "ISO 27001 · NIST CSF" + (" · PCI-DSS" if sector in ("finance", "retail") else "")
+    elif hq != "DE":
+        _reg = _reg.replace(" · BaFin/BAIT", "").replace(" · KRITIS", "")
     exposureEntities = [
-        {"jurisdiction":hq,"entity":entity,
+        {"jurisdiction":hq or "—","entity":entity,
          "exposure":f"HQ estate · {_reg} · internet-facing {sector} OT/IT is the primary target surface"}]
-    for cc in countries[1:4]:
+    for cc in [c for c in countries if c != hq][:3]:
         exposureEntities.append({"jurisdiction":cc,"entity":f"{entity} ({cc} operations)",
             "exposure":f"Regional {sector} assets · data-residency + local-CERT exposure ({cc})"})
     if sector in ("automotive","manufacturing"):
@@ -463,7 +473,8 @@ def derive_geopol(fj, ident, cj=None):
         "exposureMap":exposureMap,
         "exposureEntities":exposureEntities,
         "sectorContext":(fj.get("target",{}).get("geopol_context") or
-            "BSI 2025: Germany is among the most-targeted nations; many KRITIS operators lack full detection coverage."),
+            ("BSI 2025: Germany is among the most-targeted nations; many KRITIS operators lack full detection coverage."
+             if hq == "DE" else "Exposed remote access and unpatched edge devices are the most used way in, in every country and sector.")),
         "likelihoodBands":{"Likely":[0.3,1],"Plausible":[0.1,0.3],"Routine":[1,4]},
         "actors":actors,"anchorCase":anchorCase,"killChain":kc,"cbiqBridge":bridge}
 
@@ -478,12 +489,56 @@ def _node_build(script, in_json, out_pptx, lang="en"):
         print(f"[warn] {script}: {r.stderr.strip()[:300]}", file=sys.stderr); return False
     return True
 
+def _audit(outdir, fj, tag, ev, pg):
+    """FALSE-POSITIVE AUDIT by a model that did not write the text, and by the judge (jev.py).
+    -> the findings as they stand afterwards. target.audit carries the result to the cover:
+    "unaudited" must never look like "clean"."""
+    v = {}
+    try:
+        p = os.path.join(outdir, "findings.json")
+        au = subprocess.run([sys.executable, os.path.join(HERE, "audit_fp.py"), p, "--apply"],
+                            capture_output=True, text=True, timeout=240, env=dict(os.environ, OUTDIR=outdir))
+        for ln in (au.stderr or "").splitlines():
+            if ln.startswith("[fp-audit]"):
+                print(ln, file=sys.stderr)
+        try:
+            v = json.loads((au.stdout or "{}").strip().splitlines()[-1])
+        except Exception:
+            v = {}
+        dropped, refused = v.get("dropped") or [], v.get("refused") or []
+        # ONE HOME for "who wrote the prose": audit_fp decides it and reports it back.
+        author, auditor, flagged = v.get("author"), v.get("auditor"), len(v.get("false_positives") or [])
+        print("FP-AUDIT: auditor=%s  vs  deck-author=%s  ->  verdict=%s  flagged=%d  dropped=%d  refused=%d"
+              % (auditor or "none", author or "?", v.get("verdict", "?"), flagged, len(dropped), len(refused)))
+        ev(evt="fp_audit", company=tag, auditor=auditor, author=author, verdict=v.get("verdict"),
+           flagged=flagged, dropped=len(dropped), refused=len(refused))
+        pg("FP audit: %s reviewed the findings (author %s), verdict %s" % (auditor or "none", author or "?", v.get("verdict", "?")), 89)
+        if dropped:
+            pg("FP audit removed %d finding(s)" % len(dropped), 90)
+        if refused and not dropped:
+            pg("FP audit flagged %d but none corroborated as off-estate, findings kept" % len(refused), 90)
+        fj = json.load(open(p, encoding="utf-8"))
+    except Exception as e:
+        print("[warn] fp audit: %s" % e, file=sys.stderr)
+    doubt = {x.get("id"): x.get("reason") for x in v.get("false_positives") or []}
+    for f in fj.get("findings") or []:
+        if f.get("id") in doubt:
+            f["confirm"] = str(doubt[f["id"]])[:200]
+    fj.setdefault("target", {})["audit"] = {"by": v.get("auditor"), "verdict": v.get("verdict") or "unaudited",
+                                            "flagged": len(doubt), "dropped": len(v.get("dropped") or [])}
+    json.dump(fj, open(os.path.join(outdir, "findings.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    return fj
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed"); ap.add_argument("--asn", action="append", default=[])
     ap.add_argument("--net", action="append", default=[])
     ap.add_argument("--org", action="append", default=[]); ap.add_argument("--brand", action="append", default=[])
-    ap.add_argument("--domain", action="append", default=[]); ap.add_argument("--favicon", action="append", default=[])
+    ap.add_argument("--domain", action="append", default=[])
+    ap.add_argument("--acquired", action="append", default=[],
+                    help="domain of a company they took over: searched like --domain, and its old devices weigh more")
+    ap.add_argument("--country", default="", help="ISO code, when the seed itself does not say it")
+    ap.add_argument("--favicon", action="append", default=[])
     ap.add_argument("--issuer", "--internal-ca", dest="issuer", action="append", default=[])
     ap.add_argument("--cert-org", dest="cert_org", action="append", default=[])
     ap.add_argument("--jarm", action="append", default=[]); ap.add_argument("--cpe", action="append", default=[])
@@ -563,6 +618,10 @@ def main():
         _rb = R.recon_budget(reset=True).start()
         _pg("Identity + certificate discovery (recon budget %ds)" % int(_rb.budget_s), 3)
         ident = R.resolve_identity(a.seed, allow_public_suffix=a.allow_public_suffix)
+        if places.name(a.country):
+            ident["seed_country"] = R._SEED_CC[0] = a.country.upper()
+        ident["acquired"] = [d.lower().strip() for d in a.acquired]
+        a.domain += [d for d in ident["acquired"] if d not in a.domain]
         for asn in a.asn:
             asn = "AS"+asn.lstrip("ASas")
             if asn not in ident["asns"]:
@@ -646,6 +705,8 @@ def main():
             # attributes to the customer. Different answer from "no service", and the
             # one the operator can act on: confirm the address and it becomes a finding.
             "resolved_unattributable": list(ident.get("resolved_unattributable") or []),
+            "owner_to_confirm": list(ident.get("owner_to_confirm") or []),
+            "domain_candidates": list(ident.get("domain_candidates") or []),
             "records_unattributable": list(ident.get("records_unattributable") or []),
             "cert_siblings": list(ident.get("cert_sibling_apexes") or []),
             "excluded": (list(ident.get("exclude_apexes") or []) + list(ident.get("exclude_ips") or [])),
@@ -701,6 +762,12 @@ def main():
                   file=sys.stderr)
     except Exception as _e:
         print("[warn] bgp_resilience: %s" % _e, file=sys.stderr)
+    # The engine's own words are kept beside the model's: the claim check falls back to them.
+    for _f in fj.get("findings") or []:
+        _f.setdefault("engine_title", _f.get("title"))
+        for _k in ("what", "why"):
+            _f.setdefault("engine_" + _k, list(_f.get(_k) or []))
+    json.dump(fj, open(os.path.join(a.outdir, "findings.json"), "w"), indent=2, ensure_ascii=False)
     # optional LLM prose polish + audit (safe: falls back to templated text on any failure)
     if os.environ.get("OPENAI_API_KEY"):
         _pg("AI enrichment: improving prose + auditing vs methodology", 62)
@@ -792,6 +859,21 @@ def main():
         except Exception as e:
             print(f"[warn] enrich skipped: {e}", file=sys.stderr)
 
+    # CHECKED BEFORE ANY SLIDE IS DRAWN, so that all decks come from one list. First the code compares
+    # what the models wrote with the evidence, then a model that did not write it (and the judge) looks
+    # for servers of strangers. It used to run after the decks, and only one of the five was rebuilt.
+    try:
+        import claims as _CL2
+        _gone = _CL2.check(fj)
+        json.dump(fj, open(os.path.join(a.outdir, "findings.json"), "w"), indent=2, ensure_ascii=False)
+        print("[auto] claim check: %d sentence(s) removed that the evidence does not carry%s"
+              % (len(_gone), "".join("; %s: %s" % (g["id"], g["why"]) for g in _gone[:6])), file=sys.stderr)
+        _ev(evt="claim_check", company=_tag, removed=len(_gone))
+    except Exception as _e:
+        print("[warn] claim check: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
+    _pg("Auditing findings for false positives (independent model)", 88)
+    fj = _audit(a.outdir, fj, _tag, _ev, _pg)
+
     co = a.company or fj["target"]["company"]
     safe = "".join(c if c.isalnum() or c in ".-" else "_" for c in co)
 
@@ -873,47 +955,6 @@ def main():
                          env=dict(os.environ, DECK_LANG=_doc_lang(a.lang)))
         ok4=(r.returncode==0)
         if not ok4: print(f"[warn] build_deltas_deck.js: {r.stderr.strip()[:300]}", file=sys.stderr)
-
-    # ============================ PHASE 2 (second progress bar) ============================
-    # The 3-4 decks above are phase 1 and are now released. Phase 2 = (a) an independent
-    # different-vendor FP audit that fixes bad artifacts, then (b) the bespoke animated GEOPOL HTML.
-    _pg("Phase 2 — audit + HTML artifact", 100 if False else 92)
-
-    # 3c) FALSE-POSITIVE AUDIT — a DIFFERENT vendor's model reviews the findings and, if any host is
-    # a client/third-party (the skon.de failure), drops it and REBUILDS the affected decks.
-    try:
-        _pg("Auditing findings for false positives (independent model)", 93)
-        au=subprocess.run([sys.executable, os.path.join(HERE, "audit_fp.py"),
-                           os.path.join(a.outdir, "findings.json"), "--apply"],
-                          capture_output=True, text=True, env=dict(os.environ, OUTDIR=a.outdir))
-        _verdict={}
-        try: _verdict=json.loads((au.stdout or "{}").strip().splitlines()[-1])
-        except Exception: pass
-        _dropped=_verdict.get("dropped") or []
-        _refused=_verdict.get("refused") or []
-        # ONE HOME for "who wrote the prose": audit_fp decides it and reports it back. Recomputing
-        # it here from target.qwen.model is what printed "deck-author=?" on every sharded run
-        # while the auditor had in fact authored part of the deck.
-        _author=_verdict.get("author") or None
-        _auditor=_verdict.get("auditor")
-        # VISIBLE in the run log (the user asked "I don't see what model did the audit"):
-        print("FP-AUDIT: auditor=%s  vs  deck-author=%s  ->  verdict=%s  flagged=%d  dropped=%d  refused=%d"
-              % (_auditor or "none", _author or "?", _verdict.get("verdict","?"),
-                 len(_verdict.get("false_positives") or []), len(_dropped), len(_refused)))
-        _ev(evt="fp_audit", company=_tag, auditor=_auditor, author=_author,
-            verdict=_verdict.get("verdict"), flagged=len(_verdict.get("false_positives") or []),
-            dropped=len(_dropped), refused=len(_refused))
-        _pg("FP audit: %s reviewed the decks (author %s) — verdict %s"
-            % (_auditor or "none", _author or "?", _verdict.get("verdict","?")), 94)
-        if _refused and not _dropped:
-            # the auditor over-flagged (the skon.de failure): guardrails kept the deck intact
-            _pg("FP audit flagged %d but none corroborated as off-estate — findings kept" % len(_refused), 95)
-        if _dropped:
-            _pg("FP audit removed %d finding(s) — rebuilding decks" % len(_dropped), 95)
-            fj=json.load(open(os.path.join(a.outdir,"findings.json")))   # reload the cleaned findings
-            _node_build("build_findings_deck.js", os.path.join(a.outdir,"findings.json"), d1, a.lang)
-    except Exception as _e:
-        print(f"[warn] fp audit: {_e}", file=sys.stderr)
 
     # 3d) 5th deliverable — the bespoke animated GEOPOL HTML (Scene 01/02 authored by a DO model into
     # the fixed animated shell). Non-fatal: an HTML failure must never sink the decks.

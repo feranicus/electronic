@@ -152,9 +152,9 @@ def test_ssh_without_pq_kex_and_with():
 
 def test_certificate_hygiene_checks():
     _s, f = _run(banner(expires="20261201000000Z"))
-    assert [x for x in f if x["check"] == "C06"][0]["severity"] == "critical"
+    assert [x for x in f if x["check"] == "C06"][0]["severity"] == "medium"   # as in the findings deck
     _s, f = _run(banner(expires="20270105000000Z"))
-    assert [x for x in f if x["check"] == "C06"][0]["severity"] == "high"
+    assert [x for x in f if x["check"] == "C06"][0]["severity"] == "medium"
     _s, f = _run(banner(issued="20260401000000Z", expires="20270501000000Z"))
     assert "C04" in _checks(f)                                   # 395 days after the 200-day cap
     _s, f = _run(banner(sig="sha1WithRSAEncryption"))

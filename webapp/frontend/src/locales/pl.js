@@ -957,6 +957,31 @@ export const keyed = {
   "camp.way": "Sposób",
   "camp.whoChecked": "Kto to sprawdził i kiedy",
   // ---- end of the sales campaign
+  // ---- the deep pass (components/DeepPanel.jsx)
+  "deep.h": "Pogłębione badanie",
+  "deep.doneH": "Wersja 2 jest gotowa",
+  "deep.sub": "Pierwszy wynik jest powyżej. Szukamy dalej, mając więcej czasu: w sieci, we wszystkich certyfikatach, na kolejnych serwerach. To trwa od 30 do 60 minut. Możesz zamknąć stronę, powiadomi cię e-mail.",
+  "deep.waiting": "W kolejce, przed nim: {n}",
+  "deep.s.read": "Odczyt pierwszego wyniku",
+  "deep.s.web": "Wyszukiwanie w sieci",
+  "deep.s.prove": "Sprawdzenie każdego faktu u źródła",
+  "deep.s.judge": "Sędzia czyta wątpliwe przypadki",
+  "deep.s.scan": "Ponowne szukanie wszystkich serwerów, bez pośpiechu",
+  "deep.s.deliver": "Porównanie i zapis wersji 2",
+  "deep.stop": "Zatrzymaj",
+  "deep.start": "Uruchom",
+  "deep.again": "Uruchom ponownie",
+  "deep.none": "Ten przebieg ma tylko pierwszy wynik. Pogłębione badanie szuka dalej przez 30 do 60 minut.",
+  "deep.failed": "Nie dobiegło końca. Pierwszy wynik pozostaje ważny.",
+  "deep.stopped": "Zatrzymane. Pierwszy wynik pozostaje bez zmian.",
+  "deep.fail": "Nie udało się.",
+  "deep.sum": "Nowe ustalenia: {n}. Widziane serwery: wcześniej {a}, teraz {b}.",
+  "deep.partial": "Firma jest bardzo duża, czas skończył się przed listą.",
+  "deep.facts": "Co mówi sieć ({n})",
+  "deep.source": "źródło",
+  "deep.taken": "Przejęte (opcjonalnie)",
+  "deep.takenPh": "kupiona firma: starybank.pl",
+  // ---- end of the deep pass
 };
 
 export const byEn = {

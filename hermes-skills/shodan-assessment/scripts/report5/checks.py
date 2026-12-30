@@ -114,11 +114,13 @@ def c06_expiry(services, now):
     for s in services:
         c = s.get("cert") or {}
         e = _date(c.get("expires"))
+        # Same fact, same severity as in the findings deck (expired_tls, cert_expiring). It used to be
+        # Critical here and Medium there, and a customer holding both saw two truths.
         if c.get("expired") is True or (e and e < now):
-            out.append(_finding("C06", s, "critical", dict(_leaf_ev(s), expires=str(e or "")),
+            out.append(_finding("C06", s, "medium", dict(_leaf_ev(s), expires=str(e or "")),
                                 "Expired %s" % (e or "")))
         elif e and (e - now).days < 30:
-            out.append(_finding("C06", s, "high", dict(_leaf_ev(s), expires=e.isoformat()),
+            out.append(_finding("C06", s, "medium", dict(_leaf_ev(s), expires=e.isoformat()),
                                 "Expires in %d days" % (e - now).days))
     return out
 
