@@ -62,3 +62,25 @@ The deep pass started by itself, saw 91 servers and 14 new findings in 9 minutes
 - **Not measured:** what a history question costs in Shodan credits. The first live run shows it in the console of Shodan. `HISTORY_CAP` is the switch.
 - **Not taken:** Hudson Rock (its terms do not say whether a paid product may use it), ransomware.live (needs written approval), closed forums.
 - **Next idea of the same paper:** a weekly stored snapshot for each customer who agrees, so that in a year we have a year of history.
+
+## The text of the findings: seven of twenty-one were never written (31 December)
+
+Splitting by country made 21 findings out of 12, and that showed an old fault. The speed table was 3 to 15 times too low and one finding was planned with 600 tokens; measured are 989 to 1,800,
+for gpt-oss 3,800 with its thinking. kimi got a limit of 840, so each of its answers was cut and thrown away. Work was given out by turns, so the fast model waited for the slow ones.
+
+Now: measured numbers (`MODEL_TOK_S`, `MODEL_TOKENS`), eight calls at once, one finding for each slower model and the rest for whoever is done first, second tries side by side and
+never with the model that just failed. A model that can not finish in the time is not asked. `tests/test_enrich_speed.py` replays the evening: the old code fails 8 of 9 of its first tests.
+
+## Version 2 of a bank did not come (31 December)
+
+**Measured** by starting it again and reading its live log: "Unable to connect to Shodan" for all 17 questions and all 34 addresses, 132 seconds after the start. Version 1 had asked Shodan
+without trouble. Between the two stands the lookup of about 2,000 names through the server's own resolver, 64 at a time. The 40.x and 52.x addresses of Microsoft in the
+customer's list show the same: the alias check had no answer either, and "no answer" was read as "not Microsoft's". The faster lookup of 30 December made the storm bigger.
+
+- `names.py`: many names go to the public resolvers of Google and Cloudflare over HTTPS, by address. One answer holds addresses and aliases. No answer = unknown, and unknown is never pinned.
+- Our own sources are remembered (`steady`), and `Patient` waits and asks Shodan again, three minutes at most in one run.
+- The engine's reason reaches the page and the mail. A reason that passes by itself is tried again, three times, ten minutes apart. History shows the state of version 2.
+- The checker threw out three true findings (Angola, medium): lines like "address:port" carry no name, and without a network of its own every such line looked foreign. The finding's own
+  proof counts now.
+
+**Lesson:** when everything fails at once, look at what stands before it. And a background job that fails has to tell somebody.

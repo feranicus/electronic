@@ -297,6 +297,8 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .deck-h{font-size:15px;margin:18px 0 -6px}
 .deck-old{margin-top:18px}
 .deck-old summary,.hist-files summary{cursor:pointer;color:var(--mut);font-size:14px}
+.tag.v2{margin-left:10px;text-decoration:none;color:var(--cta)}
+.tag.v2.failed{color:var(--red);border-color:var(--red)}
 .hist-files{flex:1 1 100%;min-width:0}
 .fresh{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--cta);background:var(--cta-l);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:14.5px}
 .deep-log{max-height:220px}

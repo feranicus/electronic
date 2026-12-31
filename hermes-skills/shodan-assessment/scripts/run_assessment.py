@@ -618,6 +618,8 @@ def main():
         # resolution so the whole recon phase is one bounded interval; shodan_recon checks it at
         # every loop boundary and records exhaustion on ident["recon_truncated"].
         import leakwatch
+        import names
+        names.steady()
         _leaks = leakwatch.Ahead()                   # beside the search: the report never waits long for a list
         _rb = R.recon_budget(reset=True).start()
         _pg("Identity + certificate discovery (recon budget %ds)" % int(_rb.budget_s), 3)

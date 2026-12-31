@@ -292,7 +292,10 @@ def apply_fixes(fj, fps):
     drop_ids, refused = [], []
     for f in all_f:
         if f.get("id") in flagged:
-            (drop_ids if _host_is_off_estate(f.get("evidence"), owned) else refused).append(f.get("id"))
+            # THE FINDING'S OWN PROOF COUNTS. "ip:port" lines carry no name, so without a network of its own every such finding looked
+            # foreign: on 30 Dec 2026 three true findings of one country fell out, whose certificates named the customer.
+            theirs = bool((f.get("proof") or {}).get("owner"))
+            (drop_ids if not theirs and _host_is_off_estate(f.get("evidence"), owned) else refused).append(f.get("id"))
     # HARD GUARDRAILS: an audit must never empty or gut the deck. If it would drop everything, or
     # more than 40% of findings, refuse the whole auto-fix and keep them all (flag-only).
     if drop_ids and (len(drop_ids) >= len(all_f) or len(drop_ids) > max(1, int(0.4 * len(all_f)))):

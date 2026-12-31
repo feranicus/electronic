@@ -753,9 +753,23 @@ def _post(payload, timeout=None):
 # it was given 175s. Every model "failed" on every large estate because every request was
 # arithmetically impossible. Values are conservative medians; enrich_parallel logs the rate it
 # actually measured on every run and warns when this table is stale.
-TOK_PER_S = int(os.environ.get("ENRICH_TOK_PER_S", "15"))       # unknown model: measured median
-MODEL_TOK_S = {"deepseek": 20, "gemma": 9, "llama": 5, "kimi": 9}
-TOKENS_PER_FINDING = int(os.environ.get("ENRICH_TOKENS_PER_FINDING", "600"))
+TOK_PER_S = int(os.environ.get("ENRICH_TOK_PER_S", "50"))       # unknown model: the slow half of the chain
+#
+# MEASURED AGAIN ON 30 Dec 2026, 21 findings of a large bank, 12 answers. This table was 3 to 15 times too low and one finding was
+# planned with 600 tokens. So kimi got a limit of 840 tokens for 1,500: every answer was cut and thrown away (3 of 3), and the time
+# went to the slow models while the fast one waited: 7 findings were never sent.
+#   deepseek 227 / 281 / 312 / 322   mistral 62 / 64 / 67   gpt-oss 58 / 70 / 73   kimi about 60 (840 in 13.9 s)
+#   one finding: 989 to 1,800 tokens, gpt-oss 2,345 to 3,800 because it thinks first and the thinking counts
+MODEL_TOK_S = {"deepseek": 200, "mistral": 55, "openai-gpt-oss": 55, "kimi": 45, "gemma": 9, "llama": 5}
+TOKENS_PER_FINDING = int(os.environ.get("ENRICH_TOKENS_PER_FINDING", "1500"))
+MODEL_TOKENS = {"openai-gpt-oss": 3800, "mistral": 1800, "kimi": 2000}
+MAX_OUT = 11000                      # one answer is never allowed to be longer
+
+
+def tokens_for(model, n=1):
+    """What n findings cost this model, its thinking included."""
+    m = str(model or "").lower()
+    return n * next((v for k, v in MODEL_TOKENS.items() if m.startswith(k)), TOKENS_PER_FINDING)
 
 
 def tok_s(model):
@@ -768,10 +782,10 @@ def tok_s(model):
 
 def findings_that_fit(model, seconds):
     """How many findings this model can write the full contract for inside `seconds` (80% margin)."""
-    return int(max(0, seconds) * tok_s(model) * 0.8 // max(1, TOKENS_PER_FINDING))
+    return int(min(MAX_OUT * 0.9, max(0, seconds) * tok_s(model) * 0.8) // max(1, tokens_for(model)))
 
 
-def feasible_max_tokens(seconds, ceiling=11000, floor=700, model=None):
+def feasible_max_tokens(seconds, ceiling=MAX_OUT, floor=700, model=None):
     """How many output tokens can realistically be generated inside `seconds`.
 
     THE lotto24.de ARITHMETIC. max_tokens was a flat 11000, which needs ~110s at the measured rate.
@@ -950,9 +964,8 @@ def _call(text, model=None, timeout=None, max_tokens=None):
     # Say which it is, so the next person raises the ceiling instead of blaming the model.
     _fin = d["choices"][0].get("finish_reason")
     if _fin == "length":
-        print("[warn] enrich %s: OUTPUT TRUNCATED at max_tokens=%d (finish_reason=length, %d chars). "
-              "This is OUR ceiling, not a model fault — raise max_tokens or send fewer findings."
-              % (model, payload.get("max_tokens", 0), len(txt)), file=sys.stderr)
+        print("[warn] %s: the answer was longer than our limit of %d tokens and is cut. Another model writes it again."
+              % (model, payload.get("max_tokens", 0)), file=sys.stderr)
     globals()["_LAST_FINISH"] = _fin
     # post-mortem log the raw model output so failures are debuggable (the "logs" to check)
     try:

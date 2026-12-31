@@ -16,7 +16,7 @@
 <path d='M388.0,1353.0 L656.0,1353.0 L656.0,1662.5 L924.0,1662.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M2388.0,2043.1 L2555.0,2043.1 L2555.0,1958.0 L2722.0,1958.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
-<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-30 21:40 UTC from git 4191e96 (2026-12-30) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2026-12-31 09:02 UTC from git a042a2b (2026-12-30) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
 <rect x='20.0' y='96.0' width='2960.0' height='473.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='96.0' width='2960.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>THE BUSINESS PROCESS - what happens to one customer</text>
@@ -297,18 +297,18 @@
 <rect x='20.0' y='863.0' width='2960.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='882.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>WHAT IS NEW - the last releases</text>
 <text x='30.0' y='899.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>written at each release from the parts that came, changed or went (parts.json); every older version is kept in versions/</text>
-<text x='32.0' y='935.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='935.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>leakwatch.py: Checks whether a company&#x27;s name appears on public lists of ransomware, breaches and fake sites, collecting whole lists and comparing locally.</text>
+<text x='32.0' y='935.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-31</text>
+<text x='120.0' y='935.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>names.py: Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, keeps lines open, and remembers found names so the server&#x27;s own resolver is not overloaded.</text>
 <text x='32.0' y='952.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='952.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>outlook.py: Adds a forensic look to every report: doors, script pages, three months of stored records and lookalikes, using stored data except lookalikes.</text>
+<text x='120.0' y='952.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>leakwatch.py: Checks whether a company&#x27;s name appears on public lists of ransomware, breaches and fake sites, collecting whole lists and comparing locally.</text>
 <text x='32.0' y='969.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='969.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>connect.py: Gives a customer&#x27;s own tools a key for four assessment calls and a signed webhook when a run is finished.</text>
+<text x='120.0' y='969.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>outlook.py: Adds a forensic look to every report: doors, script pages, three months of stored records and lookalikes, using stored data except lookalikes.</text>
 <text x='32.0' y='986.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='986.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>findings_export.py: Exports one run&#x27;s findings as JSON and CSV for a security team&#x27;s own tools, with only the listed fields leaving.</text>
+<text x='120.0' y='986.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>connect.py: Gives a customer&#x27;s own tools a key for four assessment calls and a signed webhook when a run is finished.</text>
 <text x='32.0' y='1003.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='1003.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>perseus/advice.py: Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator&#x27;s tap and a second gate check.</text>
+<text x='120.0' y='1003.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>findings_export.py: Exports one run&#x27;s findings as JSON and CSV for a security team&#x27;s own tools, with only the listed fields leaving.</text>
 <text x='32.0' y='1020.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2026-12-30</text>
-<text x='120.0' y='1020.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>Purpose changed: sentinel.py</text>
+<text x='120.0' y='1020.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>perseus/advice.py: Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator&#x27;s tap and a second gate check.</text>
 <rect x='20.0' y='1049.0' width='380.0' height='921.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='1049.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='1068.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
@@ -410,7 +410,7 @@
 <text x='933.0' y='1251.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  ship_log, spend_watch, notify (Gmail API; SMTP is blocked)</text>
 <text x='933.0' y='1266.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>runs the ENGINE in-process for the web (same /opt/shodan-skill as the</text>
 <text x='933.0' y='1281.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  bot)</text>
-<text x='933.0' y='1296.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>127.0.0.1:8090 only; image built per release, 37 engine files</text>
+<text x='933.0' y='1296.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>127.0.0.1:8090 only; image built per release, 38 engine files</text>
 <text x='933.0' y='1311.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>  hash-verified after every deploy</text>
 <rect x='924.0' y='1335.0' width='480.0' height='156.0' rx='6' fill='#f7f9fc' stroke='#0e5e6f' stroke-width='1.5'/>
 <text x='933.0' y='1354.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1d2a3a' text-anchor='start'>Deep pass - version 2 (app/deep)</text>
@@ -717,7 +717,7 @@
 <text x='29.0' y='2314.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>hosts: cybergod.ai (2026-12-17, not renewed; resolves to the registrar&#x27;s parking since; canonical host is herkos.net); godeyes.ai (2026-11-21, domain not renewed; Grafana moved to cybergod.ai/observe); jev.best (2026-11-19, project ended); jobhuntwow.com (2026-12-06, domain no longer ours; canonical host moved to jobhw.org); klimaanlage-montieren.de (2026-11-19, project ended); klimaanlage-preise.de (2026-11-19, project ended)</text>
 <text x='29.0' y='2329.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#33475b' text-anchor='start'>stacks retired from the droplet: amnezia, jev, videodead-app</text>
 <rect x='20.0' y='2367.0' width='2960.0' height='640.0' rx='6' fill='#ffffff' stroke='#24292f' stroke-width='2.0'/>
-<text x='32.0' y='2389.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#1d2a3a' text-anchor='start'>EVERY PART, FOUND BY CODE AT THIS RELEASE - 161 parts, 47 came in the last 30 days before the newest one (green). What each one does: HERKOS_ARCHITECTURE.md, chapter 19</text>
+<text x='32.0' y='2389.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#1d2a3a' text-anchor='start'>EVERY PART, FOUND BY CODE AT THIS RELEASE - 162 parts, 48 came in the last 30 days before the newest one (green). What each one does: HERKOS_ARCHITECTURE.md, chapter 19</text>
 <text x='32.0' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>APPLICATION (webapp/backend/app): 46</text>
 <text x='32.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>abuse_report.py</text>
 <text x='150.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, ...</text>
@@ -873,7 +873,7 @@
 <text x='1266.8' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server adminTasks, adminTasksDisable, and ...</text>
 <text x='1220.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>WhiteLabel</text>
 <text x='1302.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Page of the web application that calls the server brandJob, deleteBrand, ...</text>
-<text x='1220.8' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>ENGINE (shodan-assessment/scripts): 46</text>
+<text x='1220.8' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>ENGINE (shodan-assessment/scripts): 47</text>
 <text x='1220.8' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>active_probe.py</text>
 <text x='1338.8' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The authorised tier that sends packets to the customer, including TLS ...</text>
 <text x='1220.8' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>asn_sources.py</text>
@@ -947,152 +947,155 @@
 <text x='1926.0' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Checks that every model in the chain exists via GET /v1/models and answers ...</text>
 <text x='1815.2' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>model_watch.py</text>
 <text x='1926.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Diffs the live model catalog against models_seen.json for new and ...</text>
-<text x='1815.2' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>naming.py</text>
-<text x='1890.0' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Learns the target&#x27;s own hostname grammar and generates candidates from it, using ...</text>
-<rect x='1811.2' y='2456.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>outlook.py</text>
-<text x='1897.2' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Adds a forensic look to every report: doors, script pages, three months of ...</text>
+<rect x='1811.2' y='2439.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>names.py</text>
+<text x='1882.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, ...</text>
+<text x='1815.2' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>naming.py</text>
+<text x='1890.0' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Learns the target&#x27;s own hostname grammar and generates candidates from it, using ...</text>
 <rect x='1811.2' y='2473.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>places.py</text>
-<text x='1890.0' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Names the country a seed names by itself, giving priority and wording, and never ...</text>
-<text x='1815.2' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pptx_preview.py</text>
-<text x='1933.2' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Draws one slide of a .pptx as SVG by reading shapes back out of ...</text>
-<rect x='1811.2' y='2507.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>products.py</text>
-<text x='1904.4' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The one table that names products in a scan record, in CISA&#x27;s list, and in a ...</text>
-<text x='1815.2' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>proteus.py</text>
-<text x='1897.2' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns a partner&#x27;s own PowerPoint into a theme for our artifacts, extracting ...</text>
-<text x='1815.2' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>psl.py</text>
-<text x='1868.4' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Finds the registrable domain (eTLD+1) from the official public suffix list or a ...</text>
-<rect x='1811.2' y='2558.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>radar.py</text>
-<text x='1882.8' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>radar.py lists the 30 flaws that matter today and which our eyes can see from ...</text>
+<text x='1815.2' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>outlook.py</text>
+<text x='1897.2' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Adds a forensic look to every report: doors, script pages, three months of ...</text>
+<rect x='1811.2' y='2490.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>places.py</text>
+<text x='1890.0' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Names the country a seed names by itself, giving priority and wording, and never ...</text>
+<text x='1815.2' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pptx_preview.py</text>
+<text x='1933.2' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Draws one slide of a .pptx as SVG by reading shapes back out of ...</text>
+<rect x='1811.2' y='2524.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>products.py</text>
+<text x='1904.4' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>The one table that names products in a scan record, in CISA&#x27;s list, and in a ...</text>
+<text x='1815.2' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>proteus.py</text>
+<text x='1897.2' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns a partner&#x27;s own PowerPoint into a theme for our artifacts, extracting ...</text>
+<text x='1815.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>psl.py</text>
+<text x='1868.4' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Finds the registrable domain (eTLD+1) from the official public suffix list or a ...</text>
 <rect x='1811.2' y='2575.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>report5/</text>
-<text x='1882.8' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds Report 5 on PKI, crypto exposure and quantum readiness from ...</text>
-<text x='1815.2' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_assessment.py</text>
-<text x='1947.6' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs one command, the full autonomous pipeline with no LLM in the data ...</text>
-<text x='1815.2' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_log.py</text>
-<text x='1897.2' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns the raw engine log into a document the assessed company may read, keeping ...</text>
-<text x='1815.2' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>scope_deny.py</text>
-<text x='1918.8' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the apexes that may never enter a customer&#x27;s assessment scope, used ...</text>
-<rect x='1811.2' y='2643.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>seedparse.py</text>
-<text x='1911.6' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Parses the seed input so one customer with several anchors is one ...</text>
-<text x='1815.2' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan_recon.py</text>
-<text x='1933.2' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs seed to identity to canonical Shodan filters to findings, and writes ...</text>
-<text x='1815.2' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>SERVER AGENTS AND DEFENCE (deploy, perseus): 20</text>
-<text x='1815.2' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>caddyguard/</text>
-<text x='1904.4' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to keep the shared Caddyfile un-breakable through ...</text>
-<rect x='1811.2' y='2711.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>critfix/</text>
-<text x='1882.8' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Fixes every CRITICAL and HIGH finding in running containers on the droplet by ...</text>
+<text x='1815.2' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>radar.py</text>
+<text x='1882.8' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>radar.py lists the 30 flaws that matter today and which our eyes can see from ...</text>
+<rect x='1811.2' y='2592.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>report5/</text>
+<text x='1882.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds Report 5 on PKI, crypto exposure and quantum readiness from ...</text>
+<text x='1815.2' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_assessment.py</text>
+<text x='1947.6' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs one command, the full autonomous pipeline with no LLM in the data ...</text>
+<text x='1815.2' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>run_log.py</text>
+<text x='1897.2' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Turns the raw engine log into a document the assessed company may read, keeping ...</text>
+<text x='1815.2' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>scope_deny.py</text>
+<text x='1918.8' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the apexes that may never enter a customer&#x27;s assessment scope, used ...</text>
+<rect x='1811.2' y='2660.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>seedparse.py</text>
+<text x='1911.6' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Parses the seed input so one customer with several anchors is one ...</text>
+<text x='1815.2' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan_recon.py</text>
+<text x='1933.2' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs seed to identity to canonical Shodan filters to findings, and writes ...</text>
+<text x='1815.2' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>SERVER AGENTS AND DEFENCE (deploy, perseus): 20</text>
+<text x='1815.2' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>caddyguard/</text>
+<text x='1904.4' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to keep the shared Caddyfile un-breakable through ...</text>
 <rect x='1811.2' y='2728.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm/</text>
-<text x='1854.0' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs the CRM on the droplet, backs up its data and proves the restore.</text>
+<text x='1815.2' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>critfix/</text>
+<text x='1882.8' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Fixes every CRITICAL and HIGH finding in running containers on the droplet by ...</text>
 <rect x='1811.2' y='2745.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cvewatch/</text>
-<text x='1890.0' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to scan running container images and host apt updates, ...</text>
-<text x='1815.2' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dbbackup/</text>
-<text x='1890.0' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Backs up the SQLite books of record with the online backup API, verifies the ...</text>
-<rect x='1811.2' y='2779.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>estate/</text>
-<text x='1875.6' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Measures what is true about the estate on the droplet every 5 minutes and pushes ...</text>
+<text x='1815.2' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm/</text>
+<text x='1854.0' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs the CRM on the droplet, backs up its data and proves the restore.</text>
+<rect x='1811.2' y='2762.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cvewatch/</text>
+<text x='1890.0' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to scan running container images and host apt updates, ...</text>
+<text x='1815.2' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dbbackup/</text>
+<text x='1890.0' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Backs up the SQLite books of record with the online backup API, verifies the ...</text>
 <rect x='1811.2' y='2796.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>joplin/</text>
-<text x='1875.6' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the operator&#x27;s private notes server on the droplet, reachable only inside his ...</text>
-<text x='1815.2' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>logship/</text>
-<text x='1882.8' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Uploads new bytes of the events log to DigitalOcean Spaces under a dated key, ...</text>
-<text x='1815.2' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/abuse.py</text>
-<text x='1940.4' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reports attacker infrastructure daily to AbuseIPDB automatically and ...</text>
-<rect x='1811.2' y='2847.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/advice.py</text>
-<text x='1947.6' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sends a person a message with two buttons before a ready rule blocks, ...</text>
-<text x='1815.2' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/client.py</text>
-<text x='1947.6' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reads the hub&#x27;s published blocklist and the operator&#x27;s holds from two ...</text>
-<text x='1815.2' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/hub.py</text>
-<text x='1926.0' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the daily, weekly and watch cycles that read Loki, change the defence ...</text>
-<text x='1815.2' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/incident.py</text>
-<text x='1962.0' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Asks four vendors about one live incident and records the answer ...</text>
-<text x='1815.2' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/ruleset.py</text>
-<text x='1954.8' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the defence as a versioned, bounded, self-reverting ruleset ...</text>
-<text x='1815.2' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/vet.py</text>
-<text x='1926.0' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Vets a proposed detection pattern through five independent, fail-closed ...</text>
-<rect x='1811.2' y='2949.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline/</text>
-<text x='1890.0' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Promotes one scanned image set to production, verifies it on the live site, and ...</text>
+<text x='1815.2' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>estate/</text>
+<text x='1875.6' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Measures what is true about the estate on the droplet every 5 minutes and pushes ...</text>
+<rect x='1811.2' y='2813.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>joplin/</text>
+<text x='1875.6' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the operator&#x27;s private notes server on the droplet, reachable only inside his ...</text>
+<text x='1815.2' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>logship/</text>
+<text x='1882.8' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Uploads new bytes of the events log to DigitalOcean Spaces under a dated key, ...</text>
+<text x='1815.2' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/abuse.py</text>
+<text x='1940.4' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reports attacker infrastructure daily to AbuseIPDB automatically and ...</text>
+<rect x='1811.2' y='2864.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='1815.2' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/advice.py</text>
+<text x='1947.6' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sends a person a message with two buttons before a ready rule blocks, ...</text>
+<text x='1815.2' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/client.py</text>
+<text x='1947.6' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Reads the hub&#x27;s published blocklist and the operator&#x27;s holds from two ...</text>
+<text x='1815.2' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/hub.py</text>
+<text x='1926.0' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the daily, weekly and watch cycles that read Loki, change the defence ...</text>
+<text x='1815.2' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/incident.py</text>
+<text x='1962.0' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Asks four vendors about one live incident and records the answer ...</text>
+<text x='1815.2' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/ruleset.py</text>
+<text x='1954.8' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Holds the defence as a versioned, bounded, self-reverting ruleset ...</text>
+<text x='1815.2' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>perseus/vet.py</text>
+<text x='1926.0' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Vets a proposed detection pattern through five independent, fail-closed ...</text>
 <rect x='1811.2' y='2966.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='1815.2' y='2978.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>sign/</text>
-<text x='1861.2' y='2978.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs and runs the Documenso signing service on the test droplet, with a waker ...</text>
+<text x='1815.2' y='2978.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline/</text>
+<text x='1890.0' y='2978.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Promotes one scanned image set to production, verifies it on the live site, and ...</text>
 <rect x='2405.6' y='2405.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stackretire/</text>
-<text x='2506.0' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Removes named containers of a stack that is otherwise kept, only when each ...</text>
-<text x='2409.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stagegate/</text>
-<text x='2491.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs inside colt-web on the staging droplet, where the API key lives, and ...</text>
-<rect x='2405.6' y='2439.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>tasks/</text>
-<text x='2462.8' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to install Kaneo, back up its database, prove the restore, and ...</text>
-<text x='2409.6' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>MODELS OUTSIDE THE CHAIN: 1</text>
-<rect x='2405.6' y='2473.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>typesafe-jev-1.13.0</text>
-<text x='2556.4' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Answers yes/no questions with a probability as a vote, abstains ...</text>
-<text x='2409.6' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>LIBRARIES WE BUILD ON: 15</text>
-<text x='2409.6' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>certifi</text>
-<text x='2470.0' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library certifi, version 2026.10.19, used by the assessment engine.</text>
-<text x='2409.6' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cryptography</text>
-<text x='2506.0' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library cryptography, version 51.0.1, used by the assessment engine.</text>
-<rect x='2405.6' y='2541.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dnstwist</text>
-<text x='2477.2' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>dnstwist is a Python library, version 20250130, used by the web application.</text>
-<text x='2409.6' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>fastapi</text>
-<text x='2470.0' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library fastapi, version 0.141.1, used by the web application.</text>
-<text x='2409.6' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>google-auth</text>
-<text x='2498.8' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library google-auth, version 2.62.0, used by the web application.</text>
-<text x='2409.6' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>itsdangerous</text>
-<text x='2506.0' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library itsdangerous, version 2.2.0, used by the web application.</text>
-<rect x='2405.6' y='2609.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>langgraph</text>
-<text x='2484.4' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library langgraph, version 1.2.25, used by the web application.</text>
-<text x='2409.6' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>maxminddb</text>
-<text x='2484.4' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library maxminddb, version 2.8.2, used by the web application.</text>
-<text x='2409.6' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>mmh3</text>
-<text x='2448.4' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library mmh3, version 5.3.1, used by the assessment engine.</text>
-<text x='2409.6' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pydantic</text>
-<text x='2477.2' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library pydantic, version 2.14.4, used by the web application.</text>
-<text x='2409.6' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>python-multipart</text>
-<text x='2534.8' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library python-multipart, version 0.0.32, used by the web ...</text>
-<text x='2409.6' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>requests</text>
-<text x='2477.2' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library requests, version 2.34.2, used by the web application.</text>
-<text x='2409.6' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan</text>
-<text x='2462.8' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library shodan, version 1.31.0, used by the assessment engine.</text>
-<text x='2409.6' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>starlette</text>
-<text x='2484.4' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library starlette, version 1.7.0, used by the web application.</text>
-<text x='2409.6' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uvicorn</text>
-<text x='2470.0' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library uvicorn, version 0.30.6, used by the web application.</text>
-<text x='2409.6' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>GITHUB WORKFLOWS: 10</text>
-<text x='2409.6' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ci.yml</text>
-<text x='2462.8' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CI workflow whose quality-and-secrets job runs python ship.py --test inside the ...</text>
-<text x='2409.6' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>codeql.yml</text>
-<text x='2491.6' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CodeQL workflow.</text>
-<rect x='2405.6' y='2813.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm-image.yml</text>
-<text x='2513.2' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds the CRM image (warpdrive) on a GitHub runner from the commit pinned ...</text>
+<text x='2409.6' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>sign/</text>
+<text x='2455.6' y='2417.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs and runs the Documenso signing service on the test droplet, with a waker ...</text>
+<rect x='2405.6' y='2422.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stackretire/</text>
+<text x='2506.0' y='2434.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Removes named containers of a stack that is otherwise kept, only when each ...</text>
+<text x='2409.6' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>stagegate/</text>
+<text x='2491.6' y='2451.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs inside colt-web on the staging droplet, where the API key lives, and ...</text>
+<rect x='2405.6' y='2456.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>tasks/</text>
+<text x='2462.8' y='2468.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs on the droplet to install Kaneo, back up its database, prove the restore, and ...</text>
+<text x='2409.6' y='2485.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>MODELS OUTSIDE THE CHAIN: 1</text>
+<rect x='2405.6' y='2490.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>typesafe-jev-1.13.0</text>
+<text x='2556.4' y='2502.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Answers yes/no questions with a probability as a vote, abstains ...</text>
+<text x='2409.6' y='2519.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>LIBRARIES WE BUILD ON: 15</text>
+<text x='2409.6' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>certifi</text>
+<text x='2470.0' y='2536.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library certifi, version 2026.10.19, used by the assessment engine.</text>
+<text x='2409.6' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cryptography</text>
+<text x='2506.0' y='2553.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library cryptography, version 51.0.1, used by the assessment engine.</text>
+<rect x='2405.6' y='2558.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>dnstwist</text>
+<text x='2477.2' y='2570.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>dnstwist is a Python library, version 20250130, used by the web application.</text>
+<text x='2409.6' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>fastapi</text>
+<text x='2470.0' y='2587.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library fastapi, version 0.141.1, used by the web application.</text>
+<text x='2409.6' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>google-auth</text>
+<text x='2498.8' y='2604.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library google-auth, version 2.62.0, used by the web application.</text>
+<text x='2409.6' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>itsdangerous</text>
+<text x='2506.0' y='2621.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library itsdangerous, version 2.2.0, used by the web application.</text>
+<rect x='2405.6' y='2626.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>langgraph</text>
+<text x='2484.4' y='2638.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library langgraph, version 1.2.25, used by the web application.</text>
+<text x='2409.6' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>maxminddb</text>
+<text x='2484.4' y='2655.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library maxminddb, version 2.8.2, used by the web application.</text>
+<text x='2409.6' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>mmh3</text>
+<text x='2448.4' y='2672.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library mmh3, version 5.3.1, used by the assessment engine.</text>
+<text x='2409.6' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pydantic</text>
+<text x='2477.2' y='2689.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library pydantic, version 2.14.4, used by the web application.</text>
+<text x='2409.6' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>python-multipart</text>
+<text x='2534.8' y='2706.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library python-multipart, version 0.0.32, used by the web ...</text>
+<text x='2409.6' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>requests</text>
+<text x='2477.2' y='2723.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library requests, version 2.34.2, used by the web application.</text>
+<text x='2409.6' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>shodan</text>
+<text x='2462.8' y='2740.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library shodan, version 1.31.0, used by the assessment engine.</text>
+<text x='2409.6' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>starlette</text>
+<text x='2484.4' y='2757.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library starlette, version 1.7.0, used by the web application.</text>
+<text x='2409.6' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uvicorn</text>
+<text x='2470.0' y='2774.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Python library uvicorn, version 0.30.6, used by the web application.</text>
+<text x='2409.6' y='2791.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#7a3e9d' text-anchor='start'>GITHUB WORKFLOWS: 10</text>
+<text x='2409.6' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>ci.yml</text>
+<text x='2462.8' y='2808.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CI workflow whose quality-and-secrets job runs python ship.py --test inside the ...</text>
+<text x='2409.6' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>codeql.yml</text>
+<text x='2491.6' y='2825.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>CodeQL workflow.</text>
 <rect x='2405.6' y='2830.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cve-daily.yml</text>
-<text x='2513.2' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cvewatch.py --public --send daily to scan committed manifests, running ...</text>
+<text x='2409.6' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>crm-image.yml</text>
+<text x='2513.2' y='2842.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Builds the CRM image (warpdrive) on a GitHub runner from the commit pinned ...</text>
 <rect x='2405.6' y='2847.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>finops-daily.yml</text>
-<text x='2534.8' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cost_report.py --reconcile daily off-box to correlate usage with ...</text>
+<text x='2409.6' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>cve-daily.yml</text>
+<text x='2513.2' y='2859.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cvewatch.py --public --send daily to scan committed manifests, running ...</text>
 <rect x='2405.6' y='2864.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
-<text x='2409.6' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>go-rebuild.yml</text>
-<text x='2520.4' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Rebuilds Go services with a fixed Go on a GitHub runner using the pins in ...</text>
-<text x='2409.6' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline.yml</text>
-<text x='2506.0' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the one pipeline gate, build once, scan the artifact, staging, ...</text>
-<text x='2409.6' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>provision-patchwatch.yml</text>
-<text x='2592.4' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sets up and refreshes the droplet auto-patcher from the repo, ...</text>
-<text x='2409.6' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>security.yml</text>
-<text x='2506.0' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>security.yml is the Security workflow.</text>
-<text x='2409.6' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uptime.yml</text>
-<text x='2491.6' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs external uptime monitoring on GitHub Actions, off the droplet, and emails ...</text>
+<text x='2409.6' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>finops-daily.yml</text>
+<text x='2534.8' y='2876.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs cost_report.py --reconcile daily off-box to correlate usage with ...</text>
+<rect x='2405.6' y='2881.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
+<text x='2409.6' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>go-rebuild.yml</text>
+<text x='2520.4' y='2893.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Rebuilds Go services with a fixed Go on a GitHub runner using the pins in ...</text>
+<text x='2409.6' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline.yml</text>
+<text x='2506.0' y='2910.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs the one pipeline gate, build once, scan the artifact, staging, ...</text>
+<text x='2409.6' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>provision-patchwatch.yml</text>
+<text x='2592.4' y='2927.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Sets up and refreshes the droplet auto-patcher from the repo, ...</text>
+<text x='2409.6' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>security.yml</text>
+<text x='2506.0' y='2944.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>security.yml is the Security workflow.</text>
+<text x='2409.6' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>uptime.yml</text>
+<text x='2491.6' y='2961.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Runs external uptime monitoring on GitHub Actions, off the droplet, and emails ...</text>
 <text x='1500.0' y='3041.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#4a5d70' text-anchor='middle'>Rules that hold everywhere: zero false positives (absence of evidence is never a finding) | no scan, no login, no attack | models advise, code decides every side effect | secrets never in git, a log or argv - the repo is PUBLIC | one home per value | one command: python ship.py</text>
 </svg>

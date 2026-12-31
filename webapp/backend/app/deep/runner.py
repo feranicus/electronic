@@ -18,6 +18,7 @@ from . import graph, research
 SITE = "https://herkos.net"
 WALL_S = int(os.environ.get("DEEP_WALL_S") or 5400)
 DAY = int(os.environ.get("DEEP_PER_DAY") or 25)
+TRIES, AGAIN_S = 3, 600            # a reason that passes by itself: three tries, ten minutes apart
 # The first result: 3 to 7 minutes. The sum of the phases is the promise, tests/test_deep.py adds it up.
 QUICK = {"RECON_BUDGET_S": "180", "ENRICH_BUDGET_S": "110", "ENRICH_WALL_S": "120", "ENRICH_SHARD_TIMEOUT": "70",
          "FP_AUDIT_TIMEOUT": "30", "GEOPOL_HTML_TIMEOUT": "40", "CERTSPOTTER_PAGES": "8"}
@@ -114,6 +115,13 @@ def _write(p, v):
     os.replace(t, p)
 
 
+class NoResult(RuntimeError):
+    """The engine made no report, and says why. again = the reason passes by itself, so the queue tries once more."""
+    def __init__(self, why, again=False):
+        super().__init__(why)
+        self.again = again
+
+
 def tail(jobdir, n=40):
     """The last lines of the long run, for the page. The lines for machines stay out."""
     try:
@@ -135,7 +143,7 @@ def engine_run(row, out, flags, env, say):
            "--lang", row["lang"]] + seedparse.engine_args(p) + list(flags)
     if shutil.which("nice"):
         cmd = ["nice", "-n", "10"] + cmd
-    done, t0 = False, time.time()
+    done, why, t0 = False, "", time.time()
     with open(out / "run.log", "a", encoding="utf-8") as log:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, encoding="utf-8", errors="replace")
         _state["proc"] = proc
@@ -144,6 +152,9 @@ def engine_run(row, out, flags, env, say):
         try:
             for line in proc.stdout:
                 log.write(line)
+                log.flush()                              # the page reads this file while it grows
+                if line.startswith(("NOT ASSESSED:", "[FATAL]")):
+                    why = line.split(":", 1)[-1].strip()[:300] if line[0] == "N" else line[7:].strip()[:300]
                 done = done or "ASSESSMENT COMPLETE" in line
                 if line.startswith("PROGRESS:"):
                     say(line[9:].strip()[:160])
@@ -152,7 +163,7 @@ def engine_run(row, out, flags, env, say):
             wall.cancel()
             _state["proc"] = None
     if not done:
-        raise RuntimeError("the long run ended after %d min without a result" % ((time.time() - t0) // 60))
+        raise NoResult(why or "the long run ended after %d min without a result" % ((time.time() - t0) // 60), again="Shodan" in why)
 
 
 def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
@@ -265,6 +276,38 @@ def letter(row, r, questions):
                                           "url": "%s/app?job=%s" % (SITE, row["job_id"]), "ask": more if questions else ""}
 
 
+SORRY = {
+    "en": ("Herkos: version 2 for %s was not made", "Hello,\n\nthe deep research for %(co)s stopped without a result. Version 1 is not affected.\n\nReason: %(why)s\n\nStart it again here with one click:\n%(url)s\n\nHerkos"),
+    "de": ("Herkos: Version 2 für %s ist nicht entstanden", "Hallo,\n\ndie tiefe Recherche zu %(co)s hat ohne Ergebnis aufgehört. Version 1 ist nicht betroffen.\n\nGrund: %(why)s\n\nHier mit einem Klick neu starten:\n%(url)s\n\nHerkos"),
+    "pt": ("Herkos: a versão 2 para %s não foi criada", "Olá,\n\na pesquisa aprofundada sobre %(co)s parou sem resultado. A versão 1 não é afetada.\n\nMotivo: %(why)s\n\nReiniciar aqui com um clique:\n%(url)s\n\nHerkos"),
+    "ru": ("Herkos: версия 2 для %s не создана", "Здравствуйте!\n\nГлубокое исследование по %(co)s остановилось без результата. Версия 1 не затронута.\n\nПричина: %(why)s\n\nЗапустить снова одним нажатием:\n%(url)s\n\nHerkos")}
+
+
+def sorry(row, why):
+    subj, body = SORRY[row["lang"] if row["lang"] in SORRY else "en"]
+    return subj % row["company"], body % {"co": row["company"], "why": why, "url": "%s/app?job=%s" % (SITE, row["job_id"])}
+
+
+def _mail(row, send, subj, body):
+    try:
+        if send is None:
+            from .. import notify
+            send = lambda a, b: notify.email(a, b, to=[row["email"]])                     # noqa: E731
+        if not send(subj, body):
+            print(json.dumps({"evt": "deep_mail", "job": row["job_id"], "result": "not sent"}), flush=True)
+    except Exception as e:
+        print(json.dumps({"evt": "deep_mail", "job": row["job_id"], "err": type(e).__name__}), flush=True)
+
+
+def states(email):
+    """{job_id: state} for the history page."""
+    c = _con()
+    try:
+        return {r["job_id"]: r["state"] for r in c.execute("SELECT job_id, state FROM deep WHERE email=?", (email.lower(),)).fetchall()}
+    finally:
+        c.close()
+
+
 def work(row, jobdir, collect, send=None, **hands):
     """One deep pass from beginning to end. `collect(job_id, jobdir)` = the list of decks for the page."""
     job = row["job_id"]
@@ -277,9 +320,14 @@ def work(row, jobdir, collect, send=None, **hands):
     except Exception as e:
         if job in _stop:
             return "stopped"
-        why = str(e)[:180] if isinstance(e, RuntimeError) else "%s: %s" % (type(e).__name__, str(e)[:140])
+        why = str(e)[:300] if isinstance(e, RuntimeError) else "%s: %s" % (type(e).__name__, str(e)[:140])
+        if getattr(e, "again", False) and row["tries"] < TRIES:
+            _run("UPDATE deep SET state='waiting', step='', note=?, began=? WHERE job_id=? AND state='running'", why, time.time(), job)
+            print(json.dumps({"evt": "deep_again", "job": job, "try": row["tries"], "err": why}), flush=True)
+            return "again"
         _run("UPDATE deep SET state='failed', note=?, ended=? WHERE job_id=? AND state='running'", why, time.time(), job)
         print(json.dumps({"evt": "deep_failed", "job": job, "step": s.get("step"), "err": why}), flush=True)
+        _mail(row, send, *sorry(row, why))              # nobody has to find out by himself that nothing comes
         return "failed"
     finally:
         _state["job"] = ""
@@ -291,15 +339,7 @@ def work(row, jobdir, collect, send=None, **hands):
     store.finish_job(job, collect(job, jobdir), summary, status="done")
     print(json.dumps({"evt": "deep_done", "job": job, "user": row["email"], "company": row["company"], "new": len(s["result"]["new"]),
                       "minutes": round((time.time() - row["began"]) / 60, 1)}), flush=True)
-    try:
-        if send is None:
-            from .. import notify
-            send = lambda subj, body: notify.email(subj, body, to=[row["email"]])        # noqa: E731
-        qs = _load(jobdir / "clarify.json").get("questions")
-        if not send(*letter(row, s["result"], qs)):
-            print(json.dumps({"evt": "deep_mail", "job": job, "result": "not sent"}), flush=True)
-    except Exception as e:
-        print(json.dumps({"evt": "deep_mail", "job": job, "err": type(e).__name__}), flush=True)
+    _mail(row, send, *letter(row, s["result"], _load(jobdir / "clarify.json").get("questions")))
     return "done"
 
 
@@ -308,7 +348,7 @@ def tick(dir_of, collect, **hands):
     _state["beat"] = time.time()
     c = _con()
     try:
-        r = c.execute("SELECT job_id FROM deep WHERE state='waiting' ORDER BY made LIMIT 1").fetchone()
+        r = c.execute("SELECT job_id FROM deep WHERE state='waiting' AND (note='' OR began<?) ORDER BY made LIMIT 1", (time.time() - AGAIN_S,)).fetchone()
     finally:
         c.close()
     if not r or not _run("UPDATE deep SET state='running', began=?, tries=tries+1 WHERE job_id=? AND state='waiting'", time.time(), r["job_id"]):

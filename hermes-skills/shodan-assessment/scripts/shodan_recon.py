@@ -23,6 +23,7 @@ import os, re, sys, json, socket, time, argparse, datetime, urllib.request, urll
 _SEV_ORDER = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 
 import contact
+import names
 UA = {"User-Agent": contact.NAME}
 # ISPs/telcos: the assigned netblock IS the target's — net: sweep is valid.
 CARRIERS = ("deutsche telekom","telekom","vodafone","telefonica","orange","bt ","gtt",
@@ -604,16 +605,8 @@ PROBE_SUBS = (
 
 
 def _resolve(name):
-    """A/AAAA for a hostname, or [] — passive DNS only."""
-    out = []
-    try:
-        for fam, _, _, _, sa in socket.getaddrinfo(name, None):
-            ip = sa[0]
-            if ip not in out:
-                out.append(ip)
-    except Exception:
-        pass
-    return out
+    """The IPv4 addresses of a hostname, or []. Public DNS only (names.py: not through the server's own resolver)."""
+    return list(names.addresses(name))
 
 
 DNS_WORKERS = int(os.environ.get("DNS_WORKERS", "64"))
@@ -750,22 +743,19 @@ def _mx(domain):
 
 
 def _cname_chain(name):
-    """The CNAME aliases a hostname resolves through, lowercased. [] on any failure.
+    """The CNAME aliases a hostname resolves through, lowercased. [] = none, None = nobody could say.
 
     getaddrinfo() throws the chain away, which is precisely the information needed to tell
     'a host we own' from 'a SaaS tenancy we rent'."""
-    try:
-        _canon, aliases, _ips = socket.gethostbyname_ex(name)
-        out = [str(_canon or "").lower().rstrip(".")]
-        out += [str(a).lower().rstrip(".") for a in (aliases or [])]
-        return [a for a in out if a and a != str(name).lower()]
-    except Exception:
-        return []
+    return names.aliases(name)
 
 
 def _is_saas_tenancy(name):
     """True if this hostname is a tenancy on somebody else's SaaS platform -> never pin its IPs."""
-    for c in _cname_chain(name):
+    chain = _cname_chain(name)
+    if chain is None:
+        return True                         # unknown is not "theirs": a pin is a claim (31 Dec 2026, Microsoft's servers in a bank's list)
+    for c in chain:
         if any(c == s or c.endswith("." + s) for s in SAAS_CNAME):
             return True
     return False
@@ -3159,9 +3149,43 @@ def _crypto_services(hosts):
         return []
 
 
+class Patient:
+    """Shodan with patience. "Unable to connect" is the line, not an answer: wait and ask again. Without this 17 questions and 34
+    addresses were burnt within one second, and version 2 did not exist."""
+    WAITS = (3, 10, 25, 45)
+
+    def __init__(self, api, sleep=time.sleep):
+        self._api, self._sleep, self._left = api, sleep, 180.0          # seconds of waiting in one run
+
+    def _again(self, fn):
+        for w in self.WAITS + (None,):
+            try:
+                return fn()
+            except Exception as e:
+                if w is None or w > self._left or "unable to connect" not in str(e).lower():
+                    raise
+                self._left -= w
+                print("[auto] no line to Shodan, next try in %d s" % w, file=sys.stderr)
+                self._sleep(w)
+
+    def search_cursor(self, *a, **k):
+        def first():
+            it = self._api.search_cursor(*a, **k)
+            for m in it:
+                return [m], it
+            return [], it
+        head, rest = self._again(first)
+        yield from head
+        yield from rest
+
+    def __getattr__(self, name):
+        fn = getattr(self._api, name)
+        return (lambda *a, **k: self._again(lambda: fn(*a, **k))) if callable(fn) else fn
+
+
 def run(ident, F, audience, limit_per_query=500, progress=None):
     import shodan
-    api = shodan.Shodan(os.environ["SHODAN_API_KEY"])
+    api = Patient(shodan.Shodan(os.environ["SHODAN_API_KEY"]))
     own_asns = set(ident["asns"])
     hosts = {}; asns=set(); countries=set(); records=0; dropped=0; inv={}
     _by_dom = {}          # discovered domain -> {ips it returned}
