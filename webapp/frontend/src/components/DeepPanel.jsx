@@ -64,7 +64,7 @@ export default function DeepPanel({ jobId, onDone }) {
       {running && <p className="page-sub">{t("deep.sub")}</p>}
       {running && <div className="prog"><div className="prog-top"><span className="prog-phase">{d.step ? t("deep.s." + d.step) : ""}</span><span className="prog-meta">{pct}%</span></div>
         <div className="prog-track"><div className="prog-fill" style={{ width: pct + "%" }} /></div></div>}
-      {d.state === "waiting" && <div className="status-row"><span className="spinner" /> {fill(t("deep.waiting"), { n: Number(d.ahead) || 0 })}</div>}
+      {d.state === "waiting" && <div className="status-row"><span className="spinner" /> {fill(t("deep.waiting"), { n: Number(d.ahead) || 0 })}{d.note ? " " + t("deep.retry") + " " + text(d.note) : ""}</div>}
       {d.state === "running" && (
         <ol className="deep-steps">
           {STEPS.map((k, i) => (
@@ -73,7 +73,7 @@ export default function DeepPanel({ jobId, onDone }) {
               {i === at && text(d.note) && <small>{text(d.note)}</small>}
             </li>))}
         </ol>)}
-      {running && log.length > 0 && <div className="loglist deep-log">{log.map((l, i) => <div key={i} className="ln">{text(l)}</div>)}</div>}
+      {(running || d.state === "failed") && log.length > 0 && <div className="loglist deep-log">{log.map((l, i) => <div key={i} className="ln">{text(l)}</div>)}</div>}
       {d.state === "none" && <p className="page-sub">{t("deep.none")}</p>}
       {d.state === "failed" && <div className="err">{t("deep.failed")} {text(d.note)}</div>}
       {d.state === "stopped" && <p className="page-sub">{t("deep.stopped")}</p>}

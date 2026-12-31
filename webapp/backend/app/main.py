@@ -2158,7 +2158,7 @@ def deep_state(job_id: str, request: Request):
     if not d:
         return {"state": "none" if deep.on() else "off"}
     out = {k: d[k] for k in ("state", "step", "note", "ahead", "began", "ended", "result")}
-    if d["state"] == "running":
+    if d["state"] in ("running", "failed"):
         out["log"] = deep.tail(_job_dir(job["email"], job_id))
     return dict(out, decks=job.get("decks") or []) if d["state"] == "done" else out
 
@@ -2487,12 +2487,17 @@ async def compliance_refine(job_id: str, req: ComplianceRefineReq, request: Requ
 def history(request: Request):
     email = _require_ready(request)
     out = []
+    try:
+        second = deep.states(email)
+    except Exception:
+        second = {}                                    # an extra on this page never costs the page
     for j in store.history(email):
         out.append({
             "job_id": j["job_id"],
             "company": j["company"],
             "date": j["created"],
             "status": j["status"],
+            "deep": second.get(j["job_id"], ""),
             "decks": j["decks"],
             "summary": j.get("summary", {}),
         })

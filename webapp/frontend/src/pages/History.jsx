@@ -33,7 +33,8 @@ export default function History() {
         <div className="hrow" key={r.job_id}>
           <div>
             <div className="co">{r.company}</div>
-            <div className="dt">{r.date}</div>
+            <div className="dt">{typeof r.date === "number" ? new Date(r.date * 1000).toLocaleString() : r.date}
+              {["waiting", "running", "failed", "stopped"].includes(r.deep) && <a className={"tag v2 " + r.deep} href={"/app?job=" + r.job_id}>{t("hist.deep." + r.deep)}</a>}</div>
           </div>
           <details className="hist-files"><summary>{t("hist.files")} ({(r.decks || []).length})</summary><DeckList decks={r.decks} /></details>
         </div>

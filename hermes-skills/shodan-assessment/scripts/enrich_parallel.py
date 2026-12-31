@@ -50,7 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 SHARD_SIZE = int(os.environ.get("ENRICH_SHARD_SIZE", "3"))
-WORKERS = int(os.environ.get("ENRICH_WORKERS", "4"))
+WORKERS = int(os.environ.get("ENRICH_WORKERS", "8"))
 MIN_COVERAGE = float(os.environ.get("ENRICH_MIN_COVERAGE", "0.8"))
 # The fewest findings worth giving a vendor its own call. The contract prompt is ~16,700 characters
 # and dominates a small shard, so splitting two findings into two calls doubles the input tokens to
@@ -86,14 +86,25 @@ def phase_deadline(t0):
     return float(t0) + wall_s()
 
 
-def _slice(per, deadline):
+def _slice(per, deadline, floor=SHARD_FLOOR_S):
     """Timeout for a call starting NOW: its own cap, never past the deadline. None = do not call."""
     if deadline is None:
         return per
     left = deadline - time.time()
-    if left < SHARD_FLOOR_S:
+    if left < floor:
         return None
     return int(min(per, left))
+
+
+def _cost(E, model, n):
+    """Seconds this model needs to write n findings."""
+    tokens = E.tokens_for(model, n) if hasattr(E, "tokens_for") else 1500 * n
+    return tokens / max(1.0, E.tok_s(model) if hasattr(E, "tok_s") else 15.0)
+
+
+def _floor(E, model, n):
+    """The least time worth starting a call with: what this model needs for n findings, at least 12 s, at most the old 45."""
+    return max(12, min(SHARD_FLOOR_S, 1.3 * _cost(E, model, n))) if hasattr(E, "tokens_for") else SHARD_FLOOR_S
 
 
 def shard(findings, size=SHARD_SIZE):
@@ -171,7 +182,7 @@ def _call_shard(E, fj, batch, lang, idx, model=None, timeout=None, deadline=None
     # when one of the first four ends, and its cap must come out of what is left by then.
     if deadline is not None:
         timeout = _slice(timeout if timeout else int(os.environ.get("ENRICH_SHARD_TIMEOUT", "150")),
-                         deadline)
+                         deadline, _floor(E, model, len(batch)))
         if timeout is None:
             return {}, {"shard": idx, "ids": ids, "returned": [], "model": model,
                         "error": "skipped: enrichment phase deadline", "skipped": True, "ms": 0}
@@ -244,7 +255,7 @@ def run(fj, lang="en", shard_size=SHARD_SIZE, workers=WORKERS, deadline=None):
     # as before (one vendor's bad minute must not take all the work), but each takes only what it
     # can finish. Never fewer than one finding: a model that cannot fit one is still the only way
     # that finding gets prose, and the deadline bounds it.
-    def _plan(items, offset=0):
+    def _plan(items, offset=0, avoid=()):
         """Split the findings into shards and name the model for each.
 
         USE EVERY VENDOR WE HAVE, when there is enough work to go round. This used to fill each
@@ -265,24 +276,32 @@ def run(fj, lang="en", shard_size=SHARD_SIZE, workers=WORKERS, deadline=None):
         constraint. Severity order is preserved, so the first (largest) group is still the most
         serious findings and still goes to the head of the chain.
         """
+        # 30 Dec 2026: BY SPEED, NOT BY TURNS. Every vendor still gets work, so that each one is seen working, but one finding, and
+        # from the end of the list. All the rest goes to whoever would be finished first. With turns, a model that writes 300
+        # tokens in a second waited for three that write 60, and the last third of a bank's findings was never sent.
         q = list(items)
         if not q:
             return []
-        n_models = len(_chain) if _chain else 1
-        # MIN_SPREAD findings per vendor before it is worth a separate call (see the constant).
-        target = max(1, min(n_models, len(q) // MIN_SPREAD))
-        base, extra = divmod(len(q), target)
-        out, i, pos = [], offset, 0
-        for k in range(target):
-            want = base + (1 if k < extra else 0)
-            while want > 0:
-                m = _chain[i % n_models] if _chain else None
-                cap = max(1, min(shard_size, _fit(m, _per) if _fit else shard_size))
-                take = min(want, cap)
-                out.append((q[pos:pos + take], m))
-                pos += take
-                want -= take
-                i += 1
+        if not _chain or not _fit:
+            return [(q[k:k + shard_size], _chain[(offset + k // shard_size) % len(_chain)] if _chain else None) for k in range(0, len(q), shard_size)]
+        cap = {m: min(shard_size, _fit(m, _per)) for m in _chain}
+        secs = lambda m, n: _cost(E, m, n)      # noqa: E731
+        fast = sorted(_chain, key=lambda m: (secs(m, 1), _chain.index(m)))
+        fast = [m for m in fast if m not in avoid] or fast      # a second try never goes to a vendor that just failed
+        out, tail = [], []
+        if not offset and len(q) >= MIN_SPREAD * len(fast):
+            for m in fast[1:]:
+                if cap[m] >= 1:
+                    tail.append(([q.pop()], m))
+        free = {m: 0.0 for m in fast if cap[m] >= 1} or {fast[0]: 0.0}
+        lanes = max(1, (workers - len(tail)) if not offset else workers // len(free))      # calls that can run beside each other
+        while q:
+            m = min(free, key=lambda x: (free[x] + secs(x, 1), fast.index(x)))
+            n = max(1, min(len(q), cap[m]))
+            out.append((q[:n], m))
+            q = q[n:]
+            free[m] += secs(m, n) / (lanes if offset or m == fast[0] else 1)
+        out += tail
         return out
 
     ranked = [f for b in shard(findings, 1) for f in b]       # severity order, deterministic
@@ -327,18 +346,15 @@ def run(fj, lang="en", shard_size=SHARD_SIZE, workers=WORKERS, deadline=None):
         # FAIL OVER TO A DIFFERENT MODEL on the retry. Re-asking the model that just failed to answer
         # is not a retry, it is the same call again — which is precisely what produced three
         # identical failures on lotto24.de. A different vendor does not share the failure domain.
-        for _bi, (b, _alt) in enumerate(_plan(retry, 1)):
-            if deadline is not None and _slice(_per, deadline) is None:
-                _log("[enrich-mr]   retry skipped: %ds left before the %ds enrichment deadline"
-                     % (max(0, int(deadline - time.time())), wall_s()))
-                _retry_cut = True
-                break
-            got, meta = _call_shard(E, fj, b, lang, 900 + _bi, _alt, _per, deadline)
-            merged.update(got)
-            metas.append(meta)
-            _log("[enrich-mr]   retry via %s: %d/%d ids%s"
-                 % (_alt, len(meta["returned"]), len(meta["ids"]),
-                    "  ERROR: " + meta["error"] if meta.get("error") else ""))
+        # Side by side, like the first round: one after another they ran into the deadline.
+        _again = _plan(retry, 1, {m["model"] for m in metas if m.get("error") and not m.get("skipped")})
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(_again)))) as pool:
+            for got, meta in pool.map(lambda x: _call_shard(E, fj, x[1][0], lang, 900 + x[0], x[1][1], _per, deadline), enumerate(_again)):
+                merged.update(got)
+                metas.append(meta)
+                _retry_cut = _retry_cut or bool(meta.get("skipped"))
+                _log("[enrich-mr]   second try with %s: %d/%d%s"
+                     % (meta.get("model"), len(meta["returned"]), len(meta["ids"]), "  (%s)" % meta["error"] if meta.get("error") else ""))
 
     # COVERAGE MUST MEASURE DEPTH, NOT PRESENCE. run_assessment already learned this the hard way
     # and applies a `_depth()` floor to the serial call — but this function reported its own

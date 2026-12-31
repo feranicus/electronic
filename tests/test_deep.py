@@ -182,7 +182,38 @@ def test_a_fault_is_said_and_the_first_result_stays(D):
     def bad(*a):
         raise RuntimeError("the long run ended after 90 min without a result")
     assert D.tick(engine=bad) == "failed"
-    assert "90 min" in D.runner.get("j1")["note"] and D.store.get_job("j1")["status"] == "done" and not D.mails
+    assert "90 min" in D.runner.get("j1")["note"] and D.store.get_job("j1")["status"] == "done"
+    (subj, body), = D.mails                      # 31 Dec 2026: a bank's version 2 died in the night and nobody was told
+    assert "was not made" in subj and "90 min" in body and "?job=j1" in body and "192.0.2" not in body
+
+
+def test_a_reason_that_passes_is_tried_again_and_then_said(D):
+    D.job()
+    n = []
+
+    def bad(*a):
+        n.append(1)
+        raise D.runner.NoResult("Shodan answered none of our questions", again=True)
+    assert D.tick(engine=bad) == "again" and D.runner.get("j1")["state"] == "waiting" and not D.mails
+    assert D.tick(engine=bad) == ""                                       # not at once: the reason needs time to pass
+    for want in ("again", "failed"):
+        D.runner._run("UPDATE deep SET began=began-?", D.runner.AGAIN_S + 1)
+        assert D.tick(engine=bad) == want
+    assert len(n) == 3 and len(D.mails) == 1 and D.runner.states("eva@s4biz.io").get("j1", "failed") == "failed"
+
+
+def test_the_engine_says_why(D, tmp_path, monkeypatch):
+    import sys as _s
+    f = tmp_path / "e.py"
+    f.write_text("print('PROGRESS: [3%] x')\nprint('NOT ASSESSED: Shodan answered none of our questions')\nraise SystemExit(4)\n")
+    monkeypatch.setenv("ENGINE_PYTHON", _s.executable)
+    from app import settings
+    monkeypatch.setattr(settings, "ENGINE", str(f))
+    out = tmp_path / "o"
+    out.mkdir()
+    with pytest.raises(D.runner.NoResult) as e:
+        D.runner.engine_run({"company": "examplebank.com", "lang": "en"}, out, [], dict(os.environ), lambda n: None)
+    assert "answered none" in str(e.value) and e.value.again
 
 
 def test_stop_is_a_stop(D):

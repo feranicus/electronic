@@ -734,6 +734,11 @@ export const keyed = {
   "wl.chipEdit": "White Label",
   // ---- the sales campaign (pages/Campaign.jsx)
   // ---- files and page version (DeckList.jsx, FreshPage.jsx)
+  "hist.deep.waiting": "Version 2 wartet",
+  "hist.deep.running": "Version 2 entsteht gerade",
+  "hist.deep.failed": "Version 2 nicht entstanden: Grund ansehen, neu starten",
+  "hist.deep.stopped": "Version 2 wurde gestoppt",
+  "deep.retry": "Es versucht es selbst noch einmal. Letzter Grund:",
   "assess.country": "Wichtigstes Land",
   "assess.countryAll": "Alle gleich",
   "assess.doneFirst": "Der erste Blick ist fertig. Mehr kommt aus der tiefen Recherche unten, als Version 2.",

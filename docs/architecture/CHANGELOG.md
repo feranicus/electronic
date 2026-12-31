@@ -2,6 +2,155 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v019 - 2026-12-31 09:02 UTC (git `a042a2b`)
+
+Files: [`versions/v019_2026-12-31/`](versions/v019_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+Compared with v018_2026-12-31.
+
+**White paper**
+
+- **1.2 The business process**: 1 lines added, 1 removed
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+- **19.2 Every part**: 1 lines added, 1 removed
+  - added: | `names.py` **new 2026-12-31** | Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, keeps lines open, and remembers found names so the server's own resolver is not overloaded. |
+  - removed: | `names.py` **new 2026-12-31** | thousands of names looked up without breaking the server's own name service. |
+
+**Diagrams**
+
+- **architecture diagram**: 4 text lines changed
+
+## v018 - 2026-12-31 06:50 UTC (git `a042a2b`)
+
+Files: [`versions/v018_2026-12-31/`](versions/v018_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Names over HTTPS, patience with Shodan, version 2 says why it stopped
+
+Compared with v017_2026-12-31.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Engine modules | 55 (+22 self-tests) | 56 (+22 self-tests) |
+| Engine files hash-verified per deploy | 37 | 38 |
+| Test files | 135 | 136 |
+
+**White paper**
+
+- **19.1 What changed, release by release**: 2 lines added, 0 removed
+  - added: **2026-12-31** (after `a042a2b`)
+  - added: - New: names.py
+- **19.2 Every part**: 2 lines added, 1 removed
+  - added: **ENGINE (shodan-assessment/scripts): 47**
+  - added: | `names.py` **new 2026-12-31** | thousands of names looked up without breaking the server's own name service. |
+  - removed: **ENGINE (shodan-assessment/scripts): 46**
+
+**Diagrams**
+
+- **architecture diagram**: 11 text lines changed
+
+## v017 - 2026-12-31 05:24 UTC (git `a042a2b`)
+
+Files: [`versions/v017_2026-12-31/`](versions/v017_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+**Summary:** Weekly review: shield parts, abuse reporting, compliance and demo builders, enrichment speed table, critfix database and disk steps described
+
+Compared with v016_2026-12-30.
+
+**White paper**
+
+- **4. colt-web: the application**: 3 lines added, 1 removed
+  - added: bound to `127.0.0.1:8090` only; Caddy is its only client. Its configuration comes from the environment
+  - added: (`settings.py`, the same names the bots use). The assessment history is a small SQLite table keyed by
+  - added: the user's email (`store.py`): job metadata and deck file names, never a secret.
+  - removed: bound to `127.0.0.1:8090` only; Caddy is its only client.
+- **4.2 What the app does**: 2 lines added, 0 removed
+  - added: | Operations mail | `daily_report.py`, `release_notes.py`, `ship_log.py` | at 07:00 UTC the use of the day before (assessments, sign-ins, visitors, model cost) goes to the alert mailbox; after every release the four p...
+  - added: | Security headers | `security_headers.py` | HSTS, CSP, X-Frame-Options and the other headers on every answer of the site |
+- **5.4 Enrichment: the only place a model is called**: 6 lines added, 2 removed
+  - added: - `enrich_parallel.py` shards findings and sizes each shard to its model's measured speed
+  - added: (`enrich.MODEL_TOK_S`) and measured length of one answer (`enrich.MODEL_TOKENS`, `tokens_for()`; gpt-oss
+  - added: counts its thinking), with a wall-clock budget; a stop is reported as `enrich_truncated`. Eight calls run
+  - added: at once (`ENRICH_WORKERS`). Each slower model gets one finding and the rest go to whoever is done first; a
+  - added: second try never goes to the model that just failed, and a model that cannot finish in the time left is
+  - added: not asked (measured on 30 Dec, `tests/test_enrich_speed.py`).
+  - removed: - `enrich_parallel.py` shards findings and sizes each shard to the measured throughput of its model
+  - removed: (`enrich.MODEL_TOK_S`), with a wall-clock budget; a stop is reported as `enrich_truncated`.
+- **5.5 Artifacts**: 10 lines added, 0 removed
+  - added: The main deck is `<company>_Herkos_Findings.pptx`, because the estate comes from certificates, DNS, routing
+  - added: data and scan data, not from Shodan alone; the quantum deck uses its cover, footer and colours.
+  - added: Beside the security decks: `compliance_assess.py` runs the Compliance module from a company name alone.
+  - added: `compliance_enrich.py` asks a model for structured JSON grounded only in the committed reference, with a fixed
+  - added: fallback, then the decks and the HTML report are built by code, and `compliance_clarify.py` asks the operator
+  - added: afterwards to confirm the scoping the model inferred. `author_geopol.py` writes the two scenes of the
+  - added: geopolitics HTML with the same inference and puts them into the fixed shell. `demo_build.py` makes the public
+  - added: demo from invented findings with the same builders, so a visit costs no Shodan credit and no model call.
+  - added: `pptx_preview.py` draws one slide of a partner's deck as SVG for White Label, so a person looks before it
+  - added: ships. `run_log.py` turns the raw engine log into a log the assessed company may read.
+- **5.5a CVE Radar and leak watch**: 3 lines added, 1 removed
+  - added: under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `sentinel.newborn()` reads every name
+  - added: registered that day worldwide (smet.cz, CC BY 4.0, credited) and keeps only names that carry a watched company's name and a bait word (login,
+  - added: payment, parcel), nine weeks back for comparison. `eol.py` says since when a product is out of support.
+  - removed: under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `eol.py` says since when a product is out of support.
+- **6. The model layer, estate-wide**: 3 lines added, 2 removed
+  - added: | Are they callable | `modelcheck.py` calls each one (listed is not callable; a suffix is a different model); `model_watch.py --chain` probes the production contract every deploy; in the engine `model_probe.py` checks...
+  - added: | What is in force | `engine_config.py` is the one place that answers which chain and settings are actually in force, instead of guessing between the code default, compose files and env files |
+  - added: | One key, many homes | one DigitalOcean key in `assess-bot/.env` (droplet `/opt/colt-stack/assess-bot/.env`), copied to s4biz.io by its `import_secrets.py`; `set_secret.py` proves a key before writing every home; shi...
+  - removed: | Are they callable | `modelcheck.py` calls each one (listed is not callable; a suffix is a different model); `model_watch.py --chain` probes the production contract every deploy |
+  - removed: | One key, many homes | one DigitalOcean key in `assess-bot/.env` (droplet `/opt/colt-stack/assess-bot/.env`), copied to s4biz.io by its `import_secrets.py`; `set_secret.py` proves a key before writing every home; shi...
+- **8. Defence: Perseus and the shield**: 14 lines added, 1 removed
+  - added: - **Inside colt-web.** `shield_console.py` reports an attack in Telegram with buttons: reversible, time-boxed
+  - added: steps (tarpit, a 15-minute block, the alert) happen at once, anything with a longer reach is asked first.
+  - added: `shield_panel.py` lets the same four models review the shield's decisions every six hours; `shield_tuning.py`
+  - added: is the only thing they may change, six numbers inside bounds that `shield.py` enforces on every read.
+  - added: `attack_digest.py` writes the daily digest of what is new, and `threat_intel.py` maps the events to MITRE
+  - added: ATT&CK with a lookup table, not a model. Evidence that must outlive a restart of colt-web is on disk
+  - added: (`slow_store.py`). These only label, never block: `ip_reputation.py` (a person or infrastructure),
+  - added: `geoip.py` (country only, DB-IP Lite, credited on the privacy page), `client_truth.py` (does the client's
+  - added: behaviour match its claim) and `asset_trace.py` (did a browser engine render the page; zero assets proves nothing).
+  - added: - **Telling the provider.** In the daily cycle `perseus/abuse.py` sends repeat offenders to AbuseIPDB through
+  - added: `abuse_report.py` (only when `ABUSEIPDB_KEY` is set) and writes to a hoster's abuse desk only when every gate
+  - added: holds: seen on at least 2 days, at most 5 complaints a day, one per /24 in 30 days, never about research
+  - removed: 2013/40, CFAA, Canada CC 342.1); the lawful path is a complaint to the provider, filed by a person.
+  - and 2 more lines (git diff shows all)
+- **10.2 The road**: 2 lines added, 1 removed
+  - added: they advise, code decides. A gate that cannot run is a no. Every engine file in the container is compared
+  - added: with a list made from the commit (`stagegate.engine_manifest`).
+  - removed: they advise, code decides. A gate that cannot run is a no.
+- **11.2 Repairing, without breaking**: 15 lines added, 0 removed
+  - added: Before any repair (added after the CRM and Tasks databases stopped on a full disk, 22 Dec):
+  - added: - `databases()` looks at every Postgres, running or not; `autopsy()` prints its last log lines; `revive()` repairs
+  - added: an empty `postmaster.pid`, or copies and starts an exited database when there is room on the disk. Applications of
+  - added: a project whose database is down are not swapped. `python ship.py --databases` stops there.
+  - added: - `backup_first()` dumps a database, restores it into a throwaway copy without network and counts, before any
+  - added: database swap.
+  - added: - `make_room()` removes what nothing uses when less than 8 GB are free; below 4 GB `disk_stop()` builds, pulls
+  - added: and scans nothing.
+  - added: - `host_remedies()` removes kernels older than the running one, with their headers and tools, only when apt's
+  - added: own simulation removes nothing else; the running kernel and one waiting for a reboot are never touched.
+  - added: - `heal_pages()` puts a stack's own image back when that repairs its page, and bans ours.
+  - added: `python ship.py --remediate` does the same without a release (`stagegate.os_only()`). A release no longer puts the
+  - and 3 more lines (git diff shows all)
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Every part is mentioned in a chapter above.
+  - removed: Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `securit...
+
+## v016 - 2026-12-30 22:14 UTC (git `a042a2b`)
+
+Files: [`versions/v016_2026-12-30/`](versions/v016_2026-12-30/HERKOS_ARCHITECTURE.md)
+
+**Summary:** AI text: work is shared by measured speed
+
+Compared with v015_2026-12-30.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 134 | 135 |
+
 ## v015 - 2026-12-30 21:40 UTC (git `4191e96`)
 
 Files: [`versions/v015_2026-12-30/`](versions/v015_2026-12-30/HERKOS_ARCHITECTURE.md)

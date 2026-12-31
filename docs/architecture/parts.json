@@ -1,6 +1,19 @@
 {
  "history": [
   {
+   "after": "a042a2b",
+   "changed": [],
+   "date": "2026-12-31",
+   "gone": [],
+   "lines": [
+    "New: names.py"
+   ],
+   "new": [
+    "engine:names.py"
+   ],
+   "notes": "2026-12-cve-watch.md"
+  },
+  {
    "after": "4191e96",
    "changed": [],
    "date": "2026-12-30",
@@ -922,6 +935,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/model_watch.py",
    "since": "2026-07-30",
    "text": "Diffs the live model catalog against models_seen.json for new and disappeared ids and probes the new ones with the real enrichment contract."
+  },
+  "engine:names.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b56b97559b93",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/names.py",
+   "since": "2026-12-31",
+   "text": "Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, keeps lines open, and remembers found names so the server's own resolver is not overloaded."
   },
   "engine:naming.py": {
    "by": "deepseek-v4.1-flash-1214",

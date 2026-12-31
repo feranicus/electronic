@@ -76,7 +76,7 @@ The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
 | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back. under attack right now? then it does not start | no AI | the person who starts it | `seedparse.py`, `clarify.py`, `leaks.py` |
-| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `leakwatch.py` |
+| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `leakwatch.py`, `names.py` |
 | **3 WHOSE IS IT?** | confirmed, owner to confirm, or not theirs. nearness asks, a name proves | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py` |
 | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py` |
 | **5 WRITE** | risk, meaning and repair for each finding | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_parallel.py` |
@@ -146,7 +146,9 @@ browsers get 200; `/api/me` answers 401 to every unauthenticated caller, and eve
 ## 4. colt-web: the application
 
 `colt-web` is FastAPI plus a React 18 / Vite single-page app (`webapp/`), built per release and
-bound to `127.0.0.1:8090` only; Caddy is its only client.
+bound to `127.0.0.1:8090` only; Caddy is its only client. Its configuration comes from the environment
+(`settings.py`, the same names the bots use). The assessment history is a small SQLite table keyed by
+the user's email (`store.py`): job metadata and deck file names, never a secret.
 
 ### 4.1 Identity and authorisation
 
@@ -179,6 +181,8 @@ bound to `127.0.0.1:8090` only; Caddy is its only client.
 | Admin | `Admin` (users, roles, Kaneo, CRM tabs) | every route behind `_require_admin` |
 | Public site | `Landing`, `Demo`, `Partners`, `Experience`, `Contact`, `Privacy`, `Impressum` | six UI languages at 100 %, enforced by the frontend gates |
 | Defence | `shield*.py`, `perseus_client.py`, `telemetry.py`, `siege.py`, `visitors.py` | see section 8 |
+| Operations mail | `daily_report.py`, `release_notes.py`, `ship_log.py` | at 07:00 UTC the use of the day before (assessments, sign-ins, visitors, model cost) goes to the alert mailbox; after every release the four panel models write the release notes, sent by Gmail and Telegram; `shiplog.py` on the PC pipes the whole ship log into `ship_log.py`, which sends it as a file. All three run inside colt-web, where the Gmail and Telegram credentials are |
+| Security headers | `security_headers.py` | HSTS, CSP, X-Frame-Options and the other headers on every answer of the site |
 
 ### 4.3 The frontend's own gates
 
@@ -250,8 +254,12 @@ findings CSV).
 - The model sees only `enrich.slim_payload()`. `enrich.grounded()` rejects prose that names nothing
   of its finding; `_audit_cves` strips any CVE that is not in the raw findings. A template beats a
   confident wrong paragraph.
-- `enrich_parallel.py` shards findings and sizes each shard to the measured throughput of its model
-  (`enrich.MODEL_TOK_S`), with a wall-clock budget; a stop is reported as `enrich_truncated`.
+- `enrich_parallel.py` shards findings and sizes each shard to its model's measured speed
+  (`enrich.MODEL_TOK_S`) and measured length of one answer (`enrich.MODEL_TOKENS`, `tokens_for()`; gpt-oss
+  counts its thinking), with a wall-clock budget; a stop is reported as `enrich_truncated`. Eight calls run
+  at once (`ENRICH_WORKERS`). Each slower model gets one finding and the rest go to whoever is done first; a
+  second try never goes to the model that just failed, and a model that cannot finish in the time left is
+  not asked (measured on 30 Dec, `tests/test_enrich_speed.py`).
 - Per-model quirks live in `MODEL_PARAMS` (kimi accepts only temperature 0.6 and no
   `response_format`; this gateway refuses `max_tokens` together with JSON mode).
 - **Cost:** `llm_meter.py` prices every call before it is made (unknown models at the dearest known
@@ -271,13 +279,27 @@ dictionary and its prompt block. Enum keys (`sev`, `band`, tiers) are never tran
 labels are. Headline numbers are computed after the last step that can change them. A deck quality
 gate checks text fit, overlaps and placeholder leakage on every ship.
 
+The main deck is `<company>_Herkos_Findings.pptx`, because the estate comes from certificates, DNS, routing
+data and scan data, not from Shodan alone; the quantum deck uses its cover, footer and colours.
+
+Beside the security decks: `compliance_assess.py` runs the Compliance module from a company name alone.
+`compliance_enrich.py` asks a model for structured JSON grounded only in the committed reference, with a fixed
+fallback, then the decks and the HTML report are built by code, and `compliance_clarify.py` asks the operator
+afterwards to confirm the scoping the model inferred. `author_geopol.py` writes the two scenes of the
+geopolitics HTML with the same inference and puts them into the fixed shell. `demo_build.py` makes the public
+demo from invented findings with the same builders, so a visit costs no Shodan credit and no model call.
+`pptx_preview.py` draws one slide of a partner's deck as SVG for White Label, so a person looks before it
+ships. `run_log.py` turns the raw engine log into a log the assessed company may read.
+
 ### 5.5a CVE Radar and leak watch
 
 Guide: `docs/CVE_RADAR.md`. `radar.py` ranks the 30 flaws attackers use now from five free lists (CISA, ENISA, FIRST, NIST, BSI), by code. `products.py` is the
 one table that names products: in a scan record, in CISA's list and in a Shodan search. The findings deck gets one slide with the flaws that show in the
 estate: why, what to do, how we help. The Sales campaign (`campaign/notice.py`) turns one flaw and a country into notices for the security mailboxes there.
 `sentinel.py` watches about 2,000 big companies of Europe and Angola by itself (Wikidata, GDELT news, ransomware claims, fake-site lists, lookalike names, devices
-under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `eol.py` says since when a product is out of support.
+under fresh attack) and sends a RED ALERT by Telegram and email when several signs come together. `sentinel.newborn()` reads every name
+registered that day worldwide (smet.cz, CC BY 4.0, credited) and keeps only names that carry a watched company's name and a bait word (login,
+payment, parcel), nine weeks back for comparison. `eol.py` says since when a product is out of support.
 `leaks.py` compares public claim, breach and fake-site lists with our customers once a day. A company under attack gets no normal run; `entry_point.py` answers
 "which doors were open?" from stored scans, in a process that `egress.py` lets talk to Shodan only. `contact.py` writes down what a normal run opens itself.
 
@@ -316,8 +338,9 @@ bad code, and `leakwatch.py`: ransomware claims, known breaches, fake sites. The
 | Concern | Mechanism |
 |---|---|
 | Which models | `enrich._FALLBACKS`; the other projects' fallback defaults are found and checked by `test_model_chain.HEAD_HOMES` |
-| Are they callable | `modelcheck.py` calls each one (listed is not callable; a suffix is a different model); `model_watch.py --chain` probes the production contract every deploy |
-| One key, many homes | one DigitalOcean key in `assess-bot/.env` (droplet `/opt/colt-stack/assess-bot/.env`), copied to s4biz.io by its `import_secrets.py`; `set_secret.py` proves a key before writing every home; ship.py reports if the homes disagree |
+| Are they callable | `modelcheck.py` calls each one (listed is not callable; a suffix is a different model); `model_watch.py --chain` probes the production contract every deploy; in the engine `model_probe.py` checks that every model id exists and answers (a name from a price page is not an API id) |
+| What is in force | `engine_config.py` is the one place that answers which chain and settings are actually in force, instead of guessing between the code default, compose files and env files |
+| One key, many homes | one DigitalOcean key in `assess-bot/.env` (droplet `/opt/colt-stack/assess-bot/.env`), copied to s4biz.io by its `import_secrets.py`; `set_secret.py` proves a key before writing every home; ship.py reports if the homes disagree; `python ship.py --fleet --new-inference-key` asks once (hidden), proves the new key and writes every home (`set_secret.rotate_inference_key()`), printing only its sha256 prefix |
 | The judge | Jev, through its own key `JEV_API_KEY`, which ship.py takes from jobhw.org's env file; `modelcheck.py` asks it one question at every check |
 | What it costs | `llm_meter.py` per call; `spend_watch.py` hourly against the DO balance; `cost_report.py --reconcile` daily against DigitalOcean's invoice across every project (`finops-daily.yml`) |
 | Panels | the same four models write the release notes and review the staging gate (advisory only) |
@@ -347,10 +370,23 @@ bad code, and `leakwatch.py`: ransomware claims, known breaches, fake sites. The
   fail-closed barriers) and `ruleset.can_promote()` (24 h in detection, 3-of-4 quorum, at least one
   hostile match, zero clean hits) decide when a rule is ready. Then `advice.py` asks a person in Telegram: what happened, what
   changes, what could go wrong. No yes, no block (`PERSEUS_AUTO=1` skips the question). `review()` demotes a rule that refused a person.
+- **Inside colt-web.** `shield_console.py` reports an attack in Telegram with buttons: reversible, time-boxed
+  steps (tarpit, a 15-minute block, the alert) happen at once, anything with a longer reach is asked first.
+  `shield_panel.py` lets the same four models review the shield's decisions every six hours; `shield_tuning.py`
+  is the only thing they may change, six numbers inside bounds that `shield.py` enforces on every read.
+  `attack_digest.py` writes the daily digest of what is new, and `threat_intel.py` maps the events to MITRE
+  ATT&CK with a lookup table, not a model. Evidence that must outlive a restart of colt-web is on disk
+  (`slow_store.py`). These only label, never block: `ip_reputation.py` (a person or infrastructure),
+  `geoip.py` (country only, DB-IP Lite, credited on the privacy page), `client_truth.py` (does the client's
+  behaviour match its claim) and `asset_trace.py` (did a browser engine render the page; zero assets proves nothing).
+- **Telling the provider.** In the daily cycle `perseus/abuse.py` sends repeat offenders to AbuseIPDB through
+  `abuse_report.py` (only when `ABUSEIPDB_KEY` is set) and writes to a hoster's abuse desk only when every gate
+  holds: seen on at least 2 days, at most 5 complaints a day, one per /24 in 30 days, never about research
+  scanners, each with timestamps, request counts, routes and the ATT&CK technique. `PERSEUS_ABUSE=0` switches it off.
 - **The thin client** (`perseus_client.py`) is copied into herkos.net, jobhw.org and s4biz.io, and
   the Fleet page proves it is imported, wired and beating in each.
 - **Law:** detection and reporting only. Never scan back or connect back (StGB §202a-c, EU Directive
-  2013/40, CFAA, Canada CC 342.1); the lawful path is a complaint to the provider, filed by a person.
+  2013/40, CFAA, Canada CC 342.1); the lawful path is a complaint to the provider, gated as above.
 
 ---
 
@@ -417,7 +453,8 @@ gate that crashed let the release continue.
 4. **Build once.** Three images, addressed by commit, signed. Trivy scans them, a fixable CRITICAL stops here. The
    signature is checked: an image this workflow did not build goes no further.
 5. **Test platform.** The same images, every check, a real reboot, every check again. Four models read the evidence;
-   they advise, code decides. A gate that cannot run is a no.
+   they advise, code decides. A gate that cannot run is a no. Every engine file in the container is compared
+   with a list made from the commit (`stagegate.engine_manifest`).
 6. **The owner's yes.** A job of its own, so nothing queues behind it. The owner's `ship.py` answers for the commit he
    just shipped. A newer run cancels older questions.
 7. **Production** (`deploy/pipeline/promote.py`): refuses anything but the newest commit of main, checks disk, databases,
@@ -482,6 +519,19 @@ full disk stopped the CRM's database; no data was lost. Since then a repair pass
 
 Every change is recorded with its time, both images and the outcome (`state.json`, `swaps`).
 
+Before any repair (added after the CRM and Tasks databases stopped on a full disk, 22 Dec):
+
+- `databases()` looks at every Postgres, running or not; `autopsy()` prints its last log lines; `revive()` repairs
+  an empty `postmaster.pid`, or copies and starts an exited database when there is room on the disk. Applications of
+  a project whose database is down are not swapped. `python ship.py --databases` stops there.
+- `backup_first()` dumps a database, restores it into a throwaway copy without network and counts, before any
+  database swap.
+- `make_room()` removes what nothing uses when less than 8 GB are free; below 4 GB `disk_stop()` builds, pulls
+  and scans nothing.
+- `host_remedies()` removes kernels older than the running one, with their headers and tools, only when apt's
+  own simulation removes nothing else; the running kernel and one waiting for a reboot are never touched.
+- `heal_pages()` puts a stack's own image back when that repairs its page, and bans ours.
+
 Added after the Joplin outage of 25 December (a repair recreated a container whose published address had gone with
 the retired Amnezia VPN, and neither the new image nor the old one could start):
 
@@ -504,6 +554,10 @@ What the agent may change (all in `deploy/critfix/agent.py`):
 
 **Ubuntu's own updates go to the test platform first** (`stagegate.update_os`), with a restart and all checks, on every release and
 every morning. Then `prove_os` tells production which versions worked, and patchwatch installs those and nothing else.
+`python ship.py --remediate` does the same without a release (`stagegate.os_only()`). A release no longer puts the
+unpatched log collector back: `deploy.start_ghcr()` starts it with critfix's override when that patch was made for
+exactly the image the release names (`KEEP_PATCH`), and `ship.run_critfix()` makes the report again after a container
+was changed.
 
 It runs by itself every morning at 05:40 UTC on GitHub (`cve-daily.yml`) and after every release. The run is red only
 when a person is needed: a CRITICAL is left, a page is broken, or something could not be measured.
@@ -643,7 +697,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-30 21:40 UTC from git `4191e96` (2026-12-30) by `docs/architecture/archgen.py`. Version v015: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2026-12-31 09:02 UTC from git `a042a2b` (2026-12-30) by `docs/architecture/archgen.py`. Version v019: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -658,10 +712,10 @@ releases. No firewall changes, ever.
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 55 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 56 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
-| Engine files hash-verified per deploy | 37 | `ship.ENGINE_FILES` |
-| Test files | 134 | `tests/test_*.py` |
+| Engine files hash-verified per deploy | 38 | `ship.ENGINE_FILES` |
+| Test files | 136 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -686,6 +740,10 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2026-12-31** (after `a042a2b`)
+
+- New: names.py
 
 **2026-12-30** (after `4191e96`)
 
@@ -813,7 +871,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Tasks` **new 2026-12-17** | Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert. |
 | `WhiteLabel` | Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand. |
 
-**ENGINE (shodan-assessment/scripts): 46**
+**ENGINE (shodan-assessment/scripts): 47**
 
 | Part | What it does |
 |---|---|
@@ -849,6 +907,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `llm_meter.py` | Counts every model call through enrich._call and checks allow() before the request so spend cannot pass the cap. |
 | `model_probe.py` | Checks that every model in the chain exists via GET /v1/models and answers with the real enrichment contract. |
 | `model_watch.py` | Diffs the live model catalog against models_seen.json for new and disappeared ids and probes the new ones with the real enrichment contract. |
+| `names.py` **new 2026-12-31** | Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, keeps lines open, and remembers found names so the server's own resolver is not overloaded. |
 | `naming.py` | Learns the target's own hostname grammar and generates candidates from it, using a language set derived from the target's evidence. |
 | `outlook.py` **new 2026-12-30** | Adds a forensic look to every report: doors, script pages, three months of stored records and lookalikes, using stored data except lookalikes. |
 | `places.py` **new 2026-12-30** | Names the country a seed names by itself, giving priority and wording, and never guesses when unknown. |
@@ -932,6 +991,6 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 
 ### 19.3 For the weekly review
 
-Parts that no chapter above mentions yet: `perseus/abuse.py`, `abuse_report.py`, `asset_trace.py`, `attack_digest.py`, `client_truth.py`, `daily_report.py`, `geoip.py`, `ip_reputation.py`, `release_notes.py`, `security_headers.py`, `settings.py`, `shield_console.py`, `shield_panel.py`, `shield_tuning.py`, `ship_log.py`, `slow_store.py`, `store.py`, `threat_intel.py`, `author_geopol.py`, `compliance_assess.py`, `compliance_clarify.py`, `compliance_enrich.py`, `demo_build.py`, `engine_config.py`, `model_probe.py`, `pptx_preview.py`, `run_log.py`.
+Every part is mentioned in a chapter above.
 
 <!-- PARTS:END -->

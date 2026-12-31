@@ -21,6 +21,7 @@
   "hermes-skills/shodan-assessment/scripts/llm_meter.py": "none",
   "hermes-skills/shodan-assessment/scripts/model_probe.py": "none",
   "hermes-skills/shodan-assessment/scripts/model_watch.py": "none",
+  "hermes-skills/shodan-assessment/scripts/names.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/naming.py": "none",
   "hermes-skills/shodan-assessment/scripts/places.py": "none",
   "hermes-skills/shodan-assessment/scripts/pptx_preview.py": "none",
@@ -77,7 +78,7 @@
     "We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.",
     "We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists."
    ],
-   "mark": "6aa450cd0939"
+   "mark": "1c055810e070"
   },
   "assessment: 3 WHOSE IS IT?": {
    "by": "person",
