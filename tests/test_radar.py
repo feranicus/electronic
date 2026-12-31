@@ -61,10 +61,20 @@ def adp(cve):
                                                                                                  {"Technical Impact": "total" if yes else "partial"}]}}}]}]}}
 
 
+def advisory(cve, pkg, sev, day, epss, summary="A flaw", **more):
+    return dict({"cve_id": cve, "ghsa_id": "GHSA-" + pkg, "severity": sev, "published_at": day + "T10:00:00Z", "summary": summary, "epss": {"percentage": epss}, "html_url": "https://github.com/advisories/GHSA-x",
+                 "vulnerabilities": [{"package": {"name": pkg, "ecosystem": "npm"}, "first_patched_version": "7.18.5"}]}, **more)
+
+
+GHSA = [advisory("CVE-2026-139995", "react-router", "high", "2026-12-01", 0.017), advisory("CVE-2026-139998", "react-router", "high", "2026-12-01", 0.010), advisory("CVE-2026-139996", "react-router", "high", "2026-12-01", 0.009),
+        advisory(None, "next", "critical", "2026-10-22", 0.0), advisory("CVE-2025-29927", "next", "critical", "2026-12-01", 0.99), advisory("CVE-2026-9", "vue", "high", "2026-01-01", 0.9),
+        advisory("CVE-2026-10", "somebodys-toy", "critical", "2026-12-20", 0.9), advisory("CVE-2026-11", "express", "critical", "2026-12-20", 0.9, withdrawn_at="2026-12-21T00:00:00Z")]
+
+
 def world(down=()):
     def get(url):
         for k, v in ((kev.URL, json.dumps({"dateReleased": "2027-01-11", "vulnerabilities": list(KEV.values())})), (radar.EUVD, json.dumps(EUVD)), (radar.EPSS, gzip.compress(CSV.encode())),
-                     (radar.BSI, RSS), (radar.NVD, json.dumps(nvd(url.split("=")[-1]))),
+                     (radar.BSI, RSS), ("https://api.github.com/advisories", json.dumps(GHSA)), (radar.NVD, json.dumps(nvd(url.split("=")[-1]))),
                      ("https://raw.githubusercontent.com/cisagov/vulnrichment/", json.dumps(adp(url.split("/")[-1][:-5])))):
             if url.startswith(k):
                 if k in down:
@@ -89,11 +99,11 @@ def test_code_ranks_and_says_why(R):
     f5 = top["CVE-2026-145717"]
     assert d["rows"][0]["cve"] == "CVE-2026-145717" and f5["key"] == "f5_bigip" and f5["eu"] and f5["epss"] == 0.9
     assert f5["link"] == "https://my.f5.com/manage/s/article/K000163963", "the vendor's page, not CISA's own and not NVD"
-    assert f5["score"] == 24 + 14 + 5 + 20 + 5 + 5 and len(f5["why"]) == 6 and f5["auto"] and f5["total"]
+    assert f5["score"] == 25 + 14 + 5 + 15 + 3 + 5 + 5 and len(f5["why"]) == 7 and f5["auto"] and f5["total"]
     assert top["CVE-2026-123903"]["bsi"] == "https://wid.cert-bund.de/1" and not top["CVE-2020-15175"]["bsi"], "only high and critical warnings"
     assert top["CVE-2026-94182"]["name"] == "PaperCut", "Europe's list adds what CISA does not have"
     assert not top["CVE-2026-145459"]["visible"] and top["CVE-2026-145459"]["score"] < top["CVE-2020-15175"]["score"]
-    assert all(v["ok"] for v in d["sources"].values()) and set(d["sources"]) == {"CISA", "ENISA", "EPSS", "BSI", "NVD", "Vulnrichment"}
+    assert all(v["ok"] for v in d["sources"].values()) and set(d["sources"]) == {"CISA", "ENISA", "EPSS", "BSI", "NVD", "Vulnrichment", "GitHub"}
 
 
 def test_a_silent_source_keeps_its_last_copy_and_is_named(R):
@@ -106,6 +116,30 @@ def test_two_of_one_product_and_thirty_at_most():
     many = {"CVE-2026-%05d" % i: row("CVE-2026-%05d" % i, "Fortinet" if i < 9 else "Vendor%d" % i, "FortiOS" if i < 9 else "Thing", "2027-01-01", "") for i in range(1, 60)}
     got = radar.rank(many, {}, {}, [], {}, DAY)
     assert len(got) == 30 and sum(r["key"] == "fortigate" for r in got) == 2
+
+
+def test_php2shell_is_on_the_list_and_old_ransomware_flaws_do_not_push_it_out():
+    """31 December 2026, real numbers: PHP2Shell (on CISA's list since 26 October, 100 % chance, four million servers) was missing, and ten flaws from 2023 to 2025 stood there."""
+    today = datetime.date(2026, 12, 31)
+    k = {"CVE-2026-109618": row("CVE-2026-109618", "PHP Group", "PHP", "2026-10-26", ""), "CVE-2026-119977": row("CVE-2026-119977", "WordPress", "WordPress Core", "2026-11-03", ""),
+         "CVE-2026-125615": row("CVE-2026-125615", "Six Apart", "Movable Type", "2026-12-23", "")}
+    for i, (v, p) in enumerate((("Citrix", "NetScaler"), ("SAP", "NetWeaver"), ("Veeam", "Backup"), ("Atlassian", "Confluence"), ("F5", "BIG-IP"), ("Palo Alto Networks", "PAN-OS"), ("Ivanti", "Endpoint Manager Mobile (EPMM)"),
+                                ("Microsoft", "SharePoint"), ("Progress", "MOVEit"), ("JetBrains", "TeamCity"), ("QNAP", "QTS"), ("SonicWall", "SonicOS"))):
+        k["CVE-2023-%04d" % (4000 + i)] = row("CVE-2023-%04d" % (4000 + i), v, p, "2023-10-18", "", "Known")
+    full = {c: {"auto": True, "total": True} for c in k}
+    got = radar.rank(k, {}, dict({c: 1.0 for c in k}, **{"CVE-2026-119977": 0.58, "CVE-2026-125615": 0.82}), [], {}, today, full)
+    pos = {r["cve"]: i for i, r in enumerate(got)}
+    assert pos["CVE-2026-109618"] == 0 and got[0]["key"] == "php" and got[0]["visible"], "four million servers before seven hundred"
+    assert pos["CVE-2026-119977"] <= 2 and sum(r["old"] for r in got) == radar.OLD_MOST == 8 and all(not r["old"] for r in got[:3])
+
+
+def test_react_router_is_watched_and_never_called_used(R):
+    d = R.load()
+    w = [(r["name"], r["cve"]) for r in d["watch"]]
+    assert w[0] == ("next", "") and w[1:] == [("react-router", "CVE-2026-139995"), ("react-router", "CVE-2026-139998")], "two of one part, no toy, nothing withdrawn, nothing old, and what is on the used list does not stand here"
+    assert not {r["cve"] for r in d["watch"]} & {r["cve"] for r in d["rows"] if r["cve"]} and d["watch"][1]["fixed"] == ["7.18.5"]
+    assert "react_router" in products.match({"product": "nginx", "http": {"title": "Shop", "html": "<script>window.__reactRouterContext = {}</script>"}})
+    assert "react_router" not in products.match({"product": "nginx", "http": {"title": "An article about React Router"}})
 
 
 @pytest.mark.parametrize("rec,level", [

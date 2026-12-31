@@ -8,11 +8,13 @@ const d = B.read(process.argv[2] || "cbiq.json");
 const list = v => (Array.isArray(v) ? v.filter(Boolean) : []);
 const cust = d.customer || "Target", where = B.country(d.country) || "", m = d.money || {}, y = d.year || {}, sc = list(d.scenarios), real = list(d.real), others = list(d.others), pr = d.priced || {}, worst = d.worst || {};
 const SYM = (d.currency && d.currency.symbol) || "$";
-const TOTAL = 9 + (real.length ? 1 : 0) + (others.length ? 1 : 0);
+const ans = d.answers || {}, ins = d.insured, duty = list(d.duties);
+const TOTAL = 10 + (real.length ? 1 : 0) + (others.length ? 1 : 0);
 const D = B.deck(cust + " C-BIQ", "INTERNAL \u00b7 CONFIDENTIAL \u00b7 A MODEL WITH OPEN ASSUMPTIONS, NOT A MEASUREMENT", TOTAL);
 const { C, F, box, text, slide, table, note } = D;
 const run = (t, o) => ({ text: t, options: o || {} });
 const pc = (v, n) => B.I18N.nfmt(v, n) + "%";
+const dot = t => (/\.$/.test(t) ? t : t + ".");
 const amt = v => (d.known ? B.I18N.money(v, SYM) : pc(100 * v, v < 0.01 ? 2 : 1));
 const unit = d.known ? "" : "of a year's income";
 
@@ -31,10 +33,11 @@ D.title("WHAT WOULD", "IT COST YOU?", "C-BIQ", cust + (where ? " \u00b7 " + wher
     if (unit) text(s, unit, x, 2.02, 3.0, 0.2, { fontSize: 9, color: C.white, align: "center" });
     text(s, c[2], x + 0.15, 2.24, 2.7, 0.5, { fontSize: 9.5, color: C.white, align: "center" });
   });
-  const lines = [[run(pc(y.none || 0, 0), { bold: true, color: C.tealDark }), run(" of the simulated years pass without a loss.")], [run("In 1 of 20 years the loss is above "), run(amt(y.p95 || 0) + ".", { bold: true, color: C.crit })], [run("In 1 of 100 years the loss is above "), run(amt(y.p99 || 0) + ".", { bold: true, color: C.crit })]];
-  if (worst.ofFunds) lines.push([run("The worst case would take "), run(pc(worst.ofFunds, 0), { bold: true, color: C.crit }), run(" of your own funds.")]);
+  const lines = [[run(pc(y.none || 0, 0), { bold: true, color: C.tealDark }), run(" of the simulated years pass without a loss.")], [run("In 1 of 20 years the loss is above "), run(dot(amt(y.p95 || 0)), { bold: true, color: C.crit })], [run("In 1 of 100 years the loss is above "), run(dot(amt(y.p99 || 0)), { bold: true, color: C.crit })]];
+  if (ins) lines.push([run("With your insurance "), run(amt(ins.mean), { bold: true, color: C.green }), run(" of an average year stay with you.")]);
+  else if (worst.ofFunds) lines.push([run("The worst case would take "), run(pc(worst.ofFunds, 0), { bold: true, color: C.crit }), run(" of your own funds.")]);
   lines.forEach((l, i) => text(s, l, 0.4, 3.05 + i * 0.36, 9.2, 0.32, { fontSize: 12.5 }));
-  note(s, 4.72, d.known ? "Built on your published numbers. Five answers from you make it exact, see the last pages." : "You publish no numbers for this country, so we name no money. Five answers from you turn the parts into money.");
+  note(s, 4.72, Object.keys(ans).length ? "Built on your own answers. Change one, and the years are rolled again." : d.known ? "Built on your published numbers. Five answers from you make it exact, see the last pages." : "You publish no numbers for this country, so we name no money. Five answers from you turn the parts into money.");
 })();
 
 // 3 what we know
@@ -56,11 +59,11 @@ D.title("WHAT WOULD", "IT COST YOU?", "C-BIQ", cust + (where ? " \u00b7 " + wher
 
 // 4 three cases
 (() => {
-  const s = slide("THREE CASES", "What can happen, how likely, and what one case costs");
+  const s = slide("FOUR CASES", "What can happen, how likely, and what one case costs");
   table(s, 1.0, [3.35, 1.45, 1.2, 1.2, 1.2, 0.8], ["CASE", "CHANCE IN A YEAR", "LOW", "LIKELY", "HIGH", "DOORS"], sc.map(x => [{ text: [run(x.name, { bold: true, color: C.tealDark, fontSize: 11, breakLine: true }), run(x.tell, { color: C.inkMuted })] }, { text: pc(100 * x.chance, 0), align: "center", bold: true, size: 12 },
-    { text: amt(x.cost[0]), align: "right" }, { text: amt(x.cost[1]), align: "right", bold: true }, { text: amt(x.cost[2]), align: "right", color: C.crit, bold: true }, { text: (list(x.doors.here).concat(list(x.doors.ask))).slice(0, 5).join(" "), size: 8 }]), { rowH: 0.72, size: 9.6 });
-  text(s, "Ten open ports are one break-in, not ten. That is why we count cases and not findings.", 0.4, 3.6, 9.2, 0.28, { fontSize: 11.5, bold: true, color: C.tealDark });
-  text(s, "The chance is our assumption: 10 percent for stolen money, 8 percent for the two others, up to twice as much when doors stand open. Doors = findings and questions that raise it.", 0.4, 3.94, 9.2, 0.5, { fontSize: 9.6 });
+    { text: amt(x.cost[0]), align: "right" }, { text: amt(x.cost[1]), align: "right", bold: true }, { text: amt(x.cost[2]), align: "right", color: C.crit, bold: true }, { text: (list(x.doors.here).concat(list(x.doors.ask))).slice(0, 5).join(" "), size: 8 }]), { rowH: 0.56, size: 9.4 });
+  text(s, "Ten open ports are one break-in, not ten. That is why we count cases and not findings.", 0.4, 3.62, 9.2, 0.28, { fontSize: 11.5, bold: true, color: C.tealDark });
+  text(s, "The chance is our assumption: 10 percent for stolen money and for a supplier, 8 percent for the two others, up to twice as much when doors stand open. Doors = findings and questions that raise it.", 0.4, 3.94, 9.2, 0.5, { fontSize: 9.6 });
   if (unit) text(s, "All amounts are parts of a year's income.", 0.4, 4.42, 9.2, 0.24, { fontSize: 9.6 });
   note(s, 4.78, "You know your own past better than we do. Tell us how often it happened, and we roll the years again.");
 })();
@@ -79,7 +82,7 @@ if (real.length) (() => {
   const cv = d.curve || { steps: [], before: [], after: [] }, T = B.I18N.T;
   s.addChart(D.pres.charts.LINE, [{ name: T("Today"), labels: cv.steps.map(amt), values: cv.before }, { name: T("After the repairs"), labels: cv.steps.map(amt), values: cv.after }],
     { x: 0.4, y: 1.0, w: 9.2, h: 3.45, chartColors: [C.crit, C.green], lineSize: 3, showLegend: true, legendPos: "t", legendFontSize: 10, showTitle: false, catAxisLabelFontSize: 9, valAxisLabelFontSize: 9, valAxisLabelFormatCode: "0\"%\"", valAxisMinVal: 0, valGridLine: { color: "D8D6CF", size: 0.5 }, catGridLine: { style: "none" }, showCatAxisTitle: true, catAxisTitle: T("Loss in one year above"), catAxisTitleFontSize: 9 });
-  text(s, [run(B.I18N.nfmt(d.runs || 0), { bold: true }), run(" years were really rolled with these three cases. The same input always gives the same curve.")], 0.4, 4.5, 9.2, 0.24, { fontSize: 9.6 });
+  text(s, [run(B.I18N.nfmt(d.runs || 0), { bold: true }), run(" years were really rolled with these four cases. The same input always gives the same curve.")], 0.4, 4.5, 9.2, 0.24, { fontSize: 9.6 });
   note(s, 4.82, "Read it like this: the red line says in how many of 100 years the loss is higher than the amount below it.", 0.38);
 })();
 
@@ -87,8 +90,8 @@ if (real.length) (() => {
 (() => {
   const s = slide("WHAT EACH REPAIR IS WORTH", "Sorted by the loss it saves in an average year");
   const fx = list(d.fixes), top = Math.max(1e-9, ...fx.map(f => f.saves));
-  fx.slice(0, 6).forEach((f, i) => {
-    const yy = 1.05 + i * 0.52;
+  fx.slice(0, 7).forEach((f, i) => {
+    const yy = 1.0 + i * 0.46;
     text(s, f.name, 0.4, yy, 4.7, 0.4, { fontSize: 10.5, bold: i === 0, valign: "middle" });
     box(s, 5.2, yy + 0.06, 3.0, 0.28, C.light);
     box(s, 5.2, yy + 0.06, Math.max(0.04, 3.0 * f.saves / top), 0.28, C.green);
@@ -108,6 +111,8 @@ if (others.length) (() => {
 // 9 questions
 (() => {
   const s = slide("FIVE ANSWERS MAKE IT EXACT", "What only you know");
+  const said = [ans.day_income && B.I18N.money(ans.day_income, SYM), ans.max_payment && B.I18N.money(ans.max_payment, SYM), (ans.hours || ans.pay_days) && [ans.hours, ans.pay_days].filter(v => v != null).join(" / "),
+    ans.customers && B.I18N.nfmt(ans.customers), ans.cover && B.I18N.money(ans.cover, SYM)];
   list(d.ask).slice(0, 5).forEach((q, i) => {
     const yy = 1.05 + i * 0.7;
     box(s, 0.4, yy, 0.5, 0.52, C.tealDark);
@@ -115,6 +120,7 @@ if (others.length) (() => {
     box(s, 0.9, yy, 5.6, 0.52, C.light);
     text(s, q, 1.05, yy, 5.35, 0.52, { fontSize: 11, bold: true, valign: "middle" });
     s.addShape(D.pres.shapes.RECTANGLE, { x: 6.6, y: yy, w: 3.0, h: 0.52, fill: { color: C.white }, line: { color: C.tealDark, width: 1 } });
+    if (said[i]) text(s, String(said[i]), 6.6, yy, 3.0, 0.52, { fontSize: 15, bold: true, color: C.tealDark, align: "center", valign: "middle" });
   });
   text(s, "Ask the finance director and the head of operations. One hour together is enough.", 0.4, 4.65, 9.2, 0.3, { fontSize: 10.5 });
 })();
@@ -122,13 +128,28 @@ if (others.length) (() => {
 // 10 method
 (() => {
   const s = slide("HOW WE COUNT", "Every assumption, open");
-  const rows = [["Chance", "10, 8 and 8 percent in a year. Open doors raise it, at most to twice as much."], ["Stolen money, bank", "370,000 to 10 million dollars, likely 1 million. From public cases of banks. Never more than a fifth of the cash at hand."], ["Stolen money, others", "0.05 to 3 percent of a year's income, likely 0.3 percent."],
-    ["Standstill", "1 to 14 days, likely 4, with 60 percent of the income lost, plus repair of 0.3 to 3 percent of a year's income."], ["Stolen data", "0.3 to 6 percent of a year's income, likely 1.5 percent."], ["Standards", "Open FAIR (how often, how much) and NIST IR 8286. The amounts between low and high follow a PERT curve."]];
-  table(s, 1.0, [2.0, 7.2], ["POINT", "WHAT WE ASSUME"], rows.map(r => [{ text: r[0], bold: true }, r[1]]), { rowH: 0.47, size: 9.8 });
-  note(s, 4.6, "Fines are not in it: the law of each country differs, and your lawyer knows it better.");
+  const rows = [["Chance", "10 percent a year for stolen money and for a supplier, 8 percent for the two others. Open doors raise it, at most to twice as much."], ["Stolen money, bank", "370,000 to 10 million dollars, likely 1 million. From public cases of banks. Never more than a fifth of the cash at hand."], ["Stolen money, others", "0.05 to 3 percent of a year's income, likely 0.3 percent."],
+    ["Standstill", "1 to 14 days, likely 4, with 60 percent of the income lost, plus repair of 0.3 to 3 percent of a year's income. A pay day costs three times as much."],
+    ["Supplier fails", "0.3 to 3 days, likely 1, with 40 percent of the income lost."], ["Stolen data", "0.3 to 6 percent of a year's income, likely 1.5 percent."], ["Standards", "Open FAIR (how often, how much) and NIST IR 8286. The amounts between low and high follow a PERT curve."]];
+  table(s, 1.0, [2.0, 7.2], ["POINT", "WHAT WE ASSUME"], rows.map(r => [{ text: r[0], bold: true }, r[1]]), { rowH: 0.44, size: 9.4 });
+  if (Object.keys(ans).length) note(s, 4.72, "Where you gave an answer, it stands in the place of our assumption.");
+  else note(s, 4.72, "Fines are not in it: the law of each country differs, and your lawyer knows it better.");
 })();
 
-// 11 next
+// 11 whom to tell, and the insurance
+(() => {
+  const s = slide("AFTER AN ATTACK", "Whom you must tell, and what your insurance pays");
+  if (duty.length) table(s, 1.0, [2.4, 4.1, 2.7], ["WHO", "WHEN", "LAW"], duty.slice(0, 4).map(r => [{ text: r.who, bold: true }, r.when, { text: r.law, size: 8.4, color: C.inkMuted }]), { rowH: 0.56, size: 9.4 });
+  else { box(s, 0.4, 1.05, 9.2, 0.9, C.light); text(s, "We have not read the law of this country yet, so we name no time limit. Ask your lawyer today: whom must we tell, and within how many hours?", 0.6, 1.05, 8.8, 0.9, { fontSize: 12, bold: true, valign: "middle" }); }
+  text(s, "YOUR INSURANCE", 0.4, 3.3, 9, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
+  if (ins) {
+    const L = [["Average year before the insurance", amt(y.mean || 0), C.crit], ["Average year, what stays with you", amt(ins.mean), C.green], ["1 of 100 years, what stays with you", amt(ins.p99), C.high]];
+    L.forEach((c, i) => { const x = 0.4 + i * 3.1; box(s, x, 3.56, 3.0, 0.86, C.light); text(s, c[1], x, 3.6, 3.0, 0.42, { fontSize: 18, fontFace: F.FH, bold: true, color: c[2], align: "center", valign: "middle" }); text(s, c[0], x + 0.1, 4.04, 2.8, 0.34, { fontSize: 9, align: "center" }); });
+  } else text(s, "You have not told us what your insurance pays. Ask three things: how much does it pay for one attack, how much do you bear yourself, and what is excluded? Stolen money is often excluded.", 0.4, 3.58, 9.2, 0.7, { fontSize: 11 });
+  note(s, 4.72, "This is a reminder, not legal advice. A local lawyer has to check it before you rely on it.");
+})();
+
+// 12 next
 (() => {
   const s = slide("WHAT TO DO NOW", "Three steps");
   const top = list(d.fixes)[0] || {};

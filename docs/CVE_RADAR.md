@@ -138,3 +138,10 @@ Licences read at GitHub on 30 December 2026.
 | [Vulnerability-Lookup](https://github.com/vulnerability-lookup/vulnerability-lookup), [cve-search](https://github.com/cve-search/cve-search), [IntelOwl](https://github.com/intelowlproject/IntelOwl) | AGPL 3.0 | not needed: our five lists answer the same. As a separate service only |
 | [urlscan.io](https://urlscan.io/pricing/) | paid | not in. The price of the OEM plan is not public (sales@urlscan.io). Free account: personal use only. Paid plans forbid automatic warnings to third parties, only OEM allows them. The goal is reached without it (smet.cz). A letter asks for their yes as an extra source |
 | Shodan CVEDB | paid for business | not used |
+
+## Two lists (31 December 2026)
+
+1. **Used by attackers**: on CISA's or ENISA's list. 100 points: new 30, likely 15, visible 15, ransomware 10, reach 10, ENISA 5, BSI 5, runs by itself 5, full control 5. At most 2 rows of one product and 8 rows older than a year.
+2. **New and serious, not on a list of used flaws**: critical and high advisories of the last 120 days for the parts very many websites are made of (`radar.WATCH`). Source: GitHub Advisory Database, CC BY 4.0.
+
+Reach = servers in the world that answered to the product's own searches on shodan.io, counted on 30 and 31 December 2026 (`products.REACH`).

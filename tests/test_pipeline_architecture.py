@@ -22,6 +22,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 
 import pytest
@@ -360,7 +361,7 @@ def test_the_scanner_sees_every_image_that_is_deployed():
 
 def test_a_critical_finding_stops_the_promotion():
     body = dump(load("pipeline.yml")["jobs"]["scan"])
-    assert "--severity CRITICAL" in body and "--exit-code 1" in body, (
+    assert "--severity CRITICAL" in body and "--exit-code 9" in body and "exit 1 ;;" in body, (
         "the scanner reports CRITICAL without failing, which is a report, not a gate")
     assert "sha256sum -c" in body, "Trivy is not checksum-verified; the scanner is a dependency too"
 
@@ -397,3 +398,22 @@ def test_no_workflow_hand_rolls_the_deploy_key_install():
     assert "ssh-keygen -l -f" in run, "the action does not NAME the key it installed"
     assert "ssh-keygen -y" in run and '-P ""' in run, "the action does not prove the key is usable"
     assert "$DEPLOY_KEY" in run, "the key is interpolated into the command line instead of env"
+
+
+@pytest.mark.parametrize("pulls,trivy,code,says", [("1", 0, 0, ""), ("3", 0, 0, ""), ("99", 0, 3, "NO FLAW WAS FOUND"), ("1", 9, 1, "CRITICAL flaw"), ("1", 1, 3, "NO FLAW WAS FOUND")])
+def test_a_silent_registry_is_not_a_critical_flaw(tmp_path, pulls, trivy, code, says):
+    """31 December 2026, release #46: the registry answered "manifest unknown" for one second, and the release was reported as stopped by a CRITICAL
+    flaw. The real step runs here with false programs: docker pull works at try number `pulls`, trivy ends with `trivy`."""
+    from test_teamwork import shell_harness_allowed
+    if not shell_harness_allowed():
+        pytest.skip("no POSIX shell here")
+    run = next(s["run"] for s in load("pipeline.yml")["jobs"]["scan"]["steps"] if "Trivy" in str(s.get("name")))
+    run = re.sub(r"\$\{\{[^}]*\}\}", "x", run)
+    b = tmp_path / "bin"
+    b.mkdir()
+    for name, body in {"docker": 'n=$(cat "$T/n" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$T/n"; [ $n -ge %s ]' % pulls, "trivy": 'case "$*" in *CRITICAL*) exit %d;; esac' % trivy, "python3": "echo 1 2 3",
+                       "curl": "exit 0", "sha256sum": "exit 0", "tar": "exit 0", "sudo": "exit 0", "sleep": "exit 0"}.items():
+        (b / name).write_bytes(("#!/bin/bash\n%s\n" % body).encode())
+        (b / name).chmod(0o755)
+    r = subprocess.run(["bash", "-c", run], capture_output=True, timeout=60, cwd=str(tmp_path), env=dict(os.environ, PATH="%s%s%s" % (b, os.pathsep, os.environ["PATH"]), T=str(tmp_path)))
+    assert r.returncode == code and says in r.stdout.decode(), (r.returncode, r.stdout, r.stderr)

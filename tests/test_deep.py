@@ -69,6 +69,8 @@ def D(tmp_path, monkeypatch):
     from app.campaign import door
     door.engine()
     from app.deep import graph, research, runner
+    import countrynews
+    monkeypatch.setattr(countrynews, "nearby", lambda cc, **k: {})          # no newspaper is asked, and no test waits six seconds
     runner._stop.clear()
 
     class K:

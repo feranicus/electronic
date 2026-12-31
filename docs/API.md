@@ -33,3 +33,10 @@ and the page shows why it failed. Only https to a public address; a redirect cou
 
 `POST /api/attack-check`, signed in, body = the log file itself (up to 20 MB, `.gz` too). Answer: `verdict` (agent, attack, scan, clean, unread), `signs`, `senders`, `answered`.
 Read in memory only. Apache, nginx, Caddy and other JSON, IIS.
+
+## Cost, weekly letter, bait
+
+Signed in, not by key. `GET /api/assess/{id}/cost`; `POST` with `{"answers": {"day_income", "max_payment", "hours", "pay_days", "customers", "cover", "own_part", "excluded": ["theft", "stop", "supplier", "data"]}, "deck": true}` rolls 10,000 years again.
+`GET|POST /api/assess/{id}/weekly` `{"on": true}`. `GET|POST /api/bait` `{"kind": "key"|"page", "name"}`, `GET /api/bait/{id}/file`, `DELETE /api/bait/{id}`.
+`/t/{token}` is open to everybody: it is the bait. It always answers 403 "access denied", for real and invented tokens. Touches are kept 30 days. Code: `webapp/backend/app/extras.py`.
+`/api/attack-check` also reads a table (.csv) of Shadowserver: `verdict` sensor, `kinds`.

@@ -166,7 +166,7 @@ def engine_run(row, out, flags, env, say):
         raise NoResult(why or "the long run ended after %d min without a result" % ((time.time() - t0) // 60), again="Shodan" in why)
 
 
-def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
+def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, country_news=None):
     """The six steps with their hands. Everything that reaches the network can be replaced in a test."""
     from ..campaign import door
     door.engine()
@@ -238,6 +238,13 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
         env = {**os.environ, **LONG, "COLT_USER": row["email"], **brand.env_for(row["email"])}
         try:
             threat(s)
+            try:                                         # the newspapers of the country: slow (one question in six seconds), an addition too
+                import countrynews
+                ctx = _load(out / "threat_context.json")
+                ctx["country"] = (country_news or countrynews.nearby)(s["country"])
+                _write(out / "threat_context.json", ctx)
+            except Exception as e:
+                print(json.dumps({"evt": "country_news", "job": row["job_id"], "err": type(e).__name__}), flush=True)
             env["THREAT_CONTEXT"] = str(out / "threat_context.json")
         except Exception as e:                           # an addition: the long run never waits for it
             print(json.dumps({"evt": "deep_threat", "job": row["job_id"], "err": type(e).__name__}), flush=True)
@@ -402,9 +409,20 @@ def start(dir_of, collect):
             try:
                 import leakwatch
                 leakwatch.renew()
+                import groupfacts
+                groupfacts.renew()                     # once a week: how attacker groups work, whom they went for
             except Exception as e:
                 print(json.dumps({"evt": "leak_list", "err": type(e).__name__}), flush=True)
             time.sleep(6 * 3600)
+    def letters():                                 # one weekly letter at most in ten minutes, in its own thread: a person who waits never waits for it
+        from .. import extras
+        while True:
+            time.sleep(600)
+            try:
+                extras.tick(dir_of)
+            except Exception as e:
+                print(json.dumps({"evt": "weekly", "err": "%s: %s" % (type(e).__name__, str(e)[:120])}), flush=True)
+    threading.Thread(target=letters, name="weekly", daemon=True).start()
     threading.Thread(target=lists, name="leaklists", daemon=True).start()
     t = threading.Thread(target=loop, name="deep", daemon=True)
     t.start()

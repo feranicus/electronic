@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Baits from "../components/Baits.jsx";
 import { useT } from "../i18n";
 
 /* Did a machine attack us? The person gives a log of the own web server or firewall, the server reads it and forgets it.
@@ -6,7 +7,7 @@ import { useT } from "../i18n";
 const txt = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? v : String(v));
 const list = (v) => (Array.isArray(v) ? v : []);
 const SIGNS = ["names", "keys", "variety", "ladder", "mask", "guess"];
-const VERDICTS = ["agent", "attack", "scan", "clean", "unread"];
+const VERDICTS = ["agent", "attack", "scan", "clean", "unread", "sensor"];
 const MOST = 20 * 1024 * 1024;
 
 export function Result({ d }) {
@@ -19,6 +20,15 @@ export function Result({ d }) {
         <p>{t("atk.d." + v)}</p>
         {v !== "unread" ? <p className="muted">{txt(d.lines)} {t("atk.lines")} · {txt(d.from)} → {txt(d.to)} UTC</p> : null}
       </section>
+      {v === "sensor" ? (
+        <section className="panel"><h2>{t("atk.kinds")}</h2>
+          {list(d.kinds).map((k) => (
+            <div className="atk-s" key={k.name}>
+              <b>{txt(k.name)} {k.bad ? <span className="tag warn">{t("atk.today")}</span> : null}</b>
+              <span className="muted">{txt(k.count)} · {txt(k.servers)} {t("atk.servers")} {txt(k.sev)}</span>
+              <code>{list(k.hosts).map(txt).join("   ")}</code>
+            </div>))}
+        </section>) : null}
       {list(d.answered).length ? <section className="panel atk-v attack"><h2>{t("atk.leak")}</h2><p>{t("atk.leakD")}</p><p><code>{list(d.answered).map(txt).join("   ")}</code></p></section> : null}
       {list(d.signs).length ? (
         <section className="panel">
@@ -37,7 +47,7 @@ export function Result({ d }) {
   );
 }
 
-export default function AttackCheck({ first = null }) {
+export default function AttackCheck({ first = null, bait = undefined }) {
   const [, , t] = useT();
   const [d, setD] = useState(first);
   const [busy, setBusy] = useState(false);
@@ -72,8 +82,8 @@ export default function AttackCheck({ first = null }) {
         <h2>{t("atk.more")}</h2>
         <p><b>{t("atk.m1")}</b> {t("atk.m1d")}</p>
         <p><b>{t("atk.m2")}</b> {t("atk.m2d")} <a href="https://www.shadowserver.org/what-we-do/network-reporting/get-reports/" target="_blank" rel="noreferrer">shadowserver.org</a></p>
-        <p><b>{t("atk.m3")}</b> {t("atk.m3d")}</p>
       </section>
+      {bait === undefined ? <Baits /> : bait}
     </div>
   );
 }

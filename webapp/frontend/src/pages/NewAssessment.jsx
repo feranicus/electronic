@@ -4,6 +4,7 @@ import { startAssess, assessEventsUrl, ackPrivacy, assessStatus,
 import { NOTICE, useLegalLang, LangToggle } from "../legal";
 import BrandChip from "../components/BrandChip.jsx";
 import DeepPanel from "../components/DeepPanel.jsx";
+import CostPanel from "../components/CostPanel.jsx";
 import DeckList from "../components/DeckList.jsx";
 import { useT } from "../i18n";
 import { useDocLangs } from "../docLangs.js";
@@ -437,6 +438,10 @@ export default function NewAssessment() {
 
       {status === "done" && jobId && (
         <DeepPanel jobId={jobId} onDone={(ds) => { if (ds.length) setDecks(ds); loadClarify(jobId); }} />
+      )}
+
+      {status === "done" && jobId && (
+        <CostPanel jobId={jobId} onDeck={(d) => { window.location.assign(d.url); }} />
       )}
 
       {status === "done" && clarify && (clarify.questions || []).length > 0 && (

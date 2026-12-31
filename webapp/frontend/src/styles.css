@@ -1507,3 +1507,19 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
 .atk-s code,.atk-v code{overflow-wrap:anywhere;font-size:12px}
 label.btn{cursor:pointer}
 label.btn.busy{opacity:.6}
+/* the cost with the person's own answers, the weekly letter, the bait */
+.cost-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.cost-big div{border:1px solid var(--line);border-left:6px solid #4F46E5;padding:10px 12px;border-radius:8px;display:grid;gap:4px}
+.cost-big .bad{border-left-color:#F20C36}.cost-big .good{border-left-color:#1E9E6A}
+.cost-big b{font-size:26px}
+.cost-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+.cost-f label{display:grid;gap:4px;font-size:13px;align-content:end}
+.cost-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.cost-l,.cost-d,.bait-l{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:8px}
+.cost-l li{display:grid;grid-template-columns:minmax(0,2fr) minmax(60px,1fr) 70px;gap:10px;align-items:center;font-size:14px}
+.cost-l i{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.cost-l u{display:block;height:100%;background:#1E9E6A}
+.cost-l b{text-align:right}
+.weekly .hint{margin:6px 0 0}
+.bait-new{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bait-new .input{flex:1 1 200px}
+.bait-l li{border:1px solid var(--line);border-left:6px solid #1E9E6A;border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+.bait-l li.hot{border-left-color:#F20C36}

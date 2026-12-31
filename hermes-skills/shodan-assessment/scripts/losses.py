@@ -6,10 +6,14 @@ countries were priced too. Now:
 
     size        from the company's own published numbers of THIS country (deep research, with the source). Unknown = no money in the
                 report, only parts of a year's income, and the questions to ask
-    three cases money stolen, standstill, data stolen. Not one price for each finding: ten open ports are one break-in, not ten
+    four cases  money stolen, standstill, a supplier that fails, data stolen. Not one price for each finding: ten open ports are one break-in, not ten
     chance      our assumption, written in the report, higher when doors of this country stand open
     simulation  RUNS years are really rolled, always with the same start number, so the same input gives the same report
     repairs     each one rolled again; the difference is what it is worth in a year
+
+    answers     five answers of the company replace our assumptions: income of a day, largest payment of one person, hours until it hurts, number of
+                customers, insurance (what it pays, what the company bears itself, what it excludes)
+    pay days    on days with wages or pensions a standstill costs three times as much. How many such days a month has is an answer too
 
 A model with open assumptions, not a measurement. Every assumption is in ASSUME and is printed.
 """
@@ -17,29 +21,54 @@ import hashlib
 import math
 import random
 
+import duties
 import threats
 
 RUNS = 10000
 # yearly chance of each case with no open door, and what one case costs (low, likely, high). Parts of a year's income, except for theft from a bank.
 ASSUME = {"theft": {"chance": 0.10, "part": (0.0005, 0.003, 0.03), "bank_usd": (370000, 1000000, 10000000)},
           "stop": {"chance": 0.08, "days": (1, 4, 14), "lost": 0.6, "repair": (0.003, 0.01, 0.03)},
-          "data": {"chance": 0.08, "part": (0.003, 0.015, 0.06)}}
+          "supplier": {"chance": 0.10, "days": (0.3, 1, 3), "lost": 0.4, "repair": (0, 0, 0)},
+          "data": {"chance": 0.08, "part": (0.003, 0.015, 0.06), "head_usd": (1, 3, 10)}}
+PAY_X, PAY_DAYS = 3.0, 2         # a pay day costs three times as much; two such days a month when nobody told us
 INCOME_OF_ASSETS = 0.10          # a bank's yearly income when only its total assets are known
-NAMES = {"theft": "Money is stolen", "stop": "The business stands still", "data": "Customer data is stolen"}
-TELL = {"theft": "Transfers through the business app, stolen codes or a helper inside", "stop": "Encryption, a flood of requests or a supplier that fails", "data": "Copies of customer files, then blackmail"}
+NAMES = {"theft": "Money is stolen", "stop": "The business stands still", "supplier": "A supplier fails", "data": "Customer data is stolen"}
+TELL = {"theft": "Transfers through the business app, stolen codes or a helper inside", "stop": "Encryption or a flood of requests", "supplier": "Telephone network, data centre or payment service is down", "data": "Copies of customer files, then blackmail"}
 # which open doors make which case more likely
-FEEDS = {"theft": ("web",), "stop": ("remote", "flaw", "ot"), "data": ("remote", "flaw", "data", "web")}
+FEEDS = {"theft": ("web",), "stop": ("remote", "flaw", "ot"), "supplier": (), "data": ("remote", "flaw", "data", "web")}
 REPAIRS = (("A second person approves large payments inside the payment system", {"theft": 0.4}, "always"),
            ("Passkeys instead of SMS codes", {"theft": 0.6, "data": 0.9}, "always"),
            ("Take management ports, clusters and old VPN off the internet", {"stop": 0.6, "data": 0.6}, "remote"),
            ("Install the open security updates", {"stop": 0.7, "data": 0.7}, "flaw"),
            ("A backup that nobody can delete, tested", {"stop": 0.45}, "always"),
+           ("A second line to the network and a plan for work without it", {"supplier": 0.5}, "always"),
            ("A limit on how many records one visitor can read", {"data": 0.7}, "always"))
-ASK = ("Income of one day in this country", "Largest payment one person can send alone", "Hours without the main system until it hurts", "Number of customers in this country", "What the cyber insurance pays, and what it excludes")
+ASK = ("Income of one day in this country", "Largest payment one person can send alone", "Hours without the main system until it hurts, and pay days in a month", "Number of customers in this country", "What the cyber insurance pays, and what it excludes")
+KEYS = ("day_income", "max_payment", "hours", "customers", "pay_days", "cover", "own_part")
 
 
-def income(money, sector):
+def clean(a):
+    """The answers of a person -> only known fields, only sensible numbers. Raises ValueError with one plain sentence."""
+    out, top = {}, {"day_income": 1e11, "max_payment": 1e11, "hours": 2000, "customers": 2e9, "pay_days": 31, "cover": 1e11, "own_part": 1e11}
+    for k in KEYS:
+        v = (a or {}).get(k)
+        if v in (None, ""):
+            continue
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            raise ValueError("%s is not a number" % k)
+        if not 0 <= v <= top[k]:                              # also stops nan
+            raise ValueError("%s is too large or below zero" % k)
+        out[k] = v
+    out["excluded"] = [c for c in NAMES if c in ((a or {}).get("excluded") or [])]
+    return out
+
+
+def income(money, sector, answers=None):
     """(yearly income or None, how we know it)."""
+    if (answers or {}).get("day_income"):
+        return float(answers["day_income"]) * 365, "your answer"
     if money.get("income"):
         return float(money["income"]), "published"
     if sector == "finance" and money.get("total_assets"):
@@ -56,11 +85,21 @@ def open_doors(split, focus):
     return out
 
 
-def cost(case, year, bank, cap=None):
+def pay_factor(days, per_month):
+    """How much more a standstill of so many days costs because a pay day can fall into it. 1 day and 2 pay days a month: 2 of 30 days cost 3 times."""
+    return 1 + (PAY_X - 1) * min(1.0, per_month / 30.0) if days > 0 else 1.0
+
+
+def cost(case, year, bank, cap=None, answers=None):
     """(low, likely, high) of one event. year = income of a year (1.0 when nothing is known, then the result is a part of it)."""
-    a = ASSUME[case]
-    if case == "stop":
-        return tuple(d / 365.0 * a["lost"] * year + r * year for d, r in zip(a["days"], a["repair"]))
+    a, w = ASSUME[case], answers or {}
+    if case in ("stop", "supplier"):
+        free, pay = w.get("hours", 0) / 24.0, w.get("pay_days", PAY_DAYS)
+        return tuple(max(0.0, d - free) / 365.0 * a["lost"] * year * pay_factor(d, pay) + r * year for d, r in zip(a["days"], a["repair"]))
+    if case == "theft" and w.get("max_payment"):               # one payment got through; a clumsy one a tenth, a patient thief five
+        return tuple(min(x, cap) if cap else x for x in (0.1 * w["max_payment"], w["max_payment"], 5 * w["max_payment"]))
+    if case == "data" and w.get("customers"):
+        return tuple(max(p * year, h * w["customers"]) for p, h in zip(a["part"], a["head_usd"]))
     if case == "theft" and bank:
         r = a["bank_usd"]
         return tuple(min(x, cap) for x in r) if cap else r
@@ -74,7 +113,15 @@ def _draw(rnd, lo, li, hi):
     return lo + rnd.betavariate(a, b) * (hi - lo)
 
 
-def roll(cases, seed, runs=RUNS, less=None):
+def left_over(loss, case, answers):
+    """What stays with the company after its insurance has paid for one event."""
+    w = answers or {}
+    if not w.get("cover") or case in (w.get("excluded") or []):
+        return loss
+    return loss - min(w["cover"], max(0.0, loss - w.get("own_part", 0)))
+
+
+def roll(cases, seed, runs=RUNS, less=None, answers=None):
     """`runs` years, really rolled. cases: {name: (chance, (low, likely, high))}. less: {name: factor on the chance}. -> sorted yearly losses."""
     out, less = [], less or {}
     for n, (name, (chance, c)) in enumerate(sorted(cases.items())):
@@ -88,7 +135,7 @@ def roll(cases, seed, runs=RUNS, less=None):
                 p *= lam / hits
                 acc += p
             keep = [(_draw(rnd, *c), rnd.random()) for _ in range(hits)]
-            loss = sum(v for v, q in keep if q < less.get(name, 1.0))
+            loss = sum(left_over(v, name, answers) for v, q in keep if q < less.get(name, 1.0))
             if n == 0:
                 out.append(loss)
             else:
@@ -104,20 +151,24 @@ def pct(v, q):
     return v[min(len(v) - 1, int(q * len(v)))] if v else 0.0
 
 
-def build(fj, sector, ctx=None, runs=RUNS):
-    """findings.json -> cbiq.json."""
+def build(fj, sector, ctx=None, runs=RUNS, answers=None):
+    """findings.json -> cbiq.json. answers = clean(...) of what the company told us; without them our assumptions stand."""
+    answers = answers or {}
     ctx = threats.context() if ctx is None else ctx
     t, i, money = fj.get("target") or {}, fj.get("identity") or {}, ctx.get("money") or {}
     focus = str(i.get("seed_country") or t.get("country") or "").upper()
     split = threats.view(fj, focus)
     here = split.get(focus) or {"findings": [], "ask": []}
-    year, how = income(money, sector)
+    year, how = income(money, sector, answers)
     known, bank = year is not None, sector == "finance" and year is not None
+    if not known:                                              # without an income all numbers are parts of a year: an amount of money can not stand beside them
+        answers = {k: answers[k] for k in ("hours", "pay_days") if k in answers}
     y = year if known else 1.0
     od, cap = open_doors(split, focus), (float(money["cash"]) * 0.2 if money.get("cash") else None)
-    cases = {c: (ASSUME[c]["chance"] * od[c]["times"], cost(c, y, bank, cap)) for c in NAMES}
+    cases = {c: (ASSUME[c]["chance"] * od[c]["times"], cost(c, y, bank, cap, answers)) for c in NAMES}
     seed = "%s|%s" % (t.get("company"), focus)
     now = roll(cases, seed, runs)
+    net = roll(cases, seed, runs, None, answers) if answers.get("cover") else None
     one = {c: {"chance": round(ch, 3), "cost": list(k), "mean": mean(roll({c: (ch, k)}, seed, runs))} for c, (ch, k) in cases.items()}
     all_less, fixes = {}, []
     dr = threats.doors(split, focus)
@@ -145,4 +196,6 @@ def build(fj, sector, ctx=None, runs=RUNS):
             "priced": {"findings": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in threats.serious(here["findings"])], "ask": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in threats.serious(here["ask"])]},
             "others": [{"cc": cc, "name": threats.places.name(cc) or cc, "serious": len(threats.serious(v["findings"])), "all": len(v["findings"]), "ask": len(v["ask"])}
                        for cc, v in sorted(split.items(), key=lambda x: (-len(threats.serious(x[1]["findings"])), x[0])) if cc and cc != focus],
-            "ask": list(ASK), "assume": ASSUME, "findings": []}
+            "ask": list(ASK), "assume": ASSUME, "findings": [], "answers": {k: v for k, v in answers.items() if v not in ([], None)},
+            "insured": {"mean": mean(net), "p95": pct(net, .95), "p99": pct(net, .99), "cover": answers.get("cover"), "own_part": answers.get("own_part", 0)} if net else None,
+            "duties": duties.rows(focus, sector)}

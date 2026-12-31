@@ -11,6 +11,8 @@ its BEHAVIOUR: many different requests in a short time, and variations of the sa
     mask      one sender behind many false addresses: the same program, the same list, one request for each address
     guess     logins in a steady rhythm
 
+A FREE DAILY REPORT OF SHADOWSERVER (a .csv table) is read too: what their sensors saw of the own network. verdict "sensor".
+
 PURE: text in, answer out. Nothing is stored, nothing is sent, no address is looked up and nobody is contacted.
 A clean answer means "not in this log", never "not attacked".
 """
@@ -19,6 +21,7 @@ import datetime
 import json
 import re
 
+SEV = ("critical", "high", "medium", "low", "info")
 MOST = 400000                    # lines
 TOOLS = re.compile(r"artex-enrich/|\bnorma/\d|sqlmap|nuclei|nikto|gobuster|\bffuf|feroxbuster|dirsearch|wpscan|masscan|zgrab|\bnmap|hydra|cyberstrike|pentagi|openvas|acunetix|nessus", re.I)
 AGENT = re.compile(r"artex-enrich/|\bnorma/\d|cyberstrike|pentagi", re.I)
@@ -128,9 +131,45 @@ def _utc(t):
     return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M") if t else ""
 
 
+BAD = re.compile(r"sinkhole|infect|botnet|malware|compromis|brute|scan|attack|drone|webshell|backdoor|ransom|c2|honeypot", re.I)
+
+
+def shadow(text):
+    """A table of Shadowserver -> {"verdict": "sensor", ...} or None when it is another file. One row = one thing seen at one address of the own network."""
+    import csv
+    import io
+    rd = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    head = {str(h or "").strip().lower(): h for h in rd.fieldnames or []}
+    ip = next((head[k] for k in ("src_ip", "ip", "dst_ip") if k in head), None)
+    if "timestamp" not in head or not ip or not {"asn", "src_asn", "tag", "infection", "severity"} & set(head):
+        return None
+    kinds, n, days = {}, 0, []
+    for r in rd:
+        if n >= MOST:
+            break
+        g = lambda k: str(r.get(head.get(k)) or "").strip()                                          # noqa: E731,B023
+        n += 1
+        what = next((g(k) for k in ("infection", "tag", "protocol", "type") if g(k)), "not named")[:80]
+        port = next((g(k) for k in ("port", "src_port", "dst_port") if g(k)), "")
+        k = kinds.setdefault(what, {"name": what, "count": 0, "hosts": set(), "bad": bool(BAD.search(what + " " + g("type"))) or "infection" in head or "src_ip" in head, "sev": ""})
+        k["count"] += 1
+        k["sev"] = min((x for x in (k["sev"], g("severity").lower()) if x in SEV), key=SEV.index, default="")
+        if len(k["hosts"]) < 200:
+            k["hosts"].add(str(r.get(ip) or "") + (":" + port if port and "ip" == str(ip).lower() else ""))
+        days.append(g("timestamp")[:16])
+    if not n:
+        return None
+    rows = sorted(kinds.values(), key=lambda k: (not k["bad"], SEV.index(k["sev"]) if k["sev"] in SEV else 9, -k["count"]))[:20]
+    return {"verdict": "sensor", "signs": [], "senders": [], "lines": n, "unread": 0, "from": min(days), "to": max(days), "kinds": [dict(k, hosts=sorted(k["hosts"])[:8], servers=len(k["hosts"])) for k in rows]}
+
+
 def check(text):
     """-> {"verdict", "signs": [...], "senders": [...], "lines", "unread", "from", "to"}.
     verdict: agent = behaves like an AI attack agent, attack = automatic attack, scan = looking around, clean, unread = we could not read this file."""
+    if "timestamp" in text[:400].lower() and "," in text[:400]:
+        got = shadow(text)
+        if got:
+            return got
     rows, bad = lines(text)
     if len(rows) < 5 or bad > 4 * len(rows):
         return {"verdict": "unread", "signs": [], "senders": [], "lines": len(rows), "unread": bad, "from": "", "to": ""}

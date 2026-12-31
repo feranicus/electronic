@@ -11,14 +11,17 @@
   "hermes-skills/shodan-assessment/scripts/compliance_enrich.py": "none",
   "hermes-skills/shodan-assessment/scripts/contact.py": "none",
   "hermes-skills/shodan-assessment/scripts/cost_ledger.py": "none",
+  "hermes-skills/shodan-assessment/scripts/countrynews.py": "customer: 0 WATCH THE WORLD",
   "hermes-skills/shodan-assessment/scripts/deck_langs.py": "none",
   "hermes-skills/shodan-assessment/scripts/demo_build.py": "none",
+  "hermes-skills/shodan-assessment/scripts/duties.py": "assessment: 3 WHOSE IS IT?",
   "hermes-skills/shodan-assessment/scripts/egress.py": "none",
   "hermes-skills/shodan-assessment/scripts/email_auth.py": "none",
   "hermes-skills/shodan-assessment/scripts/engine_config.py": "none",
   "hermes-skills/shodan-assessment/scripts/entry_point.py": "none",
   "hermes-skills/shodan-assessment/scripts/eol.py": "none",
   "hermes-skills/shodan-assessment/scripts/group_discovery.py": "none",
+  "hermes-skills/shodan-assessment/scripts/groupfacts.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/i18n/": "none",
   "hermes-skills/shodan-assessment/scripts/leakwatch.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/llm_meter.py": "none",
@@ -44,6 +47,7 @@
   "webapp/backend/app/crmboard.py": "none",
   "webapp/backend/app/crmgate.py": "none",
   "webapp/backend/app/daily_report.py": "none",
+  "webapp/backend/app/extras.py": "customer: 9 RUN + GROW",
   "webapp/backend/app/fleet.py": "none",
   "webapp/backend/app/geoip.py": "none",
   "webapp/backend/app/gmail_read.py": "none",
@@ -81,10 +85,10 @@
    "hand": "d4d923ca53b5",
    "lines": [
     "We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.",
-    "We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists.",
+    "We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.",
     "We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait."
    ],
-   "mark": "26a59fe0619c"
+   "mark": "76ecc5b11e2a"
   },
   "assessment: 3 WHOSE IS IT?": {
    "by": "deepseek-v4.1-flash-1214",
@@ -93,7 +97,7 @@
     "Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.",
     "Nearness still asks; a name still proves. Each score shows the signals behind it."
    ],
-   "mark": "4c88f1180216"
+   "mark": "1be9b25fc8dd"
   },
   "assessment: 4 HOW BAD?": {
    "by": "person",
@@ -142,7 +146,7 @@
     "A red alert comes at once by Telegram and email with a report; one sign alone comes once a day.",
     "We also check customer and supplier names against daily leak lists, and a person confirms each hit before any action."
    ],
-   "mark": "b7d715c4ce00"
+   "mark": "cf7a6e477bff"
   },
   "customer: 1 FIND PARTNERS": {
    "by": "person",
@@ -197,10 +201,14 @@
    "mark": "d603ba5ea421"
   },
   "customer: 9 RUN + GROW": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "ddb3a978f7b4",
-   "lines": [],
-   "mark": "459b4e5c60fb"
+   "lines": [
+    "Perseus learns every day, checks every 10 minutes, and sends warnings by Telegram and email.",
+    "A new assessment shows what changed, and offers renewal or more.",
+    "For one live incident, Perseus asks four vendors and records their answers next to the facts, without blocking anything."
+   ],
+   "mark": "a068199f39a6"
   }
  }
 }

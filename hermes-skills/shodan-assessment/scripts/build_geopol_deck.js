@@ -7,8 +7,8 @@ const B = require("./deck_base.js");
 const d = B.read(process.argv[2] || "geopol.json");
 const list = v => (Array.isArray(v) ? v.filter(Boolean) : []);
 const cust = d.customer || "Target", where = B.country(d.country) || "", here = d.here || {}, actors = list(d.actors), cases = list(d.cases), ways = list(d.ways), others = list(d.others), left = list(d.left);
-const signs = d.signs || {}, path = d.path || {};
-const TOTAL = 3 + (cases.length ? 1 : 0) + actors.length + (left.length ? 1 : 0) + 1 + (path.who ? 1 : 0) + 1 + (others.length ? 1 : 0) + 1;
+const signs = d.signs || {}, path = d.path || {}, themes = list((d.news || {}).themes);
+const TOTAL = 3 + (cases.length ? 1 : 0) + (themes.length ? 1 : 0) + actors.length + (left.length ? 1 : 0) + 1 + (path.who ? 1 : 0) + 1 + (others.length ? 1 : 0) + 1;
 const D = B.deck(cust + " GEOPOL", "INTERNAL \u00b7 CONFIDENTIAL \u00b7 WHO COULD ATTACK, NOT WHO WILL", TOTAL);
 const { C, F, box, text, slide, table, badge, note } = D;
 const place = where ? " \u00b7 " + where : "";
@@ -57,6 +57,23 @@ if (cases.length) (() => {
   text(s, d.deep ? "Found by the deep research of this run and in our list of public cases." : "From our list of public cases. The deep research adds more in version 2.", 0.4, 5.08, 9.2, 0.2, { fontSize: 8, color: C.inkMuted });
 })();
 
+// 4b the country in the newspapers
+if (themes.length) (() => {
+  const s = slide("YOUR COUNTRY IN THE NEWS", "What the newspapers wrote in the last 13 weeks");
+  const NAME = { attacks: "Attacks and online fraud", outages: "Power and network failures", unrest: "Protests, strikes and elections" };
+  themes.slice(0, 3).forEach((h, i) => {
+    const yy = 1.0 + i * 1.27, w = (Array.isArray(h.weeks) ? h.weeks : []).map(Number), top = Math.max(1, ...w), sum = w.reduce((a, b) => a + b, 0), last = w.slice(-4).reduce((a, b) => a + b, 0);
+    box(s, 0.4, yy, 9.2, 1.17, C.light);
+    text(s, NAME[h.key] || h.key, 0.55, yy + 0.06, 3.4, 0.24, { fontSize: 11, bold: true, color: C.tealDark });
+    text(s, [run(String(sum), { bold: true }), run(" articles, "), run(String(last), { bold: true }), run(" of them in the last four weeks")], 0.55, yy + 0.3, 3.4, 0.2, { fontSize: 8.6, color: C.inkMuted });
+    w.forEach((v, k) => { const hh = Math.max(0.015, 0.52 * v / top); box(s, 0.55 + k * 0.25, yy + 1.1 - hh, 0.2, hh, k > 8 ? C.crit : C.tealDark); });
+    const hs = list(h.heads);
+    text(s, hs.length ? hs.reduce((o, a) => o.concat([run(a.day + "  ", { bold: true }), run(B.cut(a.title, 92)), run("  " + a.src, { color: C.inkMuted, fontSize: 7.6, breakLine: true })]), []) : "No headline to show", 4.15, yy + 0.06, 5.35, 1.06, { fontSize: 8.8 });
+  });
+  note(s, 4.86, "This counts articles, not attacks. Red: the last four weeks. Protests and power cuts are days when attackers are not noticed.", 0.34);
+  text(s, [run("Source: ", { bold: true }), run("GDELT Project")], 0.4, 5.22, 5, 0.12, { fontSize: 7, color: C.inkMuted });
+})();
+
 // 5 one page for each group
 actors.forEach(a => {
   const s = slide("GROUP \u00b7 " + String(a.kind || "").toUpperCase(), a.name);
@@ -66,8 +83,9 @@ actors.forEach(a => {
   const head = (t, x, y) => text(s, t, x, y, 4.4, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
   head("WHAT IT DOES", 0.4, 1.45); text(s, a.does, 0.4, 1.7, 4.4, 0.95, { fontSize: 10.5 });
   head("CASES WE KNOW", 0.4, 2.72);
-  const cs = list(a.cases);
-  text(s, cs.length ? cs.slice(0, 3).reduce((o, c, i) => o.concat([run(c.day + "  " + (B.country(c.cc) || "") + "  ", { bold: true }), run(B.cut(c.who, 46), { breakLine: true }), run(c.what, { color: C.inkMuted, breakLine: true })]), []) : [run("No single case near you is public. The points come from its area and its trade.")], 0.4, 2.97, 4.4, 1.5, { fontSize: 9.5 });
+  const cs = list(a.cases), how = list(a.methods).slice(0, a.broken ? 2 : 3);
+  text(s, cs.length ? cs.slice(0, how.length ? 1 : 3).reduce((o, c, i) => o.concat([run(c.day + "  " + (B.country(c.cc) || "") + "  ", { bold: true }), run(B.cut(c.who, 46), { breakLine: true }), run(c.what, { color: C.inkMuted, breakLine: true })]), []) : [run("No single case near you is public. The points come from its area and its trade.")], 0.4, 2.97, 4.4, how.length ? 0.7 : 1.5, { fontSize: 9.5 });
+  if (how.length) { head("HOW IT WORKS, BY MITRE ATT&CK", 0.4, 3.76); text(s, how.reduce((o, m) => o.concat([run(m.id + "  ", { fontFace: F.FM, fontSize: 8, color: C.inkMuted }), run(m.does, { breakLine: true })]), []), 0.4, 4.0, 4.4, 0.62, { fontSize: 9.5 }); }
   box(s, 5.1, 1.42, 4.5, 1.62, C.evBg);
   text(s, "WHY YOU", 5.25, 1.5, 4.2, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
   const p = a.points || {}, hs = list(a.hosts);
@@ -123,7 +141,7 @@ if (path.who) (() => {
   table(s, 1.22, [3.6, 1.3, 3.2, 1.1], ["SIGN", "RESULT", "WHERE", "SOURCE"], list(signs.rows).map(r => { const t = ST[r.state] || ST.open; return [{ text: NAME[r.key] || r.key, bold: true }, { text: t[0], fill: t[1], color: t[2], bold: true, align: "center", size: 8.4 }, { text: list(r.found).slice(0, 2).join("   "), mono: true, size: 8 }, { text: r.source, size: 8 }]; }), { rowH: 0.27 });
   const own = [["2  YOUR OWN LOG", "Upload a log of your web server or firewall on the page Attack check. It shows the attack itself: ARTEX, password guessing, one sender behind many addresses."],
     ["3  FREE SENSORS", "Order the free daily report of Shadowserver for your own network. It names 15 AI attack programs. Only you can order it, it takes one form."],
-    ["4  BAIT", "Place two false keys and one false login page. Nobody has a reason to touch them, so the first touch is the alarm."]];
+    ["4  BAIT", "Make a file with false keys on the page Attack check and put it where only an intruder looks. The first touch sends you an email."]];
   own.forEach((o, i) => {
     const x = 0.4 + i * 3.1;
     box(s, x, 3.02, 3.0, 1.42, C.light);
@@ -148,7 +166,8 @@ if (others.length) (() => {
   const s = slide("WHAT THIS REPORT IS NOT", "Limits and sources");
   table(s, 1.0, [2.6, 6.6], ["POINT", "WHAT IT MEANS"], [["No prophecy", "It says who could attack you and why. Nobody knows who will."], ["A claim is a claim", "Criminals lie. Where only they say something, it is marked."], ["Visible is not broken", "An open door is no proof of a break-in, and no proof of a flaw."],
     ["Not every case is public", "Many companies never tell. The list of cases is too short, never too long."], ["Good for about 6 months", "Order a new run after that, or when something changes at your company."]].map(r => [{ text: r[0], bold: true }, r[1]]), { rowH: 0.46, size: 10 });
-  text(s, [run("Sources: ", { bold: true }), run([...new Set(cases.map(c => c.src).concat(actors.map(a => a.src)))].join(" \u00b7 "))], 0.4, 3.78, 9.2, 1.2, { fontSize: 8.6, color: C.inkMuted });
+  text(s, [run("Sources: ", { bold: true }), run([...new Set(cases.map(c => c.src).concat(actors.map(a => a.src)))].join(" \u00b7 "))], 0.4, 3.78, 9.2, 1.0, { fontSize: 8.6, color: C.inkMuted });
+  if (actors.some(a => list(a.methods).length)) text(s, "\u00a9 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.", 0.4, 4.86, 9.2, 0.3, { fontSize: 7.6, color: C.inkMuted });
 })();
 
 D.save(process.argv[3] || "./" + String(cust).replace(/[^A-Za-z0-9]+/g, "_") + "_GEOPOL.pptx");
