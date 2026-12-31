@@ -894,8 +894,14 @@ def main():
         _r["hosts"], _r["maybe"] = ([h for h in _r.get(k) or [] if h in _left] for k in ("hosts", "maybe"))
     if fj.get("radar"):
         fj["radar"]["rows"] = [r for r in fj["radar"].get("rows") or [] if r["hosts"]]
-        with open(os.path.join(a.outdir, "findings.json"), "w", encoding="utf-8") as _fh:
-            json.dump(fj, _fh, ensure_ascii=False, indent=2)
+    # AI attack agents (ARTEX): in every report, and after the audit, so it names only what the report still names.
+    try:
+        import agents
+        fj["agents"] = agents.block(fj)
+    except Exception as _e:
+        print("[warn] AI attack agents: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
+    with open(os.path.join(a.outdir, "findings.json"), "w", encoding="utf-8") as _fh:
+        json.dump(fj, _fh, ensure_ascii=False, indent=2)
 
     co = a.company or fj["target"]["company"]
     safe = "".join(c if c.isalnum() or c in ".-" else "_" for c in co)

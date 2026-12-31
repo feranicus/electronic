@@ -153,6 +153,7 @@ def test_a_failed_aftercare_is_not_a_failed_release(monkeypatch, capsys):
         LIVE_NOT_CLEAN = shipflow.LIVE_NOT_CLEAN
         is_admin = staticmethod(lambda: True)
         governance = staticmethod(lambda: None)
+        leave_merged_branch = staticmethod(lambda: (True, ""))
         run = staticmethod(lambda m: (True, {"merge_sha": "c" * 40}))
         follow = staticmethod(lambda sha: rc)
         isolate_keys = staticmethod(lambda: did.append("keys"))

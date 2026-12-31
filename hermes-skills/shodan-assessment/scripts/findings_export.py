@@ -39,6 +39,7 @@ def document(fj):
             "method": "Public sources and the public website. No scan, no login, no attack.",
             "counts": {k: s.get(k) or 0 for k in ("critical", "high", "medium", "low")}, "complete": not s.get("partial_estate"), "findings": out,
             "doors_to_check_first": [{k: x.get(k) for k in ("product", "hosts", "countries", "tier", "evidence", "against", "owner", "proves", "clears")} for x in look.get("doors") or []],
+            "ai_attack_agents": [{k: x.get(k) for k in ("step", "name", "does", "hosts", "findings", "spot", "protect")} for x in (fj.get("agents") or {}).get("rows") or []],
             "changes": [{k: x.get(k) for k in ("host", "cc", "kind", "what", "day")} for x in (look.get("history") or {}).get("rows") or []],
             "lookalike_names": [{k: x.get(k) for k in ("name", "ip", "mail", "parked")} for x in (look.get("lookalikes") or {}).get("rows") or []],
             "leaks": {"sources": [{k: x.get(k) for k in ("name", "url", "asof")} for x in (fj.get("leaks") or {}).get("sources") or []],

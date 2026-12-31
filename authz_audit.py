@@ -201,6 +201,14 @@ def audit_local():
 
     public = set(SITES["herkos.net"]["public"])
     rows, findings = [], []
+    # EVERY PATH AN ATTACKER TRIES, not only what is declared as an API route. /openapi.json, /docs and /redoc are plain
+    # routes without a dependency, so the loop below never saw them and Herkos offered its list of 115 routes for months.
+    for p in SWEEP + SECRET_SWEEP:
+        st, body = call("GET", p)
+        verdict, extra = classify(p, st, body, public)
+        rows.append(("cybergod-local", "GET " + p, st, verdict, extra))
+        if verdict == "SERVED":
+            findings.append(("cybergod-local", "GET " + p, st, extra))
     for r in app.routes:
         if not isinstance(r, APIRoute) or not r.path.startswith(("/api/", "/v1/")):
             continue
@@ -233,7 +241,7 @@ def main():
         if verdict != "unreachable":
             d[1] += 1
     if a.json:
-        print(json.dumps({"rows": rows, "findings": findings}, indent=1)); return 1 if findings else 0
+        print(json.dumps({"rows": rows, "findings": findings, "blind": sorted(h for h, (_t, ok) in blind.items() if not ok)}, indent=1)); return 1 if findings else 0
     print("=" * 78)
     print("AUTHZ AUDIT -- an anonymous caller must be REFUSED by everything not declared public")
     print("=" * 78)

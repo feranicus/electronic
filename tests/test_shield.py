@@ -1406,3 +1406,49 @@ def test_is_blocked_actually_answers_the_question(sh):
     _convict(sh, INCIDENT_IP)
     assert sh.is_blocked(INCIDENT_IP) is True, "a convicted scanner must read as blocked"
     assert sh.is_blocked("203.0.113.200") is False, "and an untouched address must not"
+
+
+# ---- THE ADDRESS IS NOT THE CLIENT'S TO CHOOSE (31 Dec 2026) ------------------------------------
+def _sidecar_ip(headers, monkeypatch):
+    """The address the real middleware judges for one request."""
+    import asyncio
+    from app import perseus_client as pc
+    seen = []
+    monkeypatch.setattr(pc, "is_blocked", lambda ip: seen.append(ip) or False)
+    monkeypatch.setattr(pc, "decide", lambda ip, *a, **k: (seen.append(ip), ("ALLOW", ""))[1])
+
+    async def app_(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    async def send(_m):
+        return None
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+    scope = {"type": "http", "method": "GET", "path": "/", "client": ("172.18.0.2", 1),
+             "headers": [(k.encode(), v.encode()) for k, v in headers.items()]}
+    asyncio.run(pc.Middleware(app_)(scope, receive, send))
+    assert seen, "the middleware judged nobody - the fixture does not reach the decision"
+    return set(seen)
+
+
+def test_a_client_cannot_choose_its_own_address(monkeypatch):
+    """Caddy replaces X-Forwarded-For and passes CF-Connecting-IP on. Trusting it without Cloudflare
+    in front let one attacker send a new address with every request and never be blocked."""
+    from app import telemetry as tm
+
+    class R:
+        headers = {"cf-connecting-ip": "198.51.100.7", "x-forwarded-for": "203.0.113.9"}
+        client = None
+    for value, want in ((None, "203.0.113.9"), ("0", "203.0.113.9"), ("1", "198.51.100.7")):
+        monkeypatch.delenv("TRUST_CF_HEADER", raising=False)
+        if value is not None:
+            monkeypatch.setenv("TRUST_CF_HEADER", value)
+        assert tm.client_ip(R) == want, (value, tm.client_ip(R))
+        assert _sidecar_ip(R.headers, monkeypatch) == {want}, value
+
+
+def test_the_api_does_not_publish_its_route_list():
+    from app import main
+    assert not {"/openapi.json", "/docs", "/redoc"} & {getattr(r, "path", "") for r in main.app.routes}

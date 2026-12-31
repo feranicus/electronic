@@ -3,8 +3,11 @@
 Operator's rule, 23 Dec 2026: every break ends with a full root cause analysis (RCA) as an HTML report. Not a
 sentence in chat.
 
-A break is: a site, bot, database or backup that stopped working, data lost or at risk, or a ship that reported
-success while something was down. A gate that refused a release and changed nothing is not a break.
+A break is: a site, bot, database or backup that stopped working, data lost or at risk, a ship that reported success
+while something was down, **every `ship.py` that ended red, was refused or was cancelled**, a false alarm, and every mistake of
+Claude that cost him a run. He never has to ask for the report. (Until 31 Dec 2026 this page said "a gate that refused a
+release and changed nothing is not a break". So he got no report for a refused release, and had to ask twice.)
+A gate that found a real fault in new code before it left the PC gets a short report with the same sections.
 
 ## The order
 

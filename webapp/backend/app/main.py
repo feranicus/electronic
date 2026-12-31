@@ -40,7 +40,8 @@ from .settings import (
     SESSION_COOKIE_SECURE, CORS_ORIGINS,
 )
 
-app = FastAPI(title="Cybergod.ai Sales & Pre-Sales API", version="1.0.0")
+# No public route list: attack agents read /openapi.json and /docs first. Our API guide is docs/API.md.
+app = FastAPI(title="Herkos API", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 
 # PERSEUS SIDECAR — blocks what the hub published and reports every request to the
 # shared event log, which is what makes this project visible in cybergod.ai ->
