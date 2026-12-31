@@ -28,3 +28,8 @@ A finding with several servers carries the weakest state. `observed` lists every
 
 `timestamp` = header `X-Herkos-Timestamp`, `header` = `X-Herkos-Signature`. Refuse a timestamp older than 5 minutes. Answer 2xx; else it is tried again after 30 seconds and 5 minutes,
 and the page shows why it failed. Only https to a public address; a redirect counts as a no. Code: `webapp/backend/app/connect.py`.
+
+## Attack check
+
+`POST /api/attack-check`, signed in, body = the log file itself (up to 20 MB, `.gz` too). Answer: `verdict` (agent, attack, scan, clean, unread), `signs`, `senders`, `answered`.
+Read in memory only. Apache, nginx, Caddy and other JSON, IIS.

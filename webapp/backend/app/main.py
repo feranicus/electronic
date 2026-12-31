@@ -2151,6 +2151,33 @@ def _own_job(request: Request, job_id: str) -> dict:
     return job
 
 
+@app.post("/api/attack-check")
+async def attack_check(request: Request):
+    """Reads a log of the customer's own web server or firewall and says whether a machine attacked it (attackcheck.py). In memory
+    only: the file is not stored, not logged and not sent to a model. Our own log gets the verdict and the size, nothing of the content."""
+    email = _require_ready(request)
+    most, buf = 20 * 1024 * 1024, bytearray()
+    async for part in request.stream():
+        buf += part
+        if len(buf) > most:
+            raise HTTPException(status_code=413, detail="The file is larger than 20 MB. Take the last day only.")
+    raw = bytes(buf)
+    if raw[:2] == b"\x1f\x8b":
+        import zlib
+        try:
+            raw = zlib.decompressobj(31).decompress(raw, 8 * most)        # a small packed file must not fill the memory
+        except zlib.error:
+            raise HTTPException(status_code=422, detail="This .gz file is broken.")
+    if not raw.strip():
+        raise HTTPException(status_code=422, detail="The file is empty.")
+    if os.path.dirname(ENGINE) not in sys.path:
+        sys.path.insert(0, os.path.dirname(ENGINE))
+    import attackcheck
+    out = await asyncio.to_thread(attackcheck.check, raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace"))
+    _log(evt="attack_check", user=email, verdict=out["verdict"], lines=out["lines"], signs=[s["key"] for s in out["signs"]])
+    return out
+
+
 @app.get("/api/assess/{job_id}/deep")
 def deep_state(job_id: str, request: Request):
     """Where the deep pass of this run stands. state: off | none | waiting | running | done | failed | stopped."""

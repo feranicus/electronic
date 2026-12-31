@@ -246,7 +246,7 @@ del os.environ["OPENAI_API_KEY"]
 ck("A4 a judge that answers nonsense votes nothing", lambda: J.yes({}, {"a": "x"}, post=lambda b: {"answers": {"a": {"noul": "maybe"}}}) == {})
 
 g = RA.derive_geopol({"target": {"company": "Example Bank", "country": "AO"}, "findings": [{"id": "H1", "sev": "HIGH", "title": "Internet-facing RDP", "evidence": []}]}, {"seed": "examplebank", "asns": [], "domains": []})
-ck("R1 nobody outside Germany is told about KRITIS or BaFin", lambda: not re.search("KRITIS|BaFin|German ", json.dumps([g["exposureMap"], g["exposureEntities"], g["sectorContext"]])))
-ck("R2 the country stands there by name", lambda: "Angola" in json.dumps(g["exposureMap"]))
+ck("R1 nobody outside Germany is told about KRITIS or BaFin", lambda: not re.search("KRITIS|BaFin|German ", json.dumps(g, ensure_ascii=False)))
+ck("R2 the country stands there by name", lambda: g["countryName"] == "Angola")
 print("ALL PASSED" if not BAD else "%d FAILED" % BAD)
 sys.exit(1 if BAD else 0)

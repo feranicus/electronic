@@ -2,6 +2,55 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v022 - 2026-12-31 16:33 UTC (git `8303f20`)
+
+Files: [`versions/v022_2026-12-31/`](versions/v022_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The attack check now reads the company's own server or firewall log and says if a machine attacked it and how. A new page shows four ways to find an attack: outside traces, own logs, Shadowserver sensors, and bait. Losses are now priced from the company's own published numbers in its country, using a real simulation instead of fixed prices. Threat groups are now scored for this company and country, with sources, and groups that do not fit are listed with reasons. The web application has a new AttackCheck page that does not call the server.
+
+Compared with v021_2026-12-31.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 131 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 132 (main.py 47, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| UI pages | 23: Admin, Assistant, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | 24: Admin, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel |
+| Engine modules | 57 (+22 self-tests) | 62 (+22 self-tests) |
+| Engine files hash-verified per deploy | 39 | 47 |
+| Test files | 139 | 140 |
+
+**White paper**
+
+- **1.2 The business process**: 3 lines added, 3 removed
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - added: | **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; ...
+  - added: | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | n...
+  - removed: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **3 WHOSE IS IT?** | confirmed, owner to confirm, or not theirs. nearness asks, a name proves | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py` |
+  - removed: | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | n...
+- **19.1 What changed, release by release**: 6 lines added, 0 removed
+  - added: **2026-12-31** (after `8303f20`)
+  - added: - The attack check now reads the company's own server or firewall log and says if a machine attacked it and how.
+  - added: - A new page shows four ways to find an attack: outside traces, own logs, Shadowserver sensors, and bait.
+  - added: - Losses are now priced from the company's own published numbers in its country, using a real simulation instead of fixed prices.
+  - added: - Threat groups are now scored for this company and country, with sources, and groups that do not fit are listed with reasons.
+  - added: - The web application has a new AttackCheck page that does not call the server.
+- **19.2 Every part**: 7 lines added, 2 removed
+  - added: **PAGES (webapp/frontend/src/pages): 24**
+  - added: | `AttackCheck` **new 2026-12-31** | Page of the web application, without calls of the server. |
+  - added: **ENGINE (shodan-assessment/scripts): 52**
+  - added: | `attackcheck.py` **new 2026-12-31** | Reads the company's own web server or firewall log and says whether a machine attacked it and which kind. |
+  - added: | `attacked.py` **new 2026-12-31** | Shows four ways to find an attack: outside traces, own logs read by attackcheck.py, Shadowserver sensors, and bait. |
+  - added: | `losses.py` **new 2026-12-31** | Prices what an attack would cost this company in this country, using its own published numbers and a simulation. |
+  - added: | `threats.py` **new 2026-12-31** | Scores which groups could attack this company in this country and why, using threat_library.json and deep research. |
+  - removed: **PAGES (webapp/frontend/src/pages): 23**
+  - removed: **ENGINE (shodan-assessment/scripts): 48**
+
+**Diagrams**
+
+- **architecture diagram**: 51 text lines changed
+
 ## v021 - 2026-12-31 13:33 UTC (git `7b00eee`)
 
 Files: [`versions/v021_2026-12-31/`](versions/v021_2026-12-31/HERKOS_ARCHITECTURE.md)

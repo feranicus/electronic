@@ -72,6 +72,9 @@ def test_every_deck_builder_goes_through_the_cleaning():
     assert len(names) >= 6
     for n in names:
         code = src(os.path.join("hermes-skills", "shodan-assessment", "scripts", n))
+        if 'require("./deck_base.js")' in code:                      # the shared page of GEOPOL and C-BIQ makes the file for them
+            assert "pptxgenjs" not in code
+            code = src(os.path.join("hermes-skills", "shodan-assessment", "scripts", "deck_base.js"))
         assert re.search(r"const pres = (I18N|require\(\"\./pptx_out\"\))\.install\(new pptxgen", code), n
     assert re.search(r'^\s*require\("\.\./pptx_out"\)\.install\(pptx\);', src("hermes-skills/shodan-assessment/scripts/i18n/deck_i18n.js"), re.M)
 

@@ -170,6 +170,7 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
     """The six steps with their hands. Everything that reaches the network can be replaced in a test."""
     from ..campaign import door
     door.engine()
+    import places
     import scope_deny
     import shodan_recon as R
     out = jobdir / "deep"
@@ -182,7 +183,7 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
         t, i = fj.get("target") or {}, fj.get("identity") or {}
         doms = [d for d in i.get("domains") or [] if "." in str(d)]
         s.update(company=t.get("company") or row["company"], domain=R._apex(doms[0]) if doms else "",
-                 country=i.get("seed_country") or "", web=s.get("web") or {})
+                 country=i.get("seed_country") or "", web=s.get("web") or {}, sector=_load(jobdir / "geopol.json").get("sector") or "")
         ref = _load(jobdir / "refine_request.json")
         old = _load(jobdir.parent / str(ref.get("parent") or "-") / "deep" / "state.json") if ref else {}
         if old.get("web") and old.get("domain") == s["domain"]:
@@ -192,12 +193,13 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
         s["hint"] = str((ref.get("answers") or {}).get("notes") or "")[:300]
 
     def web(s):
-        todo = [(k, q) for k, q in research.questions(s["company"], s["domain"], s["country"], s["hint"], s.get("beside") or ()) if k not in s["web"]]
+        todo = [(k, q) for k, q in research.questions(s["company"], s["domain"], s["country"], s["hint"], s.get("beside") or ())
+                + research.threat_questions(s["company"], s["domain"], places.name(s["country"]), s.get("sector"), row["lang"]) if k not in s["web"]]
         if not todo or not s["domain"]:
             s["asked"] = True
             return
         k, q = todo[0]
-        say("web", {"who": "legal name and country", "taken": "companies they took over", "own": "own sites and networks"}[k])
+        say("web", {"who": "legal name and country", "taken": "companies they took over", "own": "own sites and networks", "cases": "attacks around them", "money": "their published numbers"}[k])
         door.use(research.ORG)
         a = (ask or door.ask)({"kind": "site", "prompt": q, "uses": 3, "item": "deep"})
         s["web"][k] = {"data": a.get("data") or {}, "seen": a.get("seen") or [], "why": str(a.get("why") or "")[:160]}
@@ -209,6 +211,17 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
             {"flags": [], "ask": [], "country": "", "facts": [], "thrown": 0}
         print(json.dumps({"evt": "deep_proof", "job": row["job_id"], "facts": len(s["proof"]["facts"]), "ask": len(s["proof"]["ask"]),
                           "thrown": s["proof"]["thrown"], "why": [v["why"] for v in s["web"].values() if v.get("why")][:3]}), flush=True)
+
+    def threat(s):
+        """What the web said about attacks around this company and about its size, proven sentence by sentence, for the engine."""
+        import leakwatch
+        import threats
+        names = [s["company"], research.label(s["domain"])]
+        ctx = research.threat_context(s["web"], s["company"], s["domain"], s.get("sector") or "", time.strftime("%Y-%m-%d", time.gmtime()),
+                                      lambda n: leakwatch.match(n, names, [s["domain"]]) is not None or (len(names[1]) >= 6 and names[1] in research._squash(n)))
+        threats.remember(ctx["cases"], s["country"], s.get("sector") or "")
+        _write(out / "threat_context.json", ctx)
+        print(json.dumps({"evt": "deep_threat", "job": row["job_id"], "cases": len(ctx["cases"]), "numbers": len(ctx["money"]), "thrown": ctx["thrown"]}), flush=True)
 
     def judge(s):
         import jev
@@ -223,6 +236,11 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None):
             flags += ["--country", s["proof"]["country"]]
         from .. import brand
         env = {**os.environ, **LONG, "COLT_USER": row["email"], **brand.env_for(row["email"])}
+        try:
+            threat(s)
+            env["THREAT_CONTEXT"] = str(out / "threat_context.json")
+        except Exception as e:                           # an addition: the long run never waits for it
+            print(json.dumps({"evt": "deep_threat", "job": row["job_id"], "err": type(e).__name__}), flush=True)
         (engine or engine_run)(row, out, flags, env, lambda n: say("scan", n))
 
     def deliver(s):

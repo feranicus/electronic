@@ -1,190 +1,603 @@
 {
-  "customer": "Rosneft Oil Company",
-  "date": "2026-07-06",
-  "classification": "CONFIDENTIAL — INTELLIGENCE PRODUCT",
-  "frameworks": ["MITRE ATT&CK", "Diamond Model", "Admiralty (NATO STANAG 2511)"],
-  "shelfLifeMonths": 6,
-  "sectorContext": "State-controlled oil & gas major; sanctioned entity; strategic energy infrastructure with OT/ICS and global trading operations.",
-  "verdict": "Rosneft is a top-tier target for both Western state-aligned disruptive actors and financially-motivated ransomware crews. As a sanctioned Russian energy champion it draws hacktivist and state-aligned hostility, while its exposed edge (VPN, RDP) invites eCrime. The dominant near-term risk is extortion or wiper operations against internet-facing infrastructure — one CRITICAL and two HIGH actors rate above the action threshold.",
-  "exposureMap": [
-    { "driver": "Sanctioned Russian energy champion", "attracts": "Western state-aligned & hacktivist actors", "why": "Symbolic + strategic value; disruption serves geopolitical signalling" },
-    { "driver": "Critical OT / ICS in refining & pipelines", "attracts": "Nation-state pre-positioning (Sandworm)", "why": "Physical-impact capability is a strategic deterrent asset" },
-    { "driver": "Global trading & treasury operations", "attracts": "Organised eCrime / ransomware", "why": "High willingness/ability to pay; downtime is extremely costly" },
-    { "driver": "Exposed VPN & RDP on perimeter", "attracts": "Opportunistic and targeted intrusion sets", "why": "Low-cost initial access into a high-value environment" }
-  ],
-  "likelihoodBands": {
-    "Likely": [0.6, 0.9],
-    "Plausible": [0.3, 0.6],
-    "Routine": [0.05, 0.3]
-  },
-  "actors": [
-    {
-      "band": "NATION-STATE",
-      "sponsor": "Russia (GRU Unit 74455)",
-      "tier": "HIGH",
-      "eyebrow": "Russian military intelligence",
-      "title": "Sandworm / APT44",
-      "pills": ["Destructive OT", "GRU-sponsored", "ICS wipers"],
-      "what": [
-        "Premier state OT/ICS attack unit; author of Industroyer & NotPetya",
-        "Specialises in destructive wiper and grid-disruption operations",
-        "Blends espionage, pre-positioning and physical-impact tradecraft"
-      ],
-      "evidence": [
-        "ATT&CK G0034 — Sandworm Team",
-        "Industroyer2 (2022) — Ukraine grid",
-        "NotPetya (2017) — $10bn global damage",
-        "CaddyWiper / HermeticWiper families",
-        "CISA AA22-110A joint advisory",
-        "Mandiant APT44 report (2024)"
-      ],
-      "why": "As Russia's own energy champion, Rosneft is less a target than a potential proxy/collateral in intra-state operations — but the same TTPs (OT wipers, supply-chain implants) define the ceiling of what a hostile actor could do to comparable infrastructure.",
-      "refs": "CISA AA22-110A; Mandiant APT44",
-      "admiraltyGrade": "A2",
-      "score": { "intent": 6, "capability": 10, "exposureFit": 7 },
-      "likelihood12mo": "Plausible",
-      "rem": [
-        { "tag": "VENDOR", "title": "OT segmentation review", "body": "Enforce IEC 62443 zones; isolate ICS from IT VPN reach." },
-        { "tag": "COLT", "title": "Managed NDR for OT", "body": "24/7 detection tuned to ICS protocols and wiper precursors." },
-        { "tag": "PSF", "title": "OT incident retainer", "body": "PSF wiper-recovery & forensic readiness playbook." }
-      ]
-    },
-    {
-      "band": "STATE-ALIGNED",
-      "sponsor": "Russia (GRU Unit 26165)",
-      "tier": "MEDIUM",
-      "eyebrow": "Russian cyber-espionage",
-      "title": "APT28 / Fancy Bear",
-      "pills": ["Espionage", "Credential theft", "GRU"],
-      "what": [
-        "Long-running GRU espionage set targeting energy & government",
-        "Heavy use of credential phishing and edge-device exploitation",
-        "Recent NTLM-relay and router-implant campaigns (2024–25)"
-      ],
-      "evidence": [
-        "ATT&CK G0007 — APT28",
-        "CVE-2023-23397 Outlook NTLM relay",
-        "Jaguar Tooth router implant (2023)",
-        "NSA/CISA advisory on GRU 26165",
-        "Roundcube webmail 0-day (2024)"
-      ],
-      "why": "APT28's edge-focused access model maps directly onto Rosneft's exposed VPN/webmail surface. Even as intra-state espionage, credential harvesting here feeds broader strategic collection and could enable third-party access.",
-      "refs": "NSA/CISA GRU 26165 advisory",
-      "admiraltyGrade": "B2",
-      "score": { "intent": 4, "capability": 8, "exposureFit": 6 },
-      "likelihood12mo": "Routine",
-      "rem": [
-        { "tag": "VENDOR", "title": "Patch edge devices", "body": "Prioritise VPN, webmail and router firmware (KEV catalog)." },
-        { "tag": "COLT", "title": "SASE + MFA", "body": "SASE terminates exposed VPN; enforce phishing-resistant MFA." },
-        { "tag": "OSS", "title": "NTLM hardening", "body": "Block outbound SMB; deploy free NTLM-relay mitigations." }
-      ]
-    },
-    {
-      "band": "ORGANISED eCRIME",
-      "sponsor": "Financially motivated (RaaS)",
-      "tier": "CRITICAL",
-      "eyebrow": "Ransomware-as-a-service",
-      "title": "Qilin (Agenda)",
-      "pills": ["Double extortion", "Rust locker", "VPN access"],
-      "what": [
-        "Prolific RaaS crew; Rust/Go lockers with fast encryption",
-        "Primary access vector: exposed/unpatched VPN and RDP",
-        "Aggressive double-extortion with leak-site pressure"
-      ],
-      "evidence": [
-        "Qilin leak site — 300+ victims (2024–25)",
-        "Synnovis NHS attack (2024) — major disruption",
-        "Initial access via CVE-2026-50751 VPN RCE",
-        "Rust-based locker, ESXi variant observed",
-        "Affiliates seen brute-forcing exposed RDP",
-        "Ransom demands €1M–€5M typical"
-      ],
-      "why": "This is the near-term worst case. Rosneft's exposed VPN gateway (CVE-2026-50751, finding C-01) is exactly Qilin's preferred entry. A successful intrusion would combine trading-floor downtime with data-leak extortion — the highest expected-loss scenario in the C-BIQ model.",
-      "refs": "Shodan finding C-01; Qilin leak-site telemetry",
-      "admiraltyGrade": "B1",
-      "score": { "intent": 9, "capability": 8, "exposureFit": 10 },
-      "likelihood12mo": "Likely",
-      "linkedFindingId": "C-01",
-      "rem": [
-        { "tag": "VENDOR", "title": "Emergency VPN patch", "body": "Remediate CVE-2026-50751 immediately; rotate all VPN creds." },
-        { "tag": "COLT", "title": "Managed NDR + DDoS", "body": "Detect lateral movement & encryption staging in real time." },
-        { "tag": "PSF", "title": "Ransomware retainer", "body": "PSF containment, negotiation-support and recovery." }
-      ]
-    },
-    {
-      "band": "HACKTIVIST",
-      "sponsor": "Pro-Russia collective",
-      "tier": "MEDIUM",
-      "eyebrow": "DDoS hacktivism",
-      "title": "NoName057(16)",
-      "pills": ["DDoS", "DDoSia project", "Pro-Russia"],
-      "what": [
-        "Crowdsourced DDoS collective (DDoSia botnet toolkit)",
-        "Targets perceived adversaries of Russian interests",
-        "High-volume but generally low-sophistication L7 floods"
-      ],
-      "evidence": [
-        "DDoSia toolkit — thousands of volunteers",
-        "Sustained EU/NATO DDoS campaigns (2023–25)",
-        "Telegram target-tasking channels",
-        "Peaks > 1 Tbps observed on some targets"
-      ],
-      "why": "Ambiguous alignment: as a Russian entity Rosneft is unlikely a primary target, but mistaken-identity or spill-over floods against its public portals remain plausible. Impact is availability-only, but customer-facing outages carry reputational cost.",
-      "refs": "DDoSia telemetry; national CERT advisories",
-      "admiraltyGrade": "C3",
-      "score": { "intent": 3, "capability": 4, "exposureFit": 5 },
-      "likelihood12mo": "Routine",
-      "rem": [
-        { "tag": "COLT", "title": "Managed DDoS", "body": "Always-on DDoS scrubbing for public-facing assets." },
-        { "tag": "VENDOR", "title": "CDN / WAF", "body": "Absorb L7 floods; rate-limit and geo-fence portals." },
-        { "tag": "OSS", "title": "Portal hardening", "body": "Cache static content; free WAF rules for volumetric L7." }
-      ]
-    },
-    {
-      "band": "HACKTIVIST",
-      "sponsor": "Decentralised collective",
-      "tier": "LOW",
-      "eyebrow": "Opportunistic hacktivism",
-      "title": "Anonymous / IT Army",
-      "pills": ["Doxxing", "Defacement", "Opportunistic"],
-      "what": [
-        "Loose banner for pro-Ukraine / anti-Russia operations",
-        "Data-leak, defacement and doxxing of Russian entities",
-        "Low coordination; opportunistic exploitation of exposed assets"
-      ],
-      "evidence": [
-        "IT Army of Ukraine tasking channels",
-        "Multiple Russian-entity data dumps (2022–24)",
-        "Defacement of state-linked portals",
-        "Opportunistic use of leaked credentials"
-      ],
-      "why": "As a flagship sanctioned Russian company, Rosneft is a symbolic target for this banner. Capability is low and diffuse, but any exposed asset or leaked credential set could be seized opportunistically for a reputational hit.",
-      "refs": "Public leak aggregators; OSINT",
-      "admiraltyGrade": "C4",
-      "score": { "intent": 5, "capability": 3, "exposureFit": 4 },
-      "likelihood12mo": "Routine",
-      "rem": [
-        { "tag": "OSS", "title": "Credential hygiene", "body": "Monitor breach dumps; force resets on exposed accounts." },
-        { "tag": "COLT", "title": "Attack-surface monitoring", "body": "Continuous Shodan/OSINT sweep of exposed edge assets." },
-        { "tag": "VENDOR", "title": "Portal WAF & MFA", "body": "Block defacement vectors; enforce MFA on admin panels." }
-      ]
-    }
-  ],
-  "killChain": {
-    "scenarioTitle": "Qilin ransomware via exposed VPN (finding C-01)",
-    "steps": [
-      "Reconnaissance — Shodan/mass-scan identifies Rosneft VPN gateway exposing CVE-2026-50751",
-      "Initial access — affiliate exploits the VPN RCE to gain an unauthenticated foothold",
-      "Credential access — harvests domain credentials; disables/rotates around MFA gaps",
-      "Lateral movement — pivots from IT VPN toward trading systems and file servers",
-      "Collection & exfiltration — stages sensitive trading and HR data to a leak site",
-      "Impact — deploys Rust locker across ESXi and Windows; encrypts trading & backups",
-      "Extortion — double-extortion demand (€1M–€5M) with leak-site countdown"
+ "schema": "herkos.geopol/2",
+ "customer": "Example Bank",
+ "date": "2026-12-31",
+ "country": "AO",
+ "countryName": "Angola",
+ "sector": "finance",
+ "here": {
+  "findings": [
+   {
+    "id": "H1",
+    "sev": "HIGH",
+    "title": "Exposed login / admin / OWA panel (2 hosts)",
+    "hosts": [
+     "192.0.2.8:443"
     ]
-  },
-  "cbiqBridge": [
-    { "scenario": "Qilin ransomware via VPN RCE", "ale": "€6.5–17M", "pml": "€22M", "note": "Trading downtime + leak-site extortion; highest EL scenario", "linkedFindingId": "C-01" },
-    { "scenario": "RDP intrusion → trading lateral move", "ale": "€1.5–4M", "pml": "€8.5M", "note": "Norsk Hydro-class disruption", "linkedFindingId": "H-01" },
-    { "scenario": "Hacktivist DDoS on public portals", "ale": "€0.2–0.8M", "pml": "€2.4M", "note": "Availability-only; reputational cost", "linkedFindingId": "M-01" }
+   },
+   {
+    "id": "M1",
+    "sev": "MEDIUM",
+    "title": "Expired TLS certificate (1 host)",
+    "hosts": [
+     "192.0.2.9:443"
+    ]
+   }
+  ],
+  "ask": [
+   {
+    "id": "Q1",
+    "sev": "CRITICAL",
+    "title": "Cluster or container management port open to the internet — Kubernetes kubelet (1 host)",
+    "hosts": [
+     "192.0.2.32:10250"
+    ]
+   },
+   {
+    "id": "Q2",
+    "sev": "HIGH",
+    "title": "Exposed VPN / firewall mgmt (1 host)",
+    "hosts": [
+     "192.0.2.26:10443"
+    ]
+   }
   ]
+ },
+ "actors": [
+  {
+   "id": "terminal",
+   "name": "TERMINAL, Linha de Comando",
+   "kind": "Bank fraud ring",
+   "from": "Angola, Brazil, Nigeria, Namibia",
+   "does": "Catches one-time codes, breaks into bank systems, forges papers and washes the money. The police say that employees helped.",
+   "stops": [
+    "A second person approves large payments inside the payment system",
+    "Passkeys instead of SMS codes",
+    "Watch what employees look up and unlock"
+   ],
+   "src": "Folha 8, 24 July 2026",
+   "url": "https://jornalf8.net/2026/desmantelada-rede-criminosa-internacional-bancaria/",
+   "tier": "CRITICAL",
+   "title": "TERMINAL, Linha de Comando",
+   "band": "Bank fraud ring",
+   "points": {
+    "place": 3,
+    "trade": 3,
+    "door": 1,
+    "fresh": 1,
+    "sum": 8
+   },
+   "broken": false,
+   "posts": 0,
+   "way": "people",
+   "wayName": "People: false mails, stolen codes, helpers inside",
+   "hosts": [],
+   "findings": [],
+   "linkedFindingId": null,
+   "cases": [
+    {
+     "day": "2026-07-20",
+     "cc": "AO",
+     "who": "BFA, BIC, BAI, BCI, Millennium Atlântico",
+     "what": "Police arrested eight people who wanted to move money through the systems of five banks",
+     "src": "Folha 8",
+     "claim": null
+    }
+   ]
+  },
+  {
+   "id": "deadlock",
+   "name": "DeadLock",
+   "kind": "Blackmail with encryption",
+   "from": "Unknown",
+   "does": "Copies data and threatens to publish it. How they came in at the Angolan victim is not public.",
+   "stops": [
+    "Keep a backup that nobody can delete, and test it",
+    "Limit which servers may talk to the outside",
+    "Install updates of edge devices first"
+   ],
+   "src": "RansomLook",
+   "url": "https://www.ransomlook.io/group/deadlock",
+   "tier": "HIGH",
+   "title": "DeadLock",
+   "band": "Blackmail with encryption",
+   "points": {
+    "place": 3,
+    "trade": 1,
+    "door": 1,
+    "fresh": 1,
+    "sum": 6
+   },
+   "broken": false,
+   "posts": 0,
+   "way": "unknown",
+   "wayName": "",
+   "hosts": [],
+   "findings": [],
+   "linkedFindingId": null,
+   "cases": [
+    {
+     "day": "2026-06-15",
+     "cc": "AO",
+     "who": "Grupolider",
+     "what": "Named on a leak page of blackmailers",
+     "src": "RansomLook",
+     "claim": true
+    }
+   ]
+  },
+  {
+   "id": "opera1er",
+   "name": "OPERA1ER",
+   "kind": "Bank robbers",
+   "from": "French-speaking",
+   "does": "More than 30 attacks on banks in Africa with false mails, stolen VPN logins and false payments. A key member was arrested in July 2023. The method lives on.",
+   "stops": [
+    "Passkeys instead of SMS codes",
+    "A second person approves large payments inside the payment system",
+    "Extra watch on weekends and holidays"
+   ],
+   "src": "Group-IB, Operation Nervone",
+   "url": "https://www.group-ib.com/top-investigations/operation-nervone/",
+   "tier": "HIGH",
+   "title": "OPERA1ER",
+   "band": "Bank robbers",
+   "points": {
+    "place": 2,
+    "trade": 3,
+    "door": 3,
+    "fresh": 0,
+    "sum": 6
+   },
+   "broken": true,
+   "posts": 0,
+   "way": "remote",
+   "wayName": "Remote access and network devices",
+   "hosts": [
+    "192.0.2.8:443"
+   ],
+   "findings": [
+    "H1"
+   ],
+   "linkedFindingId": "H1",
+   "cases": []
+  },
+  {
+   "id": "cri1014",
+   "name": "CL-CRI-1014",
+   "kind": "Seller of access to banks",
+   "from": "Unknown",
+   "does": "Breaks into African financial companies with free tools (PoshC2, Chisel, Classroom Spy) and probably sells the access to others.",
+   "stops": [
+    "Alarm on Chisel, PsExec and unknown remote control programs",
+    "Let servers talk only to a short list of addresses",
+    "Look for false services that carry the name of your security program"
+   ],
+   "src": "Unit 42, 24 June 2025",
+   "url": "https://unit42.paloaltonetworks.com/cybercriminals-attack-financial-sector-across-africa/",
+   "tier": "HIGH",
+   "title": "CL-CRI-1014",
+   "band": "Seller of access to banks",
+   "points": {
+    "place": 2,
+    "trade": 3,
+    "door": 1,
+    "fresh": 0,
+    "sum": 6
+   },
+   "broken": false,
+   "posts": 0,
+   "way": "unknown",
+   "wayName": "",
+   "hosts": [],
+   "findings": [],
+   "linkedFindingId": null,
+   "cases": []
+  },
+  {
+   "id": "qilin",
+   "name": "Qilin",
+   "kind": "Blackmail with encryption",
+   "from": "Russian-speaking",
+   "does": "Rents its tool to others. They come in through remote access and unrepaired devices, copy data, encrypt and threaten to publish.",
+   "stops": [
+    "Take management ports and old VPN off the internet",
+    "Install updates of edge devices first",
+    "Keep a backup that nobody can delete, and test it"
+   ],
+   "src": "RansomLook",
+   "url": "https://www.ransomlook.io/group/qilin",
+   "tier": "HIGH",
+   "title": "Qilin",
+   "band": "Blackmail with encryption",
+   "points": {
+    "place": 1,
+    "trade": 1,
+    "door": 3,
+    "fresh": 1,
+    "sum": 6
+   },
+   "broken": false,
+   "posts": 42,
+   "way": "remote",
+   "wayName": "Remote access and network devices",
+   "hosts": [
+    "192.0.2.8:443"
+   ],
+   "findings": [
+    "H1"
+   ],
+   "linkedFindingId": "H1",
+   "cases": []
+  },
+  {
+   "id": "aiagents",
+   "name": "Users of AI attack agents (ARTEX)",
+   "kind": "Fast automatic attacks",
+   "from": "Many",
+   "does": "Free programs in which AI models look for a way in by themselves. Payment and bank services drew over 40 percent of the requests that such machines tried to relay through test servers.",
+   "stops": [
+    "A limit for each account and for each address",
+    "Take test systems off the internet",
+    "Place false keys: the first touch is the alarm"
+   ],
+   "src": "Shadowserver, 25 November 2026",
+   "url": "https://www.shadowserver.org/news/agentic-ai-attack-frameworks-in-the-wild-what-our-scans-and-honeypots-show/",
+   "tier": "HIGH",
+   "title": "Users of AI attack agents (ARTEX)",
+   "band": "Fast automatic attacks",
+   "points": {
+    "place": 1,
+    "trade": 1,
+    "door": 3,
+    "fresh": 1,
+    "sum": 6
+   },
+   "broken": false,
+   "posts": 0,
+   "way": "remote",
+   "wayName": "Remote access and network devices",
+   "hosts": [
+    "192.0.2.8:443"
+   ],
+   "findings": [
+    "H1"
+   ],
+   "linkedFindingId": "H1",
+   "cases": []
+  }
+ ],
+ "left": [
+  {
+   "id": "akira",
+   "name": "Akira",
+   "kind": "Blackmail with encryption",
+   "from": "Russian-speaking",
+   "does": "Comes in through VPN devices without a second factor, copies data and encrypts within days.",
+   "stops": [
+    "A second factor on every remote access",
+    "Install updates of edge devices first",
+    "Keep a backup that nobody can delete, and test it"
+   ],
+   "src": "CISA and partners, AA24-109A",
+   "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-109a",
+   "why": "It works in other parts of the world. We know no case near you"
+  },
+  {
+   "id": "apt28",
+   "name": "APT28",
+   "kind": "Russian military spies",
+   "from": "Russia",
+   "does": "Collects logins and reads mail of governments and companies that support Ukraine.",
+   "stops": [
+    "Passkeys instead of SMS codes",
+    "Close mail and admin pages to the internet",
+    "Alarm on logins from new countries"
+   ],
+   "src": "MITRE ATT&CK G0007",
+   "url": "https://attack.mitre.org/groups/G0007/",
+   "why": "It works in other parts of the world. We know no case near you"
+  },
+  {
+   "id": "sandworm",
+   "name": "Sandworm",
+   "kind": "Russian military sabotage",
+   "from": "Russia",
+   "does": "Attacks power grids and control systems to break them.",
+   "stops": [
+    "No control system on the internet",
+    "Separate office and plant networks",
+    "Practise running the plant by hand"
+   ],
+   "src": "MITRE ATT&CK G0034",
+   "url": "https://attack.mitre.org/groups/G0034/",
+   "why": "It works in other parts of the world. We know no case near you"
+  },
+  {
+   "id": "apt41",
+   "name": "APT41",
+   "kind": "Chinese spies",
+   "from": "China",
+   "does": "Steals designs, source code and research, often through a supplier.",
+   "stops": [
+    "Separate development and build systems",
+    "Alarm on large uploads",
+    "Check the software of suppliers"
+   ],
+   "src": "MITRE ATT&CK G0096",
+   "url": "https://attack.mitre.org/groups/G0096/",
+   "why": "It works in other parts of the world. We know no case near you"
+  },
+  {
+   "id": "noname",
+   "name": "NoName057(16)",
+   "kind": "Pro-Russian activists",
+   "from": "Russia",
+   "does": "Floods websites in countries that support Ukraine until they stop.",
+   "stops": [
+    "Protection against floods in front of the website",
+    "Hide the real address of the server",
+    "A simple emergency page"
+   ],
+   "src": "Europol, Operation Eastwood",
+   "url": "https://www.europol.europa.eu/media-press/newsroom/news/global-operation-targets-noname05716-pro-russian-cybercrime-network",
+   "why": "It works in other parts of the world. We know no case near you"
+  }
+ ],
+ "cases": [
+  {
+   "day": "2026-12",
+   "cc": "PT",
+   "who": "BAI Europa",
+   "what": "The bank switched off its digital channels after an attack",
+   "src": "24 Horas",
+   "url": "https://24horas.pt/noticia/bai-europa-alvo-de-ataque-informatico",
+   "claim": null,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2026-07-28",
+   "cc": "AO",
+   "who": "Unitel",
+   "what": "The network was down for more than 24 hours. Card terminals and SMS codes of two banks stopped",
+   "src": "360 Angola",
+   "url": "https://360angola.com/innovation/tech/cyberattack-on-unitel-disrupts-banking-services-at-millennium-atlantico-and-bai/",
+   "claim": null,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2026-07-20",
+   "cc": "AO",
+   "who": "BFA, BIC, BAI, BCI, Millennium Atlântico",
+   "what": "Police arrested eight people who wanted to move money through the systems of five banks",
+   "src": "Folha 8",
+   "url": "https://jornalf8.net/2026/desmantelada-rede-criminosa-internacional-bancaria/",
+   "claim": null,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2024-01-06",
+   "cc": "AO",
+   "who": "Banco Nacional de Angola",
+   "what": "The central bank was attacked and says that it stopped the attack without great damage",
+   "src": "Escudo Digital",
+   "url": "https://www.escudodigital.com/ciberseguridad/banco-nacional-angola-ciberataque.html",
+   "claim": null,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2023-04-21",
+   "cc": "AO",
+   "who": "Banco Comercial do Huambo",
+   "what": "Named on a leak page of blackmailers",
+   "src": "Menos Fios",
+   "url": "https://www.menosfios.com/banco-comercial-do-huambo-alvo-de-ataque-cibernetico/",
+   "claim": true,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2023-02-17",
+   "cc": "AO",
+   "who": "Banco Sol",
+   "what": "The bank confirmed an attack. Its systems, app and online bank were down for days",
+   "src": "Menos Fios",
+   "url": "https://www.menosfios.com/banco-sol-sofre-ataque-informatico/",
+   "claim": null,
+   "own": null,
+   "near": 8
+  },
+  {
+   "day": "2026-06-15",
+   "cc": "AO",
+   "who": "Grupolider",
+   "what": "Named on a leak page of blackmailers",
+   "src": "RansomLook",
+   "url": "https://www.ransomlook.io/group/deadlock",
+   "claim": true,
+   "own": null,
+   "near": 6
+  },
+  {
+   "day": "2026-12-20",
+   "cc": "PT",
+   "who": "Caixa Geral de Depósitos",
+   "what": "Unauthorised access. Website and app were switched off for days",
+   "src": "360 Angola",
+   "url": "https://360angola.com/economy/banking/from-us-banks-to-cgd-the-wave-of-cyberattacks-battering-global-finance-in-2026/",
+   "claim": null,
+   "own": null,
+   "near": 3
+  },
+  {
+   "day": "2026-12-19",
+   "cc": "IN",
+   "who": "Bank of Maharashtra",
+   "what": "1,113 transfers to accounts at 57 banks",
+   "src": "MATT",
+   "url": "https://www.matt.security/blog/bank-hacks-2026",
+   "claim": null,
+   "own": null,
+   "near": 3
+  }
+ ],
+ "ways": [
+  {
+   "way": "remote",
+   "name": "Remote access and network devices",
+   "here": [
+    "192.0.2.8:443"
+   ],
+   "ask": [
+    "192.0.2.32:10250",
+    "192.0.2.26:10443"
+   ],
+   "group": 1,
+   "ids": [
+    "H1",
+    "Q1",
+    "Q2"
+   ],
+   "who": [
+    "OPERA1ER",
+    "Qilin",
+    "Users of AI attack agents (ARTEX)"
+   ]
+  },
+  {
+   "way": "flaw",
+   "name": "Software with a known flaw",
+   "here": [],
+   "ask": [],
+   "group": 2,
+   "ids": [],
+   "who": []
+  },
+  {
+   "way": "web",
+   "name": "Test systems, admin pages and web programs",
+   "here": [
+    "192.0.2.8:443"
+   ],
+   "ask": [
+    "192.0.2.32:10250"
+   ],
+   "group": 1,
+   "ids": [
+    "H1",
+    "Q1"
+   ],
+   "who": []
+  },
+  {
+   "way": "people",
+   "name": "People: false mails, stolen codes, helpers inside",
+   "here": [],
+   "ask": [],
+   "group": 0,
+   "ids": [],
+   "unseen": true,
+   "who": [
+    "TERMINAL, Linha de Comando"
+   ]
+  },
+  {
+   "way": "supplier",
+   "name": "Suppliers and telephone networks",
+   "here": [],
+   "ask": [],
+   "group": 0,
+   "ids": [],
+   "unseen": true,
+   "who": []
+  }
+ ],
+ "path": {
+  "who": "Qilin",
+  "way": "Remote access and network devices",
+  "hosts": [
+   "192.0.2.8:443"
+  ],
+  "ids": [
+   "H1"
+  ],
+  "sure": true,
+  "does": "Rents its tool to others. They come in through remote access and unrepaired devices, copy data, encrypt and threaten to publish.",
+  "stops": [
+   "Take management ports and old VPN off the internet",
+   "Install updates of edge devices first",
+   "Keep a backup that nobody can delete, and test it"
+  ]
+ },
+ "others": [
+  {
+   "cc": "NG",
+   "name": "Nigeria",
+   "critical": 1,
+   "high": 1,
+   "medium": 0,
+   "ask": 0,
+   "first": "Shodan-tagged vulnerabilities (CVE) (2 hosts)",
+   "hosts": [
+    "198.51.100.9:443"
+   ]
+  },
+  {
+   "cc": "ZA",
+   "name": "South Africa",
+   "critical": 1,
+   "high": 0,
+   "medium": 0,
+   "ask": 0,
+   "first": "Shodan-tagged vulnerabilities (CVE) (2 hosts)",
+   "hosts": [
+    "203.0.113.4:443"
+   ]
+  }
+ ],
+ "signs": {
+  "rows": [
+   {
+    "key": "attacks",
+    "state": "clear",
+    "found": [],
+    "source": "blocklist.de"
+   },
+   {
+    "key": "panel",
+    "state": "clear",
+    "found": [],
+    "source": "Shodan"
+   },
+   {
+    "key": "gone",
+    "state": "open",
+    "found": [],
+    "source": "Shodan"
+   },
+   {
+    "key": "names",
+    "state": "look",
+    "found": [
+     "examplebank-login.example"
+    ],
+    "source": "DNS"
+   },
+   {
+    "key": "claims",
+    "state": "clear",
+    "found": [],
+    "source": "RansomLook"
+   }
+  ],
+  "day": "2026-12-31",
+  "servers": 6,
+  "shadowserver": "https://www.shadowserver.org/what-we-do/network-reporting/get-reports/"
+ },
+ "deep": false,
+ "sectorContext": ""
 }

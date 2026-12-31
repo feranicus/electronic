@@ -31,6 +31,75 @@ def questions(company, domain, country="", hint="", beside=()):
          '{"sites": [{"domain": "", "what": "", "url": "", "quote": ""}], "asns": [{"asn": "AS...", "holder": "", "url": "", "quote": ""}]}')]
 
 
+WORDS = {"en": "English", "de": "German", "pt": "European Portuguese", "ru": "Russian"}
+
+
+def threat_questions(company, domain, country, sector, lang="en"):
+    """Two more questions for the GEOPOL and the C-BIQ report: what happened around this company, and how big it is in this country."""
+    who = "Company: %s\nWebsite: %s\nCountry: %s\n" % (company, domain or "not known", country or "not known")
+    trade = sector if sector and sector != "finance" else "bank and finance"
+    return [
+        ("cases", "Which cyber attacks, digital thefts or arrests of hackers concerned %s companies in %s in the last three years, and which concerned the company below, its group or its suppliers in any country? "
+         "News, authorities and court papers count. Search in the language of the country too.\n" % (trade, country or "the country of this company") + who + RULE +
+         '{"cases": [{"day": "YYYY-MM-DD or YYYY-MM", "country": "two letters", "who": "the victim", "same_group": false, "what": "one short sentence in %s", "way": "how they came in, or empty", '
+         '"loss_usd": 0, "only_criminals_say_so": false, "url": "", "quote": "the sentence that says so"}]}' % WORDS.get(lang, "English")),
+        ("money", "What are the newest published yearly numbers of this company FOR THIS COUNTRY ONLY, not for its group: total assets, own funds, income of a year, profit of a year, cash at hand, deposits of customers, number of customers? "
+         "Take the value in US dollars or euros when the source gives one. Leave out what you do not find.\n" + who + RULE +
+         '{"unit": "the name of the company the numbers belong to", "currency": "USD or EUR", "asof": "YYYY-MM-DD", "numbers": [{"key": "total_assets|own_funds|income|profit|cash|deposits|customers", "value": 0, "url": "", "quote": "the words with the number"}]}')]
+
+
+def _in_quote(value, quote):
+    """Do the digits of this number stand in the quote? 214170000 and "US$ 214,17 milhoes" -> yes."""
+    sig = lambda x: re.sub(r"\D", "", x).strip("0")                                       # noqa: E731
+    want = sig("%d" % value)[:4]
+    return bool(want) and any(g and (g.startswith(want) or want.startswith(g)) and len(g) >= min(2, len(want)) for g in map(sig, re.findall(r"\d[\d.,\u00a0]*", str(quote or ""))))
+
+
+def threat_context(answers, company, domain, sector, today, trade=lambda n: False):
+    """What of the two answers is proven: each case and each number needs its sentence word for word in a page of the search. PURE.
+    `trade(name)`: is this victim the company itself? -> {"cases": [...], "money": {...}, "thrown": n}"""
+    out = {"cases": [], "money": {}, "thrown": 0}
+    a = answers.get("cases") or {}
+    pages = pages_of(a)
+    seen = set()
+    rows = (a.get("data") or {}).get("cases") if isinstance(a.get("data"), dict) else None
+    for r in [x for x in rows if isinstance(x, dict)][:20] if isinstance(rows, list) else []:
+        day, who, what = str(r.get("day") or ""), " ".join(str(r.get("who") or "").split())[:80], " ".join(str(r.get("what") or "").split())[:160]
+        url = source(r, pages)
+        text = next((p["text"] for p in pages if p["url"] == url), "")
+        word = max(re.findall(r"\w{3,}", who) or [""], key=len)
+        if not (url and who and what and re.match(r"^20\d\d-\d\d(-\d\d)?$", day) and day <= today and day[:4] in text and word and word.lower() in text.lower()):
+            out["thrown"] += 1
+            continue
+        k = (day[:7], _squash(who)[:12])
+        if k in seen:
+            continue
+        seen.add(k)
+        try:
+            loss = float(r.get("loss_usd") or 0)
+        except (TypeError, ValueError):
+            loss = 0.0
+        out["cases"].append({"day": day, "cc": str(r.get("country") or "").upper()[:2], "sector": sector, "who": who, "what": what, "way": str(r.get("way") or "")[:80], "url": url, "src": domain_of(url) or "web",
+                             "claim": bool(r.get("only_criminals_say_so")), "own": bool(trade(who)), **({"loss_usd": loss} if loss > 0 and _in_quote(loss, r.get("quote")) else {})})
+    b = answers.get("money") or {}
+    pages, d = pages_of(b), b.get("data") if isinstance(b.get("data"), dict) else {}
+    cur = str(d.get("currency") or "").upper()
+    for r in [x for x in d.get("numbers") or [] if isinstance(x, dict)][:12] if isinstance(d.get("numbers"), list) and cur in ("USD", "EUR") else []:
+        try:
+            v = float(r.get("value") or 0)
+        except (TypeError, ValueError):
+            v = 0
+        url = source(r, pages)
+        if str(r.get("key")) in ("total_assets", "own_funds", "income", "profit", "cash", "deposits", "customers") and v > 0 and url and _in_quote(v, r.get("quote")):
+            out["money"][str(r["key"])] = v
+            out["money"].setdefault("url", url)
+        else:
+            out["thrown"] += 1
+    if out["money"]:
+        out["money"].update(currency=cur, name=str(d.get("unit") or company)[:80], asof=str(d.get("asof") or "")[:10], source=domain_of(out["money"]["url"]) or "web")
+    return out
+
+
 _DOM = re.compile(r"^(?=.{4,120}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$")
 
 

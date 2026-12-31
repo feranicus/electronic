@@ -1,3 +1,5 @@
+> **31 Dec 2026: the numbers are made by `scripts/losses.py` now** (three cases, own published numbers, years really simulated). This text is the older method and stays for history.
+
 # 06 — Business-Impact Quantification (C-BIQ)
 
 **[← Back to README](README.md)**

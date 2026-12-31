@@ -109,8 +109,8 @@ def _slim_findings(fj):
 def _slim_actors(gj):
     out = []
     for a in (gj.get("actors") or [])[:6]:
-        out.append("%s (%s) — %s" % (a.get("title") or a.get("sponsor") or "?", a.get("band") or a.get("tier") or "",
-                                     (a.get("what") or "")[:120]))
+        out.append("%s (%s, %s) — %s Its way in: %s %s" % (a.get("title") or a.get("sponsor") or "?", a.get("band") or a.get("tier") or "", a.get("tier") or "",
+                                     str(a.get("does") or a.get("what") or "")[:240], a.get("wayName") or "not public", ", ".join((a.get("hosts") or [])[:3])))
     return "\n".join(out)
 
 
@@ -142,7 +142,7 @@ def deterministic(fj, gj, company):
     actor_defs = []
     for c, a in zip(("violet", "amber", "teal", "red", "orange", "mint"), actors[:6]):
         actor_defs.append({"name": (a.get("title") or a.get("sponsor") or _t("Threat actor", "Threat actor"))[:22],
-                           "c": c, "method": (a.get("eyebrow") or a.get("band") or "")[:26]})
+                           "c": c, "method": (a.get("eyebrow") or a.get("wayName") or a.get("band") or "")[:26]})
     # The h1/sub are %-format TEMPLATES, not concatenations, so a language whose word order differs
     # (Russian puts the company after the noun) can restate the whole sentence in the dictionary.
     # Named placeholders, never positional: a translator must be free to reorder them.
@@ -214,7 +214,7 @@ def author(fj, gj, company):
             "inv": json.dumps((fj.get("target") or {}).get("inventory", {}))[:600],
             "verdict": gj.get("verdict", ""),
             "actors": _slim_actors(gj),
-            "sector": gj.get("sectorContext", ""),
+            "sector": gj.get("sectorContext") or "%s, %s. Cases near it: %s" % (gj.get("sector") or "", gj.get("countryName") or "", "; ".join("%s %s: %s" % (c.get("day"), c.get("who"), c.get("what")) for c in (gj.get("cases") or [])[:5])),
             "lang_note": "" if block else " British English.",
         }
         # appended AFTER the %-format so a future block containing a literal % can never blow up

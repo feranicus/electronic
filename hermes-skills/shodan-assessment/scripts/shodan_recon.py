@@ -3116,6 +3116,11 @@ def _outlook(ident, hosts, mine):
             print("[warn] outlook %s was not made (%s)" % (key, type(e).__name__), file=sys.stderr)
             out[key] = {} if key in ("history", "lookalikes") else []
     out["scripts"] = sorted(set(out["scripts"]) | set((out["history"] or {}).get("scripts") or []))
+    try:
+        import attacked
+        out["panels"] = attacked.panels(hosts)
+    except Exception as e:
+        print("[warn] outlook panels was not made (%s)" % type(e).__name__, file=sys.stderr)
     return out
 
 

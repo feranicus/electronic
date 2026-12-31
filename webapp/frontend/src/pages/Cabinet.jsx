@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar.jsx";
 import FreshPage from "../components/FreshPage.jsx";
 import NewAssessment from "./NewAssessment.jsx";
 import Compliance from "./Compliance.jsx";
+import AttackCheck from "./AttackCheck.jsx";
 import Assistant from "./Assistant.jsx";
 import History from "./History.jsx";
 import Admin from "./Admin.jsx";
@@ -74,6 +75,7 @@ export default function Cabinet() {
         <Routes>
           <Route path="/" element={<NewAssessment />} />
           <Route path="compliance" element={<Compliance />} />
+          <Route path="attack" element={<AttackCheck />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="history" element={<History />} />
           <Route path="brand" element={<WhiteLabel />} />

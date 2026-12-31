@@ -1,7 +1,7 @@
 """graph.py - the order of the steps. LangGraph when it is installed, otherwise the same steps in a loop.
 
 # from jobhuntwow-app/agent/flows/people_graph.py (_run: the state stays in our hands, network retry)
-    read -> web (three questions, one at a time) -> prove -> judge -> scan -> deliver
+    read -> web (five questions, one at a time) -> prove -> judge -> scan -> deliver
 
 After each step the state is written to disk. A restart of the server goes on where it stopped and
 pays for no search twice.

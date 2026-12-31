@@ -1,6 +1,27 @@
 {
  "history": [
   {
+   "after": "8303f20",
+   "changed": [],
+   "date": "2026-12-31",
+   "gone": [],
+   "lines": [
+    "The attack check now reads the company's own server or firewall log and says if a machine attacked it and how.",
+    "A new page shows four ways to find an attack: outside traces, own logs, Shadowserver sensors, and bait.",
+    "Losses are now priced from the company's own published numbers in its country, using a real simulation instead of fixed prices.",
+    "Threat groups are now scored for this company and country, with sources, and groups that do not fit are listed with reasons.",
+    "The web application has a new AttackCheck page that does not call the server."
+   ],
+   "new": [
+    "engine:attackcheck.py",
+    "engine:attacked.py",
+    "engine:losses.py",
+    "engine:threats.py",
+    "page:AttackCheck"
+   ],
+   "notes": "2026-12-tailored-reports.md"
+  },
+  {
    "after": "65defd7",
    "changed": [],
    "date": "2026-12-31",
@@ -729,6 +750,22 @@
    "since": "2026-07-16",
    "text": "Maps a company name to origin ASNs by querying RIPE DB, CAIDA AS Rank, PeeringDB and bgpview.io in order and merging the results."
   },
+  "engine:attackcheck.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "806e8f8415f3",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/attackcheck.py",
+   "since": "2026-12-31",
+   "text": "Reads the company's own web server or firewall log and says whether a machine attacked it and which kind."
+  },
+  "engine:attacked.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "97daa8e2a1a0",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/attacked.py",
+   "since": "2026-12-31",
+   "text": "Shows four ways to find an attack: outside traces, own logs read by attackcheck.py, Shadowserver sensors, and bait."
+  },
   "engine:attribution.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "2cff2e54807b",
@@ -953,6 +990,14 @@
    "since": "2026-09-01",
    "text": "Counts every model call through enrich._call and checks allow() before the request so spend cannot pass the cap."
   },
+  "engine:losses.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "c7f44980ca80",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/losses.py",
+   "since": "2026-12-31",
+   "text": "Prices what an attack would cost this company in this country, using its own published numbers and a simulation."
+  },
   "engine:model_probe.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "dd3548a3e147",
@@ -1088,6 +1133,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/shodan_recon.py",
    "since": "2026-07-09",
    "text": "Runs seed to identity to canonical Shodan filters to findings, and writes filters.md, findings.json and findings.md into --outdir."
+  },
+  "engine:threats.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "6636c252fabb",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/threats.py",
+   "since": "2026-12-31",
+   "text": "Scores which groups could attack this company in this country and why, using threat_library.json and deep research."
   },
   "library:certifi": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1232,6 +1285,14 @@
    "path": "webapp/frontend/src/pages/Assistant.jsx",
    "since": "2026-07-10",
    "text": "Page of the web application that calls the server function assist."
+  },
+  "page:AttackCheck": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b2a32b264455",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/AttackCheck.jsx",
+   "since": "2026-12-31",
+   "text": "Page of the web application, without calls of the server."
   },
   "page:Cabinet": {
    "by": "deepseek-v4.1-flash-1214",
