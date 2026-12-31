@@ -315,9 +315,10 @@ def build(outdir):
     json.dump(fj, open(fp, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
     # SAME deterministic derivations the real product uses — the demo must not be a special case.
-    cj = RA.derive_cbiq(fj)
-    gj = RA.derive_geopol(fj, {"domains": ["trojan-empire.example"], "asns": ["AS64500"],
-                               "nets": [], "org": COMPANY}, cj)
+    ident = {"domains": ["trojan-empire.example"], "asns": ["AS64500"], "nets": [], "org": COMPANY}
+    ctx = {"cases": [], "money": {"name": COMPANY, "currency": "EUR", "income": 50000000, "profit": 4000000, "own_funds": 20000000, "asof": "2026", "source": "invented for this demo"}}
+    cj = RA.derive_cbiq(fj, ident, ctx)
+    gj = RA.derive_geopol(fj, ident, ctx)
     for name, obj in (("cbiq.json", cj), ("geopol.json", gj)):
         json.dump(obj, open(os.path.join(outdir, name), "w", encoding="utf-8"),
                   indent=2, ensure_ascii=False)

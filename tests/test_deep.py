@@ -164,9 +164,9 @@ def test_a_restart_goes_on_and_pays_for_no_search_twice(D):
         raise SystemExit("the server went away")
     with pytest.raises(SystemExit):
         D.tick(engine=dies)
-    assert len(D.asks) == 3 and D.runner.get("j1")["state"] == "running"
+    assert len(D.asks) == 5 and D.runner.get("j1")["state"] == "running"
     assert D.runner.after_restart() == 1 and D.tick() == "done"
-    assert len(D.asks) == 3, "a search was paid twice"
+    assert len(D.asks) == 5, "a search was paid twice"
 
 
 def test_two_restarts_are_enough(D):
@@ -236,7 +236,7 @@ def test_the_run_after_an_answer_does_not_ask_the_web_again(D):
     D.tick()
     D.job("j2", ["--acquired", "oldbank.co.ao"])
     (D.dir / "j2" / "refine_request.json").write_text(json.dumps({"parent": "j1", "answers": {}, "flags": []}))
-    assert D.tick() == "done" and len(D.asks) == 3 and "--acquired" in D.runs[1][0]
+    assert D.tick() == "done" and len(D.asks) == 5 and "--acquired" in D.runs[1][0]
 
 
 def test_one_day_has_a_limit(D, monkeypatch):

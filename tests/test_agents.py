@@ -76,4 +76,4 @@ def test_the_same_facts_for_machines_and_the_place_in_the_run():
     assert [x["step"] for x in FE.document(full())["ai_attack_agents"]] == ["find", "login", "flaw", "data", "keys"]
     with open(os.path.join(S, "run_assessment.py"), encoding="utf-8") as fh:
         src = fh.read()
-    assert src.index("fj = _audit(a.outdir") < src.index("agents.block(fj)") < src.index("cj = derive_cbiq(fj)"), "after the audit, before the first deck"
+    assert src.index("fj = _audit(a.outdir") < src.index("agents.block(fj)") < src.index("cj = derive_cbiq(fj, ident)"), "after the audit, before the first deck"

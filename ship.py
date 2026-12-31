@@ -453,7 +453,7 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # scope_deny.py is the authoritative shortener/social/platform denylist. It is a
                 # SCOPE-CORRECTNESS file: a container running an older copy would happily admit
                 # wa.me again (the abakus-tk.de failure), so its hash has to be proved deployed.
-                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/agents.py", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
+                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/agents.py", "scripts/threats.py", "scripts/threat_library.json", "scripts/losses.py", "scripts/attacked.py", "scripts/attackcheck.py", "scripts/deck_base.js", "scripts/build_geopol_deck.js", "scripts/build_cbiq_deck.js", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
                 # THE TRANSLATION LAYER. None of it was hash-verified, so a stale copy on the
                 # droplet was invisible — and a stale pack is exactly what an English label inside a
                 # German deck looks like. The engine i18n GATE proves the packs are complete in this
@@ -1566,6 +1566,8 @@ def do_tests():
                              ("build_cbiq_deck.js", "cbiq.sample.json"),
                              ("build_geopol_deck.js", "geopol.sample.json")):
                 _au = os.path.join(_ld, "audit_%s_%s.json" % (_lc, _b[6:9]))
+                if os.path.exists(_au):
+                    os.unlink(_au)            # the audit adds to this file: a gap of yesterday stayed red after its repair
                 _env = dict(os.environ, DECK_LANG=_lc, DECK_I18N_AUDIT="1",
                             DECK_I18N_AUDIT_OUT=_au)
                 subprocess.run(["node", os.path.join(engine, _b), os.path.join(smp, _src),

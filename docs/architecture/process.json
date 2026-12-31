@@ -2,6 +2,8 @@
  "placed": {
   "hermes-skills/shodan-assessment/scripts/active_probe.py": "none",
   "hermes-skills/shodan-assessment/scripts/agents.py": "assessment: 8 DEEP PASS",
+  "hermes-skills/shodan-assessment/scripts/attackcheck.py": "assessment: 2 DISCOVER",
+  "hermes-skills/shodan-assessment/scripts/attacked.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/author_geopol.py": "none",
   "hermes-skills/shodan-assessment/scripts/bgp_resilience.py": "none",
   "hermes-skills/shodan-assessment/scripts/compliance_assess.py": "none",
@@ -20,6 +22,7 @@
   "hermes-skills/shodan-assessment/scripts/i18n/": "none",
   "hermes-skills/shodan-assessment/scripts/leakwatch.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/llm_meter.py": "none",
+  "hermes-skills/shodan-assessment/scripts/losses.py": "assessment: 4 HOW BAD?",
   "hermes-skills/shodan-assessment/scripts/model_probe.py": "none",
   "hermes-skills/shodan-assessment/scripts/model_watch.py": "none",
   "hermes-skills/shodan-assessment/scripts/names.py": "assessment: 2 DISCOVER",
@@ -31,6 +34,7 @@
   "hermes-skills/shodan-assessment/scripts/report5/": "none",
   "hermes-skills/shodan-assessment/scripts/run_log.py": "none",
   "hermes-skills/shodan-assessment/scripts/scope_deny.py": "none",
+  "hermes-skills/shodan-assessment/scripts/threats.py": "assessment: 3 WHOSE IS IT?",
   "webapp/backend/app/abuse_report.py": "none",
   "webapp/backend/app/asset_trace.py": "none",
   "webapp/backend/app/assistant.py": "none",
@@ -77,15 +81,19 @@
    "hand": "d4d923ca53b5",
    "lines": [
     "We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.",
-    "We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists."
+    "We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists.",
+    "We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait."
    ],
-   "mark": "1c055810e070"
+   "mark": "26a59fe0619c"
   },
   "assessment: 3 WHOSE IS IT?": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "2614d5c2512c",
-   "lines": [],
-   "mark": "f4e49478fd41"
+   "lines": [
+    "Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.",
+    "Nearness still asks; a name still proves. Each score shows the signals behind it."
+   ],
+   "mark": "4c88f1180216"
   },
   "assessment: 4 HOW BAD?": {
    "by": "person",

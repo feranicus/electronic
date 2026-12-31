@@ -1,3 +1,5 @@
+> **31 Dec 2026: the report is made by `scripts/threats.py` now** (points for each group, one country, cases with sources). This text is the older method and stays for history.
+
 # GEOPOL Assessment Report — Methodology
 
 **Canonical recipe for the Colt / S4Biz Geo-Political Cyber Threat Assessment ("GEOPOL")**

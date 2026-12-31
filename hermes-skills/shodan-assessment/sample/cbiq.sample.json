@@ -1,121 +1,313 @@
 {
-  "customer": "Rosneft Oil Company",
-  "currency": { "code": "EUR", "symbol": "€", "word": "euros" },
-  "classification": "CONFIDENTIAL — ILLUSTRATIVE MODEL OUTPUT",
-  "frameworks": ["Open FAIR™", "NIST IR 8286D", "Gartner ROSI"],
-  "method": "Monte-Carlo, 50,000 runs (lognormal)",
-  "remediationSuite": "PSF + SASE + Managed NDR",
-  "montecarlo": { "runs": 50000, "distribution": "lognormal" },
-  "frequencyBands": {
-    "Routine": [12, 52],
-    "Likely": [4, 12],
-    "Plausible": [1, 4],
-    "Tail": [0.1, 1]
-  },
-  "buckets": [
-    { "id": "L1", "name": "Response & investigation", "surface": "IR retainers, forensics" },
-    { "id": "L2", "name": "Notification & legal", "surface": "GDPR/DPA counsel" },
-    { "id": "L3", "name": "Business interruption", "surface": "Refinery / trading downtime" },
-    { "id": "L4", "name": "Regulatory fines", "surface": "GDPR, sanctions exposure" },
-    { "id": "L5", "name": "Reputation & churn", "surface": "Counterparty confidence" },
-    { "id": "L6", "name": "Recovery & rebuild", "surface": "OT/IT rebuild, hardening" },
-    { "id": "L7", "name": "Secondary / liability", "surface": "Third-party claims" }
-  ],
-  "benchmarks": [
-    { "label": "Energy-sector mean breach cost", "value": 5100000, "source": "IBM/Ponemon 2024" },
-    { "label": "OT ransomware downtime / day", "value": 850000, "source": "PSF model" }
-  ],
-  "findings": [
-    {
-      "id": "C-01",
-      "tier": "CRIT",
-      "label": "Unpatched VPN gateway (CVE-2026-50751)",
-      "asset": { "C": "high", "I": "high", "A": "high" },
-      "lossScenario": "Perimeter VPN RCE → domain foothold → OT pivot / ransomware",
-      "realComparable": "Colonial Pipeline (2021): $4.4M ransom, 6-day shutdown, ~$1bn systemic impact",
-      "tef": 8,
-      "vuln": 0.55,
-      "lmBuckets": {
-        "L1": [80000, 200000, 500000],
-        "L2": [60000, 180000, 600000],
-        "L3": [900000, 2500000, 7000000],
-        "L4": [200000, 900000, 3500000],
-        "L5": [300000, 1100000, 4000000],
-        "L6": [400000, 1200000, 3000000],
-        "L7": [100000, 400000, 1500000]
-      },
-      "pmlRange": [9000000, 22000000],
-      "coltControl": "SASE + Managed NDR + patch SLA",
-      "controlCost": 640000,
-      "aleAfter": 380000
-    },
-    {
-      "id": "H-01",
-      "tier": "HIGH",
-      "label": "Exposed RDP on trading network",
-      "asset": { "C": "high", "I": "med", "A": "high" },
-      "lossScenario": "Brute-force / credential stuffing → lateral movement into trading systems",
-      "realComparable": "Norsk Hydro (2019): ~$70M loss from LockerGoga",
-      "tef": 20,
-      "vuln": 0.3,
-      "lmBuckets": {
-        "L1": [40000, 120000, 300000],
-        "L2": [20000, 80000, 250000],
-        "L3": [300000, 900000, 2500000],
-        "L4": [50000, 300000, 1200000],
-        "L5": [100000, 400000, 1500000],
-        "L6": [150000, 500000, 1400000],
-        "L7": [40000, 150000, 600000]
-      },
-      "pmlRange": [3500000, 8500000],
-      "coltControl": "Zero-Trust access + MFA enforcement",
-      "controlCost": 220000,
-      "aleAfter": 210000
-    },
-    {
-      "id": "M-01",
-      "tier": "MED",
-      "label": "Legacy TLS / expired certificates on portal",
-      "asset": { "C": "med", "I": "med", "A": "low" },
-      "lossScenario": "MITM / phishing enablement against customer-facing portal",
-      "realComparable": "Equifax (2017): expired cert masked C2 for 76 days",
-      "tef": 15,
-      "vuln": 0.2,
-      "lmBuckets": {
-        "L1": [15000, 50000, 150000],
-        "L2": [10000, 40000, 120000],
-        "L3": [50000, 150000, 500000],
-        "L4": [20000, 90000, 400000],
-        "L5": [60000, 220000, 800000],
-        "L6": [30000, 110000, 350000],
-        "L7": [10000, 60000, 250000]
-      },
-      "pmlRange": [900000, 2400000],
-      "coltControl": "cert lifecycle + WAF",
-      "controlCost": 75000,
-      "aleAfter": 60000
-    }
-  ],
-  "portfolio": {
-    "aleRange": [6500000, 17000000],
-    "aleLikely": 9800000,
-    "largestPmls": [
-      { "id": "C-01", "pml": 22000000 },
-      { "id": "H-01", "pml": 8500000 },
-      { "id": "M-01", "pml": 2400000 }
+ "schema": "herkos.cbiq/2",
+ "customer": "Example Bank",
+ "country": "AO",
+ "countryName": "Angola",
+ "sector": "finance",
+ "known": true,
+ "currency": {
+  "code": "USD",
+  "symbol": "$"
+ },
+ "money": {
+  "name": "Example Bank Angola",
+  "total_assets": 200000000,
+  "own_funds": 50000000,
+  "cash": 55000000,
+  "asof": "2026-06-30",
+  "source": "invented"
+ },
+ "incomeUsed": 20000000.0,
+ "incomeHow": "estimated from the total assets",
+ "scenarios": [
+  {
+   "id": "theft",
+   "name": "Money is stolen",
+   "tell": "Transfers through the business app, stolen codes or a helper inside",
+   "chance": 0.175,
+   "cost": [
+    370000,
+    1000000,
+    10000000
+   ],
+   "mean": 423005.101724809,
+   "doors": {
+    "here": [
+     "H1"
     ],
-    "waterfall": [
-      { "label": "C-01 VPN RCE", "cut": 5900000, "svc": "SASE + NDR" },
-      { "label": "H-01 RDP", "cut": 2600000, "svc": "Zero-Trust" },
-      { "label": "M-01 TLS", "cut": 700000, "svc": "Cert lifecycle" }
+    "ask": [
+     "Q1"
     ],
-    "rosiPct": 940,
-    "payback": "≈ 5 months",
-    "codAvoided": 820000
+    "times": 1.75
+   }
   },
-  "lossExceedance": {
-    "thresholds": [1000000, 2500000, 5000000, 10000000, 20000000, 40000000],
-    "before": [0.82, 0.61, 0.44, 0.26, 0.11, 0.03],
-    "after": [0.38, 0.19, 0.09, 0.03, 0.008, 0.001]
+  {
+   "id": "stop",
+   "name": "The business stands still",
+   "tell": "Encryption, a flood of requests or a supplier that fails",
+   "chance": 0.148,
+   "cost": [
+    92876.71232876711,
+    331506.84931506845,
+    1060273.9726027397
+   ],
+   "mean": 60592.162984795985,
+   "doors": {
+    "here": [
+     "H1"
+    ],
+    "ask": [
+     "Q1",
+     "Q2"
+    ],
+    "times": 1.85
+   }
+  },
+  {
+   "id": "data",
+   "name": "Customer data is stolen",
+   "tell": "Copies of customer files, then blackmail",
+   "chance": 0.148,
+   "cost": [
+    60000.0,
+    300000.0,
+    1200000.0
+   ],
+   "mean": 61765.62279655646,
+   "doors": {
+    "here": [
+     "H1"
+    ],
+    "ask": [
+     "Q1",
+     "Q2"
+    ],
+    "times": 1.85
+   }
   }
+ ],
+ "year": {
+  "mean": 545362.8875061622,
+  "none": 62.3,
+  "p95": 3394288.8273018617,
+  "p99": 5651159.032500591,
+  "after": 140508.73629585645,
+  "afterP95": 692157.3611003519
+ },
+ "worst": {
+  "id": "theft",
+  "name": "Money is stolen",
+  "cost": 10000000,
+  "ofFunds": 20.0
+ },
+ "curve": {
+  "steps": [
+   100000.0,
+   300000.0,
+   1000000.0,
+   2000000.0,
+   4000000.0,
+   7000000.0,
+   10000000.0
+  ],
+  "before": [
+   37.45,
+   31.57,
+   14.94,
+   9.72,
+   3.39,
+   0.3,
+   0.01
+  ],
+  "after": [
+   12.79,
+   10.24,
+   3.67,
+   2.33,
+   0.69,
+   0.02,
+   0.0
+  ]
+ },
+ "runs": 10000,
+ "fixes": [
+  {
+   "name": "A second person approves large payments inside the payment system",
+   "saves": 246905.73577169288,
+   "cases": [
+    "theft"
+   ]
+  },
+  {
+   "name": "Passkeys instead of SMS codes",
+   "saves": 176889.58418048156,
+   "cases": [
+    "data",
+    "theft"
+   ]
+  },
+  {
+   "name": "Take management ports, clusters and old VPN off the internet",
+   "saves": 49377.60646948451,
+   "cases": [
+    "data",
+    "stop"
+   ]
+  },
+  {
+   "name": "A backup that nobody can delete, tested",
+   "saves": 33291.54838533705,
+   "cases": [
+    "stop"
+   ]
+  },
+  {
+   "name": "A limit on how many records one visitor can read",
+   "saves": 18366.444758315338,
+   "cases": [
+    "data"
+   ]
+  }
+ ],
+ "real": [
+  {
+   "day": "2026-12-19",
+   "cc": "IN",
+   "also": [],
+   "sector": "finance",
+   "who": "Bank of Maharashtra",
+   "loss_usd": 10000000,
+   "what": "1,113 transfers to accounts at 57 banks",
+   "way": "",
+   "src": "MATT",
+   "url": "https://www.matt.security/blog/bank-hacks-2026"
+  },
+  {
+   "day": "2026-11-04",
+   "cc": "FR",
+   "also": [],
+   "sector": "finance",
+   "who": "Crédit Mutuel Arkéa",
+   "loss_usd": 108000000,
+   "what": "About 100 million euros left by instant payment from the bank's own account",
+   "way": "",
+   "src": "MATT",
+   "url": "https://www.matt.security/blog/bank-hacks-2026"
+  },
+  {
+   "day": "2026-09-22",
+   "cc": "BR",
+   "also": [],
+   "sector": "finance",
+   "who": "Banco de Brasília",
+   "loss_usd": 10000000,
+   "what": "520 transfers of court deposits",
+   "way": "",
+   "src": "MATT",
+   "url": "https://www.matt.security/blog/bank-hacks-2026"
+  },
+  {
+   "day": "2026-02-23",
+   "cc": "ID",
+   "also": [],
+   "sector": "finance",
+   "who": "Bank Jambi",
+   "loss_usd": 8800000,
+   "what": "6,609 customer accounts were emptied",
+   "way": "",
+   "src": "MATT",
+   "url": "https://www.matt.security/blog/bank-hacks-2026"
+  }
+ ],
+ "priced": {
+  "findings": [
+   {
+    "id": "H1",
+    "sev": "HIGH",
+    "title": "Exposed login / admin / OWA panel (2 hosts)",
+    "hosts": [
+     "192.0.2.8:443"
+    ]
+   }
+  ],
+  "ask": [
+   {
+    "id": "Q1",
+    "sev": "CRITICAL",
+    "title": "Cluster or container management port open to the internet — Kubernetes kubelet (1 host)",
+    "hosts": [
+     "192.0.2.32:10250"
+    ]
+   },
+   {
+    "id": "Q2",
+    "sev": "HIGH",
+    "title": "Exposed VPN / firewall mgmt (1 host)",
+    "hosts": [
+     "192.0.2.26:10443"
+    ]
+   }
+  ]
+ },
+ "others": [
+  {
+   "cc": "NG",
+   "name": "Nigeria",
+   "serious": 2,
+   "all": 2,
+   "ask": 0
+  },
+  {
+   "cc": "ZA",
+   "name": "South Africa",
+   "serious": 1,
+   "all": 1,
+   "ask": 0
+  }
+ ],
+ "ask": [
+  "Income of one day in this country",
+  "Largest payment one person can send alone",
+  "Hours without the main system until it hurts",
+  "Number of customers in this country",
+  "What the cyber insurance pays, and what it excludes"
+ ],
+ "assume": {
+  "theft": {
+   "chance": 0.1,
+   "part": [
+    0.0005,
+    0.003,
+    0.03
+   ],
+   "bank_usd": [
+    370000,
+    1000000,
+    10000000
+   ]
+  },
+  "stop": {
+   "chance": 0.08,
+   "days": [
+    1,
+    4,
+    14
+   ],
+   "lost": 0.6,
+   "repair": [
+    0.003,
+    0.01,
+    0.03
+   ]
+  },
+  "data": {
+   "chance": 0.08,
+   "part": [
+    0.003,
+    0.015,
+    0.06
+   ]
+  }
+ },
+ "findings": []
 }

@@ -76,9 +76,9 @@ The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
 | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back. under attack right now? then it does not start | no AI | the person who starts it | `seedparse.py`, `clarify.py`, `leaks.py` |
-| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `leakwatch.py`, `names.py` |
-| **3 WHOSE IS IT?** | confirmed, owner to confirm, or not theirs. nearness asks, a name proves | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py` |
-| **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py` |
+| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check if it appears on public breach or ransomware lists.. We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `attackcheck.py`, `attacked.py`, `leakwatch.py`, `names.py` |
+| **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py`, `threats.py` |
+| **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py`, `losses.py` |
 | **5 WRITE** | risk, meaning and repair for each finding | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_parallel.py` |
 | **6 CHECK** | each claim against the evidence. no reader answered: the cover says NOT AUDITED | another model reads; Jev says yes or no | code: flags are signals | `claims.py`, `audit_fp.py`, `jev.py` |
 | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first; doors to check first; claims, breaches and fake sites. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `findings_export.py`, `connect.py` |
@@ -697,25 +697,25 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-31 13:33 UTC from git `7b00eee` (2026-12-31) by `docs/architecture/archgen.py`. Version v021: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2026-12-31 16:33 UTC from git `8303f20` (2026-12-31) by `docs/architecture/archgen.py`. Version v022: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
 | Model chain | `deepseek-v4.1-flash-1214` -> `openai-gpt-oss-120b` -> `mistral-3-14B` -> `kimi-k2.6` | `enrich._FALLBACKS` |
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
-| HTTP routes | 131 (main.py 46, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | route decorators in `webapp/backend/app` |
+| HTTP routes | 132 (main.py 47, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | route decorators in `webapp/backend/app` |
 | Admin routes | 13 | `/api/admin/*` in `main.py` |
 | Backend modules | 44, and the packages campaign, deep | `webapp/backend/app` |
 | The judge | `typesafe-jev-1.13.0` | `jev.py` |
 | Deep pass | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day | `app/deep` |
-| UI pages | 23: Admin, Assistant, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
+| UI pages | 24: Admin, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 57 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 62 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
-| Engine files hash-verified per deploy | 39 | `ship.ENGINE_FILES` |
-| Test files | 139 | `tests/test_*.py` |
+| Engine files hash-verified per deploy | 47 | `ship.ENGINE_FILES` |
+| Test files | 140 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -740,6 +740,14 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2026-12-31** (after `8303f20`)
+
+- The attack check now reads the company's own server or firewall log and says if a machine attacked it and how.
+- A new page shows four ways to find an attack: outside traces, own logs, Shadowserver sensors, and bait.
+- Losses are now priced from the company's own published numbers in its country, using a real simulation instead of fixed prices.
+- Threat groups are now scored for this company and country, with sources, and groups that do not fit are listed with reasons.
+- The web application has a new AttackCheck page that does not call the server.
 
 **2026-12-31** (after `65defd7`)
 
@@ -850,12 +858,13 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `threat_intel.py` | Turns raw evt=http and security_alert lines into an attacker-centric daily digest, using a deterministic MITRE ATT&CK lookup table instead of an LLM. |
 | `visitors.py` | Emails and Telegrams when a real person opens the site, and returns 404 to bots on the website while exempting /api/* and /.well-known/*. |
 
-**PAGES (webapp/frontend/src/pages): 23**
+**PAGES (webapp/frontend/src/pages): 24**
 
 | Part | What it does |
 |---|---|
 | `Admin` | Page of the web application that calls the server functions adminDeleteUser, adminDisable, adminSetMail, adminSetRole, adminSetUser and adminUsers. |
 | `Assistant` | Page of the web application that calls the server function assist. |
+| `AttackCheck` **new 2026-12-31** | Page of the web application, without calls of the server. |
 | `Cabinet` | Page of the web application that calls the server function getMe. |
 | `Campaign` **new 2026-12-30** | Page of the web application that calls the server functions delJSON, getJSON, postForm and postJSON. |
 | `ChangePassword` | Page of the web application that calls the server function changePassword. |
@@ -878,13 +887,15 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Tasks` **new 2026-12-17** | Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert. |
 | `WhiteLabel` | Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand. |
 
-**ENGINE (shodan-assessment/scripts): 48**
+**ENGINE (shodan-assessment/scripts): 52**
 
 | Part | What it does |
 |---|---|
 | `active_probe.py` | The authorised tier that sends packets to the customer, including TLS handshakes, HTTP requests, version probes and NTLM negotiation, and is off by default. |
 | `agents.py` **new 2026-12-31** | It describes AI attack agents and what they would try first at this company, using only the findings, and runs after the false positive audit. |
 | `asn_sources.py` | Maps a company name to origin ASNs by querying RIPE DB, CAIDA AS Rank, PeeringDB and bgpview.io in order and merging the results. |
+| `attackcheck.py` **new 2026-12-31** | Reads the company's own web server or firewall log and says whether a machine attacked it and which kind. |
+| `attacked.py` **new 2026-12-31** | Shows four ways to find an attack: outside traces, own logs read by attackcheck.py, Shadowserver sensors, and bait. |
 | `attribution.py` | Grades ownership confidence by adding points from independent signals and logging the rules behind each score, replacing the binary in/out gate. |
 | `audit_fp.py` | Reviews every finding and its evidence hosts with a different vendor's model and flags those that look like a third party's, optionally rewriting findings.json. |
 | `author_geopol.py` | Uses a DigitalOcean model to author the two bespoke GEOPOL scenes from findings.json and geopol.json, then calls build_geopol_html.js to render them into the fixed shell. |
@@ -913,6 +924,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `kev.py` **new 2026-12-30** | Loads CISA's free list once a day and keeps it on disk, using the last copy with its date when the download fails. |
 | `leakwatch.py` **new 2026-12-30** | Checks whether a company's name appears on public lists of ransomware, breaches and fake sites, collecting whole lists and comparing locally. |
 | `llm_meter.py` | Counts every model call through enrich._call and checks allow() before the request so spend cannot pass the cap. |
+| `losses.py` **new 2026-12-31** | Prices what an attack would cost this company in this country, using its own published numbers and a simulation. |
 | `model_probe.py` | Checks that every model in the chain exists via GET /v1/models and answers with the real enrichment contract. |
 | `model_watch.py` | Diffs the live model catalog against models_seen.json for new and disappeared ids and probes the new ones with the real enrichment contract. |
 | `names.py` **new 2026-12-31** | Looks up thousands of names over HTTPS to Google and Cloudflare public resolvers, keeps lines open, and remembers found names so the server's own resolver is not overloaded. |
@@ -930,6 +942,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `scope_deny.py` | Holds the apexes that may never enter a customer's assessment scope, used by group_discovery at harvest time and by shodan_recon at the ownership gate. |
 | `seedparse.py` **new 2026-12-01** | Parses the seed input so one customer with several anchors is one assessment, not two. |
 | `shodan_recon.py` | Runs seed to identity to canonical Shodan filters to findings, and writes filters.md, findings.json and findings.md into --outdir. |
+| `threats.py` **new 2026-12-31** | Scores which groups could attack this company in this country and why, using threat_library.json and deep research. |
 
 **SERVER AGENTS AND DEFENCE (deploy, perseus): 21**
 
