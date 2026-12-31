@@ -84,3 +84,30 @@ customer's list show the same: the alias check had no answer either, and "no ans
   proof counts now.
 
 **Lesson:** when everything fails at once, look at what stands before it. And a background job that fails has to tell somebody.
+
+## 31 Dec 2026: the client could choose its own address
+
+The blue team audit found it. `telemetry.client_ip()` and the Perseus sidecar took `CF-Connecting-IP` first, on the
+assumption that only Cloudflare sets it. Cloudflare was never switched on. Caddy replaces `X-Forwarded-For` from an
+unknown client, but it passes every other header on, so a new value in each request meant a new address for each request:
+measured on the real `watch()`/`decide()`, 20 probes from one address ended in a block, 20 with a changing value did not.
+Now the header counts only with `TRUST_CF_HEADER=1`. ORDER MATTERS: Cloudflare in front, origin closed to everybody else,
+and only then the switch. The same change is in jobhw.org and s4biz.io (one `perseus/client.py`, four equal copies).
+The Herkos API also stopped offering `/openapi.json`, `/docs` and `/redoc`. Tests: `tests/test_shield.py`, three mutations fail.
+
+### What the log said, and what came out of it (31 Dec 2026)
+
+The log held impossible addresses (10.x, 192.168.x, 1.2.3.4) since 9 August: at least 1,356 requests, 803 of them on 18 September
+with 537 addresses in 38 minutes. No file left the server: the 200 answers were asked again against the code of that day with false
+secret files beside it. RCA: `rca-reports/2026-12-31_two-security-holes.html`.
+
+WHY NO GATE SAW IT: `authz_audit --local` walked the declared `/api/` routes only, and `authz_audit` against the live sites knew
+`/openapi.json` since 7 September but no release called it. A check that never runs is no check.
+
+1. `perseus/architect.py`: code asks the log fixed questions, four models look for what the signs mean together, Jev judges, code
+   decides what is shown, a person acts. It writes no rule. `ship.do_security_audit()` runs it after each release (aftercare) and each
+   morning (`--remediate`), after `authz_audit` looked at the live sites from outside. The public log gets numbers only.
+2. A caller who sends CF-Connecting-IP is written down (`claim` in the http line). It decides nothing, it is a sign.
+3. `agents.py`: one page "AI attack agents" in every findings report: five steps of a program like ARTEX, what of this company is
+   visible for each, how to spot it, how to protect and deflect. It never says that somebody was attacked by one.
+A search in Loki over 5 days with a regular expression over all lines blocked it for minutes. Use a plain `|= "text"` and hours.

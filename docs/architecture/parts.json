@@ -1,6 +1,23 @@
 {
  "history": [
   {
+   "after": "65defd7",
+   "changed": [],
+   "date": "2026-12-31",
+   "gone": [],
+   "lines": [
+    "The architecture now includes AI attack agents that describe what they would try first at this company, using only the findings.",
+    "These agents run after the false positive audit.",
+    "A new security audit runs after every release and once a day.",
+    "It asks for signs, four models, JEV and code, and changes nothing itself."
+   ],
+   "new": [
+    "engine:agents.py",
+    "agent:perseus/architect.py"
+   ],
+   "notes": ""
+  },
+  {
    "after": "a042a2b",
    "changed": [],
    "date": "2026-12-31",
@@ -231,6 +248,14 @@
    "path": "perseus/advice.py",
    "since": "2026-12-30",
    "text": "Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator's tap and a second gate check."
+  },
+  "agent:perseus/architect.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "69bb3974a637",
+   "kind": "agent",
+   "path": "perseus/architect.py",
+   "since": "2026-12-31",
+   "text": "It runs the security audit after every release and once a day, asking signs, four models, JEV and code, and changes nothing itself."
   },
   "agent:perseus/client.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -687,6 +712,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/active_probe.py",
    "since": "2026-08-09",
    "text": "The authorised tier that sends packets to the customer, including TLS handshakes, HTTP requests, version probes and NTLM negotiation, and is off by default."
+  },
+  "engine:agents.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "b84c2c5a874d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/agents.py",
+   "since": "2026-12-31",
+   "text": "It describes AI attack agents and what they would try first at this company, using only the findings, and runs after the false positive audit."
   },
   "engine:asn_sources.py": {
    "by": "deepseek-v4.1-flash-1214",

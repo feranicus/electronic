@@ -95,7 +95,7 @@ authenticated session is never blocked.
 | `webapp/backend/app/` | FastAPI: sign-in, assessments, compliance, admin, the partner pipeline, the sales campaign (`campaign/`), Perseus client. |
 | `webapp/frontend/` | The React site and app, in six interface languages (en, de, it, fr, es, pl). |
 | `assess-bot/`, `cassandra-bot/` | The two Telegram bots: the assessor and the research assistant. |
-| `perseus/` | The Perseus hub: rules, vetting, abuse handling, incidents. |
+| `perseus/` | The Perseus hub: rules, vetting, abuse handling, incidents, and `architect.py`, the security audit after each release and each morning (`python ship.py` runs it, `SHIP_AUDIT=0` skips it). |
 | `deploy/` | Committed Caddy blocks, the proxy guard, backups, log shipping, the task board. |
 | `tests/` | The suite that gates every release (run by `python ship.py --test` locally and in CI). |
 | `docs/` | Runbooks and decisions. `docs/decisions/` is the history of every incident and why each rule exists. |

@@ -262,3 +262,88 @@ def test_a_failed_gate_leaves_the_pr_open_rather_than_destroying_the_evidence():
     for destructive in ("push --delete", "branch -D", "pr close", "reset --hard"):
         assert destructive not in window, (
             "a failed gate destroys the branch or PR that holds the evidence: %r" % destructive)
+
+
+# ----------------------------------------------------------------- files edited while a release is on its way (31 Dec 2026)
+def _sh(where, *a):
+    import subprocess as sp
+    return sp.run(["git", "-C", str(where)] + list(a), check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _squash(repo, tmp, branch, extra=None):
+    """What GitHub does: main gets ONE new commit with the content of the branch."""
+    other = tmp / "github"
+    _sh(repo.parent, "clone", "-q", str(repo.parent / "origin.git"), str(other))
+    for k, v in (("user.email", "g@example.invalid"), ("user.name", "G")):
+        _sh(other, "config", k, v)
+    _sh(other, "merge", "--squash", "origin/" + branch)
+    if extra:
+        (other / extra).write_bytes(b"from somebody else\n")
+        _sh(other, "add", "-A")
+    _sh(other, "commit", "-m", "release")
+    _sh(other, "push", "-q", "origin", "main")
+
+
+def _flow(repo, tmp_path, monkeypatch, extra=None):
+    monkeypatch.setattr(shipflow, "open_pr", lambda br, msg, base=None: (3, "url"))
+    monkeypatch.setattr(shipflow, "wait_for_gate", lambda *a, **k: (True, "ok"))
+
+    def merge(n, method="squash"):
+        _squash(repo, tmp_path, _sh(repo, "rev-parse", "--abbrev-ref", "HEAD"), extra)
+        (repo / "a.txt").write_bytes(b"edited while the release was on its way\n")        # the file the release changed too
+        (repo / "new.txt").write_bytes(b"new\n")
+        return True, "merged"
+    monkeypatch.setattr(shipflow, "merge_pr", merge)
+    (repo / "a.txt").write_bytes(b"in the release\n")
+    return shipflow.run("one")
+
+
+def test_files_edited_during_a_release_do_not_keep_you_on_the_old_branch(repo, tmp_path, monkeypatch, capsys):
+    assert _flow(repo, tmp_path, monkeypatch)[0] is True
+    said = capsys.readouterr().out
+    assert "2 file(s) were changed here while the release was on its way" in said and "a.txt" in said, "he must know what is not in it"
+    assert _sh(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main" and _sh(repo, "rev-parse", "HEAD") == _sh(repo, "rev-parse", "origin/main")
+    assert (repo / "a.txt").read_bytes().startswith(b"edited while") and (repo / "new.txt").exists(), "the open work is lost"
+
+
+def test_a_finished_release_branch_is_left_by_itself(repo, tmp_path, monkeypatch):
+    """The state of 31 December: the merge is done, the folder still stands on the ship/ branch, with new work in it."""
+    monkeypatch.setattr(shipflow, "land", lambda: (False, "as it was"))
+    _flow(repo, tmp_path, monkeypatch)
+    monkeypatch.undo()
+    monkeypatch.setattr(shipflow, "HERE", str(repo))
+    br, sha = _sh(repo, "rev-parse", "--abbrev-ref", "HEAD"), _sh(repo, "rev-parse", "HEAD")
+    assert br.startswith("ship/")
+    for state, oid, ok, on in (("OPEN", sha, True, br), ("MERGED", "0" * 40, False, br), ("MERGED", sha, True, "main")):
+        monkeypatch.setattr(shipflow, "_json", lambda a, s=state, o=oid: {"state": s, "headRefOid": o, "number": 44})
+        assert shipflow.leave_merged_branch()[0] is ok and _sh(repo, "rev-parse", "--abbrev-ref", "HEAD") == on, state
+    assert (repo / "a.txt").read_bytes().startswith(b"edited while")
+    monkeypatch.setattr(shipflow, "_json", lambda a: None)
+    assert shipflow.leave_merged_branch() == (True, "")
+
+
+def test_commits_that_only_this_pc_has_are_never_thrown_away(repo, tmp_path, monkeypatch):
+    (repo / "mine.txt").write_bytes(b"x\n")
+    _sh(repo, "add", "-A")
+    _sh(repo, "commit", "-m", "only here")
+    ok, why = shipflow.land()
+    assert not ok and "does not have" in why and (repo / "mine.txt").exists()
+
+
+@pytest.mark.parametrize("touches,stops", [("b.txt", False), ("a.txt", True)])
+def test_the_release_of_somebody_else_is_taken_in(repo, tmp_path, monkeypatch, touches, stops):
+    import ship
+    monkeypatch.setattr(ship, "HERE", str(repo))
+    other = tmp_path / "colleague"
+    _sh(repo.parent, "clone", "-q", str(repo.parent / "origin.git"), str(other))
+    (other / touches).write_bytes(b"his\n")
+    for a in (("add", "-A"), ("-c", "user.email=c@example.invalid", "-c", "user.name=C", "commit", "-m", "his"), ("push", "-q", "origin", "main")):
+        _sh(other, *a)
+    (repo / "a.txt").write_bytes(b"mine, open\n")
+    if stops:
+        with pytest.raises(SystemExit):
+            ship.collaboration_guards(deploying=False)
+    else:
+        ship.collaboration_guards(deploying=False)
+        assert (repo / "b.txt").read_bytes() == b"his\n"
+    assert (repo / "a.txt").read_bytes() == b"mine, open\n"

@@ -282,9 +282,9 @@ def test_the_live_audit_sweeps_the_payloads_paths():
     internet get when it asks'. The API sweep was there; the file sweep was not."""
     src = open(os.path.join(ROOT, "authz_audit.py"), encoding="utf-8").read()
     code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
-    assert "SECRET_SWEEP" in code, "the secret-path sweep is gone"
+    assert "FILE_SWEEP" in code, "the secret-path sweep is gone"
     for p in ("/.env", "/.git/config", "/.aws/credentials", "/gmail_sa.json"):
         assert '"%s"' % p in code, "the sweep no longer asks for %s" % p
     # DEFINED is not SWEPT. The list has to reach the probe loop.
-    assert "+ SECRET_SWEEP" in code or "SECRET_SWEEP +" in code, (
-        "SECRET_SWEEP is defined but never added to the probed paths — a list nobody asks for")
+    assert "+ FILE_SWEEP" in code or "FILE_SWEEP +" in code, (
+        "FILE_SWEEP is defined but never added to the probed paths — a list nobody asks for")

@@ -87,7 +87,9 @@ def client_ip(request):
     Order: CF-Connecting-IP (set by Cloudflare when it fronts us) -> first X-Forwarded-For entry
     (videodead-caddy appends) -> socket peer. CF-Connecting-IP is authoritative when present because
     only Cloudflare sets it and it reaches us via the trusted Caddy hop."""
-    cf = request.headers.get("cf-connecting-ip")
+    # Only with TRUST_CF_HEADER=1 (Cloudflare in front AND the origin closed to everybody else).
+    # Caddy passes this header on, so without the switch any client could choose its own address.
+    cf = request.headers.get("cf-connecting-ip") if os.environ.get("TRUST_CF_HEADER") == "1" else ""
     if cf:
         return cf.strip()
     xff = request.headers.get("x-forwarded-for", "")
@@ -355,6 +357,9 @@ def install(app, session_email_fn=None):
             # emitter instead of at the reader. `av` obeys the same rule for the same reason --
             # though `av: 0` is not a signal in EITHER direction, since the ledger only ever
             # confirms a browser and never accuses one.
+            # An address the caller chose himself. Ignored for every decision, kept as a sign (perseus/architect.py).
+            if os.environ.get("TRUST_CF_HEADER") != "1" and request.headers.get("cf-connecting-ip"):
+                ev["claim"] = request.headers["cf-connecting-ip"][:45]
             for _k in ("hv", "hvs", "sf", "av"):
                 if ev.get(_k) is None:
                     ev.pop(_k, None)

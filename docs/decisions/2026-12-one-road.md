@@ -80,3 +80,25 @@ platform without the lock jobhw.org takes there. `stagegate.run()` now takes `te
 minutes on GitHub, 20 on a PC, because the ship holds production's lock meanwhile and that one goes stale after 45.
 The owner name starts with `herkos.net/`: jobhw.org takes over a lock its own PC left behind, and both ship from the same PC.
 `shipflow.follow()` started a second run when a run ended between two looks; `watched` ends that.
+
+## 31 Dec 2026: "another developer pushed", and it was his own release
+
+Files were edited (by Claude) while release #44 was on its way. After the merge `shipflow.run()` did `git checkout main`; git refused,
+because the old local main differed in the edited files; the refusal was never read. The folder stayed on the finished ship/ branch,
+and the next run counted its own merge as one commit it did not have.
+`shipflow.land()` goes straight to GitHub's main (after a squash merge the same content, so no edited file is touched) and says so when it
+can not. `leave_merged_branch()` does it at the start of a run too. Commits only this PC has are never thrown away. On main, a newer
+release of somebody else is taken in by a fast-forward; only when it touches a file that is open here a person has to look.
+Both repositories have it now (jobhw.org was stuck in the same way after its release #31). After the merge `run()` names the files that
+were changed meanwhile, because they are NOT in that release. `run()` calls `leave_merged_branch()` itself, so no caller can forget it.
+Every project leaves a sign while it ships (`release-logs/*_running.log`; jobhw.org: a log without its last line), and
+`innersource/release_running.py` reads it. Claude asks it before each write: FREE, BUSY or UNKNOWN.
+
+## 31 Dec 2026: CodeQL stopped #45, a name and a real weakness
+
+CodeQL reads names: whatever is assigned to a variable called `...secret...`, `password`, `api_key` counts as a secret, and printing it is a
+"high" finding. `authz_audit.SECRET_SWEEP` is a list of addresses like `/.env`, no secret in it, and our new line printed it. The name is
+`FILE_SWEEP` now. Looking at that line showed a real weakness: if one of those addresses had ever answered, the first 200 letters of the
+file would have gone into the log, the mail and Telegram. The audit now says what kind of answer came, never what it says (jobhw.org too).
+CodeQL runs only on GitHub, so the laptop could not know. `tests/test_log_names.py` holds the same rule (GitHub's own word list) and runs
+before the push. It covers this one CodeQL rule; path and injection findings still show up on GitHub first.

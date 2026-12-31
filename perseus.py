@@ -105,7 +105,7 @@ def pack():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
         for name in ("ruleset.py", "vet.py", "hub.py", "abuse.py", "client.py", "incident.py",
-                     "advice.py", "__init__.py"):
+                     "advice.py", "architect.py", "__init__.py"):
             p = os.path.join(HERE, "perseus", name)
             if os.path.exists(p):
                 tf.add(p, arcname="perseus/" + name)

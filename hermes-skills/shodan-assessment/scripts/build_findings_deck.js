@@ -200,6 +200,9 @@ if (hasAsk) TOTAL += 1;
 const RADAR = ((d.radar && Array.isArray(d.radar.rows)) ? d.radar.rows : []).filter(r => r && r.cve && Array.isArray(r.hosts) && r.hosts.length);
 if (RADAR.length) TOTAL += 1;
 if (hasInventory) TOTAL += 1; // asset inventory
+// AI ATTACK AGENTS (agents.py): in every report since 31 Dec 2026.
+const AGENTS = ((d.agents && Array.isArray(d.agents.rows)) ? d.agents.rows : []).filter(r => r && r.name);
+if (AGENTS.length) TOTAL += 1;
 // THE FORENSIC LOOK (outlook.py, leakwatch.py): doors to check first, the last months, what criminals and fake sites do with the name.
 const LOOK = (d.outlook && typeof d.outlook === "object") ? d.outlook : {}, arr = x => Array.isArray(x) ? x.filter(Boolean) : [];
 const DOORS = arr(LOOK.doors), PAST = (LOOK.history && LOOK.history.checked) ? LOOK.history : null, SCRIPTS = arr(LOOK.scripts);
@@ -836,6 +839,33 @@ function ccCell(v) {
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.6, w: 9.3, h: 0.42, fill: { color: C.light }, line: { type: "none" } });
   s.addText(String(RADAR[0].help || ""), { x: 0.55, y: 4.6, w: 9.0, h: 0.42, fontSize: 9, fontFace: FB, bold: true, color: C.tealDark, margin: 0, valign: "middle" });
   s.addText("Sources: CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI. Scan data: Shodan.", { x: 0.4, y: 5.05, w: 8, h: 0.16, fontSize: 7, fontFace: FB, color: C.inkMuted, margin: 0 });
+  footer(s); tracer(s);
+})();
+
+// ===================================================================
+// AI ATTACK AGENTS: WHAT THEY WOULD TRY FIRST HERE
+// ===================================================================
+(function agentsSlide() {
+  if (!AGENTS.length) return;
+  const s = content("AI ATTACK AGENTS", "What a program like ARTEX would try first at your company");
+  s.addText("ARTEX and similar free programs let AI models attack without a pause. They use old tricks, only much faster. The FBI reports intruders with administrator rights in less than three hours.",
+    { x: 0.4, y: 1.0, w: 9.3, h: 0.34, fontSize: 8.6, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
+  const rows = [["WHAT IT DOES", "SEEN AT YOUR COMPANY", "HOW TO SPOT IT", "HOW TO PROTECT AND DEFLECT"].map(x => ({ text: x, options: { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 } }))];
+  AGENTS.slice(0, 5).forEach((r, i) => {
+    const z = i % 2 ? C.light : C.white, hs = Array.isArray(r.hosts) ? r.hosts.filter(Boolean).map(String) : [], ids = Array.isArray(r.findings) ? r.findings.filter(Boolean) : [];
+    const seen = hs.slice(0, 2).map(h => ({ text: h.length > 24 ? h.slice(0, 23) + "\u2026" : h, options: { fontFace: FM, breakLine: true } }));
+    if (hs.length > 2) seen.push({ text: "+" + (hs.length - 2) + "   ", options: { fontFace: FM } });
+    if (ids.length) seen.push({ text: ids.slice(0, 5).join(", "), options: { bold: true, color: C.crit } });
+    rows.push([
+      { text: [{ text: String(r.name), options: { bold: true, breakLine: true } }, { text: String(r.does) }], options: { fill: z, fontSize: 7.4 } },
+      { text: seen.length ? seen : [{ text: String(r.none), options: { color: C.inkMuted } }], options: { fill: z, fontSize: 7.2 } },
+      { text: String(r.spot), options: { fill: z, fontSize: 7.4 } },
+      { text: String(r.protect), options: { fill: z, fontSize: 7.4 } }]);
+  });
+  drawTable(s, rows, { x: 0.4, y: 1.36, w: 9.3, colW: [2.7, 1.8, 2.2, 2.6], margin: [0.02, 0.08, 0.02, 0.08], rowH: [0.22].concat(rows.slice(1).map(() => 0.58)) });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.66, w: 9.3, h: 0.36, fill: { color: C.light }, line: { type: "none" } });
+  s.addText("An order of work, not a verdict. Nothing here says that such a program attacked you.", { x: 0.55, y: 4.66, w: 9.0, h: 0.36, fontSize: 9, fontFace: FB, bold: true, color: C.tealDark, margin: 0, valign: "middle" });
+  s.addText("Sources: FBI FLASH-20261113-001, Microsoft (25 Nov 2026), Shadowserver (25 Nov 2026). Servers: this report.", { x: 0.4, y: 5.08, w: 8, h: 0.16, fontSize: 7, fontFace: FB, color: C.inkMuted, margin: 0 });
   footer(s); tracer(s);
 })();
 

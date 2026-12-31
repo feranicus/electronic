@@ -1,6 +1,7 @@
 {
  "placed": {
   "hermes-skills/shodan-assessment/scripts/active_probe.py": "none",
+  "hermes-skills/shodan-assessment/scripts/agents.py": "assessment: 8 DEEP PASS",
   "hermes-skills/shodan-assessment/scripts/author_geopol.py": "none",
   "hermes-skills/shodan-assessment/scripts/bgp_resilience.py": "none",
   "hermes-skills/shodan-assessment/scripts/compliance_assess.py": "none",
@@ -111,10 +112,13 @@
    "mark": "7866549067be"
   },
   "assessment: 8 DEEP PASS": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "66a2b46bc929",
-   "lines": [],
-   "mark": "ddeb494d1c17"
+   "lines": [
+    "It starts by itself after the first result is on the page: a web check, then ten times as long for the sources.",
+    "It looks at three months of stored history and names that look like theirs, and describes what AI attack agents would try first."
+   ],
+   "mark": "1912ebdbd085"
   },
   "assessment: 9 VERSION 2": {
    "by": "person",

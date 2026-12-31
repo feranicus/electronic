@@ -155,7 +155,8 @@ def main():
         print("  DRY-RUN — nothing changed. Re-run with --apply to make it so.")
     else:
         print("  Applied. Verify:  curl -I https://%s/wp-login.php   -> expect 403 from Cloudflare" % ZONE)
-        print("  Real client IPs keep working: telemetry reads CF-Connecting-IP; country <- CF-IPCountry.")
+        print("  NEXT: close the origin to everybody but Cloudflare, THEN set TRUST_CF_HEADER=1 in the .env."
+              " Before that the apps ignore CF-Connecting-IP, because any client can send it.")
     print("  NOT touched: Amnezia VPN (UDP) and SSH bypass Cloudflare entirely — by design.")
 
 

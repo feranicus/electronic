@@ -71,6 +71,7 @@ sys.path.insert(0, _MINE)
 from perseus import ruleset as RS         # noqa: E402
 from perseus import advice as ADV         # noqa: E402  (a person has the last word before a rule blocks)
 import abuse as AB, vet as VET            # noqa: E402
+import architect as ARC                   # noqa: E402  (the security audit: after each release and once a day)
 import incident as INC                    # noqa: E402  (per-incident consensus; same dual path)
 
 # Every property, and the Loki selector that finds it. Three event volumes, four promtails, one
@@ -1283,6 +1284,23 @@ def render(rep):
     return "\n".join(L)
 
 
+def audit(why, dry_run=False, panel=True, host=None, raw=None, send=None):
+    """Look, think, judge, tell. Changes nothing. stdin: [{"host","path","status"}] from authz_audit, or nothing."""
+    if raw is None and not sys.stdin.isatty():
+        raw = sys.stdin.read()
+    doors = None                          # None = nobody looked. [] = looked, all shut
+    try:
+        d = json.loads(raw) if raw and raw.strip() else None
+        doors = [x for x in d if isinstance(x, dict)] if isinstance(d, list) else None
+    except ValueError:
+        print("[architect] the live doors came unreadable: they count as not checked")
+    rep = ARC.run(why, lambda days: collect(host=host, days=days), doors=doors, ask=panel, dry_run=dry_run)
+    print(ARC.render(rep) if dry_run else json.dumps(ARC.counts(rep)))
+    if not dry_run and (ARC.loud(rep) or why == "day"):
+        (send or _deliver)("SECURITY AUDIT", "Security audit after %s: %d sign(s), %d new" % (why, len(rep["signs"]), len(rep["new"])), ARC.render(rep))
+    return 0
+
+
 def _deliver(tg_title, subject, text):
     """DELIVERED IS NOT THE SAME AS SENT. Both helpers return truthy only on real delivery, so ask
     them rather than reporting success because the import worked -- the defect this repository has
@@ -1331,7 +1349,12 @@ def main():
     ap.add_argument("--days", type=int, default=None)
     ap.add_argument("--host", default=None)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--audit", metavar="WHY", default=None,
+                    help="the security audit (architect.py). WHY is 'release' or 'day'. The live doors come as JSON on stdin")
     a = ap.parse_args()
+    if a.audit:
+        return audit(a.audit, dry_run=a.dry_run, panel=not a.no_panel, host=a.host)
+
     if a.report:
         rs = RS.load()
         print(json.dumps(RS.summary(rs), indent=1))

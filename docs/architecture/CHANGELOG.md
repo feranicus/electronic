@@ -2,6 +2,61 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v021 - 2026-12-31 13:33 UTC (git `7b00eee`)
+
+Files: [`versions/v021_2026-12-31/`](versions/v021_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+Compared with v020_2026-12-31.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 138 | 139 |
+
+## v020 - 2026-12-31 10:15 UTC (git `65defd7`)
+
+Files: [`versions/v020_2026-12-31/`](versions/v020_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The architecture now includes AI attack agents that describe what they would try first at this company, using only the findings. These agents run after the false positive audit. A new security audit runs after every release and once a day. It asks for signs, four models, JEV and code, and changes nothing itself.
+
+Compared with v019_2026-12-31.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Engine modules | 56 (+22 self-tests) | 57 (+22 self-tests) |
+| Engine files hash-verified per deploy | 38 | 39 |
+| Test files | 136 | 138 |
+| Perseus modules | abuse.py, advice.py, client.py, hub.py, incident.py, ruleset.py, vet.py | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py |
+
+**White paper**
+
+- **1.2 The business process**: 1 lines added, 1 removed
+  - added: | **8 DEEP PASS** | It starts by itself after the first result is on the page: a web check, then ten times as long for the sources.. It looks at three months of stored history and names that look like theirs, and desc...
+  - removed: | **8 DEEP PASS** | starts by itself: the web, then ten times the time for the sources. three months of stored history, names that look like theirs. steps: read, web, prove, judge, scan, deliver | DeepSeek + Exa ask t...
+- **19.1 What changed, release by release**: 5 lines added, 0 removed
+  - added: **2026-12-31** (after `65defd7`)
+  - added: - The architecture now includes AI attack agents that describe what they would try first at this company, using only the findings.
+  - added: - These agents run after the false positive audit.
+  - added: - A new security audit runs after every release and once a day.
+  - added: - It asks for signs, four models, JEV and code, and changes nothing itself.
+- **19.2 Every part**: 4 lines added, 2 removed
+  - added: **ENGINE (shodan-assessment/scripts): 48**
+  - added: | `agents.py` **new 2026-12-31** | It describes AI attack agents and what they would try first at this company, using only the findings, and runs after the false positive audit. |
+  - added: **SERVER AGENTS AND DEFENCE (deploy, perseus): 21**
+  - added: | `perseus/architect.py` **new 2026-12-31** | It runs the security audit after every release and once a day, asking signs, four models, JEV and code, and changes nothing itself. |
+  - removed: **ENGINE (shodan-assessment/scripts): 47**
+  - removed: **SERVER AGENTS AND DEFENCE (deploy, perseus): 20**
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `perseus/architect.py`.
+  - removed: Every part is mentioned in a chapter above.
+
+**Diagrams**
+
+- **architecture diagram**: 35 text lines changed
+
 ## v019 - 2026-12-31 09:02 UTC (git `a042a2b`)
 
 Files: [`versions/v019_2026-12-31/`](versions/v019_2026-12-31/HERKOS_ARCHITECTURE.md)

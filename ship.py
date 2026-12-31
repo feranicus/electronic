@@ -453,7 +453,7 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # scope_deny.py is the authoritative shortener/social/platform denylist. It is a
                 # SCOPE-CORRECTNESS file: a container running an older copy would happily admit
                 # wa.me again (the abakus-tk.de failure), so its hash has to be proved deployed.
-                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
+                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/agents.py", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
                 # THE TRANSLATION LAYER. None of it was hash-verified, so a stale copy on the
                 # droplet was invisible — and a stale pack is exactly what an English label inside a
                 # German deck looks like. The engine i18n GATE proves the packs are complete in this
@@ -1802,6 +1802,11 @@ def collaboration_guards(deploying):
         parts = out.replace("\t", " ").split()
         if len(parts) == 2:
             behind, ahead = int(parts[0]), int(parts[1])
+    # Somebody's release is newer than this folder and nothing of ours is committed: take it in. git refuses by itself when it
+    # touches a file that is changed here, and only then a person has to look.
+    if behind and not ahead and not deploying and br == want and _git("merge", "--ff-only", "origin/%s" % want)[0] == 0:
+        print("  took in %d newer commit(s) from GitHub, your open changes stay" % behind)
+        behind = 0
     if behind:
         rc2, whoelse = _git("log", "--format=%an", "-%d" % behind, "origin/%s" % want)
         names = ", ".join(sorted(set(x for x in whoelse.splitlines() if x))) or "someone"
@@ -2445,6 +2450,43 @@ def run_critfix():
         os.unlink(note)
 
 
+def do_security_audit(why):
+    """After every release and every morning: look at the live doors from outside, then the audit on the server (perseus/architect.py)
+    reads the log of all projects, asks the four models and Jev, and mails what it found. It changes nothing.
+    Until 31 Dec 2026 authz_audit's look from outside existed and no release ever ran it."""
+    if GATES_OFFLINE or DRY or os.environ.get("SHIP_AUDIT", "1").strip() == "0":
+        return None
+    import json
+    doors = ""
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "authz_audit.py"), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        d = json.loads(r.stdout)
+        if d.get("blind"):
+            print("  [!] security audit: %d site(s) could not be reached from here, so they are not checked" % len(d["blind"]))
+        if d["rows"] and len(d.get("blind") or []) < len({r[0] for r in d["rows"]}):
+            doors = json.dumps([{"host": h, "path": p, "status": s} for h, p, s, _x in d["findings"]])
+            print("  live doors: %s" % ("[!!] %d page(s) answer strangers and must not" % len(d["findings"]) if d["findings"] else "every page that must refuse a stranger refuses"))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+        print("  [!] the look from outside did not work (%s)" % type(e).__name__)
+    try:
+        r = subprocess.run(SSH + ["%s@%s" % (USER, HOST), "docker exec -i colt-web python3 /opt/perseus/perseus/hub.py --audit %s" % ("release" if why == "release" else "day")],
+                           input=doors.encode(), capture_output=True, timeout=900)
+        got = next((json.loads(x) for x in reversed(r.stdout.decode("utf-8", "replace").splitlines()) if '"architect_audit"' in x), None)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print("  [!] security audit did not run (%s). The release itself is unaffected" % type(e).__name__)
+        return None
+    if not got:
+        print("  [!] security audit gave no result (rc %s): %s" % (r.returncode, (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["nothing said"])[-1][:200]))
+        return None
+    print("  SECURITY AUDIT: %d requests read, %d HIGH sign(s), %d new, %d idea(s) of the models, %d agreed. %d of %d models answered. The words are in the mail" % (
+        got["events"], got["signs"]["HIGH"] + got["signs"]["CRITICAL"], got["new"], got["ideas"], got["agreed"], got["models_ok"], got["models_asked"]))
+    if got["blind"]:
+        print("  [!] security audit: no log lines from %d project(s), they were not checked" % got["blind"])
+    if got["open_doors"]:
+        TO_REPAIR.append("%d page(s) answer strangers and must not. Which ones is in the mail 'Security audit'" % got["open_doors"])
+    return got
+
+
 def do_twin_os():
     """Ubuntu's updates on the test platform, with a restart and every check. False only when the platform does not work with them."""
     if GATES_OFFLINE or DRY:
@@ -2461,6 +2503,7 @@ def do_remediate():
         return 2
     import critfix
     rc = run_critfix()
+    do_security_audit("day")
     twin = do_twin_os()                    # Ubuntu's updates: on the test platform first, production gets what worked there
     if rc in (0, 3) and not twin:
         print("  [X] the test platform does not work with the new system updates. Production does not get them")
@@ -2497,10 +2540,14 @@ def do_road(message, flow=None):
         flow.run(message, dry=True)
         return 0
     owner = flow.is_admin()
+    _clear_stale_git_locks()
+    ok, why = flow.leave_merged_branch()
+    if not ok:
+        print("\n[X] the last release is finished, but this folder cannot go back to main: %s" % why)
+        return 2
     if owner:
         flow.governance()
         refresh_documents()
-    _clear_stale_git_locks()
     collaboration_guards(deploying=False)
     ok, info = flow.run(message)
     if not ok:
@@ -2844,6 +2891,9 @@ def aftercare(a, web, ok, _stage_verdict, _test_summary):
         # GRAFANA (operator, 23 Dec 2026). After critfix, so the vulnerability panels show THIS ship.
         if not DRY:
             do_grafana()
+
+        # SECURITY AUDIT (operator, 31 Dec 2026): after every release, and every morning in do_remediate().
+        do_security_audit("release")
 
         # MOM -> TASKS (operator, 21 Dec 2026): every action item in every MOM deck becomes a
         # task on tasks.herkos.net, once. After the deploy, because app.mom_tasks ships in this

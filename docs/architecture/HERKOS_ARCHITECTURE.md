@@ -82,7 +82,7 @@ The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login
 | **5 WRITE** | risk, meaning and repair for each finding | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_parallel.py` |
 | **6 CHECK** | each claim against the evidence. no reader answered: the cover says NOT AUDITED | another model reads; Jev says yes or no | code: flags are signals | `claims.py`, `audit_fp.py`, `jev.py` |
 | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first; doors to check first; claims, breaches and fake sites. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `findings_export.py`, `connect.py` |
-| **8 DEEP PASS** | starts by itself: the web, then ten times the time for the sources. three months of stored history, names that look like theirs. steps: read, web, prove, judge, scan, deliver | DeepSeek + Exa ask the web, Jev reads doubts | code proves every quote | `graph.py`, `research.py`, `outlook.py` |
+| **8 DEEP PASS** | It starts by itself after the first result is on the page: a web check, then ten times as long for the sources.. It looks at three months of stored history and names that look like theirs, and describes what AI attack agents would try first. | DeepSeek + Exa ask the web, Jev reads doubts | code proves every quote | `graph.py`, `research.py`, `outlook.py`, `agents.py` |
 | **9 VERSION 2** | better decks and the open questions; an email with a link to the person who started it | no AI | the person decides what the customer gets | `runner.py`, `notify.py` |
 
 #### Where a deal stands
@@ -697,7 +697,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2026-12-31 09:02 UTC from git `a042a2b` (2026-12-30) by `docs/architecture/archgen.py`. Version v019: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2026-12-31 13:33 UTC from git `7b00eee` (2026-12-31) by `docs/architecture/archgen.py`. Version v021: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -712,12 +712,12 @@ releases. No firewall changes, ever.
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 56 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 57 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
-| Engine files hash-verified per deploy | 38 | `ship.ENGINE_FILES` |
-| Test files | 136 | `tests/test_*.py` |
+| Engine files hash-verified per deploy | 39 | `ship.ENGINE_FILES` |
+| Test files | 139 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
-| Perseus modules | abuse.py, advice.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
+| Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
 | GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
 | The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
@@ -740,6 +740,13 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2026-12-31** (after `65defd7`)
+
+- The architecture now includes AI attack agents that describe what they would try first at this company, using only the findings.
+- These agents run after the false positive audit.
+- A new security audit runs after every release and once a day.
+- It asks for signs, four models, JEV and code, and changes nothing itself.
 
 **2026-12-31** (after `a042a2b`)
 
@@ -871,11 +878,12 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Tasks` **new 2026-12-17** | Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert. |
 | `WhiteLabel` | Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand. |
 
-**ENGINE (shodan-assessment/scripts): 47**
+**ENGINE (shodan-assessment/scripts): 48**
 
 | Part | What it does |
 |---|---|
 | `active_probe.py` | The authorised tier that sends packets to the customer, including TLS handshakes, HTTP requests, version probes and NTLM negotiation, and is off by default. |
+| `agents.py` **new 2026-12-31** | It describes AI attack agents and what they would try first at this company, using only the findings, and runs after the false positive audit. |
 | `asn_sources.py` | Maps a company name to origin ASNs by querying RIPE DB, CAIDA AS Rank, PeeringDB and bgpview.io in order and merging the results. |
 | `attribution.py` | Grades ownership confidence by adding points from independent signals and logging the rules behind each score, replacing the binary in/out gate. |
 | `audit_fp.py` | Reviews every finding and its evidence hosts with a different vendor's model and flags those that look like a third party's, optionally rewriting findings.json. |
@@ -923,7 +931,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `seedparse.py` **new 2026-12-01** | Parses the seed input so one customer with several anchors is one assessment, not two. |
 | `shodan_recon.py` | Runs seed to identity to canonical Shodan filters to findings, and writes filters.md, findings.json and findings.md into --outdir. |
 
-**SERVER AGENTS AND DEFENCE (deploy, perseus): 20**
+**SERVER AGENTS AND DEFENCE (deploy, perseus): 21**
 
 | Part | What it does |
 |---|---|
@@ -937,6 +945,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `logship/` | Uploads new bytes of the events log to DigitalOcean Spaces under a dated key, append-only and off-box. |
 | `perseus/abuse.py` | Reports attacker infrastructure daily to AbuseIPDB automatically and sends gated complaints to hoster abuse desks. |
 | `perseus/advice.py` **new 2026-12-30** | Sends a person a message with two buttons before a ready rule blocks, and blocks only after an administrator's tap and a second gate check. |
+| `perseus/architect.py` **new 2026-12-31** | It runs the security audit after every release and once a day, asking signs, four models, JEV and code, and changes nothing itself. |
 | `perseus/client.py` | Reads the hub's published blocklist and the operator's holds from two files and carries the local shield. |
 | `perseus/hub.py` | Runs the daily, weekly and watch cycles that read Loki, change the defence and report the delta. |
 | `perseus/incident.py` | Asks four vendors about one live incident and records the answer beside the deterministic facts, without blocking anything. |
@@ -991,6 +1000,6 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 
 ### 19.3 For the weekly review
 
-Every part is mentioned in a chapter above.
+Parts that no chapter above mentions yet: `perseus/architect.py`.
 
 <!-- PARTS:END -->
