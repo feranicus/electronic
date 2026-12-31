@@ -118,7 +118,7 @@ def test_critical_findings_actually_fail_the_build():
             seen += 1
             crit = [ln for ln in run.splitlines() if "CRITICAL" in ln and "--exit-code" in ln]
             assert crit, "a CRITICAL scan step with no --exit-code: %s" % st.get("name")
-            assert all("--exit-code 1" in ln for ln in crit), (
+            assert all("--exit-code 1" in ln or ("--exit-code 9" in ln and re.search(r"^\s*9\).*exit 1", run, re.M)) for ln in crit), (
                 "CRITICAL does not fail the build in step %r" % st.get("name"))
     assert seen >= 2, "expected CRITICAL gates on the images and the filesystem scan"
 

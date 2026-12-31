@@ -294,6 +294,7 @@ export function Radar({ t, d, may, setFlaw, go }) {
                 <span className={"tag " + (r.score >= 60 ? "warn" : "muted")}>{txt(r.score)}</span> <b>{txt(r.name)}</b></button>{" "}
               <small className="muted">{txt(r.cve)} · {txt(r.since)} · EPSS {pct(r.epss)}</small>{" "}
               {r.ransomware ? <span className="tag warn">{t("camp.ransom")}</span> : null}{" "}
+              {r.old ? <span className="tag muted">{t("camp.old")}</span> : null}{" "}
               {r.findable ? null : <span className="tag muted">{t("camp.hidden")}</span>}
               {open === id ? (
                 <div className="camp-in">
@@ -308,6 +309,13 @@ export function Radar({ t, d, may, setFlaw, go }) {
         })}
         {!rows.length ? <li className="muted">{t("camp.radarEmpty")}</li> : null}
       </ul>
+      {(d.watch || []).length ? <>
+        <h3>{t("camp.watchH")}</h3>
+        <p className="hint">{t("camp.watchNote")}</p>
+        <ul className="pipe-notes camp-list">{(d.watch || []).map((r) => (
+          <li key={r.id}><span className={"tag " + (r.severity === "critical" ? "warn" : "muted")}>{txt(r.severity)}</span> <b>{txt(r.name)}</b>{" "}
+            <small className="muted">{txt(r.cve) || txt(r.id)} · {txt(r.since)} · EPSS {pct(r.epss)}</small>
+            <p className="hint">{txt(r.text)} {(r.fixed || []).length ? t("camp.watchFix") + " " + r.fixed.map(txt).join(", ") : ""} {/^https:\/\//.test(txt(r.link)) ? <a href={r.link} target="_blank" rel="noreferrer">{t("camp.vendor")}</a> : null}</p></li>))}</ul></> : null}
     </div>
   );
 }

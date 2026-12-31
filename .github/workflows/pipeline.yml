@@ -201,10 +201,23 @@ jobs:
           echo "$S  trivy.tgz" | sha256sum -c -
           tar xzf trivy.tgz trivy && sudo install -m0755 trivy /usr/local/bin/trivy && rm -f trivy trivy.tgz
           IMG="${{ env.IMAGE_OWNER }}/${{ matrix.image }}:${{ needs.build.outputs.tag }}"
+          # ONE PULL, THEN TWO LOOKS AT THE SAME LOCAL COPY (31 Dec 2026). Trivy fetched the image twice by itself. The registry gave it to the
+          # first look and answered "manifest unknown" to the second one second later: a release stopped as "CRITICAL" with no flaw in it.
+          for i in 1 2 3 4 5 6; do
+            docker pull -q "$IMG" && break
+            [ "$i" = 6 ] && { echo "::error title=The registry does not answer::$IMG could not be loaded in 6 tries. NO FLAW WAS FOUND, nothing was scanned."; exit 3; }
+            sleep $((i * 10))
+          done
           trivy image --scanners vuln --severity HIGH     --ignore-unfixed --exit-code 0 \
                 --skip-version-check --timeout 10m "$IMG" | tail -40
-          trivy image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 \
-                --skip-version-check --timeout 10m "$IMG"
+          rc=0
+          trivy image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 9 \
+                --skip-version-check --timeout 10m "$IMG" || rc=$?
+          case "$rc" in
+            0) ;;
+            9) echo "::error title=CRITICAL flaw with a repair::${{ matrix.image }}: see the table above"; exit 1 ;;
+            *) echo "::error title=The scanner could not run::trivy ended with $rc for ${{ matrix.image }}. NO FLAW WAS FOUND, nothing was judged."; exit 3 ;;
+          esac
       # The signature was made and never read. An image that this workflow did not build stops here.
       - name: Was it built by this workflow, from this repository?
         env:

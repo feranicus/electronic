@@ -19,6 +19,7 @@ import json
 import os
 import re
 
+import groupfacts
 import places
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,6 +222,19 @@ def near(cases, focus, sector, today, own=()):
     return sorted(out, key=lambda c: (-c["near"], _age(c["day"], today)))
 
 
+def from_list(focus, sector, known):
+    """More groups to choose from: the public list names victims of this trade in this very country. No case of the last year stands behind it, so such
+    a group never gets more than MEDIUM. Its ways in come from its methods."""
+    out = []
+    for t in groupfacts.more(places.name(focus) if focus else "", sector, known):
+        how = groupfacts.methods(t["name"], 6)
+        ids = {m["id"] for m in how}
+        ways = [w for w, i in (("remote", {"T1133", "T1078"}), ("flaw", {"T1190"}), ("people", {"T1566", "T1621", "T1111"}), ("supplier", {"T1195", "T1199"})) if ids & i]
+        out.append({"id": "list-" + groupfacts.squash(t["name"]), "name": t["name"], "kind": "Group from the public list", "from": places.name(t["state"]) or "Unknown", "countries": [focus], "regions": [], "sectors": [sector], "ways": ways, "last": "",
+                    "does": "The public list names victims of your trade in your country. We know no case of the last year.", "stops": list(dict.fromkeys(m["stops"] for m in how))[:3] or ["Install updates of edge devices first"], "src": "MISP galaxy", "url": "https://github.com/MISP/misp-galaxy", "top": 5})
+    return out
+
+
 # ---------------------------------------------------------------- the report
 def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     """findings.json -> geopol.json."""
@@ -231,14 +245,16 @@ def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     dr = doors(split, focus)
     cases = _once((ctx.get("cases") or []) + lib["cases"] + recall(focus, sector))
     actors, left, act = [], [], activity(today) if acts is None else acts
-    for g in lib["aligned"] if aligned else lib["groups"]:
+    pool = lib["aligned"] if aligned else lib["groups"] + from_list(focus, sector, [n for g in lib["groups"] for n in (g["name"], g.get("mitre") or "")])
+    for g in pool:
         n = act.get(re.sub(r"[^a-z0-9]", "", g["name"].lower()), 0)
         s = score(g, focus or ("RU" if aligned else ""), sector, dr, cases, today, n)
         row = {k: g.get(k) for k in ("id", "name", "kind", "from", "does", "stops", "src", "url")}
         if s["out"]:
             left.append(dict(row, why=s["out"]))
             continue
-        actors.append(dict(row, tier=tier(s["sum"]), title=g["name"], band=g["kind"], points={k: s[k] for k in ("place", "trade", "door", "fresh", "sum")}, broken=bool(g.get("broken")), posts=n,
+        s["sum"] = min(s["sum"], g.get("top") or 10)
+        actors.append(dict(row, tier=tier(s["sum"]), title=g["name"], band=g["kind"], points={k: s[k] for k in ("place", "trade", "door", "fresh", "sum")}, broken=bool(g.get("broken")), posts=n, methods=groupfacts.methods(g.get("mitre") or g["name"], 3),
                            way=s["way"], wayName=WAY_NAME.get(s["way"], ""), hosts=s["hosts"], findings=s["find"], linkedFindingId=(s["find"] or [None])[0],
                            cases=[{k: c.get(k) for k in ("day", "cc", "who", "what", "src", "claim")} for c in s["cases"]][:3]))
     actors.sort(key=lambda a: (-a["points"]["sum"], -a["points"]["place"], -a["points"]["door"], a["name"]))
@@ -255,7 +271,7 @@ def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     return {"schema": "herkos.geopol/2", "customer": t.get("company"), "date": today.isoformat(), "country": focus, "countryName": places.name(focus), "sector": sector,
             "here": {"findings": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["findings"]], "ask": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["ask"]]},
             "actors": actors, "left": left, "cases": [{k: c.get(k) for k in ("day", "cc", "who", "what", "src", "url", "claim", "own", "near")} for c in show][:9], "ways": ways, "path": path(actors, ways),
-            "others": others, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "sectorContext": ""}
+            "others": others, "news": ctx.get("country") or {}, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "sectorContext": ""}
 
 
 def path(actors, ways):

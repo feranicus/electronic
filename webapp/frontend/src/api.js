@@ -122,6 +122,13 @@ export const brandJob = (job, since = 0) =>
 // ---- Assessment ----
 export const startAssess = (company, lang = "en", zoneSurvey = false, acquired = "", incident = false, country = "") =>
   postJSON("/api/assess", { company, lang, zone_survey: zoneSurvey, acquired, incident, country });
+export const assessCost = (jobId) => getJSON(`/api/assess/${encodeURIComponent(jobId)}/cost`);
+export const assessCostNew = (jobId, answers, deck = false) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/cost`, { answers, deck });
+export const assessWeekly = (jobId) => getJSON(`/api/assess/${encodeURIComponent(jobId)}/weekly`);
+export const assessWeeklySet = (jobId, on) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/weekly`, { on });
+export const baits = () => getJSON("/api/bait");
+export const baitNew = (kind, name) => postJSON("/api/bait", { kind, name });
+export const baitDrop = (id) => delJSON(`/api/bait/${encodeURIComponent(id)}`);
 export const assessDeep = (jobId) => getJSON(`/api/assess/${encodeURIComponent(jobId)}/deep`);
 export const assessDeepStart = (jobId) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/deep`, {});
 export const assessDeepStop = (jobId) => postJSON(`/api/assess/${encodeURIComponent(jobId)}/deep/stop`, {});

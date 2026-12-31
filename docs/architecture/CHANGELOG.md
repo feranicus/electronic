@@ -2,6 +2,63 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v023 - 2026-12-31 22:20 UTC (git `a80bcc7`)
+
+Files: [`versions/v023_2026-12-31/`](versions/v023_2026-12-31/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The app now has extras.py, which gives the cost from the customer's own answers, the weekly letter and the bait, and works with losses.py and the touch token. A new countrynews.py counts newspaper articles about attacks, outages and unrest by country, using GDELT data in 65 languages. A new duties.py holds one table of whom a company must tell after an attack and how fast, read from the law or authority page. A new groupfacts.py keeps plain methods of attacker groups from MITRE ATT&CK and MISP galaxy, renewed weekly from GitHub. attackcheck.py now reads a company's web server or firewall log and says whether a machine attacked it and which kind, storing and sending nothing. losses.py now estimates what an attack would cost this company in this country, using published numbers and five answers, and radar.py lists the 30 flaws that matter today from seven sources.
+
+Compared with v022_2026-12-31.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 132 (main.py 47, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 140 (main.py 47, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6) |
+| Backend modules | 44, and the packages campaign, deep | 45, and the packages campaign, deep |
+| Engine modules | 62 (+22 self-tests) | 65 (+22 self-tests) |
+| Engine files hash-verified per deploy | 47 | 51 |
+| Test files | 140 | 141 |
+
+**White paper**
+
+- **1.2 The business process**: 4 lines added, 4 removed
+  - added: | **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one...
+  - added: | **9 RUN + GROW** | Perseus learns every day, checks every 10 minutes, and sends warnings by Telegram and email.. A new assessment shows what changed, and offers renewal or more.. For one live incident, Perseus asks ...
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - added: | **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; ...
+  - removed: | **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one...
+  - removed: | **9 RUN + GROW** | Perseus learns every day, watches every 10 minutes and warns by Telegram and email. a new assessment shows what changed; renewal or more | models explain an attack | a person allows each new rule ...
+  - removed: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; ...
+- **19.1 What changed, release by release**: 7 lines added, 0 removed
+  - added: **2026-12-31** (after `a80bcc7`)
+  - added: - The app now has extras.py, which gives the cost from the customer's own answers, the weekly letter and the bait, and works with losses.py and the touch token.
+  - added: - A new countrynews.py counts newspaper articles about attacks, outages and unrest by country, using GDELT data in 65 languages.
+  - added: - A new duties.py holds one table of whom a company must tell after an attack and how fast, read from the law or authority page.
+  - added: - A new groupfacts.py keeps plain methods of attacker groups from MITRE ATT&CK and MISP galaxy, renewed weekly from GitHub.
+  - added: - attackcheck.py now reads a company's web server or firewall log and says whether a machine attacked it and which kind, storing and sending nothing.
+  - added: - losses.py now estimates what an attack would cost this company in this country, using published numbers and five answers, and radar.py lists the 30 flaws that matter today from seven sources.
+- **19.2 Every part**: 9 lines added, 5 removed
+  - added: **APPLICATION (webapp/backend/app): 47**
+  - added: | `extras.py` **new 2026-12-31** | It provides the cost with the customer's own answers, the weekly letter, and the bait, and works with losses.py and the touch token. |
+  - added: **ENGINE (shodan-assessment/scripts): 55**
+  - added: | `attackcheck.py` **new 2026-12-31** | It reads a company's web server or firewall log and says whether a machine attacked it and which kind, with nothing stored or sent. |
+  - added: | `countrynews.py` **new 2026-12-31** | It counts newspaper articles about attacks, outages and unrest by country, using GDELT Project data in 65 languages. |
+  - added: | `duties.py` **new 2026-12-31** | It holds one table of whom a company must tell after an attack and how fast, read from the law or authority page. |
+  - added: | `groupfacts.py` **new 2026-12-31** | It keeps plain methods of attacker groups from MITRE ATT&CK and MISP galaxy, renewed weekly from MISP galaxy files on GitHub. |
+  - added: | `losses.py` **new 2026-12-31** | It estimates what an attack would cost this company in this country, using the company's published numbers and five answers. |
+  - added: | `radar.py` **new 2026-12-30** | It lists the 30 flaws that matter today and which of them our eyes can see from outside, using CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund, CISA Vulnrichment and GitHub ...
+  - removed: **APPLICATION (webapp/backend/app): 46**
+  - removed: **ENGINE (shodan-assessment/scripts): 52**
+  - removed: | `attackcheck.py` **new 2026-12-31** | Reads the company's own web server or firewall log and says whether a machine attacked it and which kind. |
+  - removed: | `losses.py` **new 2026-12-31** | Prices what an attack would cost this company in this country, using its own published numbers and a simulation. |
+  - removed: | `radar.py` **new 2026-12-30** | radar.py lists the 30 flaws that matter today and which our eyes can see from outside. |
+
+**Diagrams**
+
+- **architecture diagram**: 61 text lines changed
+
 ## v022 - 2026-12-31 16:33 UTC (git `8303f20`)
 
 Files: [`versions/v022_2026-12-31/`](versions/v022_2026-12-31/HERKOS_ARCHITECTURE.md)

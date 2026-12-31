@@ -23,3 +23,23 @@ reliable sign of ARTEX: many different requests and variations of one trick at m
 
 **Limits.** The chances (10, 8, 8 percent) and the effect of the repairs are our assumptions and are printed. The library is short: more cases come with each deep run.
 A country is where a server stands by the address register. A name in a certificate is no open door and gives no point.
+
+## The same evening: the ten next ways, built
+
+**CVE Radar.** The owner asked why PHP and React Router were not on the list. Measured on the live list: PHP2Shell (CVE-2026-109618, on CISA's list since 26 October, EPSS 0.99999, about four million visible servers) had
+50 points. Twelve rows had 60 points with nothing for being new: flaws from 2023 to 2025, carried by "used by ransomware groups" (15 points). Second cause: CISA's enrichment (10 points) was asked for the first 60 rows only, so PHP never got it.
+Now: a product's reach counts (`products.REACH`, counted on shodan.io), 20 points instead of 15 for the first 120 days, 10 for ransomware, 15 for visible, enrichment for the first 150 rows, at most 8 rows older than a year. Twelve products were
+missing in the table (WordPress, OpenSSH, MikroTik, React Router ...). React Router is on NO official list of used flaws (checked on CISA's file of 30 December, EPSS 0.3 to 1.7 percent). One website says the opposite of CVE-2026-42211; CISA's own file does not
+have it. So it stands in a second list, "new and serious, not on a list of used flaws", from the GitHub Advisory Database. The two lists are never mixed.
+
+**GEOPOL.** `groupfacts.py`: methods by MITRE ATT&CK and victims by MISP galaxy, renewed once a week, 22 methods in plain words. A group that comes only from the list gets MEDIUM at most: no recent case stands behind it. `countrynews.py`: articles of the
+country's newspapers in 13 weeks (GDELT); a theme that did not answer is missing, never zero. IODA (internet outages) was left out: its repository allows other than academic use only after a permission.
+
+**C-BIQ.** Four cases instead of three (a supplier that fails), pay days, insurance, and the customer's own answers on the page (`extras.py`, `losses.clean`). `duties.py`: whom to tell and how fast, only from laws somebody read; a country without a row gets a question
+for the lawyer, not an invented time.
+
+**Weekly letter, bait, Shadowserver.** The letter is sent only when something is new. The bait answers a real and an invented token the same way, and the false login page has no field names, so no password can reach us. Shadowserver's table is read on the page Attack check.
+
+**The scan that called a silent registry "CRITICAL".** Trivy fetched the image twice by itself; the second time the registry said "manifest unknown". Now one `docker pull` with six tries, then two looks at the local copy, and three different endings: clean, flaw, could not run.
+
+**Not seen live:** GDELT refused our address all evening (429), so its form is tested with written examples only.

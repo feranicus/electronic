@@ -2178,6 +2178,11 @@ async def attack_check(request: Request):
     return out
 
 
+from . import extras  # noqa: E402
+
+app.include_router(extras.build_router(ready=_require_ready, own_job=_own_job, job_dir=_job_dir, client_ip=_client_ip, log=_log))
+
+
 @app.get("/api/assess/{job_id}/deep")
 def deep_state(job_id: str, request: Request):
     """Where the deep pass of this run stands. state: off | none | waiting | running | done | failed | stopped."""

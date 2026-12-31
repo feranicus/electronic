@@ -1,6 +1,31 @@
 {
  "history": [
   {
+   "after": "a80bcc7",
+   "changed": [
+    "engine:attackcheck.py",
+    "engine:losses.py",
+    "engine:radar.py"
+   ],
+   "date": "2026-12-31",
+   "gone": [],
+   "lines": [
+    "The app now has extras.py, which gives the cost from the customer's own answers, the weekly letter and the bait, and works with losses.py and the touch token.",
+    "A new countrynews.py counts newspaper articles about attacks, outages and unrest by country, using GDELT data in 65 languages.",
+    "A new duties.py holds one table of whom a company must tell after an attack and how fast, read from the law or authority page.",
+    "A new groupfacts.py keeps plain methods of attacker groups from MITRE ATT&CK and MISP galaxy, renewed weekly from GitHub.",
+    "attackcheck.py now reads a company's web server or firewall log and says whether a machine attacked it and which kind, storing and sending nothing.",
+    "losses.py now estimates what an attack would cost this company in this country, using published numbers and five answers, and radar.py lists the 30 flaws that matter today from seven sources."
+   ],
+   "new": [
+    "app:extras.py",
+    "engine:countrynews.py",
+    "engine:duties.py",
+    "engine:groupfacts.py"
+   ],
+   "notes": "2026-12-one-road.md"
+  },
+  {
    "after": "8303f20",
    "changed": [],
    "date": "2026-12-31",
@@ -494,6 +519,14 @@
    "since": "2026-12-30",
    "text": "Takes a second, long look at a company after the first result is on the page, with research, graph and runner."
   },
+  "app:extras.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "3b2009b6f3e7",
+   "kind": "app",
+   "path": "webapp/backend/app/extras.py",
+   "since": "2026-12-31",
+   "text": "It provides the cost with the customer's own answers, the weekly letter, and the bait, and works with losses.py and the touch token."
+  },
   "app:fleet.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "879a15e706df",
@@ -752,11 +785,11 @@
   },
   "engine:attackcheck.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "806e8f8415f3",
+   "digest": "e08418866927",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/attackcheck.py",
    "since": "2026-12-31",
-   "text": "Reads the company's own web server or firewall log and says whether a machine attacked it and which kind."
+   "text": "It reads a company's web server or firewall log and says whether a machine attacked it and which kind, with nothing stored or sent."
   },
   "engine:attacked.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -862,6 +895,14 @@
    "since": "2026-07-15",
    "text": "It records assessment costs in an append-only SQLite ledger on the shared colt_events volume, and a ledger failure never breaks an assessment."
   },
+  "engine:countrynews.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "673b9eecb512",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/countrynews.py",
+   "since": "2026-12-31",
+   "text": "It counts newspaper articles about attacks, outages and unrest by country, using GDELT Project data in 65 languages."
+  },
   "engine:deck_langs.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "a82f58aecb49",
@@ -877,6 +918,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/demo_build.py",
    "since": "2026-07-30",
    "text": "It builds the fabricated Trojan Empire demo artifacts once with the same deterministic deck builders, and every artifact states the data is fabricated."
+  },
+  "engine:duties.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "17188c167b66",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/duties.py",
+   "since": "2026-12-31",
+   "text": "It holds one table of whom a company must tell after an attack and how fast, read from the law or authority page."
   },
   "engine:egress.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -950,6 +999,14 @@
    "since": "2026-07-30",
    "text": "Finds the customer's subsidiaries from first-party evidence, such as the company's own group page, instead of a brand-token gate."
   },
+  "engine:groupfacts.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "de0a2d9a7ec6",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/groupfacts.py",
+   "since": "2026-12-31",
+   "text": "It keeps plain methods of attacker groups from MITRE ATT&CK and MISP galaxy, renewed weekly from MISP galaxy files on GitHub."
+  },
   "engine:i18n/": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "8ab2658992e9",
@@ -992,11 +1049,11 @@
   },
   "engine:losses.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "c7f44980ca80",
+   "digest": "47d27fc64094",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/losses.py",
    "since": "2026-12-31",
-   "text": "Prices what an attack would cost this company in this country, using its own published numbers and a simulation."
+   "text": "It estimates what an attack would cost this company in this country, using the company's published numbers and five answers."
   },
   "engine:model_probe.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1080,11 +1137,11 @@
   },
   "engine:radar.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "597fc7f4f495",
+   "digest": "b2ff86394be4",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/radar.py",
    "since": "2026-12-30",
-   "text": "radar.py lists the 30 flaws that matter today and which our eyes can see from outside."
+   "text": "It lists the 30 flaws that matter today and which of them our eyes can see from outside, using CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund, CISA Vulnrichment and GitHub advisories."
   },
   "engine:report5/": {
    "by": "deepseek-v4.1-flash-1214",
