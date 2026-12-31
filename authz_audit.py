@@ -85,7 +85,7 @@ SWEEP = ["/api/models", "/api/chat", "/v1/models", "/v1/chat/completions", "/api
 # `classify()` already decides these correctly with no change: an SPA that answers unknown paths
 # with index.html is `spa-shell` (fine), a 404 is `not-present` (fine), and a non-HTML 200 is
 # SERVED — which for any path below means the file itself came back.
-SECRET_SWEEP = ["/.env", "/.env.local", "/.env.production", "/.env.production.local",
+FILE_SWEEP = ["/.env", "/.env.local", "/.env.production", "/.env.production.local",
                 "/.env.development", "/api/.env", "/assets/.env",
                 "/.git/config", "/.git/HEAD", "/.git/credentials",
                 "/.aws/credentials", "/.aws/config", "/.npmrc", "/.netrc",
@@ -106,6 +106,12 @@ def fetch(url, method="GET", timeout=12):
         return e.code, body, dict(e.headers or {})
     except Exception as e:
         return 0, repr(e)[:120].encode(), {}
+
+
+def shape(body):
+    """What came back, without showing it: "about 400 bytes or more, JSON"."""
+    head = (body or b"").lstrip()[:1]
+    return "%d bytes%s, %s, content not shown" % (len(body or b""), " or more" if len(body or b"") >= 300 else "", "JSON" if head in (b"{", b"[") else "text or a file")
 
 
 def classify(path, status, body, declared_public):
@@ -135,12 +141,14 @@ def classify(path, status, body, declared_public):
         # CONTENT: a swagger/redoc bundle is SERVED, a genuine SPA shell is not.
         if path in ("/docs", "/redoc"):
             if "swagger" in low or "redoc" in low or "openapi" in low:
-                return "SERVED", "interactive API docs are live: " + txt[:120]
+                return "SERVED", "interactive API docs are live"
             return "spa-shell", ""
         # An SPA serves index.html for unknown paths: that is the shell, not data.
         if "<!doctype html" in low or "<html" in low:
             return "spa-shell", ""
-        return "SERVED", txt[:200]
+        # NEVER THE CONTENT. This line goes to the ship log, the mail and Telegram: if /.env ever came back, the first 200 letters of
+        # it (a key) went with it. Which page answered, and what kind of thing it is, is enough to act on.
+        return "SERVED", shape(body)
     if status == 422:
         # FastAPI validates the BODY before the handler runs, so an anonymous POST with a body
         # that does not match the schema gets 422 and never reaches the auth check. That is NOT
@@ -154,7 +162,7 @@ def audit_live(only=None):
     for host, spec in SITES.items():
         if only and host not in only:
             continue
-        paths = list(dict.fromkeys(spec["public"] + spec["must_refuse"] + SWEEP + SECRET_SWEEP))
+        paths = list(dict.fromkeys(spec["public"] + spec["must_refuse"] + SWEEP + FILE_SWEEP))
         for p in paths:
             url = "https://%s%s" % (host, p)
             st, body, _ = fetch(url)
@@ -203,7 +211,7 @@ def audit_local():
     rows, findings = [], []
     # EVERY PATH AN ATTACKER TRIES, not only what is declared as an API route. /openapi.json, /docs and /redoc are plain
     # routes without a dependency, so the loop below never saw them and Herkos offered its list of 115 routes for months.
-    for p in SWEEP + SECRET_SWEEP:
+    for p in SWEEP + FILE_SWEEP:
         st, body = call("GET", p)
         verdict, extra = classify(p, st, body, public)
         rows.append(("cybergod-local", "GET " + p, st, verdict, extra))

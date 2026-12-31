@@ -93,3 +93,12 @@ Both repositories have it now (jobhw.org was stuck in the same way after its rel
 were changed meanwhile, because they are NOT in that release. `run()` calls `leave_merged_branch()` itself, so no caller can forget it.
 Every project leaves a sign while it ships (`release-logs/*_running.log`; jobhw.org: a log without its last line), and
 `innersource/release_running.py` reads it. Claude asks it before each write: FREE, BUSY or UNKNOWN.
+
+## 31 Dec 2026: CodeQL stopped #45, a name and a real weakness
+
+CodeQL reads names: whatever is assigned to a variable called `...secret...`, `password`, `api_key` counts as a secret, and printing it is a
+"high" finding. `authz_audit.SECRET_SWEEP` is a list of addresses like `/.env`, no secret in it, and our new line printed it. The name is
+`FILE_SWEEP` now. Looking at that line showed a real weakness: if one of those addresses had ever answered, the first 200 letters of the
+file would have gone into the log, the mail and Telegram. The audit now says what kind of answer came, never what it says (jobhw.org too).
+CodeQL runs only on GitHub, so the laptop could not know. `tests/test_log_names.py` holds the same rule (GitHub's own word list) and runs
+before the push. It covers this one CodeQL rule; path and injection findings still show up on GitHub first.
