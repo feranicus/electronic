@@ -1,6 +1,38 @@
 {
  "history": [
   {
+   "after": "1802b78",
+   "changed": [
+    "agent:estate/",
+    "agent:pipeline/"
+   ],
+   "date": "2027-01-01",
+   "gone": [],
+   "lines": [
+    "The architecture now has new apps for incident actions, ISO 27001 controls, assurance, cloud name checks, CMDB, cloud account review, security alerts and step workflows.",
+    "New engines find company clouds, public cloud facts and network facts without storing or testing keys.",
+    "New Alerts and Inside pages call the server through getJSON and postJSON.",
+    "The estate agent now writes one JSON line per subject to Loki and proves Grafana dashboards.",
+    "The pipeline agent now compares each release with keep.json and stops it when something is missing without Jev's yes."
+   ],
+   "new": [
+    "app:alert_ways.py",
+    "app:assure.py",
+    "app:cloudwatch.py",
+    "app:cmdb.py",
+    "app:inside.py",
+    "app:iso27001.py",
+    "app:redalerts.py",
+    "app:steps.py",
+    "engine:cloudfacts.py",
+    "engine:clouds.py",
+    "engine:netfacts.py",
+    "page:Alerts",
+    "page:Inside"
+   ],
+   "notes": "2027-01.md"
+  },
+  {
    "after": "a80bcc7",
    "changed": [
     "engine:attackcheck.py",
@@ -257,11 +289,11 @@
   },
   "agent:estate/": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "e7bcd1c3637a",
+   "digest": "fd527a9e5222",
    "kind": "agent",
    "path": "deploy/estate/",
    "since": "2026-12-23",
-   "text": "Measures what is true about the estate on the droplet every 5 minutes and pushes one JSON line per subject to Loki for Grafana."
+   "text": "Measures what is true about the estate on the droplet, writes one JSON line per subject to Loki, and installs and proves Grafana dashboards."
   },
   "agent:joplin/": {
    "by": "deepseek-v4.1-flash-1214",
@@ -345,11 +377,11 @@
   },
   "agent:pipeline/": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "92c3e7294837",
+   "digest": "7e9a16a98326",
    "kind": "agent",
    "path": "deploy/pipeline/",
    "since": "2026-12-24",
-   "text": "Promotes one scanned image set to production, verifies it on the live site, and restores the kept previous images when anything is wrong."
+   "text": "Compares every release with keep.json and stops the release when something is missing without Jev's yes."
   },
   "agent:sign/": {
    "by": "deepseek-v4.1-flash-1214",
@@ -391,6 +423,14 @@
    "since": "2026-07-17",
    "text": "Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, rate-limited and deduped locally so an IP is not reported twice within a day."
   },
+  "app:alert_ways.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a855fb0cdae8",
+   "kind": "app",
+   "path": "webapp/backend/app/alert_ways.py",
+   "since": "2027-01-01",
+   "text": "It gives what a company does about an incident by kind of incident, written by people, and redalerts.py puts the proven facts in front of it."
+  },
   "app:alerts.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "fdeef1ffc6c6",
@@ -414,6 +454,14 @@
    "path": "webapp/backend/app/assistant.py",
    "since": "2026-07-10",
    "text": "Calls a DeepSeek LLM with a MEDDPICC, outreach and help-desk system prompt, plus an allowlisted live-research OSINT fetch that treats fetched web content as data, never instructions."
+  },
+  "app:assure.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "9fab9dbda340",
+   "kind": "app",
+   "path": "webapp/backend/app/assure.py",
+   "since": "2027-01-01",
+   "text": "It measures the 93 controls against code, server and papers, compares with yesterday, drafts one paper a day, plans the next sprint and publishes the Statement of Applicability."
   },
   "app:attack_digest.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -454,6 +502,22 @@
    "path": "webapp/backend/app/client_truth.py",
    "since": "2026-09-21",
    "text": "Reads one already-written evt=http record and returns a list of reasons comparing the client's claim against its own behaviour, labelling only and never blocking or scoring."
+  },
+  "app:cloudwatch.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "4ea06164df2f",
+   "kind": "app",
+   "path": "webapp/backend/app/cloudwatch.py",
+   "since": "2027-01-01",
+   "text": "Once a day it asks two public name resolvers whether the cloud names in the newest report still lead where they led yesterday, and sends one letter."
+  },
+  "app:cmdb.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "ddb6c0cecad3",
+   "kind": "app",
+   "path": "webapp/backend/app/cmdb.py",
+   "since": "2027-01-01",
+   "text": "It reads code.json and live.json, joins how things hang together, compares with the day before, explains gaps and publishes cmdb.cdx.json in CycloneDX 1.6."
   },
   "app:connect.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -551,6 +615,14 @@
    "since": "2026-11-22",
    "text": "Reads Workspace mailboxes via the existing service account with domain-wide delegation and the gmail.readonly scope, reporting status when the admin step is not done."
   },
+  "app:inside.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "d1e78e9e4203",
+   "kind": "app",
+   "path": "webapp/backend/app/inside.py",
+   "since": "2027-01-01",
+   "text": "It reads what stands in a cloud account from a Prowler file or our own DigitalOcean account, drops raw settings, compares with the last look and explains."
+  },
   "app:ip_reputation.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "896df6d3f34f",
@@ -558,6 +630,14 @@
    "path": "webapp/backend/app/ip_reputation.py",
    "since": "2026-08-14",
    "text": "Classifies an address as residential, hoster, VPN, bulletproof, cloud or scanner, with offline classify(ip) and network-calling enrich(ip) used only by the daily digest and abuse-report drafter."
+  },
+  "app:iso27001.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "47fc9ad27b26",
+   "kind": "app",
+   "path": "webapp/backend/app/iso27001.py",
+   "since": "2027-01-01",
+   "text": "It holds the 93 controls of ISO/IEC 27001:2022 Annex A and the papers an auditor asks for, with names in our own words."
   },
   "app:leaks.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -614,6 +694,14 @@
    "path": "webapp/backend/app/pipeline.py",
    "since": "2026-11-22",
    "text": "The channel sales board for deals, stages, notes and filed mail, reusing the stage machinery and deterministic matcher from dealmatch.py."
+  },
+  "app:redalerts.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "715d4f91b3f8",
+   "kind": "app",
+   "path": "webapp/backend/app/redalerts.py",
+   "since": "2027-01-01",
+   "text": "It collects security headlines every hour, weighs incidents, proves facts with web search, writes a report with what to do, and posts only on a person's click."
   },
   "app:release_notes.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -710,6 +798,14 @@
    "path": "webapp/backend/app/spend_watch.py",
    "since": "2026-09-01",
    "text": "Detects AI Serverless spend spikes against the account's own baseline using the llm_meter and the DO balance, then alerts Telegram and email."
+  },
+  "app:steps.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "8079de163ebb",
+   "kind": "app",
+   "path": "webapp/backend/app/steps.py",
+   "since": "2027-01-01",
+   "text": "It runs a row of steps as a LangGraph graph, saves the state after each step, and runs the same steps in a loop without LangGraph."
   },
   "app:store.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -854,6 +950,22 @@
    "path": "hermes-skills/shodan-assessment/scripts/clarify.py",
    "since": "2026-07-23",
    "text": "It asks deterministic post-run questions from findings.json, the owned-set and recon metadata, and its answers feed refine overrides."
+  },
+  "engine:cloudfacts.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "f88a33489e55",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/cloudfacts.py",
+   "since": "2027-01-01",
+   "text": "It reads public records for cloud services, AI servers, consoles, open storage and keys in pages, and never stores a key or tries one out."
+  },
+  "engine:clouds.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "96c87f35829d",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/clouds.py",
+   "since": "2027-01-01",
+   "text": "It finds which clouds a company uses by alias, published address list and network number, and names a dead name only when two public resolvers agree."
   },
   "engine:compliance_assess.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1086,6 +1198,14 @@
    "path": "hermes-skills/shodan-assessment/scripts/naming.py",
    "since": "2026-08-09",
    "text": "Learns the target's own hostname grammar and generates candidates from it, using a language set derived from the target's evidence."
+  },
+  "engine:netfacts.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "bdc804ed8089",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/netfacts.py",
+   "since": "2027-01-01",
+   "text": "Answers who announces an address, who is behind a network number, and over which carriers it is reached, when RIPEstat and PeeringDB are silent."
   },
   "engine:outlook.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1335,6 +1455,14 @@
    "since": "2026-08-20",
    "text": "Page of the web application that calls the server functions adminDeleteUser, adminDisable, adminSetMail, adminSetRole, adminSetUser and adminUsers."
   },
+  "page:Alerts": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a29f7a5909e9",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Alerts.jsx",
+   "since": "2027-01-01",
+   "text": "Page of the web application that calls getJSON and postJSON on the server."
+  },
   "page:Assistant": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "7021623570ca",
@@ -1446,6 +1574,14 @@
    "path": "webapp/frontend/src/pages/Impressum.jsx",
    "since": "2026-07-28",
    "text": "Page of the web application that makes no calls to the server."
+  },
+  "page:Inside": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a29f7a5909e9",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Inside.jsx",
+   "since": "2027-01-01",
+   "text": "Page of the web application that calls getJSON and postJSON on the server."
   },
   "page:Landing": {
    "by": "deepseek-v4.1-flash-1214",

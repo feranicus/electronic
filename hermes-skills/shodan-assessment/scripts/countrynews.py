@@ -52,7 +52,7 @@ def heads(d, most=3):
     return out
 
 
-def collect(cc, get=None, sleep=time.sleep, today=None):
+def collect(cc, get=None, sleep=time.sleep, today=None, have=()):
     """-> {"cc", "asof", "themes": [{key, weeks, heads}]} or {}. A theme that did not answer is missing, it never stands there as zero."""
     if not re.match(r"^[A-Z]{2}$", str(cc or "")) or not places.name(cc):
         return {}
@@ -65,7 +65,7 @@ def collect(cc, get=None, sleep=time.sleep, today=None):
     today, out = today or datetime.datetime.now(datetime.timezone.utc).date(), []
 
     def ask(words, mode):
-        for wait in (GAP_S, 15):
+        for wait in (GAP_S, 20, 45):                    # "too many questions" from an address that many people share: wait longer, then give up
             sleep(wait)
             try:
                 return get(url(cc, words, mode))
@@ -74,6 +74,8 @@ def collect(cc, get=None, sleep=time.sleep, today=None):
         print(json.dumps({"evt": "country_news", "cc": cc, "err": why}), file=sys.stderr)
         return None
     for key, words in THEMES:
+        if key in have:
+            continue
         line = ask(words, "timelinevolraw")
         if not isinstance(line, dict) or not line.get("timeline"):
             continue
@@ -82,7 +84,7 @@ def collect(cc, get=None, sleep=time.sleep, today=None):
 
 
 def nearby(cc, **k):
-    """collect(), but one country is asked at most every three days, and an answer with fewer themes never replaces a fuller one of the last month."""
+    """collect(), but one country is asked at most every three days. Themes that did not answer are asked again after an hour, the others are kept."""
     import os
 
     import leakwatch
@@ -94,9 +96,14 @@ def nearby(cc, **k):
             old = json.load(fh) if age < 30 * 86400 else {}
     except (OSError, ValueError):
         pass
-    if old and age < 3 * 86400:
+    full = len(old.get("themes") or []) == len(THEMES)
+    if old and age < (3 * 86400 if full else 3600):
         return old
-    new = collect(cc, **k)
+    keep = (old.get("themes") or []) if age < 3 * 86400 else []
+    new = collect(cc, have=[t["key"] for t in keep], **k)
+    if keep:
+        got = {t["key"]: t for t in keep + (new.get("themes") or [])}
+        new = dict(old, **{k2: v for k2, v in new.items() if k2 != "themes"}, themes=[got[n] for n, _w in THEMES if n in got])
     if len(new.get("themes") or []) < len(old.get("themes") or []):
         return old
     if new:

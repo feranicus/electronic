@@ -56,13 +56,12 @@ def _https(k, name):
 def read(name, d):
     """(state, addresses, aliases) of one answer. PURE. state: found | none | unknown."""
     st = d.get("Status") if isinstance(d, dict) else None
-    if st == 3:
-        return "none", [], []
-    if st != 0:
+    if st not in (0, 3):
         return "unknown", [], []
     ips = [str(a.get("data")) for a in d.get("Answer") or [] if a.get("type") == 1]
     chain = [str(a.get("data") or "").lower().rstrip(".") for a in d.get("Answer") or [] if a.get("type") == 5]
-    return ("found" if ips else "none"), list(dict.fromkeys(ips)), [c for c in chain if c and c != name]
+    # "does not exist" can still carry aliases: the name is there, the service behind it is gone (clouds.py)
+    return ("found" if ips and st == 0 else "none"), list(dict.fromkeys(ips)) if st == 0 else [], [c for c in chain if c and c != name]
 
 
 def _system(name):

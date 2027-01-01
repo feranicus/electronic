@@ -2,6 +2,116 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v025 - 2027-01-01 13:42 UTC (git `1802b78`)
+
+Files: [`versions/v025_2027-01-01/`](versions/v025_2027-01-01/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The architecture now has new apps for incident actions, ISO 27001 controls, assurance, cloud name checks, CMDB, cloud account review, security alerts and step workflows. New engines find company clouds, public cloud facts and network facts without storing or testing keys. New Alerts and Inside pages call the server through getJSON and postJSON. The estate agent now writes one JSON line per subject to Loki and proves Grafana dashboards. The pipeline agent now compares each release with keep.json and stops it when something is missing without Jev's yes.
+
+Compared with v024_2027-01-01.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 140 (main.py 47, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6) | 157 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6, inside.py 5, assure.py 3) |
+| Admin routes | 13 | 14 |
+| Backend modules | 45, and the packages campaign, deep | 53, and the packages campaign, deep |
+| UI pages | 24: Admin, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | 26: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel |
+| Engine modules | 65 (+22 self-tests) | 68 (+22 self-tests) |
+| Engine files hash-verified per deploy | 51 | 54 |
+| Test files | 141 | 151 |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollbac... | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-st... |
+
+**White paper**
+
+- **1.2 The business process**: 3 lines added, 3 removed
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - added: | **5 WRITE** | Each finding gets a plain-language risk, what it means, and how to fix it.. The report is now built in parallel parts, and every finding is checked to be covered.. For incidents, the response steps com...
+  - added: | **6 CHECK** | Each claim is checked against the evidence, and no reader answered, so the cover says NOT AUDITED.. A different vendor's model reviews every finding and its evidence hosts, and flags ones that look lik...
+  - removed: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **5 WRITE** | risk, meaning and repair for each finding | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_par...
+  - removed: | **6 CHECK** | each claim against the evidence. no reader answered: the cover says NOT AUDITED | another model reads; Jev says yes or no | code: flags are signals | `claims.py`, `audit_fp.py`, `jev.py` |
+- **19.1 What changed, release by release**: 6 lines added, 0 removed
+  - added: **2027-01-01** (after `1802b78`)
+  - added: - The architecture now has new apps for incident actions, ISO 27001 controls, assurance, cloud name checks, CMDB, cloud account review, security alerts and step workflows.
+  - added: - New engines find company clouds, public cloud facts and network facts without storing or testing keys.
+  - added: - New Alerts and Inside pages call the server through getJSON and postJSON.
+  - added: - The estate agent now writes one JSON line per subject to Loki and proves Grafana dashboards.
+  - added: - The pipeline agent now compares each release with keep.json and stops it when something is missing without Jev's yes.
+- **19.2 Every part**: 19 lines added, 6 removed
+  - added: **APPLICATION (webapp/backend/app): 55**
+  - added: | `alert_ways.py` **new 2027-01-01** | It gives what a company does about an incident by kind of incident, written by people, and redalerts.py puts the proven facts in front of it. |
+  - added: | `assure.py` **new 2027-01-01** | It measures the 93 controls against code, server and papers, compares with yesterday, drafts one paper a day, plans the next sprint and publishes the Statement of Applicability. |
+  - added: | `cloudwatch.py` **new 2027-01-01** | Once a day it asks two public name resolvers whether the cloud names in the newest report still lead where they led yesterday, and sends one letter. |
+  - added: | `cmdb.py` **new 2027-01-01** | It reads code.json and live.json, joins how things hang together, compares with the day before, explains gaps and publishes cmdb.cdx.json in CycloneDX 1.6. |
+  - added: | `inside.py` **new 2027-01-01** | It reads what stands in a cloud account from a Prowler file or our own DigitalOcean account, drops raw settings, compares with the last look and explains. |
+  - added: | `iso27001.py` **new 2027-01-01** | It holds the 93 controls of ISO/IEC 27001:2022 Annex A and the papers an auditor asks for, with names in our own words. |
+  - added: | `redalerts.py` **new 2027-01-01** | It collects security headlines every hour, weighs incidents, proves facts with web search, writes a report with what to do, and posts only on a person's click. |
+  - added: | `steps.py` **new 2027-01-01** | It runs a row of steps as a LangGraph graph, saves the state after each step, and runs the same steps in a loop without LangGraph. |
+  - added: **PAGES (webapp/frontend/src/pages): 26**
+  - added: | `Alerts` **new 2027-01-01** | Page of the web application that calls getJSON and postJSON on the server. |
+  - added: | `Inside` **new 2027-01-01** | Page of the web application that calls getJSON and postJSON on the server. |
+  - removed: **APPLICATION (webapp/backend/app): 47**
+  - removed: **PAGES (webapp/frontend/src/pages): 24**
+  - removed: **ENGINE (shodan-assessment/scripts): 55**
+  - removed: | `seedparse.py` **new 2026-12-01** | Parses the seed input so one customer with several anchors is one assessment, not two. |
+  - removed: | `estate/` **new 2026-12-23** | Measures what is true about the estate on the droplet every 5 minutes and pushes one JSON line per subject to Loki for Grafana. |
+  - removed: | `pipeline/` **new 2026-12-24** | Promotes one scanned image set to production, verifies it on the live site, and restores the kept previous images when anything is wrong. |
+  - and 7 more lines (git diff shows all)
+
+**Diagrams**
+
+- **architecture diagram**: 105 text lines changed
+
+## v024 - 2027-01-01 05:24 UTC (git `1802b78`)
+
+Files: [`versions/v024_2027-01-01/`](versions/v024_2027-01-01/HERKOS_ARCHITECTURE.md)
+
+Compared with v023_2026-12-31.
+
+**White paper**
+
+- **4.2 What the app does**: 2 lines added, 0 removed
+  - added: | Attack check | `AttackCheck` (in `Cabinet`), `POST /api/attack-check`, engine `attackcheck.py` | reads the customer's own web server or firewall log in memory and names six signs of a machine attack (names, keys, va...
+  - added: | Cost, weekly letter, bait | `CostPanel` on `NewAssessment`, `Baits` on `AttackCheck`, `extras.py` | `/api/assess/{id}/cost` rolls `losses.py` again with the customer's own answers (a deck on request); `/api/assess/{...
+- **5.2 Recon and the ownership gates (`shodan_recon.py`)**: 4 lines added, 0 removed
+  - added: - **Many names without breaking the resolver** (`names.py`): thousands of names go to the public resolvers of Google and
+  - added: Cloudflare over HTTPS, one answer holds addresses and aliases, names our own sources found are remembered, and no answer is
+  - added: "unknown", never pinned. Before 31 Dec 2026 the long pass of a bank asked the server's own resolver for 2,000 names and nothing,
+  - added: api.shodan.io included, could be found for minutes.
+- **5.5 Artifacts**: 15 lines added, 0 removed
+  - added: **GEOPOL and C-BIQ are about one company in one country** (since 31 Dec 2026; `docs/decisions/2026-12-tailored-reports.md`).
+  - added: `threats.py` gives each attacker group points (place, trade, open door, active in the last 12 months, minus 2 when the police broke it up),
+  - added: each point with a source or a server, from cases in `threat_library.json` (public sources only); groups that do not fit are listed with the
+  - added: reason. `groupfacts.py` adds methods from MITRE ATT&CK and victims from MISP galaxy, 22 methods in plain words, renewed once a week by the
+  - added: deep worker; a group that comes only from that list gets MEDIUM at most. `countrynews.py` counts articles of the country's newspapers
+  - added: (GDELT) about attacks, outages and unrest, so the slide says how much was written, never how many attacks. `losses.py` is the brain of
+  - added: C-BIQ: four cases (money stolen, standstill, a supplier that fails, data stolen), scaled to the company's published numbers of that country,
+  - added: 10,000 years really rolled with a fixed start number; without a published number the report shows no money, only parts of a year's income.
+  - added: Findings of other countries have their own page and no price. `duties.py` is one table of whom a company must tell after an attack and how
+  - added: fast, each line read in the law or on the authority's page; a country without a line gets a question for the lawyer. Both decks share
+  - added: page, head, foot, table and money formatting in `deck_base.js`. In every report `attacked.py` lists what can be known from outside
+  - added: (own servers on blocklist.de, consoles of attack programs on own addresses, pages that went away, look-alike names, blackmailer claims)
+  - and 3 more lines (git diff shows all)
+- **5.5a CVE Radar and leak watch**: 4 lines added, 1 removed
+  - added: Guide: `docs/CVE_RADAR.md`. `radar.py` ranks the 30 flaws attackers use now by code, from CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund and CISA
+  - added: Vulnrichment, refreshed every 6 hours in colt-web (`campaign/worker.py`). A product's reach counts (`products.REACH`, counted on
+  - added: shodan.io), a new flaw counts more for its first 120 days, and at most 8 rows are older than a year. A second list, "new and serious,
+  - added: not on a list of used flaws", comes from the GitHub Advisory Database; the two lists are never mixed. `products.py` is the
+  - removed: Guide: `docs/CVE_RADAR.md`. `radar.py` ranks the 30 flaws attackers use now from five free lists (CISA, ENISA, FIRST, NIST, BSI), by code. `products.py` is the
+- **8. Defence: Perseus and the shield**: 7 lines added, 0 removed
+  - added: - **The security audit** (`perseus/architect.py`, since 31 Dec 2026). `ship.do_security_audit()` first lets `authz_audit.py`
+  - added: look at the live sites from outside, then runs `hub.py --audit` inside colt-web after each release and each morning
+  - added: (`--remediate`). Code asks the log of all projects fixed questions (addresses nobody can have, strangers reading the route list,
+  - added: requests only an AI attack agent makes, flaws in use that name a part of our own stack) and remembers what was never seen before.
+  - added: Four models say what could explain the signs, each idea must name its sign; Jev votes, code drops an idea without a real sign, and
+  - added: "agreed" needs two vendors. A person acts on the mail and Telegram: the audit writes no rule and blocks nothing. A project without
+  - added: log lines is named as not checked.
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Every part is mentioned in a chapter above.
+  - removed: Parts that no chapter above mentions yet: `perseus/architect.py`.
+
 ## v023 - 2026-12-31 22:20 UTC (git `a80bcc7`)
 
 Files: [`versions/v023_2026-12-31/`](versions/v023_2026-12-31/HERKOS_ARCHITECTURE.md)

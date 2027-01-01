@@ -30,6 +30,7 @@ jobs:
     environment: droplets            # the server key; only main may use it
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -38,6 +39,8 @@ jobs:
         with: { key: "${{ secrets.DROPLET_SSH_KEY }}" }
       - name: Provision patchwatch
         env:
+          FIRST_MODE: ${{ github.event.inputs.first_reboot_mode }}
+          FINAL_MODE: ${{ github.event.inputs.final_reboot_mode }}
           DO_API_TOKEN: ${{ secrets.DO_API_TOKEN }}
           DROPLET_HOST: ${{ vars.DROPLET_HOST || '64.225.108.200' }}
           DROPLET_USER: ${{ secrets.DROPLET_USER }}
@@ -49,5 +52,5 @@ jobs:
           PATCH_TG_CHAT: ${{ secrets.PATCH_TG_CHAT }}
         run: |
           python patchwatch/provision_patchwatch.py \
-            --first-reboot-mode "${{ github.event.inputs.first_reboot_mode }}" \
-            --final-reboot-mode "${{ github.event.inputs.final_reboot_mode }}"
+            --first-reboot-mode "${FIRST_MODE}" \
+            --final-reboot-mode "${FINAL_MODE}"

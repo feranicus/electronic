@@ -668,11 +668,11 @@ Traduz também a terminologia técnica:
   ROSI -> retorno do investimento em segurança (RIS) · Kill Chain -> cadeia de ataque
   finding -> constatação · exposure -> exposição · remediation -> remediação
   attack surface -> superfície de ataque · asset -> ativo · threat actor -> agente de ameaça
-  patch -> correção · host -> anfitrião (mantém "host" quando designar um registo técnico concreto)
+  patch -> correção · host -> servidor (nunca "anfitrião")
 NÃO traduzir (nomes próprios e identificadores): categorias de serviço (SASE, ZTNA, WAF, Managed
 Firewall, IP Guardian, DPI/NDR, SD-WAN), nomes de metodologias e normas (FAIR, MITRE ATT&CK, NIST,
 BSI, ISO, TISAX, NIS2, DORA, Admiralty, Monte-Carlo, Shodan, CISA KEV, EPSS, CVSS), identificadores
-CVE, nomes de anfitriões, endereços IP, portos, nomes de protocolos (RDP, Telnet, TLS, VPN) e nomes
+CVE, nomes de servidores, endereços IP, portos, nomes de protocolos (RDP, Telnet, TLS, VPN) e nomes
 de empresas.
 As CHAVES do JSON permanecem em inglês, sem alteração — só os VALORES são em português.
 Factos, números, identificadores e provas permanecem inalterados.

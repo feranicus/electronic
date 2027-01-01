@@ -10,6 +10,8 @@ import History from "./History.jsx";
 import Admin from "./Admin.jsx";
 import Pipeline from "./Pipeline.jsx";
 import Campaign from "./Campaign.jsx";
+import Alerts from "./Alerts.jsx";
+import Inside from "./Inside.jsx";
 import WhiteLabel from "./WhiteLabel.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import { getMe } from "../api.js";
@@ -91,6 +93,10 @@ export default function Cabinet() {
             ? <Route path="pipeline" element={<Pipeline />} /> : null}
           {me && (me.perms || []).includes("campaign.view")
             ? <Route path="campaign" element={<Campaign perms={me.perms || []} />} /> : null}
+          {me && (me.perms || []).includes("campaign.view")
+            ? <Route path="alerts" element={<Alerts perms={me.perms || []} />} /> : null}
+          {me && (me.perms || []).includes("campaign.view")
+            ? <Route path="inside" element={<Inside isAdmin={!!me.is_admin} />} /> : null}
           {me && me.is_admin ? <Route path="admin" element={<Admin />} /> : null}
         </Routes>
       </main>

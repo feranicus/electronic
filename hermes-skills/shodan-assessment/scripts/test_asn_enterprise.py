@@ -123,7 +123,7 @@ check("failed < len(sources)" in srcd,
 # with EVERY source raising, ok must be False (the exact dcsolution failure mode)
 def _boom(*a, **k):
     raise OSError("[Errno -5] No address associated with hostname")
-for nm in ("ripestat", "he_net", "ripe_db", "caida", "peeringdb", "bgpview"):
+for nm in ("ripestat", "he_net", "ripe_db", "caida", "peeringdb", "bgpview", "table"):
     setattr(A, nm, _boom)
 res = A.discover("anything")
 check(res["ok"] is False, "every source down -> ok=False (absence of evidence, never 'no ASN')")

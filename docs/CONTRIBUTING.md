@@ -8,6 +8,9 @@ One command for everybody: `python ship.py`. You need no server key and no secre
 2. Install Git, Python 3.12 or newer, Node 22, and the GitHub CLI. Then `gh auth login`.
 3. `git clone https://github.com/feranicus/electronic.git`
 
+No installation wanted? Open the folder in VS Code and choose "Reopen in Container", or start a Codespace on GitHub. `.devcontainer` is the same
+machine the gate runs on, so "works for me" and "works on GitHub" are one thing. Any place, any computer.
+
 ## Every change
 
 1. Change the code. `python ship.py --test` runs every check on your PC; it is optional, GitHub runs them anyway.
@@ -17,7 +20,8 @@ One command for everybody: `python ship.py`. You need no server key and no secre
 What happens then: your change goes to its own branch and a pull request. GitHub runs the gate (2 to 3 minutes). One
 review is needed; paths in `.github/CODEOWNERS` need the owner's. After the merge GitHub builds once, scans, deploys to
 the test platform, reboots it, checks again, waits for the owner's yes, deploys the same images to production, checks,
-and goes back by itself when something is wrong. Run `python ship.py` again at any time: it continues where it stopped.
+and goes back by itself when something is wrong. An owner is who stands behind `/ship*.py` in `.github/CODEOWNERS`; his yes is `python ship.py`, from
+any computer. Run `python ship.py` again at any time: it continues where it stopped.
 
 ## When it is red
 
@@ -32,7 +36,7 @@ and goes back by itself when something is wrong. Run `python ship.py` again at a
 
 ## Rules that are checked
 
-- Secrets never go into git. The repository is public.
+- Secrets never go into git. It was public until January 2027: everything that ever stood in it counts as read by strangers.
 - No new script in the main folder: put it in the module that owns the subject, behind ship.py.
 - Dependencies are pinned exactly. GitHub actions are pinned to a commit.
 - A new check must be able to fail. Break the thing once and see it turn red.

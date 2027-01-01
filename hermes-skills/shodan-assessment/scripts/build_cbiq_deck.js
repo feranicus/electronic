@@ -37,7 +37,7 @@ D.title("WHAT WOULD", "IT COST YOU?", "C-BIQ", cust + (where ? " \u00b7 " + wher
   if (ins) lines.push([run("With your insurance "), run(amt(ins.mean), { bold: true, color: C.green }), run(" of an average year stay with you.")]);
   else if (worst.ofFunds) lines.push([run("The worst case would take "), run(pc(worst.ofFunds, 0), { bold: true, color: C.crit }), run(" of your own funds.")]);
   lines.forEach((l, i) => text(s, l, 0.4, 3.05 + i * 0.36, 9.2, 0.32, { fontSize: 12.5 }));
-  note(s, 4.72, Object.keys(ans).length ? "Built on your own answers. Change one, and the years are rolled again." : d.known ? "Built on your published numbers. Five answers from you make it exact, see the last pages." : "You publish no numbers for this country, so we name no money. Five answers from you turn the parts into money.");
+  note(s, 4.72, Object.keys(ans).length ? "Built on your own answers. Change one, and the years are rolled again." : d.known ? "Built on your published numbers. Five answers from you make it exact, see the last pages." : "We found no published numbers for this country yet, so we name no money. Five answers from you turn the parts into money.");
 })();
 
 // 3 what we know

@@ -75,6 +75,11 @@ services:
       - "127.0.0.1:8090:8000"     # local health only; public traffic comes via videodead-caddy
     networks: [videodead_appnet]
     restart: unless-stopped
+    # A WALL (1 Jan 2027): this container had no limit and could take the whole server. Measured normal use 100 to 900 MB.
+    # When it grows past this, only IT is ended and docker starts it again; the other sites never notice.
+    security_opt: ["no-new-privileges:true"]          # a program inside cannot gain rights (CIS Docker 5.26)
+    mem_limit: 1400m
+    memswap_limit: 1900m
 
 volumes:
   colt_webdata: {}

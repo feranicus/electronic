@@ -1,0 +1,8 @@
+{
+  // The same image the gate of GitHub runs on (Dockerfile.ci). No key of a server belongs in here, and none is needed: GitHub deploys.
+  "name": "herkos",
+  "build": { "dockerfile": "../Dockerfile.ci", "context": ".." },
+  "features": { "ghcr.io/devcontainers/features/github-cli:1": {} },
+  "containerEnv": { "SHIP_GATES_OFFLINE": "0", "PYTHONIOENCODING": "utf-8" },
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && gh auth status || echo 'next: gh auth login'"
+}

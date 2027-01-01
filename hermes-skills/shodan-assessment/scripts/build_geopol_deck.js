@@ -7,7 +7,9 @@ const B = require("./deck_base.js");
 const d = B.read(process.argv[2] || "geopol.json");
 const list = v => (Array.isArray(v) ? v.filter(Boolean) : []);
 const cust = d.customer || "Target", where = B.country(d.country) || "", here = d.here || {}, actors = list(d.actors), cases = list(d.cases), ways = list(d.ways), others = list(d.others), left = list(d.left);
-const signs = d.signs || {}, path = d.path || {}, themes = list((d.news || {}).themes);
+const signs = d.signs || {}, path = d.path || {}, all3 = list((d.news || {}).themes), many = all3.filter(h => (Array.isArray(h.weeks) ? h.weeks : []).reduce((a, b) => a + Number(b), 0) >= 10);
+// Four articles about one theme are no picture of a country: the page stands only with two themes that have something to say, or with the attacks.
+const themes = many.length >= 2 || many.some(h => h.key === "attacks") ? many : [];
 const TOTAL = 3 + (cases.length ? 1 : 0) + (themes.length ? 1 : 0) + actors.length + (left.length ? 1 : 0) + 1 + (path.who ? 1 : 0) + 1 + (others.length ? 1 : 0) + 1;
 const D = B.deck(cust + " GEOPOL", "INTERNAL \u00b7 CONFIDENTIAL \u00b7 WHO COULD ATTACK, NOT WHO WILL", TOTAL);
 const { C, F, box, text, slide, table, badge, note } = D;
@@ -54,7 +56,7 @@ if (cases.length) (() => {
   const s = slide("WHAT REALLY HAPPENED AROUND YOU", "Real cases, the nearest first");
   table(s, 1.0, [0.9, 1.25, 2.2, 3.2, 1.65], ["DAY", "COUNTRY", "WHO", "WHAT HAPPENED", "SOURCE"], cases.slice(0, 9).map(c => [c.day, B.country(c.cc), { text: B.cut(c.who, 44), bold: true, color: c.own ? C.crit : C.ink },
     { text: B.cut(B.I18N.T(c.what), 110) }, { text: c.claim ? [run("Only the criminals say so. ", { color: C.crit }), run(c.src)] : c.src, size: 8 }]), { rowH: 0.41, size: 8.6 });
-  text(s, d.deep ? "Found by the deep research of this run and in our list of public cases." : "From our list of public cases. The deep research adds more in version 2.", 0.4, 5.08, 9.2, 0.2, { fontSize: 8, color: C.inkMuted });
+  text(s, d.deep ? "Found by the deep research of this run and in our list of public cases." : d.searched ? "From our list of public cases. The deep research found no further case with proof." : "From our list of public cases. The deep research adds more in version 2.", 0.4, 5.08, 9.2, 0.2, { fontSize: 8, color: C.inkMuted });
 })();
 
 // 4b the country in the newspapers
@@ -76,7 +78,7 @@ if (themes.length) (() => {
 
 // 5 one page for each group
 actors.forEach(a => {
-  const s = slide("GROUP \u00b7 " + String(a.kind || "").toUpperCase(), a.name);
+  const s = slide(B.I18N.T("GROUP") + " \u00b7 " + B.I18N.T(String(a.kind || "")).toUpperCase(), a.name);
   badge(s, a.tier, 0.4, 1.0);
   text(s, [run("Comes from: ", { bold: true }), run(a.from)], 1.55, 1.0, 5.5, 0.27, { valign: "middle" });
   if (a.posts) text(s, [run(String(a.posts), { bold: true, color: C.crit }), run(" new victims named by it in 90 days")], 6.2, 1.0, 3.4, 0.27, { valign: "middle", align: "right", fontSize: 9 });

@@ -29,6 +29,7 @@ jobs:
       go: ${{ steps.m.outputs.go }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - id: m
         run: |
           set -euo pipefail
@@ -48,13 +49,16 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - name: Already published?
         id: have
         env:
+          RELEASE: ${{ matrix.release }}
+          NAME: ${{ matrix.name }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null \
-               | grep -qx "${{ matrix.name }}.tar.gz.sha256"; then
+          if gh release view "${RELEASE}" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null \
+               | grep -qx "${NAME}.tar.gz.sha256"; then
             echo "skip=1" >> "$GITHUB_OUTPUT"; echo "already published"
           else
             echo "skip=0" >> "$GITHUB_OUTPUT"
@@ -66,21 +70,26 @@ jobs:
           cache: false
       - name: Build and prove
         if: steps.have.outputs.skip == '0'
-        run: python3 deploy/critfix/rebuild.py "${{ matrix.name }}" "$RUNNER_TEMP/out"
+        env:
+          NAME: ${{ matrix.name }}
+        run: python3 deploy/critfix/rebuild.py "${NAME}" "$RUNNER_TEMP/out"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
-        if: steps.have.outputs.skip == '0'
+        if: steps.have.outputs.skip == '0' && !github.event.repository.private      # Enterprise only for private repositories; the checksum file stays
         with:
           subject-path: ${{ runner.temp }}/out/${{ matrix.name }}.tar.gz
       - name: Publish (the checksum last - its presence means complete)
         if: steps.have.outputs.skip == '0'
         env:
+          NAME: ${{ matrix.name }}
+          RELEASE: ${{ matrix.release }}
+          GO: ${{ needs.plan.outputs.go }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          F="$RUNNER_TEMP/out/${{ matrix.name }}.tar.gz"
-          gh release view "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "${{ matrix.release }}" --repo "$GITHUB_REPOSITORY" --latest=false \
-              --title "${{ matrix.name }} rebuilt with Go ${{ needs.plan.outputs.go }}" \
+          F="$RUNNER_TEMP/out/${NAME}.tar.gz"
+          gh release view "${RELEASE}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "${RELEASE}" --repo "$GITHUB_REPOSITORY" --latest=false \
+              --title "${NAME} rebuilt with Go ${GO}" \
               --notes "Same upstream release, pinned commit, compiled with a fixed Go. Built by go-rebuild.yml."
-          gh release upload "${{ matrix.release }}" "$F" --clobber --repo "$GITHUB_REPOSITORY"
-          gh release upload "${{ matrix.release }}" "$F.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "${RELEASE}" "$F" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "${RELEASE}" "$F.sha256" --clobber --repo "$GITHUB_REPOSITORY"

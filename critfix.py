@@ -56,8 +56,9 @@ def rebuild_wait_s():
     return 900 if os.path.exists(GO_WORKFLOW) else 0
 
 
-def remote_script(mode="--fix"):
-    return ("set -e; mkdir -p /opt/critfix && umask 077 && cat > %s.tmp && mv %s.tmp %s && chmod 700 %s\n"
+def remote_script(mode="--fix", token=False):
+    return (("IFS= read -r HERKOS_GH_TOKEN; export HERKOS_GH_TOKEN; " if token else "")
+            + "set -e; mkdir -p /opt/critfix && umask 077 && cat > %s.tmp && mv %s.tmp %s && chmod 700 %s\n"
             % (REMOTE_AGENT, REMOTE_AGENT, REMOTE_AGENT, REMOTE_AGENT)
             + UNITS + "set +e; CRITFIX_REBUILD_WAIT_S=%d python3 %s %s; exit $?\n"
             % (rebuild_wait_s(), REMOTE_AGENT, mode))
@@ -169,9 +170,14 @@ def run(runner=subprocess.run, ssh_cmd=None, target=None, mode="--fix"):
         ssh_cmd, target = cvewatch.default_ssh()
     with open(AGENT, "rb") as fh:
         agent = fh.read()
+    # A private repository gives its releases only to somebody who signs in. The key of this job goes in on stdin: never in the command line,
+    # never on the disk of the server, and it dies with the job.
+    token = (os.environ.get("GH_TOKEN") or "").strip() if mode == "--fix" else ""
+    if token:
+        agent = token.encode() + b"\n" + agent
     print("  CRITICAL + HIGH FIX (every running container, measured by trivy) - live progress below",
           flush=True)
-    cmd = list(ssh_cmd) + [target, remote_script(mode)]
+    cmd = list(ssh_cmd) + [target, remote_script(mode, token=bool(token))]
     lock = None
     if runner is subprocess.run and mode == "--fix":
         import teamlock                       # a deploy recreates the containers this rehearses against

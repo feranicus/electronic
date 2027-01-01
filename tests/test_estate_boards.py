@@ -143,7 +143,7 @@ def test_a_dead_database_is_a_down_tile_and_a_finished_job_is_not(monkeypatch, t
 
 def test_one_blind_sensor_says_so_and_does_not_blind_the_others(monkeypatch):
     sent = []
-    for f in ("containers", "sites", "backups", "security", "droplets", "disk_use"):
+    for f in ("containers", "sites", "backups", "security", "droplets", "disk_use", "memory"):
         monkeypatch.setattr(agent, f, lambda *a: [])
     monkeypatch.setattr(agent, "host", lambda: 1 / 0)
     monkeypatch.setattr(agent, "backups", lambda: [{"what": "crm", "age_h": 1}])

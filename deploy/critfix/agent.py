@@ -1070,10 +1070,30 @@ def rebuild_urls(name):
 _WAIT = {"until": None}
 
 
+def _curl(url, dest):
+    """A public address as it is. With a key (private repository) the file of a release through GitHub's API: the address of the browser answers
+    404 there. The key goes in on stdin, curl drops it when GitHub sends it on to the store of the file."""
+    key = os.environ.get("HERKOS_GH_TOKEN") or ""
+    m = re.match(r"https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)$", url)
+    if not (key and m):
+        return sh(["curl", "-fsSL", "--max-time", "600", "-o", dest, url], timeout=630)
+    head = ("Authorization: Bearer %s\n" % key).encode()
+    rc, out, err = sh(["curl", "-fsSL", "--max-time", "60", "-H", "@-", "https://api.github.com/repos/%s/releases/tags/%s" % m.group(1, 2)], timeout=90, input=head)
+    if rc:
+        return rc, out, err
+    try:
+        asset = next((a["url"] for a in json.loads(out).get("assets") or [] if a.get("name") == m.group(3)), "")
+    except ValueError:
+        asset = ""
+    if not asset:
+        return 22, "", "%s is not in the release yet" % m.group(3)
+    return sh(["curl", "-fsSL", "--max-time", "600", "-H", "@-", "-H", "Accept: application/octet-stream", "-o", dest, asset], timeout=630, input=head)
+
+
 def _download(url, dest, wait):
     """curl to a file. A 404 while the runner is still building is polled until the run's deadline."""
     while True:
-        rc, _, err = sh(["curl", "-fsSL", "--max-time", "600", "-o", dest, url], timeout=630)
+        rc, _, err = _curl(url, dest)
         if rc == 0:
             return ""
         if _WAIT["until"] is None:
@@ -1693,6 +1713,8 @@ STALE_DIRS = (
 _KVER = re.compile(r"^linux-(?:image|modules|modules-extra|headers|tools|cloud-tools)-(\d+\.\d+\.\d+-\d+)(?:-[a-z]+)?$")
 # Nothing on this box compiles a kernel module or uses perf; these packages only add findings.
 _KDEV = re.compile(r"^linux-(?:headers|tools|cloud-tools)-|^linux-(?:virtual|generic|libc-dev)$")
+_KHWE = re.compile(r"^linux-image-(?:virtual|generic)-hwe-")
+WAY_BACK_S = 2 * 86400
 _KIMAGE_META = ("linux-image-virtual", "linux-image-generic")
 # What may leave together with linux-libc-dev: compilers and -dev packages, never a running program.
 _BUILD_ONLY = re.compile(r"^(?:build-essential|dpkg-dev|(?:gcc|g\+\+)(?:-[\w.-]+)?|[\w.+-]+-dev)$")
@@ -1813,7 +1835,7 @@ def host_go(name):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def kernel_plan(installed, running):
+def kernel_plan(installed, running, uptime=None):
     """(names to purge, names that must stay) for the installed linux-* packages and `uname -r`.
     A kernel NEWER than the running one is waiting for its reboot and is never touched."""
     m = re.match(r"\d+\.\d+\.\d+-\d+", running)
@@ -1824,8 +1846,15 @@ def kernel_plan(installed, running):
     for p in installed:
         v = _KVER.match(p)
         old = bool(v) and _ver(v.group(1).replace("-", ".")) < now
+        if old and uptime is not None and uptime < WAY_BACK_S and v.group(1).split(".")[:2] != m.group(0).split(".")[:2]:
+            continue                            # a new kernel line on its first two days: the old one is the way back
         if old or _KDEV.match(p):
             drop.append(p)
+    # With the kernel line of the next LTS in charge, the package that brings the old line goes together with the last old kernel.
+    if any(_KHWE.match(p) for p in installed) and any(d.startswith("linux-image-") for d in drop):
+        rest = [p for p in installed if p.startswith("linux-image-") and _KVER.match(p) and p not in drop and not p.startswith("linux-image-" + m.group(0))]
+        if not rest:
+            drop += [p for p in installed if p in _KIMAGE_META]
     return sorted(drop), sorted(set(installed) - set(drop))
 
 
@@ -1838,7 +1867,7 @@ def _purge(names, keep):
     extra = sorted(p for p in gone if p not in names and not _BUILD_ONLY.match(p))
     if extra or gone & set(keep) or any(ln.startswith("Inst ") for ln in out.splitlines()):
         return "apt would also change %s" % (", ".join(extra or sorted(gone & set(keep))) or "installed versions")
-    metas = [p for p in _KIMAGE_META if p in keep]
+    metas = [p for p in keep if p in _KIMAGE_META or _KHWE.match(p)]
     if metas:
         sh(["apt-mark", "manual"] + metas, timeout=60)      # the package that brings kernel updates stays
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
@@ -1852,7 +1881,12 @@ def host_kernels():
     if rc != 0 or not out.strip():
         return "kernel packages: [!!] could not be listed - nothing removed"
     installed = sorted({ln.split("|", 1)[1].strip() for ln in out.splitlines() if ln.startswith("ii")})
-    drop, keep = kernel_plan(installed, running.strip())
+    try:
+        with open("/proc/uptime") as fh:
+            up = float(fh.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        up = 0.0                                # not known: keep the way back
+    drop, keep = kernel_plan(installed, running.strip(), up)
     rc, dkms, _ = sh(["dkms", "status"])
     if rc == 0 and dkms.strip():
         drop = [p for p in drop if not p.startswith("linux-headers")]

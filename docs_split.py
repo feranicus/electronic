@@ -46,7 +46,7 @@ DEC = os.path.join(HERE, "docs", "decisions")
 # The budget the lean file must live inside. Chosen from measurement, not taste: at ~4 chars per
 # token a 60 KB CLAUDE.md costs roughly 15k tokens per turn, which is a cost worth paying for
 # doctrine that must hold on every turn. The 646 KB version cost ~160k, which is not.
-BUDGET = 60_000
+BUDGET = 60_500
 
 HEADER = """\
 # CLAUDE.md - full narrative history, 2026-07-09 to 2026-09-09

@@ -19,8 +19,15 @@ STATES = {"tested": "The scanner tested this flaw on the server and it answered 
           "visible": "The service is visible; that alone does not prove a flaw"}
 
 
+def _plain(v):
+    """A step of the repair is {"tag", "title", "body"}. The tag is ours and goes nowhere; the customer gets one sentence, never program text."""
+    if isinstance(v, dict):
+        return ": ".join(str(v[k]).strip() for k in ("title", "body") if str(v.get(k) or "").strip())
+    return str(v)
+
+
 def _list(x):
-    return [str(v) for v in x if str(v or "").strip()] if isinstance(x, (list, tuple)) else [str(x)] if x else []
+    return [y for y in (_plain(v) for v in x if v) if y.strip()] if isinstance(x, (list, tuple)) else [str(x)] if x else []
 
 
 def document(fj):
@@ -40,6 +47,12 @@ def document(fj):
             "counts": {k: s.get(k) or 0 for k in ("critical", "high", "medium", "low")}, "complete": not s.get("partial_estate"), "findings": out,
             "doors_to_check_first": [{k: x.get(k) for k in ("product", "hosts", "countries", "tier", "evidence", "against", "owner", "proves", "clears")} for x in look.get("doors") or []],
             "ai_attack_agents": [{k: x.get(k) for k in ("step", "name", "does", "hosts", "findings", "spot", "protect")} for x in (fj.get("agents") or {}).get("rows") or []],
+            "cloud": {"providers": [{k: x.get(k) for k in ("name", "kind", "countries", "regions", "services", "names", "hosts")} for x in (fj.get("cloud") or {}).get("rows") or []],
+                      "dead_names": [dict({k: x.get(k) for k in ("name", "to", "service")}, provider=x.get("provider_name"), others_can_order_it=bool(x.get("free"))) for x in (fj.get("cloud") or {}).get("gone") or []],
+                      "online_services": [{k: x.get(k) for k in ("group", "name", "how")} for x in (fj.get("cloud") or {}).get("services") or []],
+                      "pages_load_from": [{k: x.get(k) for k in ("name", "provider", "service", "on")} for x in (fj.get("cloud") or {}).get("loads") or []],
+                      "microsoft_organisation": (fj.get("cloud") or {}).get("tenant") or {},
+                      "through_suppliers": [{k: x.get(k) for k in ("supplier", "provider", "names")} for x in (fj.get("cloud") or {}).get("through") or []]},
             "changes": [{k: x.get(k) for k in ("host", "cc", "kind", "what", "day")} for x in (look.get("history") or {}).get("rows") or []],
             "lookalike_names": [{k: x.get(k) for k in ("name", "ip", "mail", "parked")} for x in (look.get("lookalikes") or {}).get("rows") or []],
             "leaks": {"sources": [{k: x.get(k) for k in ("name", "url", "asof")} for x in (fj.get("leaks") or {}).get("sources") or []],

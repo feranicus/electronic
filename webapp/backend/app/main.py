@@ -877,6 +877,17 @@ def change_password(req: ChangePwReq, request: Request):
 
 # ---------------- administration ----------------
 # Every route below depends on _require_admin. The committed list is colt_auth.ADMIN_EMAILS.
+@app.get("/api/admin/cmdb")
+def admin_cmdb(request: Request, form: str = "page"):
+    """Everything we run, made new every day by itself (cmdb.py). form=cyclonedx gives the file for other programs."""
+    _require_admin(request)
+    from . import cmdb
+    p = os.path.join(cmdb.folder(), "cmdb.cdx.json" if form == "cyclonedx" else "cmdb.html")
+    if not os.path.exists(p):
+        raise HTTPException(status_code=404, detail="The first list is made within an hour after a release.")
+    return FileResponse(p, media_type="application/vnd.cyclonedx+json" if form == "cyclonedx" else "text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/admin/fleet")
 def admin_fleet(request: Request):
     """Is the security sidecar connected to every project, and is anything watching them?
@@ -1264,6 +1275,21 @@ def _hosts_of(email, company):
 
 
 app.include_router(leaks.build_router(view=_require_perm("campaign.view"), work=_require_perm("campaign.work"), boss=_require_perm("campaign.rules"), hosts_of=_hosts_of))
+
+# RED ALERTS: the security news of the day, reports about the big incidents, and the LinkedIn text. /alerts and /alerts/<name> are public on purpose, and
+# show only what a person has posted.
+from . import redalerts  # noqa: E402
+
+app.include_router(redalerts.build_router(view=_require_perm("campaign.view"), work_=_require_perm("campaign.work"), runs=lambda u: store.history(u), folder=lambda u, j: _job_dir(u, j)))
+
+# K10, inside a cloud account: the result file of a customer's own check, or our own DigitalOcean.
+from . import inside  # noqa: E402
+
+from . import assure  # noqa: E402
+
+app.include_router(assure.build_router(_require_admin))          # our own house: good practice and the road to ISO 27001, page for administrators
+
+app.include_router(inside.build_router(view=_require_perm("campaign.view"), admin=_require_admin, log=_log))
 
 
 def _no_incident(company, said=False):
@@ -2141,6 +2167,9 @@ async def assess_cancel(job_id: str, request: Request):
 @app.on_event("startup")
 async def _start_deep():
     deep.start(_job_dir, _collect_decks)
+    from . import cmdb
+    cmdb.start()
+    assure.start()
 
 
 def _own_job(request: Request, job_id: str) -> dict:
@@ -2570,7 +2599,7 @@ if (_DIST / "assets").is_dir():
 # missing) — harmless only because _is_probe ALSO requires a probe hint, but a whitelist that does
 # not list the real routes is a trap waiting for the first route whose name contains ".git" or "sh".
 _APP_ROUTES = {"", "login", "app", "privacy", "impressum", "contact", "demo",
-               "experience", "partners", "perseus", "partner-news"}
+               "experience", "partners", "perseus", "partner-news", "alerts"}
 _PROBE_HINT = (".php", ".asp", ".aspx", ".jsp", ".cgi", ".env", ".git", ".sql", ".bak", ".old",
                ".zip", ".tar", ".gz", ".yml", ".yaml", ".ini", ".conf", ".sh", ".py", ".rb",
                ".db", ".sqlite", ".pem", ".key", ".log", ".swp", ".htpasswd",

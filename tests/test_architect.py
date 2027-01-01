@@ -215,3 +215,50 @@ def test_the_gate_sees_a_route_list():
         assert "GET /openapi.json" in {f[1] for f in Z.audit_local()[1]}
     finally:
         main.app = old
+
+
+def _cli():
+    import importlib.util
+    s = importlib.util.spec_from_file_location("perseus_cli", os.path.join(ROOT, "perseus.py"))
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+def test_a_repair_that_was_only_copied_is_not_released(tmp_path):
+    """1 Jan 2027: the repair of a hole lay in s4biz.io's folder for a day, the report said closed, and the live site still had the hole."""
+    import subprocess
+    with io.open(os.path.join(ROOT, "perseus", "client.py"), "rb") as fh:
+        new = fh.read()
+    app = tmp_path / "site" / "app"
+    app.mkdir(parents=True)
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(app), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"] + list(a), check=True, capture_output=True)
+    f, where = app / "perseus_client.py", [(str(app), "perseus_client.py"), (str(tmp_path / "not-here"), "perseus_client.py")]
+    f.write_bytes(b"old = 1\n")
+    git("init", "-q", "..")
+    git("add", ".")
+    git("commit", "-q", "-m", "old")
+    git("tag", "last-known-good")
+    f.write_bytes(new)
+    m = _cli()
+    assert [os.path.basename(x) for x in m.not_released(where)] == ["site"], "copied, not committed"
+    git("add", ".")
+    git("commit", "-q", "-m", "new")
+    assert len(m.not_released(where)) == 1, "committed, not released"
+    git("tag", "-f", "last-known-good")
+    assert m.not_released(where) == [], "released"
+    git("tag", "-d", "last-known-good")
+    assert len(m.not_released(where)) == 1, "nothing to read is never 'released'"
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    f.write_bytes(new.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert m.not_released(where) == [], "the main branch counts too, and line ends are no difference"
+
+
+def test_every_ship_says_which_project_still_runs_the_old_client():
+    import ast
+    with io.open(os.path.join(ROOT, "ship.py"), encoding="utf-8") as fh:
+        tree = ast.parse(fh.read())
+    calls = {f.name for f in tree.body if isinstance(f, ast.FunctionDef) for c in ast.walk(f) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "_clients_not_released"}
+    assert calls, "the check exists and nothing starts it"

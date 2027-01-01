@@ -81,7 +81,7 @@ def test_the_workflow_and_the_agent_read_the_same_pin():
     wf = _read(".github", "workflows", "crm-image.yml")
     assert "deploy/crm/VERSION" in wf
     assert "rev-parse HEAD" in wf and "refusing to build" in wf, "the tag->commit check is gone"
-    assert 'crm-warpdrive:${{ steps.pin.outputs.tag }}' in wf
+    assert 'crm-warpdrive:${TAG}' in wf and 'TAG: ${{ steps.pin.outputs.tag }}' in wf
     assert "crm-warpdrive-$TAG" in wf
     url, sha = agent.asset_urls(p["TAG"])
     assert url.endswith("/crm-warpdrive-%s/warpdrive-%s.tar.gz" % (p["TAG"], p["TAG"]))

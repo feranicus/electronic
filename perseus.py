@@ -444,6 +444,30 @@ def wire_middleware(pkg_dir):
     return (None, "no ASGI app found - wire it by hand: app.add_middleware(perseus_client.Middleware)")
 
 
+def not_released(targets=None, git=None):
+    """Projects whose LAST RELEASE does not hold the client that lies in perseus/client.py. -> [folder of the project]
+
+    1 Jan 2027: copy_clients() had put the repair of a hole into s4biz.io's folder, the report said "closed in all projects",
+    and s4biz.io had not been shipped since. A copy in a folder protects nobody. Asked of git: neither the last good deploy
+    (tag) nor the main branch on GitHub holds it. So it finds what was never shipped, not a deploy that failed after the push.
+    A project that is not on this machine is left out, one that can not be read is named."""
+    def _git(d, *a):
+        r = subprocess.run(["git", "-C", d] + list(a), capture_output=True, timeout=30)
+        return r.stdout if r.returncode == 0 else None
+    git, out = git or _git, []
+    want = io.open(os.path.join(HERE, "perseus", "client.py"), "rb").read().replace(b"\r\n", b"\n")
+    for d, name in targets or CLIENT_TARGETS:
+        if not os.path.isdir(d):
+            continue
+        top = (git(d, "rev-parse", "--show-toplevel") or b"").decode("utf-8", "replace").strip()
+        if top and os.path.realpath(top) == os.path.realpath(HERE):
+            continue                                            # our own copy is in the release that is asking
+        held = (git(d, "show", "%s:./%s" % (ref, name)) for ref in ("last-known-good", "origin/main", "origin/master"))
+        if not any(h is not None and h.replace(b"\r\n", b"\n") == want for h in held):
+            out.append(top or d)
+    return out
+
+
 def copy_clients():
     """Copy the thin client into each project. Reports what changed and what was already current;
     a copy that silently does nothing is how two projects drift apart."""

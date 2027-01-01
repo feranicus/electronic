@@ -1,0 +1,137 @@
+[
+ {
+  "slug": "zapier-breach-keys-in-zaps-2027-01-01",
+  "name": "Zapier",
+  "kind": "supplier",
+  "title": "Zapier breach: keys typed into Zap steps must be treated as stolen",
+  "news": 1798786800,
+  "done": 1798807500,
+  "facts": {
+   "when": [
+    {
+     "day": "2026-03-30",
+     "text": "The stranger starts to query customer records and Zap settings in Looker, Zapier's internal analytics tool.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "day": "2026-07-27",
+     "text": "Last day of the queries named by Zapier.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "day": "2026-12-31",
+     "text": "Zapier publishes its security bulletin and a tool that finds keys in Zaps.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "what": [
+    {
+     "text": "A stranger used the account of a Zapier team member to get into Looker, the internal analytics tool of Zapier, and read customer records and Zap settings for about four months.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Zapier closed the access, ended the sessions and started an investigation that is still running.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Zapier writes directly to organizations where it found keys that may have been typed into Zap steps.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "data": [
+    {
+     "text": "Keys, tokens, authorization headers and passwords that customers typed directly into Webhooks steps, Code steps (also StoreClient) or web addresses of a Zap. Zapier says: treat all of them as exposed.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Settings of paused and deleted Zaps were in the data too.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Customer names, email addresses, hashed passwords and a part of the support tickets.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "who": [
+    {
+     "text": "Every customer that typed a key or password directly into a Zap step, also in Zaps that are paused or deleted today.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "The number of affected customers is not known.",
+     "url": "https://thehackernews.com/2027/01/zapier-breach-exposes-customer-records.html"
+    }
+   ],
+   "safe": [
+    {
+     "text": "Logins stored through the standard App Connections: Zapier has no evidence that they were touched, unless the same key was also typed into a step.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Zapier has no evidence that the data running through Zaps was read, or that somebody logged in to single customer accounts.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "why": [
+    {
+     "text": "The account of the team member was allowed to query customer records and Zap settings through the analytics tool. One account was enough.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Keys typed into a step are stored as plain settings of the Zap and not in the encrypted store. So they were visible in the analytics data.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Zapier has now made single sign-on and a second factor mandatory for its internal analytics tools, without exceptions.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "unknown": [
+    {
+     "text": "How the account of the team member was taken.",
+     "url": "https://thehackernews.com/2027/01/zapier-breach-exposes-customer-records.html"
+    },
+    {
+     "text": "Which single keys were kept or used by the stranger. Zapier cannot confirm it.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "The exact number of customer records. Zapier is still working on it.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "check": [
+    {
+     "text": "Open the Credential Cleanup Tool in Zapier (Assets, Connections, Credential cleanup) and go through the marked steps.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "A clean result is no proof: the tool can miss a key in a web address or an unusual header, and it does not check deleted Zaps or older versions.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "fix": [
+    {
+     "text": "Make new keys at the service that issued them, update the Zaps, then switch off the old keys. Pausing or deleting a Zap is not enough.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Store keys in App Connections, in API by Zapier or in a private app, never in Webhooks or Code steps.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    },
+    {
+     "text": "Switch on two-factor login for your Zapier account, and change the password everywhere if you used it twice.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ],
+   "work": [],
+   "traces": [
+    {
+     "text": "Read the activity logs of every service whose key was in a Zap. Look for unexpected calls and logins, from 30 March 2026 until today.",
+     "url": "https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool"
+    }
+   ]
+  },
+  "post": "Zapier has published a security bulletin. A stranger used the account of one team member to read customer records and Zap settings in an internal analytics tool, from 30 March to 27 July 2026.\n\nThe part that matters for you: every API key, token or password that somebody typed directly into a Zap step must be treated as stolen. Paused and deleted Zaps count too.\n\nIf your company uses Zapier, do this today:\n1. Run the Credential Cleanup Tool in Zapier. A clean result is no proof, deleted Zaps are not checked.\n2. Make new keys at the service that issued them, then switch off the old ones. Deleting the Zap does not help.\n3. Read the logs of these services since 30 March 2026 and export them before they are deleted.\n4. Ask your suppliers whether they use Zapier with your data.\n\nLogins stored in App Connections look safe today, says Zapier.\n\nThe full report, free and without a sign-in: what happened, why, who can be affected, what to check, which traces to save.\n{url}\n\n#cybersecurity #Zapier"
+ }
+]

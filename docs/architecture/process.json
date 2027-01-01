@@ -6,6 +6,8 @@
   "hermes-skills/shodan-assessment/scripts/attacked.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/author_geopol.py": "none",
   "hermes-skills/shodan-assessment/scripts/bgp_resilience.py": "none",
+  "hermes-skills/shodan-assessment/scripts/cloudfacts.py": "assessment: 2 DISCOVER",
+  "hermes-skills/shodan-assessment/scripts/clouds.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/compliance_assess.py": "none",
   "hermes-skills/shodan-assessment/scripts/compliance_clarify.py": "none",
   "hermes-skills/shodan-assessment/scripts/compliance_enrich.py": "none",
@@ -30,6 +32,7 @@
   "hermes-skills/shodan-assessment/scripts/model_watch.py": "none",
   "hermes-skills/shodan-assessment/scripts/names.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/naming.py": "none",
+  "hermes-skills/shodan-assessment/scripts/netfacts.py": "assessment: 2 DISCOVER",
   "hermes-skills/shodan-assessment/scripts/places.py": "none",
   "hermes-skills/shodan-assessment/scripts/pptx_preview.py": "none",
   "hermes-skills/shodan-assessment/scripts/proteus.py": "none",
@@ -39,11 +42,15 @@
   "hermes-skills/shodan-assessment/scripts/scope_deny.py": "none",
   "hermes-skills/shodan-assessment/scripts/threats.py": "assessment: 3 WHOSE IS IT?",
   "webapp/backend/app/abuse_report.py": "none",
+  "webapp/backend/app/alert_ways.py": "assessment: 5 WRITE",
   "webapp/backend/app/asset_trace.py": "none",
   "webapp/backend/app/assistant.py": "none",
+  "webapp/backend/app/assure.py": "assessment: 6 CHECK",
   "webapp/backend/app/attack_digest.py": "none",
   "webapp/backend/app/auth.py": "none",
   "webapp/backend/app/client_truth.py": "none",
+  "webapp/backend/app/cloudwatch.py": "assessment: 6 CHECK",
+  "webapp/backend/app/cmdb.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/crmboard.py": "none",
   "webapp/backend/app/crmgate.py": "none",
   "webapp/backend/app/daily_report.py": "none",
@@ -51,10 +58,13 @@
   "webapp/backend/app/fleet.py": "none",
   "webapp/backend/app/geoip.py": "none",
   "webapp/backend/app/gmail_read.py": "none",
+  "webapp/backend/app/inside.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/ip_reputation.py": "none",
+  "webapp/backend/app/iso27001.py": "assessment: 6 CHECK",
   "webapp/backend/app/llm_guard.py": "none",
   "webapp/backend/app/main.py": "none",
   "webapp/backend/app/perseus_client.py": "none",
+  "webapp/backend/app/redalerts.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/release_notes.py": "none",
   "webapp/backend/app/security_headers.py": "none",
   "webapp/backend/app/settings.py": "none",
@@ -66,6 +76,7 @@
   "webapp/backend/app/siege.py": "none",
   "webapp/backend/app/slow_store.py": "none",
   "webapp/backend/app/spend_watch.py": "none",
+  "webapp/backend/app/steps.py": "none",
   "webapp/backend/app/store.py": "none",
   "webapp/backend/app/taskboard.py": "none",
   "webapp/backend/app/taskgate.py": "none",
@@ -88,7 +99,7 @@
     "We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.",
     "We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait."
    ],
-   "mark": "76ecc5b11e2a"
+   "mark": "8a1ac3818518"
   },
   "assessment: 3 WHOSE IS IT?": {
    "by": "deepseek-v4.1-flash-1214",
@@ -106,16 +117,24 @@
    "mark": "e8624ca52537"
   },
   "assessment: 5 WRITE": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "fc33e722aca3",
-   "lines": [],
-   "mark": "c3ef146d434d"
+   "lines": [
+    "Each finding gets a plain-language risk, what it means, and how to fix it.",
+    "The report is now built in parallel parts, and every finding is checked to be covered.",
+    "For incidents, the response steps come from people, with proven facts shown alongside."
+   ],
+   "mark": "2557bb22ef7f"
   },
   "assessment: 6 CHECK": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "0ff8c4a9d8b5",
-   "lines": [],
-   "mark": "c1a5c38292d5"
+   "lines": [
+    "Each claim is checked against the evidence, and no reader answered, so the cover says NOT AUDITED.",
+    "A different vendor's model reviews every finding and its evidence hosts, and flags ones that look like a third party's.",
+    "Code compares what a model wrote against the evidence before a slide is drawn, and removes sentences the evidence does not support."
+   ],
+   "mark": "3b4c43538ddb"
   },
   "assessment: 7 VERSION 1": {
    "by": "person",

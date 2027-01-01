@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
 
       # TRIVY IS A SUPPLY-CHAIN DEPENDENCY LIKE ANY OTHER, AND IT HAS BEEN COMPROMISED ONCE.
       # Aqua's Trivy was hit in Feb/Mar 2026: a malicious v0.69.4 went to GHCR, ECR Public and
@@ -47,6 +48,23 @@ jobs:
 
       - name: Trivy - IaC misconfig (Dockerfiles, compose; report-only)
         run: trivy config --severity HIGH,CRITICAL --exit-code 0 .
+
+      # The two standard tools of the trade for exactly this folder (1 Jan 2027). On its first run zizmor found 13 places where a typed value became part
+      # of a script, and 16 checkouts that left the token on disk. HIGH stops the merge, the rest is shown.
+      - name: zizmor - our own workflows
+        run: |
+          pip install --quiet zizmor==1.30.1
+          zizmor --offline --no-progress --min-severity medium .github || true
+          zizmor --offline --no-progress --min-severity high .github
+
+      - name: OpenSSF Scorecard - how good is this repository (report-only)
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -sfL -o sc.tgz https://github.com/ossf/scorecard/releases/download/v5.7.0/scorecard_5.7.0_linux_amd64.tar.gz
+          echo "3b08ec0a8681806c3e744ec9210742a502c7d66f06f25523b70f7128738235d3  sc.tgz" | sha256sum -c -
+          tar xzf sc.tgz
+          ./scorecard --local "$GITHUB_WORKSPACE" --format default || true
 
       - name: Hadolint - Dockerfile lint
         uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0

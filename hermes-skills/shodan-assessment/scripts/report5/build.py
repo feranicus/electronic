@@ -15,6 +15,9 @@ import os
 import re as _re
 import sys
 
+import duties
+import places
+
 from . import checks as C
 from . import export as X
 from . import rules as R
@@ -23,15 +26,15 @@ from . import score as S
 VERSION = "r5-1.0"
 
 
-def clock(findings, today):
+def clock(findings, today, cc=""):
     """Section 1 as data: every deadline from today on, with the customer's own count pinned."""
     out = []
     for key, d in sorted(R.DEADLINES.items(), key=lambda kv: kv[1]["date"]):
-        if d["date"] < today:
+        if d["date"] < today or not duties.fits(d["label"], [cc]) or (key == "eu_2030" and cc and cc not in places.EU):
             continue
         n = sum(1 for f in findings if (f.get("deadline") or {}).get("date") == d["date"].isoformat()
                 and f.get("scored", True))
-        out.append({"key": key, "date": d["date"].isoformat(), "label": d["label"], "findings": n})
+        out.append({"key": key, "date": d["date"].isoformat(), "label": d["label"] if not cc or cc in places.EU else d["label"].replace("; EU target", ""), "findings": n})
     return out
 
 
@@ -98,7 +101,7 @@ def transport_grid(services):
     return [{"kind": k, **v} for k, v in sorted(grid.items())]
 
 
-def compliance(findings):
+def compliance(findings, cc=""):
     """Slide 7: each regulation's worst severity among the findings that cite it -> red/amber/green."""
     order = {k: i for i, k in enumerate(R.SEVERITIES)}
     worst = {}
@@ -109,9 +112,10 @@ def compliance(findings):
             if r not in worst or order[f["severity"]] < order[worst[r]]:
                 worst[r] = f["severity"]
     rag = lambda sev: "red" if sev in ("critical", "high") else "amber" if sev == "medium" else "green"
-    return [{"regulation": label, "worst": worst.get(label), "rag": rag(worst.get(label)) if label in worst else "green",
-             "findings": sum(1 for f in findings if label in f["regulation"] and f.get("scored", True))}
-            for label in R.REG.values()]
+    row = lambda name, label: {"regulation": name, "worst": worst.get(label), "rag": rag(worst.get(label)) if label in worst else "green",      # noqa: E731
+                               "findings": sum(1 for f in findings if label in f["regulation"] and f.get("scored", True))}
+    # The laws of THIS country first, then the European ones where they apply, then the worldwide rules (duties.py, one home).
+    return [row(n, R.REG["nis2_h"]) for n in duties.CRYPTO.get(cc, ())] + [row(label, label) for label in R.REG.values() if duties.fits(label, [cc])]
 
 
 def by_check(findings):
@@ -141,6 +145,8 @@ def build(fj, services=None, now=None):
     pills = S.pillars(findings, len(svcs))
     tot = S.total(pills)
     tgt = (fj or {}).get("target") or {}
+    cc = str(((fj or {}).get("identity") or {}).get("seed_country") or tgt.get("country") or "").upper()
+    cc = cc if len(cc) == 2 and places.name(cc) else ""
     return {
         "version": VERSION, "generated": today.isoformat(),
         "title": "Crypto Exposure and Quantum Readiness",
@@ -151,14 +157,15 @@ def build(fj, services=None, now=None):
         "pillars": pills,
         "pillars_not_measured": sorted(k for k, p in pills.items() if not p["measured"]),
         "cover": S.headline(findings, svcs),
-        "findings": findings,
+        "findings": [dict(f, regulation=[r for r in f["regulation"] if duties.fits(r, [cc])]) for f in findings],
         "by_check": by_check(findings),
         "top10": top10(findings),
         "estate": estate(svcs, today),
         "transport_grid": transport_grid(svcs),
-        "compliance": compliance(findings),
+        "compliance": compliance(findings, cc),
+        "law_unknown": bool(cc) and cc not in places.EU and cc not in duties.CRYPTO,
         "effort": S.effort(findings),
-        "clock": clock(findings, today),
+        "clock": clock(findings, today, cc),
         "unknowns": C.unknowns(svcs),
         "not_yet_checked": C.NOT_YET,
         "not_visible": [{"area": a, "question": q} for a, q in R.NOT_VISIBLE],

@@ -39,7 +39,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.environ.get("REPO", "feranicus/electronic")
+from ci_key import REPO  # noqa: E402  one home
 BASE = os.environ.get("SHIP_BASE_BRANCH", "main")
 GATE = os.environ.get("SHIP_GATE_CHECK", "quality-and-secrets")
 
@@ -404,6 +404,61 @@ def _write(path, method, body=None):
     return r.returncode == 0, ((r.stderr or r.stdout) or "").strip()[:200]
 
 
+# ------------------------------------------------------------------------- the owner's yes in a PRIVATE repository
+# 1 Jan 2027. "Required reviewers" of an environment exist in public repositories and in GitHub Enterprise only. In a private repository on
+# the Team or Pro plan GitHub drops the rule WITHOUT A WORD and every merge would go straight to production. So in a private repository the
+# yes is a run of its own: `python ship.py` of an owner starts pipeline.yml with `yes=<image tag>`, and may_release() checks who and what.
+def owners(path=None):
+    """Who may release: the code owners of ship*.py. One home, .github/CODEOWNERS."""
+    with open(path or os.path.join(HERE, ".github", "CODEOWNERS"), encoding="utf-8") as fh:
+        for ln in fh:
+            f = ln.split("#")[0].split()
+            if f and f[0] == "/ship*.py":
+                return [x.lstrip("@").lower() for x in f[1:]]
+    return []
+
+
+def may_release(event, env=None):
+    """-> (go, words). event = the JSON GitHub gives to the job. Unknown is never a yes."""
+    env = env if env is not None else os.environ
+    private = (event.get("repository") or {}).get("private")
+    if private is False:
+        return True, "public repository: the environment 'production' asked the owner"
+    if private is None:
+        return False, "GitHub did not say if this repository is private"
+    inp = event.get("inputs") or {}
+    tag = str(inp.get("yes") or inp.get("tag") or "")
+    who = str(env.get("GITHUB_TRIGGERING_ACTOR") or "").lower()
+    if env.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or not tag:
+        return False, "tested and ready. Production waits for the owner: python ship.py"
+    if env.get("GITHUB_REF") != "refs/heads/%s" % BASE:
+        return False, "a yes counts on %s only" % BASE
+    if who not in owners():
+        return False, "%s may not release. Owners: %s" % (who or "nobody", ", ".join(owners()))
+    if inp.get("tag"):
+        return True, "%s goes back to %s" % (who, tag)
+    sha = str(env.get("GITHUB_SHA") or "")
+    if not re.fullmatch(r"[0-9a-f]{12}", tag) or not sha.startswith(tag):
+        return False, "the yes is for %s, main is at %s: an old yes deploys nothing" % (tag[:12], sha[:12])
+    runs = (_json(["api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=30" % (REPO, PIPELINE, sha)]) or {}).get("workflow_runs") or []
+    for r in runs:
+        jobs = (_json(["api", "repos/%s/actions/runs/%s/jobs?per_page=50" % (REPO, r["id"])]) or {}).get("jobs") or []
+        if any(j.get("name") == "test platform + reboot" and j.get("conclusion") == "success" for j in jobs):
+            return True, "%s said yes, the test platform passed in run %s" % (who, r["id"])
+    return False, "no run of this commit passed the test platform"
+
+
+def say_yes(sha):
+    """The owner's yes for a tested commit of a private repository. -> True when the release run was started"""
+    me = ((_json(["api", "user"]) or {}).get("login") or "").lower()
+    if me not in owners():
+        return False
+    ok, words = _write("repos/%s/actions/workflows/%s/dispatches" % (REPO, PIPELINE), "POST", {"ref": BASE, "inputs": {"yes": sha[:12]}})
+    if not ok:
+        print("  [!] the yes was not accepted: %s" % words)
+    return ok
+
+
 def approve(run_id):
     """Say yes to production for THIS run, when this account is the reviewer. Whoever runs `python ship.py` as the owner
     asked for exactly this commit to go live, and staging has passed at this point. -> True, False (not the reviewer)"""
@@ -431,11 +486,14 @@ def _after_notes(jobs):
 def follow(sha, sleep=time.sleep, now=time.time):
     """Print every stage of the pipeline for one commit until production answers. 0 live, 1 failed, 2 unknown,
     LIVE_NOT_CLEAN."""
-    t0, told, asked, started, queued, watched = now(), {}, False, False, {}, False
+    t0, told, asked, started, queued, watched, said = now(), {}, False, False, {}, False, 0
     print("\n  GitHub now deploys %s. Closing this window stops nothing; `python ship.py` picks it up again." % sha[:7])
     while now() - t0 < FOLLOW_S:
         runs = (_json(["api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=5" % (REPO, PIPELINE, sha)]) or {}).get("workflow_runs")
         run = (runs or [None])[0]
+        if said and run and run["id"] == said:              # the release run is not listed yet
+            sleep(10)
+            continue
         stale = run and run["status"] == "completed" and run["conclusion"] != "success" and not watched
         if (runs == [] and now() - t0 > 90 or stale) and not started:
             # Nothing ran for this commit, or it failed before: one new run, once.
@@ -462,6 +520,19 @@ def follow(sha, sleep=time.sleep, now=time.time):
             asked = True
             print("  production: %s" % ("approved" if approve(run["id"]) else "waits for the owner's approval: %s" % run["html_url"]))
         if run["status"] == "completed":
+            if run["conclusion"] == "success" and not any(j["name"].startswith("production") and j.get("conclusion") == "success" for j in jobs) \
+                    and (_json(["api", "repos/%s" % REPO]) or {}).get("private") is True:
+                # Private repository: this run tested, the release is a run of its own (may_release).
+                if said:
+                    print("\n  [X] the release run ended without a deploy: %s" % run["html_url"])
+                    return 1
+                if not say_yes(sha):
+                    print("\n  READY, not live. %s is tested. An owner (%s) runs python ship.py." % (sha[:7], ", ".join(owners())))
+                    return 0
+                print("  production: the owner said yes, the release starts")
+                said, told, queued = run["id"], {}, {}
+                sleep(20)
+                continue
             if run["conclusion"] == "success":
                 print("\n  LIVE. %s is on production, checked there, and the aftercare is done (%dm)." % (sha[:7], (now() - t0) // 60))
                 for note in _after_notes(jobs):
@@ -534,17 +605,19 @@ def governance():
     envs = {e["name"]: e for e in (_json(["api", "repos/%s/environments" % REPO]) or {}).get("environments") or []}
     only_main = {"protected_branches": True, "custom_branch_policies": False}
     me = _json(["api", "user"]) or {}
+    private = (_json(["api", "repos/%s" % REPO]) or {}).get("private")
+    print("  repository: %s, %s" % (REPO, "private, the owner's yes is a run of its own" if private else "PUBLIC: everybody can read the code" if private is False else "private or public could not be read"))
     for name in ("production", ci_key.ENV):
         have = envs.get(name) or {}
         reviewers = [{"type": r["type"], "id": r["reviewer"]["id"]} for rule in have.get("protection_rules") or []
                      if rule.get("type") == "required_reviewers" for r in rule.get("reviewers") or []]
-        if name == "production" and not reviewers and me.get("id"):
+        if name == "production" and not private and not reviewers and me.get("id"):
             reviewers = [{"type": "User", "id": me["id"]}]
             have = {}
         if have.get("deployment_branch_policy") != only_main:
             put("%s: only from main%s" % (name, ", after the owner's yes" if reviewers else ""),
                 "repos/%s/environments/%s" % (REPO, name), "PUT",
-                {"deployment_branch_policy": only_main, "reviewers": reviewers or None})
+                {"deployment_branch_policy": only_main, "reviewers": (reviewers or None) if not private else None})
     have = ci_key.secret_names(env=ci_key.ENV) or set()
     if ci_key.SECRET not in have:
         # Proven on both servers before it is written: nobody can read it back afterwards.
@@ -583,6 +656,53 @@ def isolate_keys():
     return gone
 
 
+# ------------------------------------------------------------------------- from public to private
+def go_private(ask=input):
+    """python ship.py --go-private. Looks first, changes the visibility only after a typed yes, then applies the rules again."""
+    r = _json(["api", "repos/%s" % REPO]) or {}
+    if "private" not in r:
+        print("  [X] %s could not be read. gh auth login first" % REPO)
+        return 2
+    if r["private"]:
+        print("  %s is private already" % REPO)
+        governance()
+        return 0
+    if not (r.get("permissions") or {}).get("admin"):
+        print("  [X] only an owner can do this")
+        return 2
+    kind = (r.get("owner") or {}).get("type")
+    plan = ((_json(["api", "orgs/%s" % r["owner"]["login"]]) if kind == "Organization" else _json(["api", "user"])) or {}).get("plan") or {}
+    name = str(plan.get("name") or "").lower()
+    print("  owner %s (%s), plan: %s" % (r["owner"]["login"], kind, name or "could not be read"))
+    if name in ("", "free"):
+        print("  [X] On the free plan a private repository loses branch protection, code owners and the locked server key. Buy the plan first:\n"
+              "      company:  https://github.com/organizations/plan   GitHub Team\n      person:   https://github.com/settings/billing/plans   GitHub Pro")
+        return 2
+    forks = _json(["api", "repos/%s/forks?per_page=100" % REPO])
+    print("  copies by other people (forks): %s. A copy stays public, also afterwards" % ("could not be read" if forks is None else len(forks)))
+    busy = (_json(["api", "repos/%s/actions/workflows/%s/runs?per_page=5" % (REPO, PIPELINE)]) or {}).get("workflow_runs")
+    if busy is None or any(x.get("status") != "completed" for x in busy):
+        print("  [X] a release is running, or that could not be read. Again when it is finished")
+        return 2
+    print("  What changes: the code is no longer public. CodeQL and the signature of GitHub end (not part of the plan), our own checks stay.\n"
+          "  The owner's yes moves into the pipeline. Minutes of GitHub's machines are counted from now on.")
+    if ask("  Type PRIVATE to go on: ").strip() != "PRIVATE":
+        print("  nothing changed")
+        return 1
+    ok, words = _write("repos/%s" % REPO, "PATCH", {"private": True})
+    now_ = (_json(["api", "repos/%s" % REPO]) or {}).get("private")
+    if not ok or now_ is not True:
+        print("  [X] not changed: %s" % (words if not ok else "GitHub still says public"))
+        return 2
+    print("  [ok] private, read back from GitHub")
+    governance()
+    who = r["owner"]["login"]
+    base = "https://github.com/%s/%s/packages" % (("orgs" if kind == "Organization" else "users"), who)
+    print("  ONE THING BY HAND: the finished images hold our code too, and GitHub has no command for them. Open %s,\n"
+          "  for colt-web, colttechbot and cassandra: Package settings, Change visibility, Private. The servers sign in with a key already." % base)
+    return 0
+
+
 def add_developer(login):
     """Invite one developer, then apply the rules again: from two people on a change needs a review."""
     if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login or ""):
@@ -605,7 +725,18 @@ def main():
     ap = argparse.ArgumentParser(description="open a gated PR to %s and merge it when green" % BASE)
     ap.add_argument("-m", "--message", default="ship: update")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--may-release", action="store_true", help="(pipeline) is this run allowed to touch production?")
     a = ap.parse_args()
+    if a.may_release:
+        try:
+            with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
+                go, words = may_release(json.load(fh))
+        except (OSError, KeyError, ValueError) as e:
+            go, words = False, "the event could not be read: %s" % type(e).__name__
+        print("  %s: %s" % ("GO" if go else "NOT YET", words))
+        with open(os.environ.get("GITHUB_OUTPUT") or os.devnull, "a", encoding="utf-8") as fh:
+            fh.write("go=%s\n" % ("true" if go else "false"))
+        return 0
     ok, info = run(a.message, dry=a.dry_run)
     if not ok:
         print("\n[X] %s" % info.get("error", "the PR flow did not complete"))

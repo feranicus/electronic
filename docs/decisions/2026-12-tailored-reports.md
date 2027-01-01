@@ -43,3 +43,30 @@ for the lawyer, not an invented time.
 **The scan that called a silent registry "CRITICAL".** Trivy fetched the image twice by itself; the second time the registry said "manifest unknown". Now one `docker pull` with six tries, then two looks at the local copy, and three different endings: clean, flaw, could not run.
 
 **Not seen live:** GDELT refused our address all evening (429), so its form is tested with written examples only.
+
+## 1 January 2027: read in the customer's language
+
+Both decks of one real run were read line by line on the live site. Found and repaired: the Quantum deck was translated only in its severities (`cut()` shortened a sentence before the dictionary saw it, and 130 sentences were in no dictionary);
+it named NIS2, DORA and GDPR to a company in Africa; "anfitrião" for a server; "You publish no numbers" when we had only not searched yet. Now: translate, then cut; `duties.fits()` decides which law may stand on a finding, by the country of the
+report and of the server; `duties.CRYPTO` holds the local rules; no country law known = one sentence that says so. `tests/test_next_ways.py` fails when an English sentence is left in pt, de or ru.
+
+## The clouds of a prospect (1 Jan 2027)
+
+**Why.** A report said nothing about AWS, Azure, Google Cloud or the new AI clouds. An address in Frankfurt was "Amazon", and nobody learned that it is a load balancer
+of region eu-central-1, or that an old test name leads to an Azure service that was deleted.
+
+**How (`clouds.py`).** Only names and addresses the run knows already. 1. the alias of a public name ends in a provider's own domain. 2. the provider's own published
+address list (AWS, Azure, Google, Oracle), which carries the region. 3. the network number, from IPtoASN (PDDL 1.0). Ten AI clouds (`NEO`), three large, six others. The first name OUTSIDE
+the company decides: `help.acme -> acme.helpdesk -> cloudfront` is the helpdesk's cloud and is shown as "through a supplier". AS8075 and AS15169 are left out, they carry Microsoft 365 and Google
+search. A region without a known country shows its code only.
+
+**Dead names.** `names.read` threw away the aliases of a name that "does not exist", and exactly there they matter. HIGH only when two public resolvers agree, the service is one whose
+name others can order (Microsoft's table, Elastic Beanstalk), no `asuid` record ties it to one customer and the name has no random part. Otherwise LOW. Nobody tries to take a name, and the text says "may".
+
+**Once a day.** `clouds.renew()` loads the lists (a silent or half list leaves yesterday's copy). `app/cloudwatch.py` asks two public resolvers where the cloud names of each company from the
+last 90 days lead: gone, moved. The owner of a report gets a letter only when he switched the weekly letter on, otherwise it goes to our own address. A company under attack is left alone.
+
+**Not used.** RIPEstat for the AI clouds' networks: its terms (article 3.3) forbid commercial use without written permission. `asn_sources.py` and the recon still use it: board, way C2.
+Bucket names are never guessed or opened.
+
+**On the way.** `countryName()` in the findings deck stood above its own constant, so a slide drawn before the country pages printed "DE" and not "Germany", silently. Moved up. `tests/test_clouds.py`

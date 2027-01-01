@@ -779,6 +779,35 @@ fi
 fi
 
 M=$(free -m | awk '/Mem:/{print $7}')
+# EVERYTHING THAT RUNS BY A CLOCK, NOW, WITH A LOG AS BIG AS PRODUCTION'S (1 Jan 2027). The shield's review runs every 6 hours and
+# loaded the whole log. This box had a small log and was looked at for minutes, so it was green for 5 months. Here the log is made
+# 400 MB and the jobs run at once; what counts is how much memory they take.
+BL=$(docker exec -i "$C" python3 - 2>&1 <<'BIGLOG' | tail -1
+import json, os, resource, sys, tempfile, time
+p = os.path.join(tempfile.gettempdir(), "biglog.log")
+try:
+    row = json.dumps({"evt": "http", "ts": time.time(), "ip": "198.51.100.7", "path": "/x", "status": 404, "ua": "gate " * 30}) + "\n"
+    with open(p, "w") as fh:
+        for _ in range(400 * 2**20 // (len(row) * 1000)):
+            fh.write(row * 1000)
+    os.environ["EVENTS_LOG"] = p
+    from app import shield_panel
+    was = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    ev = shield_panel._evidence()
+    took = (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - was) // 1024
+    good = took < 100 and ev.get("http_events_scanned", 0) > 1000
+    print("%s the shield review read %d lines of a %d MB log and took %d MB of memory (limit 100)" % ("OK" if good else "BAD", ev.get("http_events_scanned", 0), os.path.getsize(p) >> 20, took))
+except Exception as e:
+    print("BAD %s: %s" % (type(e).__name__, str(e)[:200]))
+finally:
+    if os.path.exists(p):
+        os.remove(p)
+BIGLOG
+)
+case "$BL" in OK*) chk big_log_memory yes "${BL#OK }" ;; *) chk big_log_memory no "${BL:-no answer}" ;; esac
+LIM=$(docker inspect -f '{{.HostConfig.Memory}}' "$C" 2>/dev/null)
+[ "${LIM:-0}" -gt 0 ] 2>/dev/null && chk memory_wall yes "$C may take $((LIM / 1048576)) MB at most" || chk memory_wall no "$C has no memory limit and can take the whole server"
+
 [ "${M:-0}" -gt 300 ] && chk memory yes "${M}MB available" || chk memory no "only ${M}MB available"
 D=$(df --output=pcent / | tail -1 | tr -dc '0-9')
 [ "${D:-100}" -lt 90 ] && chk disk yes "${D}% used" || chk disk no "${D}% used"
@@ -1246,6 +1275,17 @@ else
     head -30 /tmp/osup.lst | sed 's/^/PKG /'
   fi
 fi
+# THE KERNEL OF THE NEXT LTS (1 Jan 2027). All 401 CRITICAL and HIGH lines of the SBOM stand on one package, kernel 6.8 of 24.04. Ubuntu gives 24.04 the
+# kernel 7.0 of 26.04 as "hwe". The twin takes it first. patchwatch lets production follow after two good days here.
+. /etc/os-release
+if [ "$VERSION_ID" = 24.04 ] && [ ! -f /opt/stagegate/keep_kernel ] && ! dpkg -l 'linux-image-*-hwe-24.04' 2>/dev/null | grep -q '^ii'; then
+  KL=linux-image-virtual-hwe-24.04; apt-cache show $KL >/dev/null 2>&1 || KL=linux-image-generic-hwe-24.04
+  if apt-get -s $A install $KL 2>/dev/null | grep -q '^Remv '; then echo "KERNELLINE refused: apt would remove packages"
+  else
+    touch /opt/stagegate/os_unproven
+    apt-get $A install $KL >/tmp/oskern.log 2>&1; echo "KERNELLINE $KL rc $?"
+  fi
+fi
 [ -f /run/reboot-required ] && touch /opt/stagegate/os_unproven
 [ -f /opt/stagegate/os_unproven ] && echo UNPROVEN
 echo '#### OSUPDATE_END'
@@ -1269,6 +1309,8 @@ def update_os(say):
             say("system updates installed on the test platform first: %s package(s), apt rc %s" % (ln.split()[1], ln.split()[3]))
         elif ln.startswith("PKG "):
             say("   " + ln[4:])
+        elif ln.startswith("KERNELLINE "):
+            say("kernel of the next LTS, on the test platform first: %s" % ln[11:])
     return "UNPROVEN" in out.splitlines()
 
 

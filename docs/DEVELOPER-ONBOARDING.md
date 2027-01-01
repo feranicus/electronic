@@ -15,7 +15,7 @@ You will not be given the production SSH key, the droplet environment files, the
 password, the Shodan key, the DigitalOcean model key, or the Spaces credentials. This is not about
 trust. Those secrets exist in exactly two places, encrypted GitHub Actions secrets and the
 droplets' own `chmod 600` env files, and every additional copy is another place one can leak from.
-The repository is public, so that discipline is load bearing.
+The repository was public until January 2027, so that discipline is load bearing.
 
 You do not need any of them, because you never deploy from your machine. CI deploys. Your job
 finishes when a pull request goes green and merges, and the merge is what triggers the deploy.

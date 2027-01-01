@@ -317,6 +317,93 @@ def do_token():
     return next((ln.split("=", 1)[1].strip() for ln in out.splitlines() if ln.startswith("DO_API_TOKEN=")), "")
 
 
+def cmdb_out(cfg):
+    """The two halves of the CMDB into the web app's own volume, where app/cmdb.py puts them together (cmdb.py beside this file)."""
+    import cmdb
+    sent = {}
+    for name, data in (("code.json", json_file(os.path.join(HERE, "code.json"))), ("live.json", cmdb.live_facts(sys.modules[__name__], cfg))):
+        if not data:
+            continue
+        p = subprocess.run(["docker", "exec", "-i", "colt-web", "python3", "-c", PUT, name], input=json.dumps(data).encode(), capture_output=True, timeout=60)
+        sent[name.split(".")[0]] = int(p.returncode == 0)
+    return sent
+
+
+# Written only when it is new: the time of code.json says when a release came.
+PUT = ("import os,sys;d='/data/cmdb';os.makedirs(d,exist_ok=True);p=os.path.join(d,sys.argv[1]);b=sys.stdin.buffer.read()\n"
+       "if not os.path.exists(p) or open(p,'rb').read()!=b:\n open(p+'.tmp','wb').write(b);os.replace(p+'.tmp',p)")
+
+
+# ------------------------------------------------------------------------------------------- memory: the warning BEFORE
+# 26 to 31 Dec 2026 the memory jumped by about 1 GB in half a minute, several times a day, and once 175 MB were left. Prometheus
+# had every jump, nobody was told, and on 1 Jan 2027 the next one took the server down. A look every 5 minutes does not see a
+# jump of 30 seconds, so this asks Prometheus, which looks every 30 seconds.
+MEM_TOLD = os.path.join(HERE, "memory_told.json")
+JUMP_MB, FLOOR_MB, GROW_MB, QUIET_S = 450, 400, 250, 6 * 3600
+
+
+def prom(url, expr):
+    """-> [(labels, number)] or None when Prometheus did not answer."""
+    from urllib.parse import quote
+    code, text = http(url + "/api/v1/query?query=" + quote(expr), timeout=20)
+    try:
+        return [(r["metric"], float(r["value"][1])) for r in json.loads(text)["data"]["result"]] if code == 200 else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def memory_facts(url):
+    use = "(container_memory_rss{name!=''}+container_memory_swap{name!=''})"
+    got = {"jump": prom(url, "max_over_time((node_memory_AnonPages_bytes - node_memory_AnonPages_bytes offset 1m)[6m:30s])/1048576"),
+           "least": prom(url, "min_over_time(node_memory_MemAvailable_bytes[6m])/1048576"),
+           "swap": prom(url, "node_memory_SwapFree_bytes/1048576"),
+           "grew": prom(url, "topk(1, max_over_time(%s[6m:30s]) - min_over_time(%s[6m:30s]))/1048576" % (use, use))}
+    out = {k: round(got[k][0][1]) for k in ("jump", "least", "swap") if got[k]}
+    if got["grew"]:
+        out.update(who=got["grew"][0][0].get("name", "?"), grew=round(got["grew"][0][1]))
+    return out
+
+
+def memory_alarm(f, told, now):
+    """-> (kind, words) or ("", ""). Pure. One kind speaks once in 6 hours: a warning that comes all day is not read."""
+    if "least" in f and f["least"] < FLOOR_MB:
+        kind, words = "floor", "Only %d MB of memory were left on the production server." % f["least"]
+    elif f.get("jump", 0) >= JUMP_MB:
+        kind, words = "jump", "The memory of the production server jumped by %d MB in one minute. It did not fall over this time." % f["jump"]
+    else:
+        return "", ""
+    if now - float(told.get(kind) or 0) < QUIET_S:
+        return "", ""
+    if f.get("grew", 0) >= GROW_MB:
+        words += " It was %s: plus %d MB." % (f["who"], f["grew"])
+    return kind, "MEMORY WARNING\n%s\nFree swap: %s MB. Look at Grafana, board 2 and 3, now: the next jump can stop all sites." % (words, f.get("swap", "?"))
+
+
+def tell_him(text):
+    """Through colt-web, the one home of the bot's key. The text goes over stdin."""
+    try:
+        p = subprocess.run(["docker", "exec", "-i", "colt-web", "python3", "-c", "import sys; from app import notify; sys.exit(0 if notify.telegram(sys.stdin.read()) else 1)"],
+                           input=text.encode(), capture_output=True, timeout=60)
+        return p.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def memory():
+    name, url = container_url("prometheus", 9090)
+    f = memory_facts(url) if url else {}
+    if "least" not in f:
+        raise RuntimeError("Prometheus did not answer")
+    told = json_file(MEM_TOLD)
+    kind, words = memory_alarm(f, told, time.time())
+    if kind and tell_him(words):                     # written down only when it arrived
+        told[kind] = time.time()
+        with open(MEM_TOLD + ".new", "w") as fh:
+            json.dump(told, fh)
+        os.replace(MEM_TOLD + ".new", MEM_TOLD)
+    return dict(f, alarm=kind)
+
+
 def collect():
     cfg, rows = json_file(CONFIG), []
 
@@ -329,12 +416,14 @@ def collect():
             rows.append(("blind", {"sensor": evt, "why": "%s: %s" % (type(e).__name__, str(e)[:150])}))
     take("host", host)
     take("container", containers)
+    take("memory", memory)
     take("site", lambda: sites(cfg))
     take("backup", backups)
     take("security", security)
     take("droplet", lambda: droplets(do_token()))
     if not os.path.exists(HOURLY) or time.time() - os.path.getmtime(HOURLY) > 3500:
         take("disk_use", disk_use)
+        take("cmdb", lambda: cmdb_out(cfg))
         open(HOURLY, "w").close()
     name, loki = container_url("loki", 3100)
     err = push(loki, rows) if loki else "no Loki container found"

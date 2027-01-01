@@ -49,6 +49,16 @@ const SIZES = PACK.sizes || {};          // explicit fontSize overrides for disp
 const MISSES = new Map();
 
 /* ---------------------------------------------------------------- text lookup */
+// " (3 hosts)" in the language of the pack. The plural rule is the one of i18n.py: a pack with "few" is Slavic.
+function counted(t) {
+  return String(t || "").replace(/(\d+) (hosts?|names?)/, (all, n, kind) => {
+    const f = (PACK.counts || {})[/^host/.test(kind) ? "hosts" : "names"];
+    if (!f) return all;
+    const k = Number(n), a = k % 10, b = k % 100;
+    const form = f.few ? (a === 1 && b !== 11 ? f.one : a >= 2 && a <= 4 && !(b >= 12 && b <= 14) ? f.few : f.other) : k === 1 ? f.one : f.other;
+    return (form || f.other).replace("%d", n);
+  });
+}
 function T(s) {
   if (typeof s !== "string" || !s.trim()) return s;
   // STRIP BEFORE THE ENGLISH EARLY-RETURN, not after. T() is the single funnel every string takes
@@ -71,7 +81,7 @@ function T(s) {
 
   // "Exposed SNMP management service - Cisco (3 hosts)": the first part is in the dictionary, the rest is a name and a number.
   const part = core.match(/^(.+?)((?: \u2014 [^(]+?)?)((?: \(\d+ (?:hosts?|names?)\))?)$/);
-  if (part && (part[2] || part[3]) && STRINGS[part[1]] !== undefined) return lead + STRINGS[part[1]] + part[2] + part[3] + tail;
+  if (part && (part[2] || part[3]) && STRINGS[part[1]] !== undefined) return lead + STRINGS[part[1]] + part[2] + counted(part[3]) + tail;
 
   for (const [re, rep] of PATTERNS) {
     if (re.test(core)) return lead + core.replace(re, rep) + tail;
