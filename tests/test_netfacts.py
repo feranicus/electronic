@@ -59,7 +59,7 @@ def silent(url, **k):
 
 def test_ripestat_is_asked_first_and_the_second_road_helps_when_it_is_silent(net, monkeypatch):
     import shodan_recon as R
-    monkeypatch.setattr(R, "_get_json", lambda url, **k: {"data": {"asns": [{"asn": 7, "holder": "From RIPEstat"}], "resource": "8.8.0.0/16", "holder": "From RIPEstat", "prefixes": [{"prefix": "8.8.0.0/16"}]}} if "stat.ripe.net" in url else silent(url))
+    monkeypatch.setattr(R, "_get_json", lambda url, **k: {"data": {"asns": [{"asn": 7, "holder": "From RIPEstat"}], "resource": "8.8.0.0/16", "holder": "From RIPEstat", "prefixes": [{"prefix": "8.8.0.0/16"}]}} if url.startswith("https://stat.ripe.net/") else silent(url))
     assert R._ip_to_asn("8.8.1.77") == ("AS7", "8.8.0.0/16", "From RIPEstat") and R._ripe_prefixes("AS64500") == ["8.8.0.0/16"] and R._ripe_holder("AS64500") == "From RIPEstat"
     monkeypatch.setattr(R, "_get_json", silent)
     assert R._ip_to_asn("8.8.1.77") == ("AS64500", "8.8.0.0/22", "ACME-NET - Acme Example Ltd")

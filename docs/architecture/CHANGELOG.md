@@ -2,6 +2,18 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v026 - 2027-01-01 14:01 UTC (git `7a50e14`)
+
+Files: [`versions/v026_2027-01-01/`](versions/v026_2027-01-01/HERKOS_ARCHITECTURE.md)
+
+Compared with v025_2027-01-01.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 151 | 152 |
+
 ## v025 - 2027-01-01 13:42 UTC (git `1802b78`)
 
 Files: [`versions/v025_2027-01-01/`](versions/v025_2027-01-01/HERKOS_ARCHITECTURE.md)

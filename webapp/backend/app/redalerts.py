@@ -98,6 +98,11 @@ def _when(x, now):
     return min(t, now)                                       # a date in the future would stand on top for ever
 
 
+def _link(s):
+    """One web address and nothing else. No pattern: a long text from outside must not cost time."""
+    return s.startswith(("http://", "https://")) and not any(c.isspace() or c in "\"'<>" for c in s)
+
+
 def read_feed(raw, now):
     """RSS or Atom -> [{title, about, url, day}]. A file that brings its own entities is refused. PURE"""
     import xml.etree.ElementTree as ET
@@ -117,7 +122,7 @@ def read_feed(raw, now):
                 d[k] = c.text
         url = str(d.get("link") or "").strip().split("?utm")[0]
         title = _plain(d.get("title"), 220)
-        if title and re.match(r"https?://[^\s\"'<>]+$", url):
+        if title and _link(url):
             out.append({"title": title, "about": _plain(d.get("description") or d.get("summary"), 500), "url": url, "day": _when(d.get("pubDate") or d.get("published") or d.get("updated"), now)})
     return out
 
@@ -582,7 +587,7 @@ def build_router(view, work_, runs=lambda u: [], folder=lambda u, j: ""):
         """A link or a headline from anywhere. The link is never opened by us: it goes to the web search as a hint."""
         house(user)
         what, s = " ".join(q.what.split())[:400], _db()
-        m = re.match(r"https?://[^\s\"'<>]+$", what)
+        m = _link(what)
         if len(what) < 8:
             raise HTTPException(status_code=400, detail="Paste a link or a headline.")
         link = what.split("?")[0] if m else ""

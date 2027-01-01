@@ -228,6 +228,11 @@ def _home():
     return p
 
 
+def _place(i):
+    """The folder of one result, or None. The name comes from our own list of folders, never from the address the browser asked for."""
+    return next((os.path.join(_home(), n) for n in os.listdir(_home()) if n == i and re.fullmatch(r"[0-9a-f]{16}", n)), None)
+
+
 def every():
     out = []
     for n in os.listdir(_home()):
@@ -387,19 +392,20 @@ def build_router(view, admin, log=lambda **k: None):
     @r.get("/{i}/report")
     def report(i: str, user=Depends(view)):
         house(user)
-        p = os.path.join(_home(), i, "report.html")
-        if not re.fullmatch(r"[0-9a-f]{16}", i) or not os.path.exists(p):
+        p = _place(i)
+        if not p or not os.path.exists(os.path.join(p, "report.html")):
             raise HTTPException(status_code=404, detail="not found")
-        with open(p, encoding="utf-8") as fh:
+        with open(os.path.join(p, "report.html"), encoding="utf-8") as fh:
             return HTMLResponse(fh.read(), headers={"Cache-Control": "no-store"})
 
     @r.post("/{i}/delete")
     def delete(i: str, user=Depends(view)):
         house(user)
-        if not re.fullmatch(r"[0-9a-f]{16}", i) or not os.path.isdir(os.path.join(_home(), i)):
+        p = _place(i)
+        if not p:
             raise HTTPException(status_code=404, detail="not found")
         import shutil
-        shutil.rmtree(os.path.join(_home(), i))
+        shutil.rmtree(p)
         log(evt="cloud_inside_deleted", user=user)
         return {"ok": True}
     return r

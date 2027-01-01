@@ -156,7 +156,7 @@ def test_our_own_code_is_read_and_the_road_is_wired():
     import import_dashboard as I
     c = I.code_half(now=NOW)
     assert len(c["packages"]) > 25 and {"pypi", "npm"} == {p["kind"] for p in c["packages"]} and all(p["version"] for p in c["packages"] if p["kind"] == "pypi")
-    assert {"pipeline.yml", "ci.yml"} <= {w["name"] for w in c["workflows"]} and c["models"] and "herkos.net" in {s["name"] for s in c["sites"]} and {"patchwatch", "estate"} <= {t["name"] for t in c["timers"]}
+    assert {"pipeline.yml", "ci.yml"} <= {w["name"] for w in c["workflows"]} and c["models"] and {"herkos.net"} <= {s["name"] for s in c["sites"]} and {"patchwatch", "estate"} <= {t["name"] for t in c["timers"]}
     s = I.script()
     assert "/opt/estate/cmdb.py" in s and "/opt/estate/code.json" in s
     read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()                     # noqa: E731
