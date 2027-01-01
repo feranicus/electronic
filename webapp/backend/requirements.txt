@@ -60,6 +60,9 @@ langgraph==1.2.25
 # Names that look like a company's own (app/sentinel.py). Apache 2.0, pure Python, no dependency of its own.
 dnstwist==20250130
 
+# Questions to the spam lists (app/dnsq.py): they answer only when asked at their own servers. ISC licence, pure Python, no dependency.
+dnspython==2.8.0
+
 # THE INSTALLER ITSELF, pinned like everything else (22 Dec 2026, estate CVE watch). python:3.12-slim
 # bundles pip 25.0.1 and `docker build --pull` does not move it, so every image carried four MEDIUM
 # pip advisories (CVE-2025-8869, CVE-2026-13346, CVE-2026-3219, CVE-2026-6357; PyPI also lists

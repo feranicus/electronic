@@ -5,13 +5,15 @@ nothing twice. Without LangGraph the same steps run in a loop: the order and the
 """
 
 
-def run(steps, s, save=lambda s: None):
-    """steps = [(name, fn)], s["did"] = the names that are finished. -> s"""
+def run(steps, s, save=lambda s: None, log=None):
+    """steps = [(name, fn)], s["did"] = the names that are finished, log = a joblog.Job that shows each step. -> s"""
     s.setdefault("did", [])
 
     def do(name, fn):
         if name not in s["did"]:
             s["step"] = name
+            if log:
+                log.step(name)
             save(s)
             fn(s)
             s["did"].append(name)

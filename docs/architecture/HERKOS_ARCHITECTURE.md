@@ -729,25 +729,25 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2027-01-01 14:01 UTC from git `7a50e14` (2027-01-01) by `docs/architecture/archgen.py`. Version v026: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2027-01-01 20:00 UTC from git `f79af6c` (2027-01-01) by `docs/architecture/archgen.py`. Version v027: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
 | Model chain | `deepseek-v4.1-flash-1214` -> `openai-gpt-oss-120b` -> `mistral-3-14B` -> `kimi-k2.6` | `enrich._FALLBACKS` |
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
-| HTTP routes | 157 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6, inside.py 5, assure.py 3) | route decorators in `webapp/backend/app` |
+| HTTP routes | 166 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) | route decorators in `webapp/backend/app` |
 | Admin routes | 14 | `/api/admin/*` in `main.py` |
-| Backend modules | 53, and the packages campaign, deep | `webapp/backend/app` |
+| Backend modules | 57, and the packages campaign, deep | `webapp/backend/app` |
 | The judge | `typesafe-jev-1.13.0` | `jev.py` |
 | Deep pass | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day | `app/deep` |
-| UI pages | 26: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
+| UI pages | 27: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, Mail, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
 | Engine modules | 68 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 54 | `ship.ENGINE_FILES` |
-| Test files | 152 | `tests/test_*.py` |
+| Test files | 154 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -756,7 +756,7 @@ releases. No firewall changes, ever.
 | Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
 | Go programs rebuilt by us | alloy, caddy, cadvisor, grafana-loki-plugin, grafana-prometheus-plugin, loki, node-exporter, prometheus, tailscale, trivy | `deploy/critfix/agent.py` `REBUILDS` |
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; estate-storage *-*-* 02:20:00; import_dashboard *:0/5; joplin-nightly *-*-* 02:50:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
-| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --sign --storage --test --web | `ship.py` argparse |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --sign --spamhaus-key --storage --test --web | `ship.py` argparse |
 | Running on production | 21 images, 9304 SBOM components, measured 2026-12-23: colt-assessbot, colt-cassandra, colt-promtail, colt-web, crm-app, crm-garage, crm-postgres, crm-worker, crm-ws, ever-jobs, jhw-web, joplin-db, polara-promtail, s4biz-promtail, s4biz-web, tasks-kaneo, tasks-postgres, videodead-caddy-1, videodead-cadvisor-1, videodead-grafana-1, videodead-loki-1, videodead-node-exporter-1, videodead-prometheus-1, videodead-promtail-1, videodead-redis-1 | last CVE-watch scan |
 | Staging gate | n/a | last OK release log |
 | CVE watch | CVE watch 2026-12-23_165444 - ACTION | `security-reports/latest.md` |
@@ -772,6 +772,15 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2027-01-01** (after `f79af6c`)
+
+- The architecture now includes a DNS query module that asks the name system through the local resolver or directly to a zone's servers.
+- A new job log module keeps live logs, progress bars and time estimates for long jobs in two small disk files.
+- A new mail lists module holds what people wrote about mail lists as of 1 Jan 2027 and marks off lists as not asked.
+- A new mailrep module checks whether company mail arrives and whether its servers or domain are on a list.
+- The web application has a new Mail page that calls the server with getJSON and postJSON.
+- The web application now uses the dnspython library, version 2.8.0.
 
 **2027-01-01** (after `1802b78`)
 
@@ -856,7 +865,7 @@ releases. No firewall changes, ever.
 
 Found by code at each release. The sentence comes from DeepSeek and is checked by code, or it is the part's own first sentence.
 
-**APPLICATION (webapp/backend/app): 55**
+**APPLICATION (webapp/backend/app): 59**
 
 | Part | What it does |
 |---|---|
@@ -881,6 +890,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `dealreg.py` | Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written. |
 | `dealreg_panel.py` | Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides. |
 | `deep/` **new 2026-12-30** | Takes a second, long look at a company after the first result is on the page, with research, graph and runner. |
+| `dnsq.py` **new 2027-01-01** | Asks the name system questions, either through this machine's resolver or straight to one zone's servers, and returns values, [], or None. |
 | `extras.py` **new 2026-12-31** | It provides the cost with the customer's own answers, the weekly letter, and the bait, and works with losses.py and the touch token. |
 | `fleet.py` | Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence. |
 | `geoip.py` | Looks up visitor country from a lazily fetched DB-IP Lite database in /data, refreshed monthly, credited on the /privacy page. |
@@ -888,8 +898,11 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `inside.py` **new 2027-01-01** | It reads what stands in a cloud account from a Prowler file or our own DigitalOcean account, drops raw settings, compares with the last look and explains. |
 | `ip_reputation.py` | Classifies an address as residential, hoster, VPN, bulletproof, cloud or scanner, with offline classify(ip) and network-calling enrich(ip) used only by the daily digest and abuse-report drafter. |
 | `iso27001.py` **new 2027-01-01** | It holds the 93 controls of ISO/IEC 27001:2022 Annex A and the papers an auditor asks for, with names in our own words. |
+| `joblog.py` **new 2027-01-01** | Keeps a live log, progress bar and time estimate for each long job in two small disk files, and works with components/JobLog.jsx. |
 | `leaks.py` **new 2026-12-30** | Compares customer and supplier names against RansomLook, Have I Been Pwned and CERT Polska lists loaded daily, with a person confirming each hit before any action. |
 | `llm_guard.py` | Marks untrusted text as data before it enters a prompt and checks model answers before anything acts on them, imported everywhere as one shared library. |
+| `mail_lists.py` **new 2027-01-01** | Holds what people wrote about the mail lists, read at the lists on 1 Jan 2027, and names a list that is off as not asked. |
+| `mailrep.py` **new 2027-01-01** | Checks whether the company's mail arrives and whether its servers or domain are on a list, using mail_lists.py and joblog.py. |
 | `main.py` | FastAPI backend for Cybergod.ai that handles zero-trust login, streams assessment events, serves decks and the SPA, and runs the cassandra assistant. |
 | `mom_tasks.py` **new 2026-12-22** | Creates Kaneo tasks from MOM action items once each, using the Kaneo API and a ledger file to avoid duplicates. |
 | `notify.py` | Sends alerts to humans through the Gmail API and the Telegram bot token, and never raises an error. |
@@ -916,7 +929,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `threat_intel.py` | Turns raw evt=http and security_alert lines into an attacker-centric daily digest, using a deterministic MITRE ATT&CK lookup table instead of an LLM. |
 | `visitors.py` | Emails and Telegrams when a real person opens the site, and returns 404 to bots on the website while exempting /api/* and /.well-known/*. |
 
-**PAGES (webapp/frontend/src/pages): 26**
+**PAGES (webapp/frontend/src/pages): 27**
 
 | Part | What it does |
 |---|---|
@@ -939,6 +952,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Inside` **new 2027-01-01** | Page of the web application that calls getJSON and postJSON on the server. |
 | `Landing` | Page of the web application that makes no calls to the server. |
 | `Login` | Page of the web application that calls the server authBegin, authVerify, and getMe. |
+| `Mail` **new 2027-01-01** | Page of the web application that calls the server with getJSON and postJSON. |
 | `NewAssessment` | Page of the web application that calls the server ackPrivacy, assessCancel, assessClarify, assessEventsUrl, assessRefine, assessStatus, and startAssess. |
 | `Partners` | Page of the web application without calls of the server. |
 | `Perseus` **new 2026-12-18** | Page of the web application without calls of the server. |
@@ -1042,12 +1056,13 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 |---|---|
 | `typesafe-jev-1.13.0` **new 2026-12-30** | Answers yes/no questions with a probability as a vote, abstains between SURE and its opposite, uses JEV_API_KEY, asks llm_meter before and tells it after, and never raises. |
 
-**LIBRARIES WE BUILD ON: 15**
+**LIBRARIES WE BUILD ON: 16**
 
 | Part | What it does |
 |---|---|
 | `certifi` | Python library certifi, version 2026.10.19, used by the assessment engine. |
 | `cryptography` | Python library cryptography, version 51.0.1, used by the assessment engine. |
+| `dnspython` **new 2027-01-01** | Python library dnspython version 2.8.0, used by the web application. |
 | `dnstwist` **new 2026-12-30** | dnstwist is a Python library, version 20250130, used by the web application. |
 | `fastapi` | Python library fastapi, version 0.141.1, used by the web application. |
 | `google-auth` | Python library google-auth, version 2.62.0, used by the web application. |
@@ -1079,6 +1094,6 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 
 ### 19.3 For the weekly review
 
-Every part is mentioned in a chapter above.
+Parts that no chapter above mentions yet: `dnsq.py`, `joblog.py`, `mail_lists.py`, `mailrep.py`.
 
 <!-- PARTS:END -->

@@ -1,6 +1,29 @@
 {
  "history": [
   {
+   "after": "f79af6c",
+   "changed": [],
+   "date": "2027-01-01",
+   "gone": [],
+   "lines": [
+    "The architecture now includes a DNS query module that asks the name system through the local resolver or directly to a zone's servers.",
+    "A new job log module keeps live logs, progress bars and time estimates for long jobs in two small disk files.",
+    "A new mail lists module holds what people wrote about mail lists as of 1 Jan 2027 and marks off lists as not asked.",
+    "A new mailrep module checks whether company mail arrives and whether its servers or domain are on a list.",
+    "The web application has a new Mail page that calls the server with getJSON and postJSON.",
+    "The web application now uses the dnspython library, version 2.8.0."
+   ],
+   "new": [
+    "app:dnsq.py",
+    "app:joblog.py",
+    "app:mail_lists.py",
+    "app:mailrep.py",
+    "page:Mail",
+    "library:dnspython"
+   ],
+   "notes": ""
+  },
+  {
    "after": "1802b78",
    "changed": [
     "agent:estate/",
@@ -583,6 +606,14 @@
    "since": "2026-12-30",
    "text": "Takes a second, long look at a company after the first result is on the page, with research, graph and runner."
   },
+  "app:dnsq.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "acf51043f67b",
+   "kind": "app",
+   "path": "webapp/backend/app/dnsq.py",
+   "since": "2027-01-01",
+   "text": "Asks the name system questions, either through this machine's resolver or straight to one zone's servers, and returns values, [], or None."
+  },
   "app:extras.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "3b2009b6f3e7",
@@ -639,6 +670,14 @@
    "since": "2027-01-01",
    "text": "It holds the 93 controls of ISO/IEC 27001:2022 Annex A and the papers an auditor asks for, with names in our own words."
   },
+  "app:joblog.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "e1fa7be9442d",
+   "kind": "app",
+   "path": "webapp/backend/app/joblog.py",
+   "since": "2027-01-01",
+   "text": "Keeps a live log, progress bar and time estimate for each long job in two small disk files, and works with components/JobLog.jsx."
+  },
   "app:leaks.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "90f879b5d078",
@@ -654,6 +693,22 @@
    "path": "webapp/backend/app/llm_guard.py",
    "since": "2026-08-22",
    "text": "Marks untrusted text as data before it enters a prompt and checks model answers before anything acts on them, imported everywhere as one shared library."
+  },
+  "app:mail_lists.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "7973a6e10577",
+   "kind": "app",
+   "path": "webapp/backend/app/mail_lists.py",
+   "since": "2027-01-01",
+   "text": "Holds what people wrote about the mail lists, read at the lists on 1 Jan 2027, and names a list that is off as not asked."
+  },
+  "app:mailrep.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "93373ce0f256",
+   "kind": "app",
+   "path": "webapp/backend/app/mailrep.py",
+   "since": "2027-01-01",
+   "text": "Checks whether the company's mail arrives and whether its servers or domain are on a list, using mail_lists.py and joblog.py."
   },
   "app:main.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1335,6 +1390,14 @@
    "since": "",
    "text": "Python library cryptography, version 51.0.1, used by the assessment engine."
   },
+  "library:dnspython": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "bf74402d7b74",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "2027-01-01",
+   "text": "Python library dnspython version 2.8.0, used by the web application."
+  },
   "library:dnstwist": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "f57eba4da16e",
@@ -1598,6 +1661,14 @@
    "path": "webapp/frontend/src/pages/Login.jsx",
    "since": "2026-07-10",
    "text": "Page of the web application that calls the server authBegin, authVerify, and getMe."
+  },
+  "page:Mail": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "a29f7a5909e9",
+   "kind": "page",
+   "path": "webapp/frontend/src/pages/Mail.jsx",
+   "since": "2027-01-01",
+   "text": "Page of the web application that calls the server with getJSON and postJSON."
   },
   "page:NewAssessment": {
    "by": "deepseek-v4.1-flash-1214",

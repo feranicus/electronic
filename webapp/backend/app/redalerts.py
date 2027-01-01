@@ -20,7 +20,7 @@ import time
 import urllib.parse
 from email.utils import parsedate_to_datetime
 
-from . import steps
+from . import joblog, steps
 from .alert_ways import WAYS
 from .campaign import store as db
 
@@ -47,7 +47,7 @@ COMMON = set("""the a an and or of in on to for from with by after as at new ove
 critical flaw flaws bug bugs hackers hacker attack attacks attackers data breach breaches says said hit hits exploit exploits exploited zero day warns warning urges patch patches patched users customers security cyber
 cyberattack cyberattacks malware ransomware group groups using used use via stolen steal steals million millions people systems system software servers server linux windows google microsoft apple cloud agent agents
 code open source ai us u.s uk eu chinese russian north korean iran korea china russia company companies confirms confirmed discloses disclosed exposes exposed could allow lets let may multiple active actively
-execution remote rce root access privilege escalation vulnerability vulnerabilities days week month year top first two three four five six seven eight credentials keys api tokens records more than million""".split())
+execution cisa fbi nsa ncsc bsi enisa cert federal agencies github android chrome firefox macos ios pypi php vpn apk oauth admin console endpoint cvss cvvs cvv email emails execution remote rce root access privilege escalation vulnerability vulnerabilities days week month year top first two three four five six seven eight credentials keys api tokens records more than million""".split())
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ra_news(id TEXT PRIMARY KEY, title TEXT, about TEXT, url TEXT, source TEXT, day REAL, found REAL, line TEXT NOT NULL DEFAULT '', case_id TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS ix_ra_news ON ra_news(day);
@@ -171,17 +171,38 @@ def is_case(r):
     return bool(BAD.search(r["title"]) and HARD.search(t)) and not NOISE.search(r["title"])
 
 
-def group(rows):
-    """[[headline, ...], ...] of one incident. Two headlines belong together when they share a name that is rare among all headlines. Capitals In Every Word are why rare counts. PURE"""
-    rows = [dict(r, names=set(names(r["title"])), all=set(re.findall(r"[a-z0-9.-]{4,}", (r["title"] + " " + r.get("about", "")).lower())) - COMMON) for r in rows if is_case(r)]
-    seen = {}
+LIST = re.compile(r"[A-Z0-9][\w.-]*, (?:and )?[A-Z0-9][\w.-]*(?: [\w.-]+){0,3},? and ")
+
+
+def subjects(rows):
+    """{number of the row: the companies and products its headline is about}. In Most Headlines Every Word Has A Capital, so a capital proves nothing there ("Hacker" and
+    "Customers" glued nine incidents into one on 1 Jan 2027, and Zoho got no report). The news itself is the dictionary: a word that is written small somewhere is a word.
+    A word is a name when it has a capital inside a sentence somewhere, a capital or a digit in its middle, or a headline in normal writing gives it a capital. PURE"""
+    small, name = set(), set()
     for r in rows:
-        for w in r["names"]:
-            seen[w] = seen.get(w, 0) + 1
-    out = []
-    for r in sorted(rows, key=lambda r: r["day"]):
+        for part in re.split(r"(?<=[.!?:])\s+", str(r.get("about") or "").replace("\u2019", "'")):
+            ws = [w.strip(".-+&").removesuffix("'s") for w in re.findall(r"[A-Za-z0-9][\w.&+'-]*", part)]
+            small |= {w for w in ws if w.islower()}
+            name |= {w.lower() for w in ws[1:] if w[:1].isupper()}
+    out = {}
+    for n, r in enumerate(rows):
+        ws = re.findall(r"[A-Za-z][\w.&+-]*", r["title"])
+        plain = sum(w[0].islower() for w in ws[1:]) * 2 > len(ws)                      # a headline in normal writing
+        raw = {w.strip(".-+").lower(): w for w in re.findall(r"[A-Za-z0-9][\w.&+-]*", re.sub(r"['\u2019]s\b", "", r["title"]))}
+        out[n] = {k for k in names(r["title"]) if not ({k, k.rstrip("s")} & small) and (k in name or plain or re.search(r"\d|.[A-Z]", raw.get(k, "")))}
+    return out
+
+
+def group(rows):
+    """[[headline, ...], ...] of one incident. Two headlines belong together when they are about the same company or product. Each one is compared with the FIRST of the
+    group, never with the last that came in: a chain would glue strangers together. A round-up of several products stays alone. PURE"""
+    rows = sorted((r for r in rows if is_case(r)), key=lambda r: r["day"])
+    subs, out = subjects(rows), []
+    for n, r in enumerate(rows):
+        r = dict(r, names=subs[n], many=len(subs[n]) > 2 and bool(LIST.search(r["title"])))
         for g in out:
-            if any(abs(r["day"] - x["day"]) < 4 * DAY and [w for w in r["names"] & x["names"] if seen[w] <= 12] and len(r["all"] & x["all"]) >= 3 for x in g):
+            x = g[0]
+            if not r["many"] and not x["many"] and abs(r["day"] - x["day"]) < 6 * DAY and r["names"] & x["names"]:
                 g.append(r)
                 break
         else:
@@ -207,6 +228,13 @@ ASK = ("The text reports a security incident or an actively exploited flaw at a 
        "(change keys, install an update, check logs). It is false for arrests, opinions, studies, advertising, and for an incident that concerns only the victim itself.")
 
 
+def _case_of(g, cases):
+    """The stored case of this group: one of its headlines, or a case about the same company. PURE"""
+    titles, urls = {r["title"] for r in g}, {r["url"] for r in g}
+    return next((c for c in cases if c["title"] in titles or (c["why"] and c["why"] in urls)), None) or next(
+        (c for c in cases if not g[0]["many"] and not LIST.search(c["title"]) and g[0]["names"] & set(names(c["title"]))), None)
+
+
 def weigh(now=None, yes=None):
     """New headlines into cases, and which of them is RED. -> [ids that became red]"""
     now, s, red = now or time.time(), _db(), []
@@ -216,10 +244,10 @@ def weigh(now=None, yes=None):
             door.engine()
             import jev
             return jev.yes(state, q, caller="red-alerts")
-    asked = 0
+    asked, cases = 0, s.rows("SELECT * FROM ra_case WHERE ts>? ORDER BY ts DESC", now - 12 * DAY)
     for g in group(s.rows("SELECT * FROM ra_news WHERE day>?", now - 7 * DAY)):
         n, text = score(g), " ".join(r["title"] + " " + r["about"] for r in g)
-        have = next((c for c in (s.one("SELECT * FROM ra_case WHERE id=?", r["case_id"]) for r in g if r["case_id"]) if c), None) or next((c for c in (s.one("SELECT * FROM ra_case WHERE why=?", r["url"]) for r in g) if c), None)
+        have = _case_of(g, cases)
         if not have and n < 3:
             continue
         if not have:
@@ -227,9 +255,12 @@ def weigh(now=None, yes=None):
             i = db.nid("ra")
             s.run("INSERT OR IGNORE INTO ra_case(id, slug, name, title, kind, score, ts) VALUES (?,?,?,?,?,?,?)", i, _slug(first["title"], first["day"]), first["title"][:80], first["title"], kind_of(text), n, first["day"])
             have = s.one("SELECT * FROM ra_case WHERE id=?", i) or s.one("SELECT * FROM ra_case WHERE slug=?", _slug(first["title"], first["day"]))
+            cases.append(have)
         for r in g:
             if r["case_id"] != have["id"]:
                 s.run("UPDATE ra_news SET case_id=? WHERE id=?", have["id"], r["id"])
+                # A report that was written from the headlines of strangers is written again, when nobody has posted it yet.
+                s.run("UPDATE ra_case SET state='news', work='{}' WHERE id=? AND state='ready' AND public=0", r["case_id"])
         s.run("UPDATE ra_case SET score=MAX(score,?) WHERE id=?", n, have["id"])
         p = have["judged"]
         if p < 0 and n >= RED_SCORE - 2 and asked < 30:
@@ -363,7 +394,34 @@ def page(c, f, news, public=True):
         "src": "".join("<li><a href='%s' rel='nofollow noopener' target='_blank'>%s</a></li>" % (e(u), e(u)) for u in src)}
 
 
+STEPS = [("search", "Ask the web: what happened, why, what to do", 150), ("prove", "Keep only what stands in a source", 1), ("write", "Write the text for LinkedIn", 30), ("check", "Is enough proven?", 1), ("ready", "Build the report", 1)]
+TOPIC = {"facts": "what happened, when, which data", "why": "how they came in, what is not known", "act": "what to check and repair now"}
+_busy = set()
+
+
 def deep(i, ask=None, write=None, now=None):
+    """One case at a time, with a log that the page shows live. A fault is said in the log and never leaves the case "working"."""
+    if i in _busy:
+        return "working"
+    _busy.add(i)
+    c = _db().one("SELECT title FROM ra_case WHERE id=?", i)
+    log = joblog.start(i, "", "Red alert report: " + c["title"], STEPS, kind="alert", org=HOUSE)
+    try:
+        r = _deep(i, log, ask, write, now)
+        if r == "ready":
+            log.done("The report and the text for LinkedIn are ready.")
+        elif r == "thin":
+            log.done("Not enough is proven yet for a post. Read the report, or try again when more is published.")
+        return r
+    except Exception as e:
+        log.fail("A fault stopped the report: %s: %s. It is tried again later." % (type(e).__name__, str(e)[:160]))
+        _db().run("UPDATE ra_case SET state='waits' WHERE id=?", i)
+        raise
+    finally:
+        _busy.discard(i)
+
+
+def _deep(i, log, ask=None, write=None, now=None):
     """The graph for one case. -> 'ready' | 'thin' (not enough is proven) | 'waits' (no money or no search today)"""
     from .campaign import door
     now, s = now or time.time(), _db()
@@ -379,16 +437,19 @@ def deep(i, ask=None, write=None, now=None):
         have = st.setdefault("answers", {})
         for k, q in questions(c["title"], " ".join([c["why"]] + [n["url"] for n in news[:4]]).strip()):
             if k not in have:
+                log.say("Question: %s" % TOPIC[k])
                 a = (ask or door.ask)({"kind": "site", "prompt": q, "uses": 3, "item": "alert"})
                 if not a.get("ok"):
                     raise Waits(str(a.get("why") or "the search is silent")[:160])
                 have[k] = {"data": a.get("data"), "seen": a.get("seen")}
+                log.say("Answer from %d pages: %s" % (len(a.get("seen") or []), ", ".join(dict.fromkeys(host(str(p.get("url"))) for p in (a.get("seen") or [])[:12] if isinstance(p, dict))) or "none"))
                 if k == "facts" and isinstance(a.get("data"), dict) and a["data"].get("name"):
                     st["name"] = " ".join(str(a["data"]["name"]).split())[:60]
                 save(st)
 
     def proof(st):
         st["facts"], st["thrown"] = prove(st["answers"])
+        log.say("%d statements kept, %d thrown away: their words or numbers do not stand in the source." % (sum(len(v) for v in st["facts"].values()), st["thrown"]))
 
     def text(st):
         st["post"] = post_text(st.get("name") or c["name"], c["title"], st["facts"], c["kind"], "%s/alerts/%s" % (SITE, c["slug"]), write or door.write)
@@ -396,14 +457,16 @@ def deep(i, ask=None, write=None, now=None):
     def check(st):
         urls = {r["url"] for k in st["facts"] for r in st["facts"][k]}                  # the word of the company itself, or two different houses
         st["enough"] = len(st["facts"]["what"]) >= 2 and (len({host(u) for u in urls}) >= 2 or any(own_word(u, st.get("name") or c["name"]) for u in urls))
+        log.say("%d facts about what happened, from %d different sites. %s" % (len(st["facts"]["what"]), len({host(u) for u in urls}), "Enough." if st["enough"] else "Not enough for a post."))
 
     def ready(st):
         st.pop("answers", None)                               # foreign pages are not kept
     s.run("UPDATE ra_case SET state='working', red=1 WHERE id=?", i)
     try:
-        steps.run([("search", search), ("prove", proof), ("write", text), ("check", check), ("ready", ready)], st, save)
+        steps.run([("search", search), ("prove", proof), ("write", text), ("check", check), ("ready", ready)], st, save, log)
     except Waits as e:
-        s.run("UPDATE ra_case SET state='waits', by=? WHERE id=?", str(e), i)
+        s.run("UPDATE ra_case SET state='waits' WHERE id=?", i)
+        log.wait("It waits: %s. It goes on by itself, what is found is kept." % e)
         return "waits"
     name = st.get("name") or c["name"]
     c = dict(c, name=name, done=now)
@@ -496,24 +559,29 @@ def work(now=None, get=None, yes=None, ask=None, write=None, send=None, tell=_te
     return out
 
 
-_t = {"t": None}
+_t, _hand = {"t": None}, threading.Lock()
 
 
-def _start(fn, *a):
+def _start(fn, *a, by_hand=False):
+    """The hourly work and a click of a person do not wait for each other; two clicks do."""
     def go():
-        with _lock:
+        with _hand if by_hand else _lock:
             try:
                 fn(*a)
             except Exception as e:
                 print(json.dumps({"evt": "red_alerts_fault", "err": "%s: %s" % (type(e).__name__, str(e)[:160])}), flush=True)
-    _t["t"] = threading.Thread(target=go, name="redalerts", daemon=True)
-    _t["t"].start()
+    t = threading.Thread(target=go, name="redalerts", daemon=True)
+    if not by_hand:
+        _t["t"] = t
+    t.start()
 
 
 def tick():
     if not on() or (_t["t"] is not None and _t["t"].is_alive()):
         return False
-    _db().run("UPDATE ra_case SET state='waits' WHERE state='working'")        # nothing runs now, so this one was stopped by a restart
+    for c in _db().rows("SELECT id FROM ra_case WHERE state='working'"):        # nobody works on it now: a restart has stopped it
+        if c["id"] not in _busy:
+            _db().run("UPDATE ra_case SET state='waits' WHERE id=?", c["id"])
     _start(work)
     return True
 
@@ -540,6 +608,7 @@ def board(now=None):
         c["sources"] = s.rows("SELECT source, url, title FROM ra_news WHERE case_id=? ORDER BY day LIMIT 8", c["id"])
         c["kind"] = WAYS[c["kind"]]["name"]
         c["url"] = "%s/alerts/%s" % (SITE, c["slug"]) if c["public"] else ""
+        c["log"] = joblog.has(c["id"])
     return {"on": on(), "alerts": cs, "news": s.rows("SELECT id, title, line, url, source, day, case_id FROM ra_news WHERE day>? ORDER BY day DESC LIMIT 150", now - 7 * DAY),
             "sources": [dict(name=k, ok=bool(v.get("ok")), last=v.get("last") or 0) for k, v in (meta("sources", default={}) or {}).items()]}
 
@@ -593,7 +662,10 @@ def build_router(view, work_, runs=lambda u: [], folder=lambda u, j: ""):
         link = what.split("?")[0] if m else ""
         if link:
             n = s.one("SELECT * FROM ra_news WHERE url=? OR url=?", link, what)
-            old = s.one("SELECT * FROM ra_case WHERE why=? OR id=?", link, n["case_id"] if n else "-")
+            old = s.one("SELECT * FROM ra_case WHERE why=?", link)
+            if n and not old:                                  # the case of this headline, but only when it is about the same company
+                g = next((g for g in group(s.rows("SELECT * FROM ra_news WHERE day>?", time.time() - 7 * DAY)) if n["id"] in {r["id"] for r in g}), None)
+                old = _case_of(g, s.rows("SELECT * FROM ra_case WHERE ts>? ORDER BY ts DESC", time.time() - 12 * DAY)) if g else s.one("SELECT * FROM ra_case WHERE title=?", n["title"])
             title = n["title"] if n else re.sub(r"\.\w+$", "", urllib.parse.unquote(link.rstrip("/").rsplit("/", 1)[-1])).replace("-", " ").replace("_", " ").strip().capitalize()
         else:
             old, title = None, what[:200]
@@ -605,11 +677,15 @@ def build_router(view, work_, runs=lambda u: [], folder=lambda u, j: ""):
             if not old:
                 s.run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, why, by, ts) VALUES (?,?,?,?,?,1,'news',?,'person',?)", i, _slug(title, now), title[:80], title, kind_of(title), link, now)
                 old = s.one("SELECT * FROM ra_case WHERE id=?", i)
+        if link and n:
+            s.run("UPDATE ra_news SET case_id=? WHERE id=?", old["id"], n["id"])
         s.run("UPDATE ra_case SET red=1 WHERE id=?", old["id"])
-        if old["state"] in ("news", "waits", "thin"):
+        go = old["state"] in ("news", "waits", "thin", "no")
+        if go:
             s.run("UPDATE ra_case SET state='news', work='{}' WHERE id=?", old["id"])
-            _start(deep, old["id"])
-        return {"ok": True, "id": old["id"], "state": old["state"]}
+            joblog.start(old["id"], "", "Red alert report: " + old["title"], STEPS, kind="alert", org=HOUSE).say("It starts when the report before it is finished.")
+            _start(deep, old["id"], by_hand=True)
+        return {"ok": True, "id": old["id"], "state": "working" if go else old["state"], "started": go, "title": old["title"]}
 
     @r.post("/api/alerts/{i}/post")
     def post(i: str, q: PostReq, user=Depends(work_)):

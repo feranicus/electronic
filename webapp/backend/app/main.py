@@ -1282,6 +1282,28 @@ from . import redalerts  # noqa: E402
 
 app.include_router(redalerts.build_router(view=_require_perm("campaign.view"), work_=_require_perm("campaign.work"), runs=lambda u: store.history(u), folder=lambda u, j: _job_dir(u, j)))
 
+# The live log of every long job, for the person who started it (or his house), and the mail reputation report.
+from . import joblog, mailrep  # noqa: E402
+from .campaign.store import org_of as _house_of  # noqa: E402
+
+app.include_router(joblog.build_router(_require_ready, _house_of))
+
+
+def _servers_of(email, domain):
+    """Public addresses that the own last assessment of this domain has confirmed."""
+    for j in store.history(email)[:60]:
+        if j.get("status") == "done":
+            try:
+                idn = json.loads((_job_dir(email, j["job_id"]) / "findings.json").read_text(encoding="utf-8")).get("identity") or {}
+            except (OSError, ValueError, KeyError):
+                continue
+            if domain in {str(idn.get(k) or "").lower() for k in ("domain", "seed", "apex", "seed_domain")}:
+                return [str(x) for x in idn.get("scanned_ips") or []][:24]
+    return []
+
+
+app.include_router(mailrep.build_router(may=_require_perm("assess.run"), known=_servers_of, stop=lambda what: _no_incident(what), log=_log))
+
 # K10, inside a cloud account: the result file of a customer's own check, or our own DigitalOcean.
 from . import inside  # noqa: E402
 

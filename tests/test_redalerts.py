@@ -128,7 +128,7 @@ def web(A, monkeypatch):
     app = FastAPI()
     app.include_router(A.build_router(view=lambda: who["u"], work_=lambda: who["u"]))
     started = []
-    monkeypatch.setattr(A, "_start", lambda fn, *a: started.append(a))
+    monkeypatch.setattr(A, "_start", lambda fn, *a, **k: started.append(a))
     return TestClient(app), who, started
 
 
@@ -198,3 +198,86 @@ def test_the_loop_calls_it():
     src = open(os.path.join(ROOT, "webapp", "backend", "app", "campaign", "worker.py"), encoding="utf-8").read()
     assert re.search(r"_safe\(\"red alerts\", redalerts\.tick\)", src)
     assert "redalerts.build_router(" in open(os.path.join(ROOT, "webapp", "backend", "app", "main.py"), encoding="utf-8").read()
+
+
+# Headlines of 29 to 31 December 2026 as the papers wrote them. On 1 Jan 2027 common words with a capital ("Hacker", "Stole", "Customers") glued nine incidents
+# into one, so Zoho had no report and the page said "is being written" although nothing was started.
+REAL = [("Intruder Breached Mistral AI's Vibe Sandboxes, Exposure of Customer Code and Secrets Unresolved", "An attacker got into Mistral sandboxes. The company has not said whether customer code was taken."),
+        ("Hackers Breached Ansible Galaxy and Planted Code Targeting Users\u2019 GitHub OAuth Tokens", "The hackers planted code in Ansible Galaxy collections that steals tokens of users."),
+        ("Citrix Says Hacker Stole Customer Data in Endpoint Management Cloud Breach, Urges Credential Rotation", "A hacker stole customer data from Citrix. It urges a rotation of every credential."),
+        ("Google Confirms Hackers Stole Gemini 4 AI Model Code in Christmas Cyberattack", "Attackers took the code of Gemini 4 models."),
+        ("Google Working to Identify Hacker Who Stole Gemini AI Code", "A hacker broke into a Google cloud testing environment and took code from two widely available Gemini 4 models."),
+        ("Zoho Confirms Hackers Stole Customer Data After Compromising Two Employee Accounts", "The maker of business software Zoho says customer data was copied after two employee accounts were compromised."),
+        ("Zoho Customer Data Exfiltrated in Social Engineering Attack", "Hackers compromised two employee accounts and used them to copy customer information from Zoho\u2019s systems."),
+        ("Zoho confirms data breach after hackers compromise employee accounts", ""),
+        ("Zapier Breach Exposes Customer Records and May Have Compromised API Keys and Access Tokens", "Customer records of Zapier were exposed, and keys may be compromised."),
+        ("CISA Flags 8 Actively Exploited Flaws in Trellix HX, VMware vCenter, and PaperCut", "The flaws are exploited. Trellix, VMware and PaperCut have patches."),
+        ("PaperCut patches seven flaws exploited in zero-day attacks", "")]
+
+
+def real(A, source=lambda n: "Paper %d" % (n % 3)):
+    return [{"id": "n%d" % n, "title": t, "about": a, "url": "https://paper.example/%d" % n, "day": NOW - DAY + n * 60, "source": source(n), "case_id": ""} for n, (t, a) in enumerate(REAL)]
+
+
+def test_nine_incidents_stay_nine_incidents(A):
+    gs = A.group(real(A))
+    who = [sorted({next(w for w in ("Mistral", "Ansible", "Citrix", "Gemini", "Zoho", "Zapier", "CISA", "PaperCut") if w in r["title"]) for r in g}) for g in gs]
+    assert all(len(w) == 1 for w in who) and sorted(len(g) for g in gs) == [1, 1, 1, 1, 1, 1, 2, 3], who
+
+
+def put(A, rows):
+    for r in rows:
+        A._db().run("INSERT INTO ra_news(id, title, about, url, source, day, found, case_id) VALUES (?,?,?,?,?,?,?,?)", r["id"], r["title"], r["about"], r["url"], r["source"], r["day"], NOW, r["case_id"])
+
+
+def test_a_case_that_swallowed_strangers_lets_them_go_and_writes_its_report_again(A):
+    s, rows = A._db(), real(A)
+    s.run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, ts, report) VALUES ('ra-old','old','x',?,'supplier',1,'ready',?,'mixed')", rows[0]["title"], rows[0]["day"])
+    put(A, [dict(r, case_id="ra-old") for r in rows])
+    red = A.weigh(NOW, yes=lambda s, q: {"q": 0.95})
+    z = s.one("SELECT case_id FROM ra_news WHERE id='n5'")["case_id"]
+    assert z != "ra-old" and z in red and {r["case_id"] for r in s.rows("SELECT case_id FROM ra_news WHERE id IN ('n5','n6','n7')")} == {z}
+    assert [r["id"] for r in s.rows("SELECT id FROM ra_news WHERE case_id='ra-old'")] == ["n0"] and s.one("SELECT state FROM ra_case WHERE id='ra-old'")["state"] == "news"
+
+
+def test_a_link_from_the_digest_starts_the_report_about_exactly_that_company_with_a_live_log(A, monkeypatch):
+    from app import joblog
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    import time as T
+    rows = [dict(r, day=T.time() - 3600 + n, case_id="ra-old") for n, r in enumerate(real(A))]
+    A._db().run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, ts, report) VALUES ('ra-old','old','x',?,'supplier',1,'ready',?,'mixed')", rows[0]["title"], T.time())
+    put(A, rows)
+    started = []
+    monkeypatch.setattr(A, "_start", lambda fn, *a, **k: started.append((fn, a)))
+    app = FastAPI(); app.include_router(A.build_router(lambda: "x@s4biz.io", lambda: "x@s4biz.io")); c = TestClient(app)
+    d = c.post("/api/alerts", json={"what": "https://paper.example/7?utm=1"}).json()
+    assert d["started"] and d["title"] == rows[7]["title"] and d["id"] != "ra-old" and started == [(A.deep, (d["id"],))], "not the case of a stranger"
+    assert joblog.view(d["id"])["state"] == "running"
+    e = c.post("/api/alerts", json={"what": "https://paper.example/0"}).json()
+    assert not e["started"] and e["title"] == rows[0]["title"] and len(started) == 1, "a finished report is said, not promised again"
+    assert A.deep(d["id"], ask=search, write=lambda p: "") in ("ready", "thin")
+    v = joblog.view(d["id"])
+    t = " ".join(x["text"] for x in v["lines"])
+    assert v["state"] == "done" and "Question: what happened" in t and "thrown away" in t and [s["state"] for s in v["steps"]] == ["done"] * 5
+
+
+def test_a_fault_and_a_waiting_search_are_said_in_the_log(A):
+    from app import joblog
+    s = A._db()
+    for i in ("ra-aaaa", "ra-bbbb"):
+        s.run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, ts) VALUES (?,?,?,?,'supplier',1,'news',?)", i, i, "Volta", "Volta breach", NOW)
+    assert A.deep("ra-aaaa", ask=lambda q: {"ok": False, "why": "today's money for the campaign is used ($1.00 of $1.00)"}) == "waits"
+    v = joblog.view("ra-aaaa")
+    assert v["state"] == "waits" and "1.00" not in v["why"]
+    with pytest.raises(ZeroDivisionError):
+        A.deep("ra-bbbb", ask=lambda q: 1 / 0)
+    assert joblog.view("ra-bbbb")["state"] == "failed" and s.one("SELECT state FROM ra_case WHERE id='ra-bbbb'")["state"] == "waits" and not A._busy
+
+
+def test_a_word_that_is_written_small_somewhere_is_no_name_and_a_chain_does_not_grow(A):
+    n = lambda i, t, a="": {"id": str(i), "title": t, "about": a, "url": str(i), "day": NOW + i, "source": "p", "case_id": ""}                            # noqa: E731
+    rows = [n(1, "Voltix Breach Exposes Shipment Ledgers", "The Shipment of Voltix was read."), n(2, "Nordkap Breach Exposes Shipment Ledgers", "Hackers read a shipment of Nordkap.")]
+    assert len(A.group(rows)) == 2, "shipment is a word"
+    chain = [n(1, "Alfanet breach exposes customers"), n(2, "Alfanet and Betasoft breached by hackers"), n(3, "Betasoft breached again, customers exposed")]
+    assert [len(g) for g in A.group(chain)] == [2, 1]

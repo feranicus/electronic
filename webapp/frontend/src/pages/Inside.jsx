@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJSON, postJSON } from "../api.js";
+import JobLog from "../components/JobLog.jsx";
 import { useT } from "../i18n";
 
 /* Inside the cloud (K10). The customer runs an open source check in the shell of his own cloud and gives us the result file. No login of his ever comes here.
@@ -13,6 +14,8 @@ const MOST = 60 * 1024 * 1024;
 export function View({ t, d, isAdmin, load, setErr, setOk }) {
   const [f, setF] = useState({ company: "", by: "", ref: "", until: "", accounts: "" });
   const [busy, setBusy] = useState("");
+  const [job, setJob] = useState("");
+  const number = () => { const i = "in-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join(""); setJob(i); return i; };
   const ready = f.company && f.by && f.ref && f.until;
 
   async function done(r) {
@@ -29,12 +32,12 @@ export function View({ t, d, isAdmin, load, setErr, setOk }) {
     setBusy("file");
     const permit = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(f))));
     try {
-      await done(await fetch("/api/inside/file", { method: "POST", credentials: "include", headers: { "Content-Type": "application/octet-stream", "X-Permit": permit }, body: file }));
+      await done(await fetch("/api/inside/file", { method: "POST", credentials: "include", headers: { "Content-Type": "application/octet-stream", "X-Permit": permit, "X-Job": number() }, body: file }));
     } catch { setBusy(""); setErr(t("in.fail")); }
   }
   async function own() {
     setErr(""); setOk(""); setBusy("own");
-    const r = await postJSON("/api/inside/own", {});
+    const r = await postJSON("/api/inside/own", { job: number() });
     setBusy("");
     if (r.ok) { setOk(t("in.done")); load(); } else setErr(txt(r.data && r.data.detail) || t("in.fail"));
   }
@@ -45,6 +48,7 @@ export function View({ t, d, isAdmin, load, setErr, setOk }) {
   }
   return (
     <>
+      {job ? <div className="card camp-card"><JobLog key={job} job={job} /></div> : null}
       {isAdmin ? (
         <div className="card camp-card"><h3>{t("in.own")}</h3><p className="hint">{t("in.ownNote")}</p>
           <button type="button" className={"btn" + (busy === "own" ? " busy" : "")} disabled={!!busy || !d.own} onClick={own}>{busy === "own" ? t("in.busy") : t("in.ownGo")}</button></div>) : null}
