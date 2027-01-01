@@ -10,7 +10,7 @@ Runs after the false positive audit, so a server that left the findings is not n
 NOTHING, INSIDE = "Nothing seen from outside", "Not visible from outside. Ask your own team"
 STEPS = (
     ("find", "Finds what was forgotten", "Reads certificates, scripts and lists of functions. Asks for pages that cannot exist to learn how you say no.",
-     ("nonprod_exposed", "console_names", "open_listing", "control_plane", "ecm_exposed", "snmp_exposed", "dns_no_service", "ot_exposed", "ics"),
+     ("nonprod_exposed", "console_names", "open_listing", "ops_console", "control_plane", "ecm_exposed", "snmp_exposed", "dns_no_service", "dangling_cloud", "ot_exposed", "ics"),
      "Requests for nonsense pages, then many different pages within a minute.", "Take test systems off the internet. Give the same answer for blocked and for missing."),
     ("login", "Guesses logins", "One try each second for up to an hour, across many accounts, from changing addresses.",
      ("vpn_appliance", "remote_admin", "rdp", "exposed_panel", "exchange_onprem", "pbx_exposed", "ike_v1", "secrets_manager"),
@@ -19,10 +19,10 @@ STEPS = (
      ("vuln_tagged", "edge_appliance", "eol_software", "exchange_onprem"),
      "A web server that starts a command line or loads files.", "Update edge devices first. Put a web application firewall in front until then."),
     ("data", "Reads what lies open", "Copies databases, backups and file shares in bulk.",
-     ("db_exposed", "nas_exposed", "backup_console", "open_listing"),
+     ("db_exposed", "nas_exposed", "backup_console", "open_listing", "bucket_open", "ai_exposed"),
      "Large reads at unusual hours. Uploads to unknown addresses.", "No data service on the internet. Let servers talk only to a short list of addresses."),
     ("keys", "Collects keys and moves on", "Reads passwords and keys within minutes and uses each one it finds.",
-     (), "Any use of a false key that you placed yourself.", "Keys with a short life. Place false keys and false servers: the first touch is the alarm."),
+     ("key_in_page",), "Any use of a false key that you placed yourself.", "Keys with a short life. Place false keys and false servers: the first touch is the alarm."),
 )
 SOURCES = (("FBI FLASH-20261113-001", "2026-11-13", "https://www.ic3.gov/CSA/2026/261113.pdf"),
            ("Microsoft", "2026-11-25", "https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/"),
@@ -43,5 +43,5 @@ def block(fj):
             ids.append(f.get("id"))
         if key == "flaw":
             seen += [h for r in (fj.get("radar") or {}).get("rows") or [] for h in r.get("hosts") or [] if h not in seen]
-        rows.append({"step": key, "name": name, "does": does, "hosts": seen, "findings": ids, "none": "" if seen or ids else INSIDE if not kinds else NOTHING, "spot": spot, "protect": protect})
+        rows.append({"step": key, "name": name, "does": does, "hosts": seen, "findings": ids, "none": "" if seen or ids else INSIDE if key == "keys" else NOTHING, "spot": spot, "protect": protect})
     return {"rows": rows, "open": sum(bool(r["hosts"] or r["findings"]) for r in rows), "sources": [{"name": n, "date": d, "url": u} for n, d, u in SOURCES]}

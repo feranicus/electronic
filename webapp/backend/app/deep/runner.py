@@ -166,6 +166,32 @@ def engine_run(row, out, flags, env, say):
         raise NoResult(why or "the long run ended after %d min without a result" % ((time.time() - t0) // 60), again="Shodan" in why)
 
 
+SHARE_S = 14 * 86400
+
+
+def same_research(jobdir, domain, country, lang, now=None):
+    """The newest answers of this person's other runs about the same company and country, not older than two weeks.
+
+    1 January 2027: one bank, one day, two languages. The Portuguese run found a firewall in Angola and the bank's numbers, the English one found neither, because
+    a web search does not bring the same pages twice. Two reports that disagree are worse than one. Cases carry a sentence in the language of the
+    report, so they are shared only within one language; the public shelf (threats.remember) helps the other. An empty answer is not shared: it is asked again."""
+    out, found, now = {}, [], now or time.time()
+    for p in Path(jobdir).parent.glob("*/deep/state.json"):
+        try:
+            if p.parent.parent != Path(jobdir) and now - p.stat().st_mtime < SHARE_S:
+                found.append((p.stat().st_mtime, _load(p)))
+        except OSError:
+            continue
+    for _t, old in sorted(found, key=lambda x: -x[0]):
+        if not domain or old.get("domain") != domain or (old.get("country") or "") != (country or ""):
+            continue
+        for k, v in (old.get("web") or {}).items():
+            data = v.get("data") if isinstance(v, dict) else None
+            if k not in out and isinstance(data, dict) and any(data.values()) and v.get("seen") and (k != "cases" or old.get("lang") == lang):
+                out[k] = v
+    return out
+
+
 def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, country_news=None):
     """The six steps with their hands. Everything that reaches the network can be replaced in a test."""
     from ..campaign import door
@@ -188,6 +214,9 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, count
         old = _load(jobdir.parent / str(ref.get("parent") or "-") / "deep" / "state.json") if ref else {}
         if old.get("web") and old.get("domain") == s["domain"]:
             s["web"] = old["web"]                        # the same company was looked up for the run before this one
+        elif not s["web"]:
+            s["web"] = same_research(jobdir, s["domain"], s["country"], row["lang"])
+        s["lang"] = row["lang"]
         # names of others that stand beside their servers: the web is asked about exactly these
         s["beside"] = [str(c.get("domain")) for c in (t.get("owned") or {}).get("domain_candidates") or [] if isinstance(c, dict)][:12]
         s["hint"] = str((ref.get("answers") or {}).get("notes") or "")[:300]
@@ -411,9 +440,19 @@ def start(dir_of, collect):
                 leakwatch.renew()
                 import groupfacts
                 groupfacts.renew()                     # once a week: how attacker groups work, whom they went for
+                import clouds
+                clouds.renew()                         # once a day: which addresses belong to which cloud, and where
             except Exception as e:
                 print(json.dumps({"evt": "leak_list", "err": type(e).__name__}), flush=True)
             time.sleep(6 * 3600)
+    def cloud():                                   # once a day for each company, one company a minute: where do its cloud names lead?
+        from .. import cloudwatch
+        while True:
+            time.sleep(60)
+            try:
+                cloudwatch.tick(dir_of)
+            except Exception as e:
+                print(json.dumps({"evt": "cloud_watch", "err": "%s: %s" % (type(e).__name__, str(e)[:120])}), flush=True)
     def letters():                                 # one weekly letter at most in ten minutes, in its own thread: a person who waits never waits for it
         from .. import extras
         while True:
@@ -423,6 +462,7 @@ def start(dir_of, collect):
             except Exception as e:
                 print(json.dumps({"evt": "weekly", "err": "%s: %s" % (type(e).__name__, str(e)[:120])}), flush=True)
     threading.Thread(target=letters, name="weekly", daemon=True).start()
+    threading.Thread(target=cloud, name="cloudwatch", daemon=True).start()
     threading.Thread(target=lists, name="leaklists", daemon=True).start()
     t = threading.Thread(target=loop, name="deep", daemon=True)
     t.start()

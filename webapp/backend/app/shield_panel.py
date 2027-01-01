@@ -71,6 +71,16 @@ EVIDENCE:
 """
 
 
+def tail(path, most, cap=8 * 1024 * 1024):
+    """The last `most` lines, from the last 8 MB of the file. NEVER readlines(): on 1 Jan 2027 that one call loaded the whole
+    shared log, took about 1 GB in 30 seconds and took every site on the server down for half an hour (tests/test_memory.py)."""
+    with open(path, "rb") as fh:
+        size = fh.seek(0, 2)
+        fh.seek(max(0, size - cap))
+        lines = fh.read(cap).decode("utf-8", "replace").splitlines()
+    return lines[1 if size > cap else 0:][-most:]            # cut in the middle: the first line is a piece, not a record
+
+
 def _evidence():
     """Deterministic facts only. No interpretation, no model output."""
     from . import shield
@@ -78,8 +88,7 @@ def _evidence():
     log = os.environ.get("EVENTS_LOG", "/var/log/colt/events.log")
     hostile, seen = [], 0
     try:
-        with open(log, encoding="utf-8", errors="replace") as fh:
-            lines = fh.readlines()[-4000:]
+        lines = tail(log, 4000)
         for ln in lines:
             try:
                 j = json.loads(ln)

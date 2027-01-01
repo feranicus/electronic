@@ -13,6 +13,7 @@ version: 2
 # The pip directories below are DERIVED from one rule: every path a Dockerfile `-r` installs.
 # tests/test_image_dependencies.py asserts that set and this list agree, because a fifth manifest
 # added without a fifth entry here is exactly the drift this entry was broken by (defect class 35).
+# COOLDOWN, 7 days: a poisoned version is mostly found within hours or days, so we never take one on its first day. Security updates do not wait.
 updates:
   - package-ecosystem: "pip"
     directories:
@@ -21,14 +22,24 @@ updates:
       - "/assess-bot"
       - "/cassandra-bot"
     schedule: { interval: "weekly" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+  # The lock files of the web page and of the deck builders. Nobody watched them until 1 Jan 2027.
+  - package-ecosystem: "npm"
+    directories: ["/webapp/frontend", "/hermes-skills/shodan-assessment"]
+    schedule: { interval: "weekly" }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule: { interval: "weekly" }
+    cooldown: { default-days: 7 }
   - package-ecosystem: "docker"
     directories: ["/assess-bot", "/cassandra-bot"]
     schedule: { interval: "weekly" }
+    cooldown: { default-days: 7 }
   # The signing service (deploy/sign) faces the internet and runs other people's images: a new version opens a pull request.
   - package-ecosystem: "docker-compose"
     directory: "/deploy/sign"
     schedule: { interval: "daily" }
+    cooldown: { default-days: 7 }

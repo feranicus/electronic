@@ -256,14 +256,55 @@ def choose(proof=None):
         return [], sorted(plan)              # apt would pull in something untested: nothing this time
     return args, wait
 
+KERNEL_LINE = env("KERNEL_LINE", "follow")               # "stay" = keep the kernel of this Ubuntu version
+KERNEL_SOAK_S = int(env("KERNEL_SOAK_H", "48")) * 3600
+KERNEL_SEEN = env("KERNEL_SEEN", "/opt/patchwatch/kernel_line.json")
+
+def series(k):
+    m = re.match(r"(\d+)\.(\d+)", k or "")
+    return (int(m.group(1)), int(m.group(2))) if m else ()
+
+def new_kernel_line(running, proof=None, now=None):
+    """-> (apt arguments or [], words). The test platform runs the kernel of the next LTS (package linux-image-*-hwe-*). Production follows when it
+    ran there for two days, every package of it stands in the proof, and nothing would be removed. The old kernel stays installed: the way back."""
+    proof, now = twin_proof() if proof is None else proof, now or time.time()
+    theirs, ours = series(proof.get("kernel")), series(running)
+    meta = next((p for p in sorted(proof.get("packages") or {}) if re.match(r"linux-image-(virtual|generic)-hwe-\d\d\.\d\d$", p)), "")
+    if KERNEL_LINE == "stay" or not theirs or not ours or theirs <= ours or not meta:
+        return [], ""
+    name = "%d.%d" % theirs
+    try:
+        with open(KERNEL_SEEN) as fh:
+            seen = json.load(fh)
+    except (OSError, ValueError):
+        seen = {}
+    if not isinstance(seen, dict) or seen.get("series") != name:
+        seen = {"series": name, "since": int(proof.get("ts") or now)}
+        with open(KERNEL_SEEN, "w") as fh:
+            json.dump(seen, fh)
+    left = KERNEL_SOAK_S - (now - float(seen.get("since") or now))
+    if left > 0:
+        return [], "kernel %s runs on the test platform, production follows in %d hours" % (name, left // 3600 + 1)
+    args = ["install", "%s=%s" % (meta, proof["packages"][meta])]
+    ok, plan, gone = planned(args)
+    if not ok or gone or not plan or untested(plan, proof):
+        return [], "kernel %s waits: apt would install something the test platform has not run" % name
+    return args, "kernel %s, two days on the test platform" % name
+
 def upgrade(inv):
     results = {"waiting_for_twin": inv.get("waiting") or []}
     if DRY_RUN:
         results["apt"] = "dry-run (no changes)"
     else:
-        rc, out, err = sh(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get"] + APT_OPTS + inv["apt_args"], timeout=3600)
-        results["apt"] = "ok" if rc == 0 else f"rc={rc}: {err[-300:]}"
-        results["upgraded_count"] = out.count("Setting up ")
+        results["apt"], results["upgraded_count"] = "ok", 0
+        for args in [inv["apt_args"], inv.get("kernel_args")]:
+            if not args:
+                continue
+            rc, out, err = sh(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get"] + APT_OPTS + args, timeout=3600)
+            results["upgraded_count"] += out.count("Setting up ")
+            if rc != 0:
+                results["apt"] = f"rc={rc}: {err[-300:]}"
+                break
         if inv["apt_args"] == ["full-upgrade"]:
             sh(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get"] + APT_OPTS + ["autoremove", "--purge"])
     # The colt-stack images are not touched here any more: they come through the pipeline (scan, test platform, production).
@@ -328,19 +369,20 @@ def main():
         **{k: inv[k] for k in ("upgradable", "kernel_updates", "kernel_running",
                                "docker", "reboot_required_before", "disk_root")})
 
-    nothing = not inv["upgradable"] and not inv["kernel_updates"]
+    inv["kernel_args"], inv["kernel_words"] = new_kernel_line(inv["kernel_running"])
+    nothing = not inv["upgradable"] and not inv["kernel_updates"] and not inv["kernel_args"]
     if nothing:
         log("metrics", upgradable_count=0, kernel_update_count=0, upgraded_count=0,
             backup_bytes=0, reboot_required=0, changed=0, duration_s=round(time.time() - t_run, 1))
         log("run_end", changed=False, note="already up to date")
-        notify_telegram(f"🟢 patchwatch @{HOST}: nothing to update. Kernel {inv['kernel_running']}.")
+        notify_telegram(f"🟢 patchwatch @{HOST}: nothing to update. Kernel {inv['kernel_running']}. {inv['kernel_words']}".rstrip())
         return
 
     # TEST PLATFORM FIRST. Decided before the backup: a run that may install nothing needs no snapshot.
     inv["apt_args"], inv["waiting"] = choose()
     if inv["waiting"]:
         log("waiting_for_twin", packages=inv["waiting"], proof_ts=twin_proof().get("ts"))
-    if not inv["apt_args"]:
+    if not inv["apt_args"] and not inv["kernel_args"]:
         log("run_end", changed=False, note="nothing the test platform has proven")
         names = ", ".join(inv["waiting"][:15]) or "none named by apt"
         notify_telegram(f"⏸ patchwatch @{HOST}: {len(inv['waiting'])} update(s) wait, the test platform has not run these "
@@ -377,6 +419,8 @@ def main():
     header = f"🩹 patchwatch @{HOST} — {int(upg.get('upgraded_count', 0))} pkg(s) updated"
     if inv["kernel_updates"] and not any(p.startswith("linux-image") for p in inv["waiting"]):
         header += f", KERNEL patched ({', '.join(inv['kernel_updates'])})"
+    if inv["kernel_args"]:
+        header += f", NEW KERNEL LINE ({inv['kernel_words']})"
     tail = "\n\n⚠️ Reboot required." if reboot_needed else ""
     if inv["waiting"]:
         tail = f"\n\n⏸ Not installed, not yet tested on the test platform: {', '.join(inv['waiting'][:15])}" + tail

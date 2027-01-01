@@ -133,6 +133,17 @@ def ripestat(term, cap=40):
     return out[:cap]
 
 
+def table(term, cap=40):
+    """The names in the IPtoASN table: every announced network of the world, on our own disk. One more source beside the others (1 Jan 2027).
+    A handle alone is never enough: the organisation behind the number (CAIDA, netfacts.holder) has to fit by the same strict rule."""
+    import netfacts
+    out = []
+    for n in netfacts.by_name(_terms(term), lambda name: True)[:cap * 3]:
+        if _relevant(term, (netfacts.holder(n) or "").split(" - ", 1)[-1]) and n not in out:
+            out.append(n)
+    return out[:cap]
+
+
 def ripe_db(term, cap=12):
     """RIPE database aut-num search — authoritative for Europe/DACH."""
     out = []
@@ -258,7 +269,7 @@ def discover(term, cap=40):
     # dcsolution run every JSON API was unreachable while an HTML source on a CDN would not be. Two
     # independent global sources is the point -- one API host being down can no longer blind the run.
     sources = (("ripestat", ripestat), ("he_net", he_net), ("ripe-db", ripe_db),
-               ("caida", caida), ("peeringdb", peeringdb), ("bgpview", bgpview))
+               ("caida", caida), ("peeringdb", peeringdb), ("bgpview", bgpview), ("table", table))
     per = {}
     failed = 0
     for name, fn in sources:

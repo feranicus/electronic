@@ -41,6 +41,8 @@ import Sidebar from "../src/components/Sidebar.jsx";
 // the shape that fails at execution rather than at compile time.
 import Admin from "../src/pages/Admin.jsx";
 import Pipeline from "../src/pages/Pipeline.jsx";
+import Alerts, { Cases, News } from "../src/pages/Alerts.jsx";
+import Inside, { View as InsideView } from "../src/pages/Inside.jsx";
 import Campaign, { Today, Camps, Radar, Leaks, Red, Companies, People, Texts, Desk, Replies, Rules } from "../src/pages/Campaign.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
@@ -112,6 +114,12 @@ function CampToday() { const [, , t] = useT(); return <Today {...campProps(t)} /
 function CampCamps() { const [, , t] = useT(); return <Camps {...campProps(t, CAMP.radar)} flaw={CAMP.radar.rows[0].cve + "|" + CAMP.radar.rows[0].key} />; }
 function CampRadar() { const [, , t] = useT(); return <Radar {...campProps(t, CAMP.radar)} />; }
 function CampLeaks() { const [, , t] = useT(); return <Leaks {...campProps(t, CAMP.leaks)} />; }
+const AL = { alerts: ["news", "working", "waits", "thin", "ready", "public"].map((s, i) => ({ id: "ra-" + i, title: "Zeta " + i, state: s, ts: 1798600000, post: "Zeta", public: s === "public" ? 1 : 0, url: "https://zeta.example", sources: [{ source: "Zeta", url: "https://zeta.example/" + i }] })),
+  news: [{ id: "n1", title: "Zeta", line: "Zeta", url: "https://zeta.example", source: "Zeta", day: 1798600000 }], sources: [{ name: "Zeta", ok: true }, { name: "Yota", ok: false }] };
+function AlertCases() { const [, , t] = useT(); return <Cases t={t} d={AL} may load={() => {}} setErr={() => {}} setOk={() => {}} red={CAMP.red} />; }
+function AlertNews() { const [, , t] = useT(); return <News t={t} d={AL} />; }
+const IN = { own: true, commands: [{ cloud: "AWS", where: "CloudShell", right: "ViewOnlyAccess", run: "prowler aws", file: "/tmp/zeta" }], runs: [{ id: "a", ts: 1798600000, company: "Zeta", accounts: [{ provider: "aws", id: "1" }], count: { Critical: 1, High: 2, Medium: 3, Low: 4 } }] };
+function InsideAll() { const [, , t] = useT(); return <InsideView t={t} d={IN} isAdmin load={() => {}} setErr={() => {}} setOk={() => {}} />; }
 function CampRed() { const [, , t] = useT(); return <Red {...campProps(t, null)} first={CAMP.red} />; }
 const FILES = ["_Herkos_Findings.pptx", "_C-BIQ.pptx", "_GEOPOL.pptx", "_GEOPOL_Animated.html", "_Quantum_Readiness.pptx", "_DELTAS.pptx", "_Herkos_Findings.csv", "_Herkos_Findings.json",
   "_Quantum_Findings.csv", "_Quantum_CBOM.json", "_Run_Log_EN.txt"];
@@ -128,7 +136,7 @@ function CampRules() { const [, , t] = useT(); return <Rules {...campProps(t, CA
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
                 WhiteLabel, KaneoTab, CrmTab, Perseus,
-                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed, ConnectPanel, RunFiles };
+                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed, Alerts, AlertCases, AlertNews, Inside, InsideAll, ConnectPanel, RunFiles };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 
@@ -149,7 +157,7 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;|&#\d+;/gi
 
 // A raw key looks exactly like content, which is why it survived to production. Match the namespaces
 // we actually use, not a generic dotted pattern — "cybergod.ai" and "crt.sh" are legitimate text.
-const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus|camp|leak|file|fresh|conn|deep)\.(?!herkos\.net)[a-z0-9]+\b/i;
+const KEYLIKE = /\b(nav|tab|hero|creed|demo|login|lede|q3|clocks|touch|earn|faq|foot|contact|impressum|privacy|assess|comp|assist|hist|side|prt|admin|tasks|crm|fleet|ps|perseus|camp|leak|file|fresh|conn|deep|ra|in)\.(?!herkos\.net)[a-z0-9]+\b/i;
 // "tasks.herkos.net" and "crm.herkos.net" are real hostnames on the admin tabs, not keys.
 
 // Function words that are English and are NOT also words in de/it/fr/es/pl. "in", "la", "no", "a",

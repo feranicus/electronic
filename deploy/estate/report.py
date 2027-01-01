@@ -196,10 +196,27 @@ def pull(ssh, target, runner=subprocess.run):
     return 0
 
 
+def pull_cmdb(ssh, target, runner=subprocess.run):
+    """The newest list of everything we run (webapp/backend/app/cmdb.py), beside the SBOM reports. One file, always the newest."""
+    pc = os.environ.get("SBOM_PC_DIR") or os.path.join(os.path.expanduser("~"), "Downloads", "SBOM Herkos")
+    if not os.path.isdir(pc):
+        return 1
+    done = 0
+    for name, end in (("cmdb.html", b"</html>"), ("cmdb.cdx.json", b"}")):
+        p = runner(list(ssh) + [target, "docker exec colt-web cat /data/cmdb/" + name], capture_output=True, timeout=120)
+        if p.returncode == 0 and (p.stdout or b"").rstrip().endswith(end):
+            with open(os.path.join(pc, "herkos_" + name), "wb") as fh:
+                fh.write(p.stdout)
+            done += 1
+    print("  CMDB: %s" % ("beside the SBOM reports, herkos_cmdb.html" if done == 2 else "not there yet, the server makes the first one within an hour"))
+    return 0 if done == 2 else 1
+
+
 def main(argv=()):
     from recover import HOST, SSH, USER
     from stagegate import STAGING
     if "--pull" in argv:
+        pull_cmdb(SSH, "%s@%s" % (USER, HOST))
         return pull(SSH, "%s@%s" % (USER, HOST))
     results, note, tested = [], [], False
     # The test platform first: it restarts in every ship, so new docker settings are proven there.

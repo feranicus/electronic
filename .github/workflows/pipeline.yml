@@ -36,6 +36,10 @@ on:
         description: "Go back to this image tag (12 characters of a commit). Blank = deploy main."
         required: false
         default: ""
+      yes:
+        description: "Private repository: the owner's yes for this tested image tag. `python ship.py` fills it in."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -81,6 +85,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - name: Wait for the gate of record
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
@@ -103,7 +108,7 @@ jobs:
   build:
     name: build + sign the artifacts
     # Beside the gate, not after it: nothing leaves this job for a server until both are green (see staging.needs).
-    if: ${{ !github.event.inputs.tag && !contains(github.event.head_commit.message || '', '[direct]') }}
+    if: ${{ !github.event.inputs.tag && !github.event.inputs.yes && !contains(github.event.head_commit.message || '', '[direct]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -113,8 +118,12 @@ jobs:
       attestations: write      # provenance stored beside the image
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
+      colt-web: ${{ steps.web.outputs.digest }}
+      colttechbot: ${{ steps.bot.outputs.digest }}
+      cassandra: ${{ steps.cass.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -170,10 +179,13 @@ jobs:
       # this repository by this workflow, which is the direct answer to a scanner being swapped
       # for a look-alike - the exact supply-chain class this pipeline already hardened against.
       - uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1
+        if: ${{ !github.event.repository.private }}      # GitHub signs private repositories on Enterprise only; there the digest is compared (scan)
         with: { subject-name: "${{ env.IMAGE_OWNER }}/colt-web",     subject-digest: "${{ steps.web.outputs.digest }}",  push-to-registry: true }
       - uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1
+        if: ${{ !github.event.repository.private }}
         with: { subject-name: "${{ env.IMAGE_OWNER }}/colttechbot",  subject-digest: "${{ steps.bot.outputs.digest }}",  push-to-registry: true }
       - uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1
+        if: ${{ !github.event.repository.private }}
         with: { subject-name: "${{ env.IMAGE_OWNER }}/cassandra",    subject-digest: "${{ steps.cass.outputs.digest }}", push-to-registry: true }
 
   # ---------------------------------------------------------------- 3. scan the ARTIFACT
@@ -191,6 +203,7 @@ jobs:
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       # PINNED AND CHECKSUM-VERIFIED: the scanner is a supply-chain dependency too, and this one was compromised in
       # early 2026. Version and checksum have one home, deploy/critfix/agent.py TRIVY.
       - name: Trivy (pinned, checksum-verified)
@@ -219,7 +232,15 @@ jobs:
             *) echo "::error title=The scanner could not run::trivy ended with $rc for ${{ matrix.image }}. NO FLAW WAS FOUND, nothing was judged."; exit 3 ;;
           esac
       # The signature was made and never read. An image that this workflow did not build stops here.
+      - name: Is it byte for byte what the build job made? (every repository)
+        env:
+          WANT: ${{ needs.build.outputs[matrix.image] }}
+        run: |
+          set -euo pipefail
+          HAVE="$(docker image inspect --format '{{join .RepoDigests "\n"}}' "${{ env.IMAGE_OWNER }}/${{ matrix.image }}:${{ needs.build.outputs.tag }}")"
+          [ -n "$WANT" ] && grep -qF "@$WANT" <<< "$HAVE" || { echo "::error title=Foreign image::${{ matrix.image }} is not the image that was built"; exit 1; }
       - name: Was it built by this workflow, from this repository?
+        if: ${{ !github.event.repository.private }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -240,6 +261,7 @@ jobs:
     permissions: { contents: read, packages: read }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: '3.12' }
       - uses: ./.github/actions/ssh-key
@@ -288,18 +310,26 @@ jobs:
     name: the owner's yes
     needs: [gate, staging]
     # A rollback has no new image to test: its images ran on production before.
-    if: ${{ always() && !cancelled() && needs.gate.result == 'success' && (needs.staging.result == 'success' || github.event.inputs.tag && needs.staging.result == 'skipped') }}
+    if: ${{ always() && !cancelled() && needs.gate.result == 'success' && (needs.staging.result == 'success' || (github.event.inputs.tag || github.event.inputs.yes) && needs.staging.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: production          # the required reviewer lives here. `python ship.py` answers for the owner
+    environment: production          # public repository: the required reviewer lives here. `python ship.py` answers for the owner
+    permissions: { contents: read, actions: read }
+    outputs:
+      go: ${{ steps.may.outputs.go }}
     steps:
-      - run: echo "approved"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      # In a private repository GitHub has no reviewer for environments below Enterprise. Then the yes is checked here.
+      - id: may
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 shipflow.py --may-release
 
   # ---------------------------------------------------------------- 6. production
   production:
     name: production
     needs: [build, scan, approve]
-    if: ${{ always() && !cancelled() && needs.approve.result == 'success' }}
+    if: ${{ always() && !cancelled() && needs.approve.result == 'success' && needs.approve.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: droplets
@@ -315,7 +345,7 @@ jobs:
       LOKI_NETWORK: videodead_appnet
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { fetch-depth: 0 }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: '3.12' }
       - uses: ./.github/actions/ssh-key
@@ -325,10 +355,13 @@ jobs:
       # Under the lock every deploy path shares (teamlock.py): deploy_web_direct.py --ghcr, deploy.py --ghcr, the
       # live checks, and the way back. deploy/pipeline/promote.py
       - name: Deploy, check, go back if it fails
+        env:                                                # a value somebody types never becomes part of the script
+          ASKED: ${{ github.event.inputs.tag }}
+          BUILT: ${{ github.event.inputs.yes || needs.build.outputs.tag }}
         run: |
-          TAG="${{ github.event.inputs.tag }}"
+          TAG="$ASKED"
           BACK=""; [ -z "$TAG" ] || BACK="--going-back"
-          [ -n "$TAG" ] || TAG="${{ needs.build.outputs.tag }}"
+          [ -n "$TAG" ] || TAG="$BUILT"
           python ship.py --promote "$TAG" --image-owner "$IMAGE_OWNER" $BACK
       # The proxy owns :443 for every site, so it is checked after every deploy by the watchdog's own agent.
       - name: Shared proxy must still be healthy
@@ -349,7 +382,7 @@ jobs:
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { fetch-depth: 0 }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: '3.12' }
       - uses: ./.github/actions/ssh-key

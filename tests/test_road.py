@@ -313,10 +313,10 @@ def test_the_key_made_for_github_is_found_before_the_one_with_a_passphrase(monke
 
 # ------------------------------------------------------------------------------------------- the rules
 
-def _rules(monkeypatch, people=1, protection=None, envs=(), secrets=("DROPLET_SSH_KEY", "DO_API_TOKEN")):
+def _rules(monkeypatch, people=1, protection=None, envs=(), secrets=("DROPLET_SSH_KEY", "DO_API_TOKEN"), private=False):
     import ci_key
     wrote = []
-    ans = {"collaborators": [{}] * people, "protection": protection, "environments": {"environments": list(envs)}, "user": {"id": 9}}
+    ans = {"collaborators": [{}] * people, "protection": protection, "environments": {"environments": list(envs)}, "user": {"id": 9}, shipflow.REPO.split("/")[1]: {"private": private}}
     monkeypatch.setattr(shipflow, "_json", lambda a: ans[a[1].split("?")[0].rsplit("/", 1)[-1]])
     monkeypatch.setattr(shipflow, "_write", lambda p, m, body=None: (wrote.append((p, body)), (True, ""))[1])
     monkeypatch.setattr(ci_key, "secret_names", lambda env=None, **k: set(secrets))
@@ -393,6 +393,7 @@ def test_the_morning_repair_wakes_a_person_only_when_one_is_needed(monkeypatch):
     import ship
     monkeypatch.setattr(ship, "do_databases", lambda: 0)
     monkeypatch.setattr(ship, "do_twin_os", lambda: True)
+    monkeypatch.setattr(ship, "do_security_audit", lambda why: None)
     for rc, want in ((0, 0), (3, 0), (5, 1), (6, 1), (2, 1)):
         monkeypatch.setattr(ship.subprocess, "run", lambda *a, **k: R(returncode=rc))
         assert ship.do_remediate() == want, rc

@@ -50,6 +50,13 @@ const CAMP_ITEM = ["/app/campaign", "side.campaign", (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v3a1 1 0 0 0 1 1h3l7 4V6L7 10H4a1 1 0 0 0-1 1z" /><path d="M17.5 9.5a4 4 0 0 1 0 6" /><path d="M8 15l1 5h2.5" /></svg>
 )];
 
+// Below the sales campaign, for the same house: the big incidents with a report and a post, and the look inside a cloud account.
+const HOUSE_ITEMS = [["/app/alerts", "side.alerts", (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 17h-19z" /><path d="M12 10v4.5" /><path d="M12 17.4v.2" /></svg>
+)], ["/app/inside", "side.inside", (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18z" /><path d="M10 13.5l1.6 1.6 3-3.2" /></svg>
+)]];
+
 export default function Sidebar({ email, isAdmin = false, perms = [] }) {
   const nav = useNavigate();
   const [, , t] = useT();
@@ -92,6 +99,12 @@ export default function Sidebar({ email, isAdmin = false, perms = [] }) {
               <span className="nav-label">{t(CAMP_ITEM[1])}</span>
             </NavLink>
           ) : null}
+          {(perms || []).includes("campaign.view") ? HOUSE_ITEMS.map(([to, label, icon]) => (
+            <NavLink key={to} to={to}>
+              <span className="nav-ico">{icon}</span>
+              <span className="nav-label">{t(label)}</span>
+            </NavLink>
+          )) : null}
         </nav>
         <div className="who">
           {t("side.signedIn")}

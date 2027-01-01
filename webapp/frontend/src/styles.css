@@ -445,8 +445,8 @@ section.lp{padding:52px 0;border-top:1px solid var(--line);position:relative}
     background:rgba(255,255,255,.97);backdrop-filter:blur(12px);
     box-shadow:0 -1px 0 var(--line)}
   .side .brand,.side .who{display:none}          /* they live in .topbar on a phone */
-  .side .nav{display:flex;flex-direction:row;width:100%;gap:2px}
-  .nav a{flex:1;flex-direction:column;gap:3px;padding:8px 4px;min-height:52px;
+  .side .nav{display:flex;flex-direction:row;width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}   /* up to eleven items: it scrolls */
+  .nav a{flex:1 0 66px;flex-direction:column;gap:3px;padding:8px 4px;min-height:52px;
     justify-content:center;font-size:11px;border-radius:12px}
   /* MATERIAL 3 ACTIVE INDICATOR: a pill behind the icon, not a coloured label alone. It is the
      single strongest "you are here" signal on a small screen, and it does not rely on colour
@@ -1520,6 +1520,9 @@ label.btn.busy{opacity:.6}
 .cost-l i{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.cost-l u{display:block;height:100%;background:#1E9E6A}
 .cost-l b{text-align:right}
 .weekly .hint{margin:6px 0 0}
-.bait-new{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bait-new .input{flex:1 1 200px}
+.bait-new{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.bait-new .input{flex:1 1 200px}
 .bait-l li{border:1px solid var(--line);border-left:6px solid #1E9E6A;border-radius:8px;padding:10px 12px;display:grid;gap:6px}
 .bait-l li.hot{border-left-color:#F20C36}
+.ra-go{margin-top:12px}
+.ra-text{min-height:210px;line-height:1.5;resize:vertical;max-width:none;width:100%}
+.in-run{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--cta-l);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px}

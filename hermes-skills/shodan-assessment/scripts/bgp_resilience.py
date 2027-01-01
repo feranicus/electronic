@@ -127,6 +127,13 @@ def assess(asns, org=None, discovery_ok=None):
     per, all_ups = [], set()
     for asn in asns:
         ov = ripe_overview(asn); px = ripe_prefixes(asn); up = ripe_upstreams(asn)
+        if not up["upstreams"]:                 # RIPEstat is silent: the second road (RouteViews, CAIDA), see netfacts.py
+            try:
+                import netfacts
+                c = netfacts.carriers(asn)
+                up = {"upstreams": c["upstreams"], "peers_or_downstreams": c["others"]} if c and c["upstreams"] else up
+            except Exception as e:
+                _FETCH_ERRORS.append({"url": "second road AS%s" % asn, "error": repr(e)[:120]})
         pdb = peeringdb(asn); cd = caida(asn)
         all_ups.update(up["upstreams"])
         per.append({"asn": asn, "holder": ov["holder"], **px, **up, **pdb, **cd})

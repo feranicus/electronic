@@ -154,6 +154,15 @@ def enrich(ip):
         h = _ripestat("https://stat.ripe.net/data/as-overview/data.json?resource=%s" % asn)
         if h:
             holder = h.get("data", {}).get("holder")
+    if d is None:                        # RIPEstat is silent: the second road on our own disk (netfacts.py)
+        try:
+            from .campaign import door
+            door.path()
+            import netfacts
+            n, _net = netfacts.of_ip(ip)
+            asn, holder = ("AS%d" % n, netfacts.holder(n)) if n else (None, None)
+        except Exception as e:
+            print('{"evt":"ip_reputation_lookup","err":"%s"}' % type(e).__name__, flush=True)
     out = dict(base, asn=asn or base.get("asn"))
     if asn and asn in INFRA_ASNS and INFRA_ASNS[asn][0]:
         out["kind"] = INFRA_ASNS[asn][1]

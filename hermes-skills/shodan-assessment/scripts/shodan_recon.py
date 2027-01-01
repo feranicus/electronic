@@ -22,6 +22,7 @@ import os, re, sys, json, socket, time, argparse, datetime, urllib.request, urll
 
 _SEV_ORDER = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 
+import cloudfacts
 import contact
 import names
 UA = {"User-Agent": contact.NAME}
@@ -218,19 +219,31 @@ def _get_json(url, timeout=15, headers=None):
     with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
 
+# RIPEstat is asked first. When it is silent, netfacts.py answers (IPtoASN, RouteViews, CAIDA): a second road, never a replacement.
 def _ripe_prefixes(asn, cap=20):
     try:
         d = _get_json(f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}")
         pfx = [p["prefix"] for p in d.get("data", {}).get("prefixes", [])]
-        v4 = [p for p in pfx if ":" not in p]; v6 = [p for p in pfx if ":" in p]
-        return v4[:cap] + v6[:3]
     except Exception as e:
-        print(f"[warn] RIPEstat prefixes {asn}: {e}", file=sys.stderr); return []
+        print(f"[warn] RIPEstat prefixes {asn}: {e}", file=sys.stderr)
+        pfx = _second("prefixes", asn) or []
+    v4 = [p for p in pfx if ":" not in p]; v6 = [p for p in pfx if ":" in p]
+    return v4[:cap] + v6[:3]
+
+def _second(what, x):
+    """The second road. It may help, it may never break a run."""
+    try:
+        import netfacts
+        return getattr(netfacts, what)(x)
+    except Exception as e:
+        print(f"[warn] netfacts {what} {x}: {e}", file=sys.stderr); return None
 
 def _ripe_holder(asn):
     try:
-        return _get_json(f"https://stat.ripe.net/data/as-overview/data.json?resource={asn}").get("data",{}).get("holder")
-    except Exception: return None
+        h = _get_json(f"https://stat.ripe.net/data/as-overview/data.json?resource={asn}").get("data",{}).get("holder")
+    except Exception:
+        h = None
+    return h or _second("holder", asn)
 
 def _ip_to_asn(ip):
     try:
@@ -239,7 +252,9 @@ def _ip_to_asn(ip):
         return (("AS"+str(asns[0]["asn"])) if asns else None,
                 data.get("resource"), asns[0].get("holder") if asns else None)
     except Exception as e:
-        print(f"[warn] RIPEstat prefix-overview {ip}: {e}", file=sys.stderr); return None, None, None
+        print(f"[warn] RIPEstat prefix-overview {ip}: {e}", file=sys.stderr)
+        n, net = _second("of_ip", ip) or (None, None)
+        return ("AS%d" % n, net, _second("holder", n)) if n else (None, None, None)
 
 def _rdap_assignment(ip):
     """Most-specific RIPE RDAP inetnum for an IP (the customer sub-allocation, e.g. a /27),
@@ -2605,7 +2620,7 @@ def rate(m, sev, kind, taken_over=False):
 
 # The condition itself is what we see in the record. Everything else is a service that merely answers.
 _BY_FLAW = {"vuln_tagged", "edge_appliance", "vpn_appliance", "exchange_onprem"}
-_SEEN_ITSELF = {"db_exposed", "expired_tls", "legacy_tls", "self_signed", "eol_software", "open_listing", "verbose_banner", "ike_v1"}
+_SEEN_ITSELF = {"db_exposed", "expired_tls", "legacy_tls", "self_signed", "eol_software", "open_listing", "verbose_banner", "ike_v1", "ai_exposed", "bucket_open", "key_in_page"}
 
 
 def proof_state(m, kind):
@@ -2661,6 +2676,7 @@ def classify_all(m):
         out.append(("MEDIUM", "legacy_tls"))
     if (ssl.get("cert") or {}).get("expired"): out.append(("MEDIUM", "expired_tls"))
     if _open_listing(m): out.append(("MEDIUM", "open_listing"))
+    out += [x[:2] for x in cloudfacts.service(m)]
     if _ike_v1(m): out.append(("HIGH" if "check point" in _hay(m).lower() or "check point" in json.dumps(m.get("isakmp") or {}).lower()
                                else "MEDIUM", "ike_v1"))
     seen, uniq = set(), []
@@ -2690,6 +2706,10 @@ def classify(m):
     _cp_sev, _cp_kind = _control_plane_hit(m)
     if _cp_sev:
         return _cp_sev, _cp_kind
+    # AI servers, consoles of operations, open storage and keys in pages (cloudfacts.py). Grafana on 443 was "standard service, LOW" until 1 Jan 2027.
+    _cf = cloudfacts.service(m)
+    if _cf:
+        return _cf[0][:2]
     # OUT OF SUPPORT, read from the banner we already hold. Checked before the generic buckets for
     # the same reason as the management planes: an out-of-support Exchange behind IIS on 443 is
     # otherwise filed as `standard_service`, which is how a platform with no security updates
@@ -2971,6 +2991,43 @@ TEMPLATES = {
              {"tag": "COLT", "title": "Publish CAA to blunt the takeover path",
               "body": "WHY THIS SERVICE: a dangling record becomes dangerous mainly because a stranger can get a valid certificate for it. CAA closes that even before the record is cleaned up. WHAT YOU GET: issuance restricted to your own authorities, so a reassigned address cannot be turned into a trusted lookalike. HOW: one DNS change, deployed alongside the record retirement above."}],
             ["MITRE T1584.001", "NIST SP 800-81", "BSI IT-Grundschutz NET.2"]),
+ "ai_exposed": ("AI server reachable from the internet",
+            ["An AI server answers to the whole internet. Programs like Ollama, ComfyUI or Ray have no login of their own: who finds the address can use them.",
+             "Strangers run their own models on your machine, read the questions your people asked and look for the way inside. Attackers search for these servers every day.",
+             "The record shows that the program answers. Nobody tried to use it."],
+            [{"tag": "COLT", "title": "Take the AI server off the internet", "body": "WHY THIS SERVICE: these programs are made for a closed network. WHAT YOU GET: your staff reach it, strangers do not. HOW: access through VPN or a gateway with sign-in, and a rule in the cloud firewall that closes the port."},
+             {"tag": "OSS", "title": "Put a door with a login in front", "body": "WHY THIS SERVICE: the program itself cannot ask who is there. WHAT YOU GET: names, limits for each user and a log. HOW: a reverse proxy with sign-in, for example with OpenID Connect."}],
+            ["OWASP LLM Top 10", "MITRE T1190", "ISO/IEC 27001 A.8.20"]),
+ "ops_console": ("Console of your IT operations reachable from the internet",
+            ["A console for building, watching or running systems answers to the whole internet.",
+             "Such a console knows your servers, your code and often your keys. One flaw or one weak password opens more than one system.",
+             "Visible is not broken into. But there is no reason why strangers should see this door."],
+            [{"tag": "COLT", "title": "Show the console only to your own people", "body": "WHY THIS SERVICE: flaws in these consoles are used within days. WHAT YOU GET: the next flaw is no emergency. HOW: VPN or a gateway with sign-in, no public address."},
+             {"tag": "OSS", "title": "Close what needs no login at all", "body": "WHY THIS SERVICE: programs that only measure often have no login. WHAT YOU GET: no list of your servers for strangers. HOW: let them listen on the inner network only."}],
+            ["MITRE T1190", "CIS Control 12", "ISO/IEC 27001 A.8.20"]),
+ "bucket_open": ("Cloud storage shows its list of files to everybody",
+            ["The storage answers every visitor with a list of its files. This stands in the stored answer, nobody opened a file.",
+             "Who has the list can fetch the files one by one. Customer data, backups and keys were lost in this way in many public cases.",
+             "Sometimes the files are meant to be public. The list almost never is."],
+            [{"tag": "COLT", "title": "Close the list today, then look at the files", "body": "WHY THIS SERVICE: this costs one setting. WHAT YOU GET: strangers no longer see what is there. HOW: block public access for the whole account, then give public files their own storage."},
+             {"tag": "OSS", "title": "Check who was there", "body": "WHY THIS SERVICE: only the access log says if somebody read the files. WHAT YOU GET: an answer for the data protection officer. HOW: switch on the access log and search the last 90 days."}],
+            ["MITRE T1530", "CIS Control 3", "ISO/IEC 27001 A.5.23"]),
+ "key_in_page": ("A secret key stands in a public page",
+            ["The stored copy of the page holds text that looks like a secret key. The report holds only its kind, never the key.",
+             "Who finds it may enter the cloud account or the service behind it. Programs search the whole internet for such keys, and a found key is often used within minutes.",
+             "Nobody tried the key. It can be old or already blocked."],
+            [{"tag": "COLT", "title": "Block the key now, then make a new one", "body": "WHY THIS SERVICE: deleting it from the page is not enough, copies stay. WHAT YOU GET: the old key opens nothing any more. HOW: block it at the provider, make a new one, look into the log for foreign use."},
+             {"tag": "OSS", "title": "Search for keys before each release", "body": "WHY THIS SERVICE: keys come into pages by accident. WHAT YOU GET: it does not happen again. HOW: a key search in the build, for example with gitleaks, that stops the release."}],
+            ["MITRE T1552.001", "CIS Control 3", "ISO/IEC 27001 A.8.12"]),
+ "dangling_cloud": ("Name points to a cloud service that no longer exists",
+            ["The name is still in your DNS, but the cloud service behind it is gone. Two public resolvers say the same today.",
+             "For some cloud services another customer can order the same service name again. Visitors of your name then reach his page, and he can get a valid certificate for it.",
+             "Nobody tried this, and nothing here says that it happened."],
+            [{"tag": "COLT", "title": "Delete the record, or take the service name back",
+              "body": "WHY THIS SERVICE: the record is a door that somebody else can open. WHAT YOU GET: no name of yours leads to a stranger. HOW: delete the alias in your DNS today, or order the same service name again in your own cloud account."},
+             {"tag": "COLT", "title": "First the record, then the service",
+              "body": "WHY THIS SERVICE: these leftovers appear each time a cloud service is switched off and the DNS is forgotten. WHAT YOU GET: it does not happen again. HOW: one line in the switch-off checklist, and a daily look at all aliases."}],
+            ["MITRE T1584.001", "ISO/IEC 27001 A.5.23", "NIST SP 800-81"]),
  "expired_tls":("Expired TLS certificate", ["Trust failure; eases MITM"], ["Managed Security Service — certificate lifecycle + monitoring"], []),
  "self_signed":("Self-signed certificate", ["No trust anchor"], ["Managed Security Service — CA-signed certs + automated renewal"], []),
  "verbose_banner":("Verbose service banners", ["Eases attacker recon"], ["Managed WAF / Firewall — suppress product/version banners"], []),
@@ -4076,6 +4133,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                 if c not in b["cves"]: b["cves"].append(c)
             ev = f"{ip}:{m.get('port')}  {pf}".strip()
             if vs: ev += "  vulns:" + ",".join(sorted(vs, key=lambda c: not kev.row(c))[:3])
+            _note = _note or next((w for _s, k, w in cloudfacts.service(m) if k == ft), "")
             if _note: ev += "  (%s)" % _note
             _end = eol.hit(m) if ft == "eol_software" else None
             if _end: ev += "  (%s %s, support ended %s)" % _end
@@ -4401,6 +4459,22 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
                  ", ".join("%s -> %s:%s" % t for t in sorted(_unattr_named)[:4])),
               file=sys.stderr)
 
+    # WHICH CLOUDS, WHERE, AND WHICH NAMES LEAD NOWHERE (clouds.py). Only names and addresses this run knows already.
+    try:
+        import clouds
+        ident["cloud"] = clouds.of_run(ident, hosts)
+        if _seedd:
+            ident["cloud"].update(cloudfacts.of_run(_seedd, hosts, ident.get("mx") or _mx(_seedd)))
+        _t, _w, _r, _f = TEMPLATES["dangling_cloud"]
+        for _sev, _g in clouds.finding(ident["cloud"]):
+            _dns_findings.append({"sev": _sev, "ft": "dangling_cloud", "title": "%s (%d name%s)" % (_t, len(_g), "" if len(_g) == 1 else "s"), "country": "",
+                "what": ["%d name(s) lead to a service that does not exist." % len(_g)],
+                "evidence": ["%s  ->  %s" % (x["name"], x["to"]) for x in _g[:8]],
+                "observed": [{"address": x["name"], "port": None, "service": "alias to " + x["to"], "last_seen": datetime.date.today().isoformat(), "state": "observed", "cc": ""} for x in _g[:200]],
+                "why": _w if _sev == "HIGH" else [_w[0], "We know no way for a stranger to take exactly this name. It is untidy, not open."], "rem": _r, "refs": _f})
+    except Exception as _e:
+        print("[warn] clouds: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
+
     for _df in _dns_findings:
         _sev = _df["sev"]
         idc[_sev] = idc.get(_sev, 0) + 1
@@ -4545,6 +4619,7 @@ def run(ident, F, audience, limit_per_query=500, progress=None):
             # which is false, and it is the single most damaging thing this deck can say.
             # What circulates in the world this month and shows on exactly these hosts (radar.py).
             "radar": _radar_block(hosts),
+            "cloud": ident.get("cloud") or {},
             "outlook": _outlook(ident, hosts, _mine),
             "summary": _summary,
             "findings": findings}

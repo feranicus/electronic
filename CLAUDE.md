@@ -271,6 +271,8 @@ change instead of telling the user about it. If there is genuinely nothing to ru
 
 ## STANDING RULES the operator has given directly (do not re-litigate)
 
+- **THE LAW: NOTHING LEAVES OUR PRODUCTS WITHOUT HIS OWN YES TO EXACTLY THAT THING.** No source, route, page,
+  check, text. Licence, cost, "better": ASK, keep it running meanwhile. `deploy/pipeline/keep.py`, `tests/test_keep.py`
 - **"If I ask you something just do it, do not stop and wait for bullshit."** AskUserQuestion is
   for a genuine fork that cannot be resolved from the code or that reverses one of his own
   documented rules. It is NOT for "shall I continue" or "want me to build the next part". Finish

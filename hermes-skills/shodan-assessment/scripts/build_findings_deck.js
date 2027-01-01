@@ -203,6 +203,14 @@ if (hasInventory) TOTAL += 1; // asset inventory
 // AI ATTACK AGENTS (agents.py): in every report since 31 Dec 2026.
 const AGENTS = ((d.agents && Array.isArray(d.agents.rows)) ? d.agents.rows : []).filter(r => r && r.name);
 if (AGENTS.length) TOTAL += 1;
+// THE CLOUDS (clouds.py): who, where, what for, and the names that lead nowhere. Nothing seen = no slide.
+const CLOUD = (d.cloud && Array.isArray(d.cloud.rows)) ? d.cloud : { rows: [] }, CROWS = CLOUD.rows.filter(r => r && r.name), CGONE = (Array.isArray(CLOUD.gone) ? CLOUD.gone : []).filter(g => g && g.name);
+const REGION = (() => { try { return new Intl.DisplayNames([/^pt/i.test(process.env.DECK_LANG || "") ? "pt-PT" : process.env.DECK_LANG || "en"], { type: "region" }); } catch (e) { return null; } })();
+const CTHRU = (Array.isArray(CLOUD.through) ? CLOUD.through : []).filter(t => t && t.supplier);
+if (CROWS.length || CGONE.length || CTHRU.length) TOTAL += 1;
+// WHAT THE COMPANY HAS SIGNED UP FOR (cloudfacts.py): services linked in its DNS, its Microsoft organisation, cloud storage its pages load from.
+const CSERV = (Array.isArray(CLOUD.services) ? CLOUD.services : []).filter(x => x && x.name), CLOADS = (Array.isArray(CLOUD.loads) ? CLOUD.loads : []).filter(x => x && x.name);
+if (CSERV.length || CLOADS.length) TOTAL += 1;
 // THE FORENSIC LOOK (outlook.py, leakwatch.py): doors to check first, the last months, what criminals and fake sites do with the name.
 const LOOK = (d.outlook && typeof d.outlook === "object") ? d.outlook : {}, arr = x => Array.isArray(x) ? x.filter(Boolean) : [];
 const DOORS = arr(LOOK.doors), PAST = (LOOK.history && LOOK.history.checked) ? LOOK.history : null, SCRIPTS = arr(LOOK.scripts);
@@ -637,6 +645,7 @@ function drawTable(slide, rows, opts) {
   }
   s.addText(fw.map((x, i) => ({ text: x, options: { breakLine: i < fw.length - 1, fontSize: 8.4, fontFace: FB, color: C.ink, bullet: { code: "2022", indent: 10 } } })),
     { x: 5.15, y: 2.92, w: 4.6, h: 1.9, valign: "top", margin: 0, paraSpaceAfter: 3 });
+  s.addText("Network facts: RIPEstat, PeeringDB, RouteViews (www.routeviews.org, CC BY 4.0), CAIDA AS Rank, IPtoASN.", { x: 0.4, y: 4.68, w: 9.3, h: 0.15, fontSize: 7, fontFace: FB, color: C.inkMuted, margin: 0 });   // the licence of RouteViews asks for it
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 9.3, h: 0.42, fill: { color: C.light }, line: { type: "none" } });
   s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y: 4.86, w: 0.07, h: 0.42, fill: { color: C.teal }, line: { type: "none" } });
   s.addText([{ text: "Passive, non-intrusive.  ", options: { bold: true, color: C.tealDark } },
@@ -870,6 +879,75 @@ function ccCell(v) {
 })();
 
 // ===================================================================
+// YOUR CLOUDS
+// ===================================================================
+(function cloudSlide() {
+  if (!(CROWS.length || CGONE.length || CTHRU.length)) return;
+  const s = content("YOUR CLOUDS", "Which clouds you use, and where they stand");
+  s.addText("Read from your public names and from the address lists that the cloud providers publish. Nobody signed in anywhere.",
+    { x: 0.4, y: 1.0, w: 9.3, h: 0.22, fontSize: 8.6, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
+  const cut = (x, n) => { x = String(x); return x.length > n ? x.slice(0, n - 1) + "\u2026" : x; };
+  const rows = [["CLOUD", "COUNTRY AND REGION", "USED FOR", "SEEN ON"].map(x => ({ text: x, options: { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 } }))];
+  const most = CGONE.length ? 5 : 7;
+  CROWS.slice(0, most).forEach((r, i) => {
+    const z = i % 2 ? C.light : C.white, list = k => (Array.isArray(r[k]) ? r[k].filter(Boolean) : []);
+    const regs = list("regions"), lands = list("countries").map(countryName), svc = list("services"), seen = list("names").concat(list("names").length ? [] : list("hosts"));
+    const sv = []; svc.slice(0, 4).forEach((x, j) => { if (j) sv.push({ text: ", " }); sv.push({ text: String(x) }); });
+    const on = seen.slice(0, 2).map(h => ({ text: cut(h, 38), options: { fontFace: FM, breakLine: true } }));
+    if (seen.length > 2) on.push({ text: "+" + (seen.length - 2), options: { fontFace: FM } });
+    rows.push([
+      { text: [{ text: String(r.name), options: { bold: true, breakLine: r.kind === "neo" } }].concat(r.kind === "neo" ? [{ text: "Cloud for AI" }] : []), options: { fill: z, fontSize: 8 } },
+      { text: regs.length ? [{ text: cut(lands.slice(0, 4).join(", ") || "\u2013", 44), options: { bold: true, breakLine: true } }, { text: cut(regs.slice(0, 3).join(", "), 44), options: { fontFace: FM } }] : [{ text: "Not visible from outside", options: { color: C.inkMuted } }], options: { fill: z, fontSize: 7.6 } },
+      { text: sv.length ? sv : [{ text: "Not visible from outside", options: { color: C.inkMuted } }], options: { fill: z, fontSize: 7.6 } },
+      { text: on, options: { fill: z, fontSize: 7.2 } }]);
+  });
+  const n = rows.length - 1, h = 0.38;
+  if (n) drawTable(s, rows, { x: 0.4, y: 1.28, w: 9.3, colW: [1.7, 2.6, 2.0, 3.0], margin: [0.02, 0.08, 0.02, 0.08], rowH: [0.22].concat(rows.slice(1).map(() => h)) });
+  let y = n ? 1.28 + 0.22 + n * h + 0.1 : 1.3;
+  if (CROWS.length > most) { s.addText("+" + (CROWS.length - most), { x: 0.4, y: y - 0.06, w: 1, h: 0.14, fontSize: 7.5, fontFace: FM, color: C.inkMuted, margin: 0 }); y += 0.1; }
+  if (CGONE.length) {
+    const free = CGONE.some(g => g.free), all = CGONE.filter(g => !free || g.free), g = all.slice(0, 3);
+    s.addShape(pres.shapes.RECTANGLE, { x: 0.4, y, w: 9.3, h: 0.78, fill: { color: C.light }, line: { type: "none" } });
+    s.addText(free ? "These names lead to a cloud service that no longer exists. Somebody else may be able to order it and speak in your name." : "These names lead to a cloud service that no longer exists. Delete the records.",
+      { x: 0.55, y: y + 0.03, w: 9.0, h: 0.2, fontSize: 9, fontFace: FB, bold: true, color: free ? C.crit : C.tealDark, margin: 0, valign: "middle" });
+    s.addText(g.map((x, i) => ({ text: cut(x.name, 50) + "  \u2192  " + cut(x.to, 58), options: { breakLine: i < g.length - 1 } })), { x: 0.55, y: y + 0.24, w: 8.3, h: 0.5, fontSize: 7.2, fontFace: FM, color: C.ink, margin: 0, valign: "top" });
+    if (all.length > 3) s.addText("+" + (all.length - 3), { x: 9.0, y: y + 0.5, w: 0.6, h: 0.2, fontSize: 7.5, fontFace: FM, align: "right", color: C.inkMuted, margin: 0 });
+    y += 0.86;
+  }
+  if (CTHRU.length) s.addText([{ text: "Your suppliers use a cloud for you:", options: { bold: true } }, { text: "  " + CTHRU.slice(0, 4).map(t => t.supplier + " (" + t.provider + ")").join(", ") + (CTHRU.length > 4 ? ", +" + (CTHRU.length - 4) : "") }],
+    { x: 0.4, y, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, color: C.ink, margin: 0, valign: "top" });
+  s.addText([{ text: "Also looked for, in the same way:" }, { text: " " + (Array.isArray(CLOUD.neo_checked) ? CLOUD.neo_checked : []).filter(x => !CROWS.some(r => r.name === x)).join(", ") + "." }], { x: 0.4, y: 4.78, w: 9.3, h: 0.16, fontSize: 7.2, fontFace: FB, color: C.inkMuted, margin: 0 });
+  s.addText("What has no public name or address cannot be seen from outside. Ask your own team for the full list.", { x: 0.4, y: 4.95, w: 9.3, h: 0.18, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, margin: 0 });
+  footer(s); tracer(s);
+})();
+
+(function servicesSlide() {
+  if (!(CSERV.length || CLOADS.length)) return;
+  const s = content("ONLINE SERVICES", "Online services that hold your data"), cut = (x, n) => { x = String(x); return x.length > n ? x.slice(0, n - 1) + "\u2026" : x; };
+  s.addText("Your DNS says it: each service asks for a proof text, or may send mail in your name. Does your list of suppliers name them all?",
+    { x: 0.4, y: 1.0, w: 9.3, h: 0.22, fontSize: 8.6, fontFace: FB, color: C.inkMuted, margin: 0, valign: "top" });
+  const by = new Map(); CSERV.forEach(x => { const k = String(x.group); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+  const rows = [["AREA", "SERVICES", "HOW WE KNOW"].map(x => ({ text: x, options: { fill: C.tealDark, color: C.white, bold: true, fontSize: 7.8 } }))];
+  [...by.entries()].slice(0, 8).forEach(([g, list], i) => {
+    const z = i % 2 ? C.light : C.white, how = [...new Set(list.flatMap(x => Array.isArray(x.how) ? x.how : []))], h = [];
+    how.slice(0, 3).forEach((x, j) => { if (j) h.push({ text: ", " }); h.push({ text: String(x) }); });
+    rows.push([{ text: g, options: { fill: z, bold: true, fontSize: 8, color: g === "AI services" ? C.crit : C.ink } },
+      { text: cut(list.map(x => x.name).join(", "), 130), options: { fill: z, fontSize: 8 } }, { text: h.length ? h : "\u2013", options: { fill: z, fontSize: 7.4, color: C.inkMuted } }]);
+  });
+  const n = rows.length - 1, h = 0.31; let y = 1.28;
+  if (n) { drawTable(s, rows, { x: 0.4, y, w: 9.3, colW: [2.0, 4.6, 2.7], margin: [0.02, 0.08, 0.02, 0.08], rowH: [0.22].concat(rows.slice(1).map(() => h)) }); y += 0.22 + n * h + 0.1; }
+  const t = (CLOUD.tenant && typeof CLOUD.tenant === "object") ? CLOUD.tenant : {};
+  if (t.id || t.name) { s.addText([{ text: "Your Microsoft organisation:", options: { bold: true } }, { text: " " + [t.name, t.region, t.id].filter(Boolean).join(", ") }], { x: 0.4, y, w: 9.3, h: 0.18, fontSize: 8, fontFace: FB, color: C.ink, margin: 0 }); y += 0.22; }
+  if (CLOADS.length && y < 4.45) {
+    const k = Math.min(3, CLOADS.length, Math.floor((4.62 - y) / 0.14));
+    s.addText([{ text: "Your pages load from:", options: { bold: true } }].concat(CLOADS.length > k ? [{ text: " +" + (CLOADS.length - k) }] : []), { x: 0.4, y, w: 9.3, h: 0.16, fontSize: 8, fontFace: FB, color: C.ink, margin: 0 });
+    s.addText(CLOADS.slice(0, k).map((x, i) => ({ text: cut(x.name, 80) + "  (" + x.provider + ")", options: { breakLine: i < k - 1 } })), { x: 0.4, y: y + 0.17, w: 9.3, h: 0.14 * k, fontSize: 7.2, fontFace: FM, color: C.ink, margin: 0, valign: "top" });
+  }
+  s.addText("A proof text says that somebody linked the service once. It can be old. Ask who still uses it, and delete the rest.", { x: 0.4, y: 4.9, w: 9.3, h: 0.2, fontSize: 8, fontFace: FB, bold: true, color: C.tealDark, margin: 0 });
+  footer(s); tracer(s);
+})();
+
+// ===================================================================
 // SECTION DIVIDER  (big Arial-Black label + white chevrons)
 // ===================================================================
 function sectionDivider(label, bgColor, size = 88) {
@@ -889,7 +967,6 @@ function sectionDivider(label, bgColor, size = 88) {
 // ===================================================================
 // FINDING CARD  (WHAT / EVIDENCE dark panel / WHY / REMEDIATION)
 // ===================================================================
-const REGION = (() => { try { return new Intl.DisplayNames([process.env.DECK_LANG || "en"], { type: "region" }); } catch (e) { return null; } })();
 function countryName(cc) {
   try { return String((REGION && REGION.of(cc)) || cc); } catch (e) { return String(cc); }
 }

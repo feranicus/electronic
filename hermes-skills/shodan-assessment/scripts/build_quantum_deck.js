@@ -37,7 +37,8 @@ pres.title = company + " " + EMDASH + " Crypto Exposure and Quantum Readiness";
 const TOTAL = 9;
 let page = 0;
 const s = (v) => (v == null ? "" : String(v));
-const cut = (v, n) => { const t = s(v); return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; };
+// TRANSLATE, THEN CUT. A sentence that is cut first is in no dictionary: the Portuguese deck of a customer stayed half English (1 Jan 2027).
+const cut = (v, n) => { const t = s(I18N.T(s(v))); return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; };
 
 // THE SAME FURNITURE AS THE OTHER REPORTS (operator, 28 Dec 2026: "the colors are not S4biz like the
 // rest of the presentations"). This deck had its own dark cover, its own footer, no chevrons, and
@@ -144,7 +145,7 @@ const cover = Q.cover || {};
     const up = i % 2 === 0;
     sl.addText(s(r.date), { x: x - 0.45, y: up ? y - 0.75 : y + 0.2, w: 0.9, h: 0.22, fontSize: 8, fontFace: FB,
       color: C.tealDark, bold: true, align: "center", margin: 0 });
-    sl.addText(cut(r.label, 70), { x: x - 0.45, y: up ? y - 1.45 : y + 0.42, w: 0.9, h: 0.7, fontSize: 6.5,
+    sl.addText(cut(r.label, 84), { x: x - 0.45, y: up ? y - 1.45 : y + 0.42, w: 0.9, h: 0.7, fontSize: 6.5,
       fontFace: FB, color: C.ink, align: "center", valign: up ? "bottom" : "top", margin: 0 });
     if (hit) sl.addText(s(r.findings), { x: x - 0.3, y: up ? y + 0.15 : y - 0.5, w: 0.6, h: 0.3, fontSize: 12,
       fontFace: FH, color: C.crit, bold: true, align: "center", margin: 0 });
@@ -162,12 +163,12 @@ const cover = Q.cover || {};
     return [
       { text: s(f.severity).toUpperCase(), options: { bold: true, color: (SEV[f.severity] || SEV.low)[1],
         fill: { color: (SEV[f.severity] || SEV.low)[0] } } },
-      cut(f.title, 48), cut(where, 34), cut(f.detail, 48), s((f.deadline || {}).date || EMDASH),
-      cut(f.fix, 60), s(f.effort)];
+      cut(f.title, 76), cut(where, 34), cut(f.detail, 76), s((f.deadline || {}).date || EMDASH),
+      cut(f.fix, 110), s(f.effort)];
   });
   if (!rows.length) rows.push([{ text: "none" }, "No critical, high or medium finding on the observed estate.", "", "", "", "", ""]);
   table(sl, ["Severity", "Finding", "Asset", "Evidence", "Deadline", "Fix", "Effort"], rows,
-    { y: 1.3, colW: [0.7, 1.7, 1.6, 1.7, 0.75, 2.1, 0.45], fontSize: 7, rowH: 0.34 });
+    { y: 1.3, colW: [0.9, 1.65, 1.5, 1.6, 0.75, 2.0, 0.65], fontSize: 7, rowH: 0.34 });
 })();
 
 // 4. Certificate estate
@@ -230,9 +231,10 @@ const cover = Q.cover || {};
   const rows = (Q.compliance || []).map((r) => [s(r.regulation),
     { text: r.rag.toUpperCase(), options: { bold: true, align: "center", color: r.rag === "amber" ? C.black : C.white,
       fill: { color: RAG[r.rag] || C.green } } }, { text: s(r.findings), options: { align: "center" } },
-    s(r.worst || "no finding")]);
+    r.worst ? s(r.worst).toUpperCase() : "no finding"]);
   table(sl, ["Framework / clause", "Status", "Findings", "Worst severity"], rows,
     { y: 1.3, colW: [4.6, 1.3, 1.3, 2.0], fontSize: 9, rowH: 0.34 });
+  if (Q.law_unknown) sl.addText("We have not read the law of this country yet, so only worldwide rules stand here.", { x: 0.4, y: 4.65, w: 9.2, h: 0.25, fontSize: 9.5, fontFace: FB, color: C.ink, bold: true, margin: 0 });
   sl.addText("Not legal advice. Status reflects only what is observable from outside.",
     { x: 0.4, y: 4.95, w: 9.2, h: 0.25, fontSize: 8.5, fontFace: FB, color: C.inkMuted, italic: true, margin: 0 });
 })();
@@ -267,11 +269,11 @@ const cover = Q.cover || {};
 // 9. Appendix: method and limits
 (() => {
   const sl = slideOf("Appendix", "Method, findings by check, and what this run did not check");
-  const rows = (Q.by_check || []).map((c) => [s(c.check), cut(c.title, 60), { text: s(c.count), options: { align: "center" } },
+  const rows = (Q.by_check || []).map((c) => [s(c.check), cut(c.title, 76), { text: s(c.count), options: { align: "center" } },
     { text: s(c.worst).toUpperCase(), options: { bold: true, color: (SEV[c.worst] || SEV.low)[1], fill: { color: (SEV[c.worst] || SEV.low)[0] } } }]);
   if (!rows.length) rows.push(["", "No finding.", "", ""]);
   table(sl, ["Check", "What it tests", "Findings", "Worst"], rows.slice(0, 11),
-    { x: 0.4, y: 1.3, w: 5.6, colW: [0.55, 3.35, 0.8, 0.9], fontSize: 7.5, rowH: 0.27 });
+    { x: 0.4, y: 1.3, w: 5.6, colW: [0.85, 2.95, 0.9, 0.9], fontSize: 7.5, rowH: 0.27 });
   const notYet = Object.keys(Q.not_yet_checked || {}).sort().join(", ");
   const unknowns = (Q.unknowns || []).length;
   sl.addText([

@@ -85,6 +85,11 @@ def test_a_theme_that_did_not_answer_is_missing_and_the_company_is_never_named()
     assert all("sourcecountry%3Aangola" in u for u in asked) and min(slept) >= 5
     n = len(asked)
     assert countrynews.nearby("AO", get=get, sleep=slept.append, today=DAY) == d and len(asked) == n, "asked once in three days"
+    p = next(x for x in os.listdir(os.environ["LEAK_LISTS"]) if x.startswith("country_AO"))
+    os.utime(os.path.join(os.environ["LEAK_LISTS"], p), (time.time() - 7200,) * 2)
+    again = []
+    full = countrynews.nearby("AO", get=lambda u: again.append(u) or (LINE if "timelinevolraw" in u else ARTS), sleep=lambda s: None, today=DAY)
+    assert [t["key"] for t in full["themes"]] == ["attacks", "outages", "unrest"] and len(again) == 2 and all("blackout" in u for u in again), "only the silent theme is asked again"
     assert countrynews.collect("", get=get) == {} == countrynews.collect("AO", get=lambda u: 1 / 0, sleep=lambda s: None)
     assert geo(fj("AO"), ctx={"country": d})["news"] == d
 
@@ -249,3 +254,82 @@ def test_everything_is_wired():
     run, main, ship = src("webapp", "backend", "app", "deep", "runner.py"), src("webapp", "backend", "app", "main.py"), src("ship.py")
     assert "extras.tick(dir_of)" in run and "groupfacts.renew()" in run and "countrynews.nearby)(s[\"country\"])" in run and "extras.build_router(ready=_require_ready" in main
     assert all('"scripts/%s"' % f in ship for f in ("groupfacts.py", "group_facts.json", "countrynews.py", "duties.py"))
+
+
+# ---------------------------------------------------------------- a customer's language and a customer's law (1 January 2027)
+NAMES_OK = re.compile(r"^(S4BIZ|RSA-\d+|API|SSH|Web|IPsec.*|Trojan Empire|Example Issuing CA|[\w.-]+:\d+|(NIST|CA/B|PCI|BSI|DORA).*)$")
+
+
+@pytest.mark.parametrize("lang", ["pt", "de", "ru"])
+def test_no_english_sentence_is_left_in_the_quantum_deck(tmp_path, lang):
+    """The bank in Angola got this deck with Portuguese severities and English sentences: the builder cut the text before it looked into the dictionary."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node is not here")
+    miss, src = tmp_path / "miss.json", tmp_path / "q.json"
+    d = json.load(open(os.path.join(SCRIPTS, "..", "sample", "quantum.sample.json"), encoding="utf-8"))
+    from report5 import rules
+    d["top10"][0]["fix"] = max((c["fix"] for c in rules.CHECKS.values()), key=len)          # the longest one has to be shortened: translated first, or never
+    src.write_text(json.dumps(d), encoding="utf-8")
+    env = dict(os.environ, DECK_LANG=lang, DECK_I18N_AUDIT="1", DECK_I18N_AUDIT_OUT=str(miss))
+    r = subprocess.run(["node", os.path.join(SCRIPTS, "build_quantum_deck.js"), str(src), str(tmp_path / "q.pptx")], capture_output=True, env=env, timeout=90)
+    if b"Cannot find module" in r.stderr:
+        pytest.skip("pptxgenjs not resolvable here (the gate image sets NODE_PATH)")
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")[:300]
+    pack = json.load(open(os.path.join(SCRIPTS, "i18n", lang + ".json"), encoding="utf-8"))
+    done = set(pack["strings"].values())
+    left = [x["s"] for x in json.load(open(miss, encoding="utf-8"))] if miss.exists() else []
+    cutoff = [s for s in left if s.endswith("\u2026") and any(k.startswith(s[:-1]) for k in pack["strings"])]
+    assert cutoff == [], "shortened before it was translated"
+    english = [s for s in left if s not in done and not NAMES_OK.match(s) and re.search(r"\b(the|and|with|without|from|longer|still|uses|offers|days|key)\b", s)]
+    assert english == [], "these sentences have no translation in %s" % lang
+
+
+def test_a_law_stands_only_where_it_applies():
+    from report5 import build
+    src = json.load(open(os.path.join(SCRIPTS, "..", "sample", "quantum_input.sample.json"), encoding="utf-8"))
+    q = lambda cc: build.build(dict(src, target={"company": "x", "country": cc}, identity={}), now=datetime.date(2027, 1, 1))      # noqa: E731
+    ao, de, ng = q("AO"), q("DE"), q("NG")
+    txt = lambda d: " | ".join([r["regulation"] for r in d["compliance"]] + [c["label"] for c in d["clock"]] + [x for f in d["findings"] for x in f["regulation"]])      # noqa: E731
+    assert "Aviso 8/20" in txt(ao) and "9/26" in txt(ao) and not re.search(r"NIS2|DORA|GDPR|BSI|EU ", txt(ao))
+    assert "NIS2" in txt(de) and "BSI" in txt(de) and "Aviso" not in txt(de) and not ao["law_unknown"] and not de["law_unknown"]
+    assert ng["law_unknown"] and not re.search(r"NIS2|GDPR|Aviso", txt(ng))
+    assert duties.fits("GDPR Art. 32", ["AO", "NL"]) and not duties.fits("GDPR Art. 32", ["AO"]) and duties.fits("NIS2 Art. 21", []) and not duties.fits("BSI TR-02102", ["FR"])
+
+
+def test_portuguese_says_servidor():
+    for f in (("i18n", "pt.json"), ("geopol_html", "i18n", "pt.json")):
+        assert not re.search("anfitri", open(os.path.join(SCRIPTS, *f), encoding="utf-8").read(), re.I)
+    sys.path.insert(0, os.path.join(SCRIPTS, "i18n"))
+    import i18n
+    assert i18n.t("Expired TLS certificate (7 hosts)", "pt") == "Certificado TLS expirado (7 servidores)"
+    assert i18n.t("Names of internal admin consoles are published in certificates (6 names)", "pt").endswith("(6 nomes)")
+
+
+def test_two_languages_of_one_company_use_the_same_research(tmp_path):
+    from app.deep import runner
+    real = {"data": {"numbers": [{"key": "profit"}]}, "seen": [{"url": "https://a.example"}]}
+    empty = {"data": {"taken": []}, "seen": [{"url": "https://a.example"}]}
+
+    def run(name, age=60, **state):
+        d = tmp_path / name / "deep"
+        d.mkdir(parents=True)
+        p = d / "state.json"
+        p.write_text(json.dumps(dict({"domain": "bank.example", "country": "AO", "lang": "pt", "web": {"money": real, "taken": empty, "cases": real}}, **state)), encoding="utf-8")
+        os.utime(p, (time.time() - age,) * 2)
+    run("pt")
+    run("other", domain="other.example")
+    run("old", age=40 * 86400, country="NG")
+    me = tmp_path / "en"
+    me.mkdir()
+    get = lambda *a: set(runner.same_research(me, *a))                                                 # noqa: E731
+    assert get("bank.example", "AO", "en") == {"money"}, "the empty answer is asked again, and a case is a sentence in Portuguese"
+    assert get("bank.example", "AO", "pt") == {"money", "cases"}
+    assert get("bank.example", "NG", "en") == get("", "AO", "en") == set() and runner.same_research(tmp_path / "pt", "bank.example", "AO", "pt") == {}
+
+
+def test_the_export_holds_sentences_and_no_program_text():
+    import findings_export
+    d = findings_export.document({"findings": [{"id": "C1", "sev": "HIGH", "title": "x", "rem": [{"tag": "COLT", "title": "Take it off", "body": "Use ZTNA."}, "Look at the log"]}]})
+    assert d["findings"][0]["fix"] == ["Take it off: Use ZTNA.", "Look at the log"] and "COLT" not in json.dumps(d)

@@ -246,13 +246,13 @@ _ASSET_RE = _pc.ASSET_RE if _pc is not None else re.compile(r"(?!)")
 # asserts this set still covers main.py::_APP_ROUTES, so adding a page without adding it here
 # fails the build instead of silently arming the shield against a real customer route.
 OUR_TOP = ("", "login", "app", "privacy", "impressum", "contact", "demo", "experience",
-           "partners", "perseus", "partner-news")
+           "partners", "perseus", "partner-news", "alerts")
 # THE CABINET ROUTES, EXACTLY. `/app/` was a blanket PREFIX for four days and that made it a
 # hiding place: `/app/wp-login.php`, `/app/.env` and `/assets/.env` all scored NOTHING, because
 # the exemption I added to stop the shield blocking the administrator from `/app/admin` also
 # exempted everything an attacker could append to it. Fifth instance of the same defect in this
 # file, introduced by me while fixing a different one. An exemption must name what it exempts.
-OUR_APP = ("admin", "assistant", "brand", "campaign", "compliance", "history", "password", "pipeline")
+OUR_APP = ("admin", "alerts", "assistant", "attack", "brand", "campaign", "compliance", "history", "inside", "password", "pipeline")
 OUR_EXACT = ("/robots.txt", "/sitemap.xml", "/favicon.ico", "/manifest.webmanifest", "/sw.js",
              "/defense.html", "/defense.js", "/healthz", "/health")
 

@@ -1,6 +1,6 @@
 # Security Policy — Coordinated Vulnerability Disclosure
 
-Cybergod LLC (S4Biz Group) operates cybergod.ai. We welcome reports of security
+Cybergod LLC (S4Biz Group) operates herkos.net. We welcome reports of security
 vulnerabilities and will work with you in good faith to resolve them.
 
 This is a real coordinated vulnerability disclosure (CVD) process, published to meet the
@@ -11,7 +11,7 @@ and aligned with ISO/IEC 29147 (vulnerability disclosure) and ISO/IEC 30111 (han
 
 In scope:
 
-- `cybergod.ai` and its subdomains
+- `herkos.net` and its subdomains
 - the assessment engine, the web cabinet, and the Telegram bots
 - the container images we publish (`ghcr.io/feranicus/colt-web` and the bot images)
 

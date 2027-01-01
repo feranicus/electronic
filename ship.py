@@ -453,7 +453,7 @@ ENGINE_FILES =["scripts/shodan_recon.py", "scripts/run_assessment.py", "scripts/
                 # scope_deny.py is the authoritative shortener/social/platform denylist. It is a
                 # SCOPE-CORRECTNESS file: a container running an older copy would happily admit
                 # wa.me again (the abakus-tk.de failure), so its hash has to be proved deployed.
-                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/agents.py", "scripts/threats.py", "scripts/threat_library.json", "scripts/losses.py", "scripts/duties.py", "scripts/groupfacts.py", "scripts/group_facts.json", "scripts/countrynews.py", "scripts/attacked.py", "scripts/attackcheck.py", "scripts/deck_base.js", "scripts/build_geopol_deck.js", "scripts/build_cbiq_deck.js", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/clarify.py",
+                "scripts/scope_deny.py", "scripts/psl.py", "scripts/products.py", "scripts/radar.py", "scripts/eol.py", "scripts/contact.py", "scripts/egress.py", "scripts/entry_point.py", "scripts/outlook.py", "scripts/agents.py", "scripts/threats.py", "scripts/threat_library.json", "scripts/losses.py", "scripts/duties.py", "scripts/groupfacts.py", "scripts/clouds.py", "scripts/cloudfacts.py", "scripts/group_facts.json", "scripts/countrynews.py", "scripts/attacked.py", "scripts/attackcheck.py", "scripts/deck_base.js", "scripts/build_geopol_deck.js", "scripts/build_cbiq_deck.js", "scripts/names.py", "scripts/leakwatch.py", "scripts/kev.py", "scripts/asn_sources.py", "scripts/netfacts.py", "scripts/clarify.py",
                 # THE TRANSLATION LAYER. None of it was hash-verified, so a stale copy on the
                 # droplet was invisible — and a stale pack is exactly what an English label inside a
                 # German deck looks like. The engine i18n GATE proves the packs are complete in this
@@ -627,6 +627,17 @@ def _has_pytest(py):
 def do_tests():
     say("1/5  TESTS — nothing ships if these fail")
     engine = os.path.join(HERE, "hermes-skills", "shodan-assessment", "scripts")
+
+    # THE LAW (1 Jan 2027): nothing leaves our products without his own yes. deploy/pipeline/keep.py, tests/test_keep.py
+    sys.path.insert(0, os.path.join(HERE, "deploy", "pipeline"))
+    import keep
+    gone = keep.check(HERE)
+    if gone:
+        print("[X] GONE WITHOUT YOUR YES: " + "; ".join(gone[:20]))
+        print("    Bring it back. Only when you allowed exactly this, it goes into deploy/pipeline/removed.json with your words.")
+        sys.exit(1)
+    if os.environ.get("SHIP_GATES_OFFLINE") != "1" and os.access(keep.KEEP, os.W_OK):
+        print("  keep list: nothing is missing, %d new things written down" % keep.record(HERE))
 
     # a) compile every engine + root script: catches truncation and syntax breakage early.
     #
@@ -2452,6 +2463,19 @@ def run_critfix():
         os.unlink(note)
 
 
+def _clients_not_released():
+    """perseus.py (the file, not the package of the same name) says which project has not released the client it was given."""
+    try:
+        import importlib.util
+        s = importlib.util.spec_from_file_location("perseus_cli", os.path.join(HERE, "perseus.py"))
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        return m.not_released()
+    except Exception as e:
+        print("  [!] could not compare the Perseus clients of the other projects (%s)" % type(e).__name__)
+        return []
+
+
 def do_security_audit(why):
     """After every release and every morning: look at the live doors from outside, then the audit on the server (perseus/architect.py)
     reads the log of all projects, asks the four models and Jev, and mails what it found. It changes nothing.
@@ -2983,6 +3007,9 @@ def aftercare(a, web, ok, _stage_verdict, _test_summary):
     print("\n" + "=" * 74)
     for _vf in VERIFY_FAILURES:
         print("  [!!] NOT WORKING: %s" % str(_vf)[:300])
+    if not DRY and not GATES_OFFLINE:
+        for _nr in _clients_not_released():
+            TO_REPAIR.append("%s runs an older Perseus client than this folder holds. Its protection is not live: python ship.py there" % os.path.basename(_nr))
     for _tr in TO_REPAIR:
         print("  [!] TO REPAIR, nothing is down: %s" % str(_tr)[:300])
     if ok:
@@ -3017,6 +3044,7 @@ def main():
     ap.add_argument("--bots", action="store_true", help="only deploy the Telegram bots")
     ap.add_argument("--direct", action="store_true",
                     help="EMERGENCY, when GitHub is down: test here, deploy from this PC straight to the server")
+    ap.add_argument("--go-private", action="store_true", help="make the GitHub repository private: looks at the plan first, asks once, applies the rules again")
     ap.add_argument("--add-developer", metavar="GITHUB_LOGIN", default=None,
                     help="invite a developer and switch on reviews: he ships with the same `python ship.py`")
     ap.add_argument("--predeploy", action="store_true", help="(pipeline) disk, databases, models and DNS before a deploy")
@@ -3080,6 +3108,9 @@ def main():
         sys.exit(do_promote(a.promote, a.image_owner, rollback=a.going_back))
     if a.aftercare:
         aftercare(a, True, True, "GO (GitHub, with reboot)", "all suites passed (quality-and-secrets)")
+    if a.go_private:
+        import shipflow
+        sys.exit(shipflow.go_private())
     if a.add_developer:
         import shipflow
         sys.exit(shipflow.add_developer(a.add_developer))

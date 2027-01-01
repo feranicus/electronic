@@ -34,12 +34,25 @@ discarded and only the FINGERPRINT is shown, which is public information by cons
 import argparse
 import base64
 import os
+import re
 import shutil
 import struct
 import subprocess
 import sys
 
-REPO = os.environ.get("REPO", "feranicus/electronic")
+
+
+def _repo():
+    """Owner and name as git knows them, so the day the repository moves to the company's organisation nothing here has to change."""
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=os.path.dirname(os.path.abspath(__file__)), capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        url = ""
+    m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?\s*$", url or "")
+    return m.group(1) if m else "feranicus/electronic"
+
+
+REPO = os.environ.get("REPO") or _repo()
 HOST = os.environ.get("DROPLET_HOST", "64.225.108.200")
 USER = os.environ.get("DROPLET_USER", "root")
 

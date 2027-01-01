@@ -95,7 +95,7 @@ def t(s, lang="de"):
 # So translate the PARTS instead. The head goes through the dictionary (where the plain template
 # title lives), the product name is a proper noun and stays, and the host count is rendered from
 # the pack. A new detector now needs its plain title translated and nothing else.
-_COMPOSED = re.compile(r"^(?P<body>.+) \((?P<n>\d+) hosts?\)$")
+_COMPOSED = re.compile(r"^(?P<body>.+) \((?P<n>\d+) (?P<kind>hosts?|names?)\)$")
 _MORE = re.compile(r"\+(\d+) more CVEs")
 
 
@@ -139,7 +139,7 @@ def _composed(core, code):
     m = _COMPOSED.match(core)
     if not m:
         return None
-    hosts = _count(int(m.group("n")), "hosts", code)
+    hosts = _count(int(m.group("n")), "hosts" if m.group("kind").startswith("host") else "names", code)
     if hosts is None:
         return None
     body = m.group("body")

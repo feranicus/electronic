@@ -512,12 +512,22 @@ def main():
         _r["hosts"], _r["maybe"] = ([h for h in _r.get(k) or [] if h in _left] for k in ("hosts", "maybe"))
     if fj.get("radar"):
         fj["radar"]["rows"] = [r for r in fj["radar"].get("rows") or [] if r["hosts"]]
+    try:
+        import clouds
+        clouds.after_audit(fj)
+    except Exception as _e:
+        print("[warn] clouds: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
     # AI attack agents (ARTEX): in every report, and after the audit, so it names only what the report still names.
     try:
         import agents
         fj["agents"] = agents.block(fj)
         import attacked
         fj["attacked"] = attacked.signs(fj)
+        import duties                       # a law stands on a finding only where it applies: in the country of the report, or where the server stands
+        _cc = str((fj.get("identity") or {}).get("seed_country") or ident.get("seed_country") or "").upper()
+        for _f in list(fj.get("findings") or []) + list(((fj.get("target") or {}).get("owned") or {}).get("owner_cards") or []):
+            if _cc and isinstance(_f.get("refs"), list):
+                _f["refs"] = [x for x in _f["refs"] if duties.fits(x, [_cc] + [str(o.get("cc") or "").upper() for o in _f.get("observed") or []])]
     except Exception as _e:
         print("[warn] AI attack agents: %s: %s" % (type(_e).__name__, _e), file=sys.stderr)
     with open(os.path.join(a.outdir, "findings.json"), "w", encoding="utf-8") as _fh:

@@ -15,6 +15,22 @@ TABLE = {
            {"trade": "", "who": "Centro Nacional de Ciberseguran\u00e7a", "when": "Registration by 27 March 2027, 180 days after the law began, for companies that the law names", "law": "Lei da Ciberseguran\u00e7a 9/26, note of the law firm PLMJ", "url": "https://www.plmj.com/pt/conhecimento/notas-informativas/Angola-Lei-da-Ciberseguranca/34718/", "checked": "2026-12-31"})}
 
 
+# A label of a law on a finding. European and German rules stand only where they apply: a bank in Angola has no duty under NIS2.
+_EU_ONLY = ("NIS2", "GDPR", "DORA", "Cyber Resilience", "CRA")
+_DE_ONLY = ("BSI",)
+CRYPTO = {"AO": ("Central bank of Angola, Aviso 8/20, article 4: cryptography (banks)", "Angola, Lei da Ciberseguran\u00e7a 9/26: security of networks and systems")}
+
+
+def fits(label, countries):
+    """May this label stand in a report about these countries? No country known = nothing is taken away."""
+    cc = {c for c in countries if c}
+    if not cc:
+        return True
+    if str(label).startswith(_EU_ONLY):
+        return bool(cc & places.EU)
+    return not str(label).startswith(_DE_ONLY) or "DE" in cc
+
+
 def rows(cc, sector):
     """[{who, when, law, url}] for one country and trade. [] = we do not know this law, and the report says so."""
     got = TABLE.get(cc) or (EU_ROWS if cc in places.EU else ())

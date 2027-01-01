@@ -30,8 +30,8 @@ EUROPE = places.EU | set("AL BA CH GB IS LI MC MD ME MK NO RS UA".split())
 # ways in -> the kinds of findings (`ft`) that open them
 WAYS = {"remote": ("vpn_appliance", "edge_appliance", "remote_admin", "rdp", "ike_v1", "exposed_panel", "exchange_onprem", "snmp_exposed", "control_plane"),
         "flaw": ("vuln_tagged", "eol_software", "edge_appliance", "exchange_onprem"),
-        "web": ("nonprod_exposed", "exposed_panel", "open_listing", "control_plane"),
-        "data": ("db_exposed", "nas_exposed", "backup_console", "open_listing"),
+        "web": ("nonprod_exposed", "exposed_panel", "open_listing", "control_plane", "ops_console", "ai_exposed"),
+        "data": ("db_exposed", "nas_exposed", "backup_console", "open_listing", "bucket_open", "key_in_page"),
         "ot": ("ot_exposed", "ics")}
 UNSEEN = {"people": "people", "supplier": "supplier", "flood": "flood"}
 WAY_NAME = {"remote": "Remote access and network devices", "flaw": "Software with a known flaw", "web": "Test systems, admin pages and web programs", "data": "Databases, backups and file shares", "ot": "Control systems",
@@ -271,7 +271,7 @@ def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     return {"schema": "herkos.geopol/2", "customer": t.get("company"), "date": today.isoformat(), "country": focus, "countryName": places.name(focus), "sector": sector,
             "here": {"findings": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["findings"]], "ask": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["ask"]]},
             "actors": actors, "left": left, "cases": [{k: c.get(k) for k in ("day", "cc", "who", "what", "src", "url", "claim", "own", "near")} for c in show][:9], "ways": ways, "path": path(actors, ways),
-            "others": others, "news": ctx.get("country") or {}, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "sectorContext": ""}
+            "others": others, "news": ctx.get("country") or {}, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "searched": bool(ctx), "sectorContext": ""}
 
 
 def path(actors, ways):
