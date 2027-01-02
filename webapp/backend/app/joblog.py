@@ -212,7 +212,7 @@ def view(job, after=0, now=None):
 
 
 def has(job):
-    return os.path.exists(os.path.join(_home(), os.path.basename(str(job)) + ".json"))
+    return _place(job, ".json") is not None
 
 
 def text(job):

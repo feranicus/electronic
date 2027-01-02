@@ -49,6 +49,15 @@ class No(Exception):
 
 
 # ---------------------------------------------------------------- what is asked
+LABEL = set("abcdefghijklmnopqrstuvwxyz0123456789-_")
+
+
+def is_domain(x):
+    """Part for part, without a pattern: a long text from outside must not cost time. PURE"""
+    parts = x.split(".") if len(x) <= 200 else []
+    return len(parts) > 1 and all(0 < len(p) < 64 and set(p) <= LABEL and p[0] != "-" for p in parts) and 1 < len(parts[-1]) < 42 and "a" <= parts[-1][0] <= "z" and "_" not in parts[-1]
+
+
 def target(x):
     """A domain, a mail address, a web address or a server address -> ('domain' | 'ip', value). PURE"""
     x = " ".join(str(x or "").split()).strip().strip("<>,;\"'").lower()[:300]
@@ -68,7 +77,7 @@ def target(x):
         x = x.encode("idna").decode("ascii")
     except UnicodeError:
         x = ""
-    if len(x) > 200 or not re.fullmatch(r"(?:[a-z0-9_](?:[a-z0-9-]{0,62})\.)+[a-z][a-z0-9-]{1,40}", x):
+    if not is_domain(x):
         raise No("Type a domain like company.com, a mail address, or the address of a mail server.")
     return "domain", x
 

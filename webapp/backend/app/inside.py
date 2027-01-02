@@ -353,7 +353,10 @@ def build_router(view, admin, log=lambda **k: None):
         return door.write(prompt, caller="inside")
 
     def go(job, *a, **k):
-        job = job if re.fullmatch(r"in-[0-9a-f]{16}", str(job or "")) and not joblog.has(job) else "in-" + uuid.uuid4().hex[:16]
+        m = re.fullmatch(r"in-([0-9a-f]{16})", str(job or ""))                                    # the page chose the number, so it can watch. It is written anew from its value
+        job = "in-%016x" % (int(m.group(1), 16) if m else 0)
+        if not m or joblog.has(job):
+            job = "in-" + uuid.uuid4().hex[:16]
         live = joblog.start(job, a[2], "Inside the cloud: " + str((a[0] or {}).get("company") or "")[:80], STEPS, kind="inside")
         try:
             x = look(*a, log=live, **k)

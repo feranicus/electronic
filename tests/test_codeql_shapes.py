@@ -26,7 +26,15 @@ KNOWN = {
     "tests/test_momtasks.py": 1,
     "tests/test_proteus.py": 1,
     "tests/test_seedparse.py": 2,
-    "webapp/backend/app/main.py": 1,
+    "webapp/backend/app/assure.py": 2,
+    "webapp/backend/app/brand.py": 3,
+    "webapp/backend/app/campaign/jobhw/network.py": 1,
+    "webapp/backend/app/cmdb.py": 2,
+    "webapp/backend/app/geoip.py": 1,
+    "webapp/backend/app/joblog.py": 2,
+    "webapp/backend/app/leaks.py": 1,
+    "webapp/backend/app/main.py": 3,
+    "webapp/backend/app/redalerts.py": 1,
 }
 
 
@@ -51,6 +59,17 @@ def paths(tree):
                     yield c.lineno, "a name from the address in a path"
 
 
+def through(tree):
+    """The same over two steps (pull request 55: the number of a job went from a header through a helper into a file name): something a function was GIVEN stands in a
+    path. Not every one is a fault, so the old ones are counted, and a new one has to be looked at: take the name from our own list of files."""
+    for f in ast.walk(tree):
+        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            given = {a.arg for a in f.args.args} - {"self", "cls"}
+            for c in ast.walk(f):
+                if isinstance(c, ast.Call) and ast.unparse(c.func) == "os.path.join" and given & {n.id for a in c.args for n in ast.walk(a) if isinstance(n, ast.Name)}:
+                    yield c.lineno, "something the function was given stands in a path"
+
+
 def hosts(tree):
     """py/incomplete-url-substring-sanitization: "host.net" in something."""
     for c in ast.walk(tree):
@@ -62,7 +81,7 @@ def hosts(tree):
 def slow(tree):
     """py/polynomial-redos: no fixed start, and the repeated part at the end can eat the start again. (".*$" always fits at once.)"""
     for c in ast.walk(tree):
-        if not (isinstance(c, ast.Call) and ast.unparse(c.func) in ("re.match", "re.search", "re.sub", "re.compile", "re.findall")):
+        if not (isinstance(c, ast.Call) and ast.unparse(c.func) in ("re.match", "re.search", "re.sub", "re.compile", "re.findall", "re.fullmatch", "re.finditer", "re.split")):
             continue
         p = c.args[0].value if c.args and isinstance(c.args[0], ast.Constant) else None
         m = re.match(r"(?![\^]|\\[Ab])(.+?)(\[[^\]]+\]|\\[wSD])[+*]\$\Z", p) if isinstance(p, str) else None
@@ -70,11 +89,33 @@ def slow(tree):
             start = re.sub(r"\\(.)", r"\1", m.group(1)).replace("?", "")
             if re.fullmatch("(?:%s)+" % m.group(2), start):
                 yield c.lineno, "slow pattern " + p
+        # pull request 55: a repeated group at the start, also in re.fullmatch. CodeQL counts every place where it could begin.
+        elif isinstance(p, str) and p.startswith("(?:") and re.match(r"[+*]|\{\d+,\}", _after_group(p)):
+            yield c.lineno, "a repeated group at the start " + p
 
 
-def read(text):
+def _after_group(p):
+    """What stands behind the first group of a pattern."""
+    deep, i, box = 0, 0, False
+    while i < len(p):
+        if p[i] == "\\":
+            i += 1
+        elif p[i] == "[":
+            box = True
+        elif p[i] == "]":
+            box = False
+        elif not box and p[i] in "()":
+            deep += 1 if p[i] == "(" else -1
+            if deep == 0:
+                return p[i + 1:]
+        i += 1
+    return ""
+
+
+def read(text, web=False):
+    """web = a file of the web application, where a stranger can be behind every value."""
     tree = ast.parse(text)
-    return sorted([*paths(tree), *hosts(tree), *slow(tree)])
+    return sorted(set([*paths(tree), *hosts(tree), *slow(tree), *(through(tree) if web else ())]))
 
 
 def test_the_reader_finds_what_codeql_found_on_pull_request_48():
@@ -100,6 +141,23 @@ assert url.startswith("https://stat.ripe.net/") and {"herkos.net"} <= names
     assert read(good) == []
 
 
+def test_the_reader_finds_what_codeql_found_on_pull_request_55():
+    bad = '''
+def has(job):
+    return os.path.exists(os.path.join(home(), os.path.basename(str(job)) + ".json"))
+def target(x):
+    return re.fullmatch(r"(?:[a-z0-9_](?:[a-z0-9-]{0,62})\\.)+[a-z][a-z0-9-]{1,40}", x)
+'''
+    assert [n for n, _ in read(bad, web=True)] == [3, 5] and [n for n, _ in read(bad)] == [5]
+    good = '''
+def has(job):
+    return place(job, ".json") is not None
+def target(x):
+    return re.fullmatch(r"(?:a|b)[a-z]+", x) or re.match(r"^(?:ab)+$", x)
+'''
+    assert read(good, web=True) == []
+
+
 def test_no_file_of_ours_has_more_of_them_than_before():
     files = subprocess.run(["git", "ls-files", "-z", "--", "*.py"], cwd=ROOT, capture_output=True).stdout.decode("utf-8").split("\0")
     files = [f for f in files if f and os.path.exists(os.path.join(ROOT, f))]
@@ -107,7 +165,7 @@ def test_no_file_of_ours_has_more_of_them_than_before():
     bad = []
     for f in files:
         with open(os.path.join(ROOT, f), encoding="utf-8-sig") as fh:
-            got = read(fh.read())
+            got = read(fh.read(), f.startswith("webapp/backend/app/"))
         if len(got) > KNOWN.get(f, 0):
             bad += ["%s:%d  %s" % (f, n, why) for n, why in got]
     assert not bad, "CodeQL may stop the release for one of these (%d files looked at):\n  " % len(files) + "\n  ".join(bad)
@@ -134,3 +192,14 @@ def test_only_a_name_from_our_own_list_opens_a_folder(tmp_path, monkeypatch):
     (tmp_path / "inside" / "other").mkdir()
     assert I._place("a" * 16) == str(tmp_path / "inside" / ("a" * 16))
     assert [I._place(x) for x in ("b" * 16, "..", "other", "", "../inside/" + "a" * 16, "A" * 16)] == [None] * 6
+
+
+def test_the_number_of_a_job_and_a_typed_domain_cost_nothing(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setenv("CAMPAIGN_DB", str(tmp_path / "c.sqlite"))
+    sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
+    from app import joblog as J, mailrep as M
+    J.start("in-0123456789abcdef", "a@x.example", "x", [("a", "A", 1)])
+    assert J.has("in-0123456789abcdef") and not any(J.has(x) for x in ("", "../joblog/in-0123456789abcdef", "in-0", None))
+    assert all(M.is_domain(x) for x in ("a.de", "mail.acme-bau.example", "_dmarc.a.example", "xn--bcher-kva.example", "x.xn--p1ai"))
+    assert not any(M.is_domain(x) for x in ("", "a", "a..de", "-a.de", "a.1", "a.d", "a b.de", "a.de/x", "0." * 100000, "a." + "b" * 60, "x" * 64 + ".de", "\u00fc.de", "a.d_e"))
