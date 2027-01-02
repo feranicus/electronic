@@ -20,8 +20,8 @@ import time
 import urllib.parse
 from email.utils import parsedate_to_datetime
 
-from . import joblog, steps
-from .alert_ways import WAYS
+from . import alert_mind, joblog, steps
+from .alert_ways import POST, READERS, WAYS
 from .campaign import store as db
 
 ORG, HOUSE, DAY = "herkos-alerts", "s4biz.io", 86400
@@ -65,6 +65,8 @@ def _db():
             c.executescript(SCHEMA)
         _ready.add(db.path())
         seed()
+        # Texts of before 2 Jan 2027 with the brackets of a model in them: written again, when nobody has posted them yet.
+        db.run("UPDATE ra_case SET state='news', work='{}' WHERE state='ready' AND public=0 AND post LIKE '{%'")
     return db
 
 
@@ -217,11 +219,12 @@ def score(g):
 
 
 def kind_of(t):
-    return next((k for k, rx in TYPE if re.search(rx, t)), "supplier")
+    return next((k for k, rx in TYPE if re.search(rx, t)), None) or alert_mind.rules(t)
 
 
 def _slug(t, day):
-    return (re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60].rstrip("-") or "alert") + time.strftime("-%Y-%m-%d", time.gmtime(day))
+    s = re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
+    return ((s if len(s) <= 60 else s[:61].rsplit("-", 1)[0]) or "alert") + time.strftime("-%Y-%m-%d", time.gmtime(day))
 
 
 ASK = ("The text reports a security incident or an actively exploited flaw at a product or service that many companies use, and companies that use it have to do something now "
@@ -239,11 +242,7 @@ def weigh(now=None, yes=None):
     """New headlines into cases, and which of them is RED. -> [ids that became red]"""
     now, s, red = now or time.time(), _db(), []
     if yes is None:
-        def yes(state, q):
-            from .campaign import door
-            door.engine()
-            import jev
-            return jev.yes(state, q, caller="red-alerts")
+        yes = _judge
     asked, cases = 0, s.rows("SELECT * FROM ra_case WHERE ts>? ORDER BY ts DESC", now - 12 * DAY)
     for g in group(s.rows("SELECT * FROM ra_news WHERE day>?", now - 7 * DAY)):
         n, text = score(g), " ".join(r["title"] + " " + r["about"] for r in g)
@@ -290,7 +289,19 @@ def questions(title, hint=""):
         ("act", "What do the company, the maker or an authority tell customers to do now: how to check, what to change or update, which workaround, which traces to look for?\n" + who + RULE + '{"check": [%s], "fix": [%s], "work": [%s], "traces": [%s]}' % (ROW, ROW, ROW, ROW))]
 
 
-PARTS = ("what", "data", "who", "safe", "why", "unknown", "check", "fix", "work", "traces")
+def questions2(title, kind, known):
+    """The second round, after the kind is known."""
+    from .deep.research import RULE
+    who = "Incident: %s\nKnown already: %s\n" % (title[:220], " ".join(known)[:900])
+    q = [("more", "1. Which explanations or accusations are only CLAIMED and by whom, without a confirmation? 2. What do authorities, regulators or a national cyber security centre say about it? 3. Which dates are announced: when services return, deadlines, next news?\n" + who + RULE +
+          '{"claims": [%s], "authority": [%s], "next": [%s]}' % (ROW, ROW, ROW))]
+    if kind in ("sector", "service", "extortion", "supplier"):
+        q.insert(0, ("victims", "List every organisation that is named in connection with this incident, one row each. status = \"attacked\" only when the organisation or an authority has confirmed it, \"precaution\" when it switched something off without an attack, "
+                     "\"not affected\" when it says so, otherwise \"unclear\".\n" + who + RULE + '{"victims": [{"company": "", "country": "", "status": "", "text": "one short sentence: what is known", "url": "", "quote": "the words that prove it"}]}'))
+    return q
+
+
+PARTS = ("what", "data", "who", "safe", "why", "unknown", "check", "fix", "work", "traces", "claims", "authority", "next")
 NUM = re.compile(r"CVE-\d{4}-\d{4,}|\d[\d.,]*\d|\d")
 DASH = str.maketrans({"\u2014": ",", "\u2013": "-"})
 
@@ -341,22 +352,35 @@ def own_word(url, name):
 BANNED = re.compile(r"(?i)\b(delve|leverag\w+|robust|seamless\w*|landscape|testament|underscore\w*|pivotal|game.?changer|in today's|not just)\b|\u2014|here's the thing")
 
 
-def post_text(name, title, f, kind, url, write=None):
-    """The LinkedIn text. A model may write the first lines, code checks them: known numbers only, no advertising words. Otherwise our own sentences."""
-    way = WAYS[kind]
+BROKEN = re.compile(r"[{}\[\]]|\\n|\\\"|\"\s*:|```")
+
+
+def todo_of(c, f):
+    """Up to four steps for a company, best first: written for this incident, from a source, from people. Never a step for private persons. PURE"""
+    first = [x for n, x in f.get("steps") or [] if n == 0]
+    own = first[:3] + [r["text"] for r in (f.get("sorted") or {}).get("company") or [] if len(r["text"]) < 200][:2]
+    if c["kind"] not in ("sector", "service"):
+        own = [r["text"] for r in (f.get("sorted") or {}).get("company") or []][:2] + first[:2]
+    return list(dict.fromkeys(own + READERS[c["kind"]][0][3]))[:4]
+
+
+def post_text(c, f, url, write=None):
+    """The LinkedIn text. A model may write the first lines, code checks them: words only, known numbers only, no advertising. Otherwise our own sentences."""
+    from .campaign import door
+    name, title, kind = c["name"], c["title"], c["kind"]
     know = [r["text"] for k in ("what", "data", "who") for r in f[k][:3]]
     lead = ""
     if write and know:
         ask = ("Write the first 3 short sentences of a LinkedIn post about this incident for managers of companies that could be affected. Plain words. Use ONLY these facts, no other number, no emoji, no hashtag, no dash, no question, "
                "no blame, no advertising. Answer with the sentences only.\nIncident: %s\nFacts:\n%s" % (title, "\n".join("- " + x for x in know)))
-        t = " ".join(str(write(ask) or "").strip().strip('"').split())
-        if 60 <= len(t) <= 600 and not BANNED.search(t) and fits(t, title + " " + " ".join(know)) and "http" not in t:
+        t = " ".join(door.plain(write(ask)).split())
+        if 60 <= len(t) <= 600 and not BANNED.search(t) and not BROKEN.search(t) and fits(t, title + " " + " ".join(know)) and "http" not in t:
             lead = t
     lead = lead or " ".join([title.rstrip(".") + "."] + know[:2])
-    todo = [r["text"] for k in ("check", "fix") for r in f[k][:2]] or way["check"][:1] + way["fix"][:2]
-    tag = re.sub(r"[^A-Za-z0-9]", "", name.split(" ")[0] if len(name.split()) > 3 else name)
-    return "%s\n\nIf your company uses it, do this today:\n%s\n\nThe full report, free and without a sign-in: what happened, why, who can be affected, what to check, which traces to save.\n%s\n\n#cybersecurity%s" % (
-        lead, "\n".join("%d. %s" % (i + 1, x) for i, x in enumerate(todo[:4])), url, " #" + tag if 2 < len(tag) < 30 else "")
+    short = re.sub(r"[^A-Za-z0-9]", "", name.split(" ")[0] if len(name.split()) > 3 else name)
+    mark = alert_mind.tag(title) if kind in ("sector", "service") else "#" + short if 2 < len(short) < 30 else ""
+    return "%s\n\n%s\n%s\n\nThe full report, free and without a sign-in: what happened, who is hit, what is only claimed, and what you can do yourself.\n%s\n\n#cybersecurity%s" % (
+        lead, POST[kind], "\n".join("%d. %s" % (i + 1, x) for i, x in enumerate(todo_of(c, f))), url, " " + mark if mark else "")
 
 
 def page(c, f, news, public=True):
@@ -365,27 +389,43 @@ def page(c, f, news, public=True):
     way, url = WAYS[c["kind"]], "%s/alerts/%s" % (SITE, c["slug"])
 
     def facts(k, none):
-        return "<ul>%s</ul>" % "".join("<li>%s <a href='%s' rel='nofollow noopener' target='_blank'>%s</a></li>" % (e(r["text"]), e(r["url"]), e(("the company itself, " if own_word(r["url"], c["name"]) else "") + host(r["url"]))) for r in f[k]) if f[k] else "<p class='m'>%s</p>" % none
+        return "<ul>%s</ul>" % "".join("<li>%s <a href='%s' rel='nofollow noopener' target='_blank'>%s</a></li>" % (e(r["text"]), e(r["url"]), e(("the company itself, " if own_word(r["url"], c["name"]) else "") + host(r["url"]))) for r in f.get(k) or []) if f.get(k) else "<p class='m'>%s</p>" % none
 
     def ours(k):
         return "<ul>%s</ul>" % "".join("<li>%s</li>" % e(x) for x in way[k])
     about = " ".join([r["text"] for r in f["what"][:2]]) or c["title"]
     when = "<table>%s</table>" % "".join("<tr><td><b>%s</b><td>%s <a href='%s' rel='nofollow noopener' target='_blank'>%s</a>" % (e(r["day"]), e(r["text"]), e(r["url"]), e(host(r["url"]))) for r in f["when"]) if f["when"] else ""
-    src = list(dict.fromkeys([r["url"] for k in f for r in f[k]] + [n["url"] for n in news]))[:25]
-    sec = [("What happened", facts("what", "The first reports are young. We add facts when they are published.") + when),
+    src = list(dict.fromkeys([r["url"] for k in PARTS + ("when", "victims") for r in f.get(k) or []] + [n["url"] for n in news]))[:30]
+    srt = f.get("sorted") or {"company": f["check"] + f["fix"] + f["work"], "person": [], "news": []}
+    row = lambda r: "<li>%s <a href='%s' rel='nofollow noopener' target='_blank'>%s</a></li>" % (e(r["text"]), e(r["url"]), e(host(r["url"])))                       # noqa: E731
+    vic = f.get("victims") or []
+    hit = ("<table class='w'><tr><th>Organisation<th>Country<th>What is known<th>Source</tr>%s</table>" % "".join("<tr><td><b>%s</b><td>%s<td><span class='st %s'>%s</span><br>%s<td><a href='%s' rel='nofollow noopener' target='_blank'>%s</a></tr>" % (
+        e(v["company"]), e(v["country"]), {"attacked": "x", "precaution": "y", "not affected": "z"}.get(v["status"], "u"), e(alert_mind.STATUS[v["status"]]), e(v["text"]), e(v["url"]), e(host(v["url"]))) for v in vic)) if vic else ""
+    readers = []
+    for n, (who, can, cannot, now_, week) in enumerate(READERS[c["kind"]]):
+        mine = [x for k, x in f.get("steps") or [] if k == n]
+        src_ = srt["person"] if who.startswith("You are a private") else srt["company"] if n == 0 else []
+        readers.append("<div class='rd'><h3>%s</h3><p class='can'><b>You can influence:</b> %s.</p><p class='no'><b>You cannot:</b> %s.</p><h4>Today</h4><ul>%s%s</ul>%s<h4>This week</h4><ul>%s</ul></div>" % (
+            e(who), e(can), e(cannot), "".join("<li>%s</li>" % e(x) for x in mine), "".join("<li>%s</li>" % e(x) for x in now_), "<h4>What the companies and authorities advise</h4><ul>%s</ul>" % "".join(map(row, src_)) if src_ else "", "".join("<li>%s</li>" % e(x) for x in week)))
+    todo = todo_of(c, f)
+    sec = [("In short", "<p>%s</p><p><b>What kind of incident:</b> %s.</p><p><b>Your first step:</b> %s</p>" % (e(" ".join(r["text"] for r in f["what"][:3]) or c["title"]), e(way["name"]), e(todo[0] if todo else ""))),
+           ("What happened", facts("what", "The first reports are young. We add facts when they are published.") + when),
+           ("Who is hit", hit + ("<h3>Who can be affected</h3>" if hit else "") + facts("who", "No list of customers is published.") + ours("affected") + ("<h3>Not affected, as far as the company says</h3>" + facts("safe", "") if f["safe"] else "")),
            ("Which data and systems", facts("data", "Not published yet.")), ("How they came in, and why it was possible", facts("why", "Not published yet. Nobody outside knows it today.")),
-           ("What is not known", facts("unknown", "See the points above without an answer.")),
-           ("How this could have been prevented", "<p class='m'>Our advice for this kind of incident: %s.</p>" % e(way["name"].lower()) + ours("prevent")),
-           ("Who can be affected", facts("who", "No list of customers is published.") + ours("affected") + ("<h3>Not affected, as far as the company says</h3>" + facts("safe", "") if f["safe"] else "")),
-           ("Check yourself now", facts("check", "") + ours("check")), ("What to do", "<h3>Repair</h3>" + facts("fix", "") + ours("fix") + "<h3>If you cannot repair today</h3>" + facts("work", "") + ours("work")),
-           ("Traces to save and read", facts("traces", "") + ours("forensics"))]
+           ("What is not known, and what is only claimed", facts("unknown", "See the points above without an answer.") + ("<h3>Claimed, not confirmed</h3>" + facts("claims", "") if f.get("claims") else "") + ("<h3>What authorities say</h3>" + facts("authority", "") if f.get("authority") else "")),
+           ("What it means for you", "".join(readers)),
+           ("Check yourself now", ours("check")), ("What to do", "<h3>Repair</h3>" + ours("fix") + "<h3>If you cannot repair today</h3>" + ours("work")),
+           ("Traces to save and read", ours("forensics")),
+           ("How this could have been prevented", "<p class='m'>Our advice for this kind of incident: %s.</p>" % e(way["name"].lower()) + ours("prevent"))]
+    if f.get("next") or srt["news"] or f["traces"]:
+        sec.append(("What comes next", (("<h3>Announced</h3>" + facts("next", "")) if f.get("next") else "") + ("<h3>What the companies say</h3><ul>%s</ul>" % "".join(map(row, srt["news"] + f["traces"])) if srt["news"] or f["traces"] else "")))
     body = "".join("<section><h2>%d. %s</h2>%s</section>" % (i + 1, e(h), b.replace("<p class='m'></p>", "")) for i, (h, b) in enumerate(sec))
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>%(t)s | Herkos</title><meta name='description' content='%(d)s'>%(robots)s"
             "<link rel='canonical' href='%(u)s'><meta property='og:type' content='article'><meta property='og:title' content='%(t)s'><meta property='og:description' content='%(d)s'><meta property='og:url' content='%(u)s'><meta property='og:site_name' content='Herkos by S4Biz'>"
             "<style>*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,Segoe UI,Arial,sans-serif;color:#1b2340;background:#f4f5fb}header{background:#17153b;color:#fff;padding:44px 20px}header div,main,footer{max-width:860px;margin:auto}"
             ".r{display:inline-block;background:#dc2626;color:#fff;font-weight:700;border-radius:6px;padding:3px 10px;font-size:13px;letter-spacing:.06em}h1{font-size:30px;line-height:1.25;margin:14px 0 8px}header p{color:#cfd0ea;margin:0}main{padding:20px}"
             "section,.box{background:#fff;border:1px solid #dfe2f0;border-radius:14px;padding:18px 24px;margin:16px 0}h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}li{margin:7px 0}a{color:#4338ca;overflow-wrap:anywhere}li a,td a{font-size:13px}"
-            ".m{color:#5a6280}table{border-collapse:collapse;width:100%%}td{border-top:1px solid #e7e9f4;padding:8px;vertical-align:top}td:first-child{white-space:nowrap}.cta{background:#eef0ff}.cta a{display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;border-radius:99px;padding:10px 20px;margin-top:8px}footer{padding:10px 20px 50px;color:#5a6280;font-size:13px}</style></head>"
+            ".m{color:#5a6280}.rd{border:1px solid #dfe2f0;border-radius:12px;padding:12px 18px;margin:12px 0}.rd h3{margin-top:0;font-size:17px}.rd h4{margin:10px 0 0;font-size:14px}.can{color:#166534;margin:4px 0}.no{color:#9f1239;margin:4px 0}.st{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;color:#fff;background:#64748b}.st.x{background:#b91c1c}.st.y{background:#a16207}.st.z{background:#15803d}th{text-align:left;padding:8px;font-size:13px;color:#5a6280}.w td:first-child{white-space:normal}table{border-collapse:collapse;width:100%%}td{border-top:1px solid #e7e9f4;padding:8px;vertical-align:top}td:first-child{white-space:nowrap}.cta{background:#eef0ff}.cta a{display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;border-radius:99px;padding:10px 20px;margin-top:8px}footer{padding:10px 20px 50px;color:#5a6280;font-size:13px}</style></head>"
             "<body><header><div><span class='r'>RED ALERT</span><h1>%(t)s</h1><p>%(d)s</p><p style='margin-top:10px;font-size:13px'>Status of the facts: %(day)s UTC. %(n)d sources. By S4Biz.</p></div></header><main>%(body)s"
             "<div class='box cta'><h2>What does your company show to the internet?</h2><p>Herkos shows it in minutes, from public sources, without touching your systems.</p><a href='%(s)s/contact'>Ask for a check</a></div>"
             "<section><h2>Sources</h2><ul>%(src)s</ul></section></main><footer>Made from public sources with the help of AI and checked by rules: a fact stands here only when its sentence stands in the source. We did not touch any system. "
@@ -394,12 +434,37 @@ def page(c, f, news, public=True):
         "src": "".join("<li><a href='%s' rel='nofollow noopener' target='_blank'>%s</a></li>" % (e(u), e(u)) for u in src)}
 
 
-STEPS = [("search", "Ask the web: what happened, why, what to do", 150), ("prove", "Keep only what stands in a source", 1), ("write", "Write the text for LinkedIn", 30), ("check", "Is enough proven?", 1), ("ready", "Build the report", 1)]
-TOPIC = {"facts": "what happened, when, which data", "why": "how they came in, what is not known", "act": "what to check and repair now"}
+STEPS = [("search", "Ask the web: what happened, why, what to do", 30), ("prove", "Keep only what stands in a source", 1), ("kind", "What kind of incident is it?", 3), ("dig", "Ask deeper: who is hit, what is only claimed, what comes next", 25),
+         ("advise", "Write steps for each kind of reader", 15), ("critic", "Can this reader really do it himself?", 6), ("write", "Write the text for LinkedIn", 6), ("check", "Is enough proven?", 1), ("ready", "Build the report", 1)]
+# The business process around and inside the graph. The architecture picture and the white paper read it from here (archflow.flows), at every release.
+FLOW = {"title": "RED ALERTS IN DETAIL - from a headline to a post", "about": "13 security sources every hour, or a link that a colleague pastes. One report takes one to two minutes, every step stands in the live log. LangGraph runs the steps and saves the state after each",
+        "before": [["COLLECT", ["13 security papers and authorities, every hour: title, link, day", "or a colleague presses a button in the news or pastes a link; flaws (CVE) go to the radar too"], "no AI", "code"],
+                   ["ONE INCIDENT", ["headlines about the same company become one case; the news itself is the dictionary"], "no AI", "code"],
+                   ["RED OR NEWS", ["must many companies act now? At most 3 reports a day by itself"], "Jev (judge): a probability", "code: 80 percent and enough points"]],
+        "who": {"search": [["three questions to the live web: what happened, why, what to do", "no page is opened by us"], "a searching model with Exa behind DigitalOcean", "code"],
+                "prove": [["a sentence stays only when its words and numbers stand in the page", "the rest is counted and thrown away"], "no AI", "code"],
+                "kind": [["seven kinds: a whole industry, one service, a supplier, a flaw, a package, extortion, stolen logins"], "Jev weighs each kind", "code takes the highest; rules by words when Jev is silent"],
+                "dig": [["each organisation: country, attacked, precaution or not affected", "claims, authorities, announced dates"], "a searching model with Exa", "code proves every row"],
+                "advise": [["for each reader: what he can and cannot influence", "steps for exactly this incident"], "DeepSeek writes", "people wrote who can do what"],
+                "critic": [["each step: can this reader do it himself? Everything else goes out", "advice of the sources is sorted: company, private person, only news"], "Jev; if silent a model of another vendor", "code: 70 percent"],
+                "write": [["first lines by a model, steps from the critic, link to the report"], "DeepSeek writes", "code refuses brackets, new numbers and advertising"],
+                "check": [["two facts and two different sites, or the company itself"], "no AI", "code"],
+                "ready": [["report and text wait on the page; foreign pages are not kept"], "no AI", "code"]},
+        "after": [["A PERSON DECIDES", ["reads the report, changes the text, presses Create post"], "no AI", "a person of S4Biz"],
+                  ["PUBLIC", ["herkos.net/alerts/... is open for everybody, LinkedIn opens with the text"], "no AI", "the person presses Post"],
+                  ["DAILY LETTER", ["the incidents and the news of the day to us"], "a model says each news in one line", "code checks numbers"]]}
+TOPIC = {"facts": "what happened, when, which data", "why": "how they came in, what is not known", "act": "what to check and repair now", "victims": "which organisations are hit, one by one", "more": "what is only claimed, what authorities say, what comes next"}
 _busy = set()
 
 
-def deep(i, ask=None, write=None, now=None):
+def _judge(state, q):
+    from .campaign import door
+    door.engine()
+    import jev
+    return jev.yes(state, q, caller="red-alerts")
+
+
+def deep(i, ask=None, write=None, now=None, yes=None):
     """One case at a time, with a log that the page shows live. A fault is said in the log and never leaves the case "working"."""
     if i in _busy:
         return "working"
@@ -407,7 +472,7 @@ def deep(i, ask=None, write=None, now=None):
     c = _db().one("SELECT title FROM ra_case WHERE id=?", i)
     log = joblog.start(i, "", "Red alert report: " + c["title"], STEPS, kind="alert", org=HOUSE)
     try:
-        r = _deep(i, log, ask, write, now)
+        r = _deep(i, log, ask, write, now, yes)
         if r == "ready":
             log.done("The report and the text for LinkedIn are ready.")
         elif r == "thin":
@@ -421,59 +486,111 @@ def deep(i, ask=None, write=None, now=None):
         _busy.discard(i)
 
 
-def _deep(i, log, ask=None, write=None, now=None):
+def _models(a):
+    return "%s, %.1f s, searched for: %s" % (a.get("model") or "model unknown", float(a.get("ms") or 0) / 1000, " | ".join(str(q) for q in (a.get("queries") or [])[:3]) or "not told")
+
+
+def _deep(i, log, ask=None, write=None, now=None, yes=None):
     """The graph for one case. -> 'ready' | 'thin' (not enough is proven) | 'waits' (no money or no search today)"""
     from .campaign import door
-    now, s = now or time.time(), _db()
+    now, s, real = now or time.time(), _db(), ask is None
     c = s.one("SELECT * FROM ra_case WHERE id=?", i)
     st = json.loads(c["work"] or "{}")
     door.use(ORG)
+    if yes is None and real:
+        yes = _judge
+    author = write or door.write
+
+    def by():
+        x = door.last() if write is None else {"model": "", "s": 0, "failed": []}
+        return "%s, %s s%s" % (x["model"] or "no model answered", x["s"], ", before it: " + ", ".join(x["failed"]) if x["failed"] else "")
 
     def save(st):
         s.run("UPDATE ra_case SET work=?, step=? WHERE id=?", json.dumps(st), st.get("step", ""), i)
 
-    def search(st):
-        news = s.rows("SELECT url, about FROM ra_news WHERE case_id=? ORDER BY day", i)
+    def questioned(st, qs):
         have = st.setdefault("answers", {})
-        for k, q in questions(c["title"], " ".join([c["why"]] + [n["url"] for n in news[:4]]).strip()):
+        for k, q in qs:
             if k not in have:
                 log.say("Question: %s" % TOPIC[k])
                 a = (ask or door.ask)({"kind": "site", "prompt": q, "uses": 3, "item": "alert"})
                 if not a.get("ok"):
                     raise Waits(str(a.get("why") or "the search is silent")[:160])
                 have[k] = {"data": a.get("data"), "seen": a.get("seen")}
+                log.say("AI web search (Exa through DigitalOcean): %s" % _models(a))
                 log.say("Answer from %d pages: %s" % (len(a.get("seen") or []), ", ".join(dict.fromkeys(host(str(p.get("url"))) for p in (a.get("seen") or [])[:12] if isinstance(p, dict))) or "none"))
                 if k == "facts" and isinstance(a.get("data"), dict) and a["data"].get("name"):
                     st["name"] = " ".join(str(a["data"]["name"]).split())[:60]
                 save(st)
+        return have
+
+    def search(st):
+        news = s.rows("SELECT url, about FROM ra_news WHERE case_id=? ORDER BY day", i)
+        questioned(st, questions(c["title"], " ".join([c["why"]] + [n["url"] for n in news[:4]]).strip()))
 
     def proof(st):
         st["facts"], st["thrown"] = prove(st["answers"])
-        log.say("%d statements kept, %d thrown away: their words or numbers do not stand in the source." % (sum(len(v) for v in st["facts"].values()), st["thrown"]))
+        log.say("Code: %d statements kept, %d thrown away: their words or numbers do not stand in the source." % (sum(len(v) for v in st["facts"].values()), st["thrown"]))
+
+    def kind(st):
+        st["kind"], p, how = alert_mind.weigh_kind(c["title"], st["facts"], yes)
+        if p:
+            log.say("AI judge (Jev): " + ", ".join("%s %d %%" % (WAYS[k]["name"].lower(), round(100 * v)) for k, v in sorted(p.items(), key=lambda x: -x[1])[:3]))
+        log.say("Kind: %s (decided by %s)" % (WAYS[st["kind"]]["name"], "the judge" if how == "judge" else "rules by words, the judge was silent or not sure"))
+
+    def dig(st):
+        have = questioned(st, questions2(c["title"], st["kind"], [r["text"] for r in st["facts"]["what"][:4]]))
+        more, thrown = prove({"more": have["more"]}) if have.get("more") else ({}, 0)
+        for k in ("claims", "authority", "next"):
+            st["facts"][k] = more.get(k) or []
+        v, gone = [], 0
+        if have.get("victims"):
+            from .deep import research
+            a = have["victims"]
+            v, gone = alert_mind.victims((a.get("data") or {}).get("victims") if isinstance(a.get("data"), dict) else [], research.pages_of(a), research.source, fits)
+        st["facts"]["victims"], st["thrown"] = v, st["thrown"] + thrown + gone
+        log.say("Code: %d organisations with proof (%s), %d claims, %d words of authorities, %d dates; %d rows thrown away." % (
+            len(v), ", ".join("%d %s" % (sum(x["status"] == k for x in v), k) for k in alert_mind.STATUS if any(x["status"] == k for x in v)) or "none", len(st["facts"]["claims"]), len(st["facts"]["authority"]), len(st["facts"]["next"]), thrown + gone))
+
+    def advise(st):
+        st["draft"] = alert_mind.advise(c["title"], st["kind"], st["facts"], author, lambda x, known: not BANNED.search(x) and not BROKEN.search(x) and all(_sig(n) in {_sig(m) for m in NUM.findall(known)} for n in NUM.findall(x)))
+        log.say("AI writer (%s): %d steps for %d kinds of readers" % (by(), len(st["draft"]), len(READERS[st["kind"]])))
+
+    def critic(st):
+        who = door.last()["model"] if write is None else ""
+        keep, judge = alert_mind.critic(c["title"], st["kind"], st["facts"], [tuple(x) for x in st.pop("draft", [])], yes, write or (lambda p: door.write(p, other_than=who)))
+        st["facts"]["steps"] = [list(x) for x in keep]
+        log.say("Critic (%s): %d steps stay, the others the reader could not do himself or they did not fit." % ({"judge": "AI judge Jev", "second model": "AI " + by(), "nobody": "no critic answered, so no step of a model is printed"}[judge], len(keep)))
+        st["facts"]["sorted"] = alert_mind.sort_advice(st["facts"]["check"] + st["facts"]["fix"] + st["facts"]["work"], yes)
+        log.say("Advice found in the sources: %d for companies, %d for private persons, %d are only news." % tuple(len(st["facts"]["sorted"][k]) for k in ("company", "person", "news")))
 
     def text(st):
-        st["post"] = post_text(st.get("name") or c["name"], c["title"], st["facts"], c["kind"], "%s/alerts/%s" % (SITE, c["slug"]), write or door.write)
+        st["post"] = post_text(_now(st), st["facts"], "%s/alerts/%s" % (SITE, c["slug"]), author)
+        log.say("AI writer (%s): the text for LinkedIn has %d characters" % (by(), len(st["post"])))
+
+    def _now(st):
+        name = st.get("name") or c["name"]
+        return dict(c, kind=st["kind"], name=c["title"][:80] if st["kind"] == "sector" else name, done=now)
 
     def check(st):
-        urls = {r["url"] for k in st["facts"] for r in st["facts"][k]}                  # the word of the company itself, or two different houses
+        urls = {r["url"] for k in PARTS for r in st["facts"].get(k) or []}                  # the word of the company itself, or two different houses
         st["enough"] = len(st["facts"]["what"]) >= 2 and (len({host(u) for u in urls}) >= 2 or any(own_word(u, st.get("name") or c["name"]) for u in urls))
-        log.say("%d facts about what happened, from %d different sites. %s" % (len(st["facts"]["what"]), len({host(u) for u in urls}), "Enough." if st["enough"] else "Not enough for a post."))
+        log.say("Code: %d facts about what happened, from %d different sites. %s" % (len(st["facts"]["what"]), len({host(u) for u in urls}), "Enough." if st["enough"] else "Not enough for a post."))
 
     def ready(st):
         st.pop("answers", None)                               # foreign pages are not kept
     s.run("UPDATE ra_case SET state='working', red=1 WHERE id=?", i)
     try:
-        steps.run([("search", search), ("prove", proof), ("write", text), ("check", check), ("ready", ready)], st, save, log)
+        steps.run([("search", search), ("prove", proof), ("kind", kind), ("dig", dig), ("advise", advise), ("critic", critic), ("write", text), ("check", check), ("ready", ready)], st, save, log)
     except Waits as e:
         s.run("UPDATE ra_case SET state='waits' WHERE id=?", i)
         log.wait("It waits: %s. It goes on by itself, what is found is kept." % e)
         return "waits"
-    name = st.get("name") or c["name"]
-    c = dict(c, name=name, done=now)
+    c = _now(st)
     state = "ready" if st["enough"] else "thin"
-    s.run("UPDATE ra_case SET state=?, name=?, work=?, post=?, report=?, done=? WHERE id=?", state, name, json.dumps({"facts": st["facts"], "thrown": st["thrown"], "did": st["did"]}), st["post"],
+    s.run("UPDATE ra_case SET state=?, name=?, kind=?, work=?, post=?, report=?, done=? WHERE id=?", state, c["name"], c["kind"], json.dumps({"facts": st["facts"], "thrown": st["thrown"], "did": st["did"]}), st["post"],
           page(c, st["facts"], s.rows("SELECT url FROM ra_news WHERE case_id=?", i)), now, i)
-    db.event(evt="red_alert_report", state=state, thrown=st["thrown"])
+    db.event(evt="red_alert_report", state=state, kind=c["kind"], thrown=st["thrown"])
     return state
 
 
@@ -550,7 +667,7 @@ def work(now=None, get=None, yes=None, ask=None, write=None, send=None, tell=_te
     for c in s.rows("SELECT * FROM ra_case WHERE red=1 AND (state='news' OR (state='waits' AND ts>?)) AND ts>? ORDER BY score DESC, ts DESC LIMIT 1", now - 3 * DAY, now - 4 * DAY):
         if done < DEEP_A_DAY and now - float(meta("at:deep", default=0)) >= 900:
             meta("at:deep", now)
-            if deep(c["id"], ask, write, now) == "ready":
+            if deep(c["id"], ask, write, now, yes) == "ready":
                 out.append(c["id"])
                 tell(c)
     if time.gmtime(now).tm_hour >= 6 and now - float(meta("at:digest", default=0)) >= 20 * 3600:
@@ -576,6 +693,12 @@ def _start(fn, *a, by_hand=False):
     t.start()
 
 
+def _queue(c):
+    log = joblog.start(c["id"], "", "Red alert report: " + c["title"], STEPS, kind="alert", org=HOUSE)
+    if _hand.locked():
+        log.say("Another report is being written. This one starts when it is finished.")
+
+
 def tick():
     if not on() or (_t["t"] is not None and _t["t"].is_alive()):
         return False
@@ -589,7 +712,8 @@ def tick():
 # ---------------------------------------------------------------- the page in the cabinet, and the public one
 def uses(name, runs, folder):
     """Companies in the own reports of this person where the name stands among the services. [(company, job)]"""
-    rx, out = re.compile(r"(?<![a-z0-9])" + re.escape(name.lower()) + r"(?![a-z0-9])"), []
+    names_ = [n.lower() for n in ([name] if isinstance(name, str) else name) if 2 < len(n) < 60]
+    rx, out = re.compile(r"(?<![a-z0-9])(?:" + "|".join(map(re.escape, names_ or ["\\0"])) + r")(?![a-z0-9])"), []
     for j in runs[:60]:
         try:
             with open(os.path.join(str(folder(j)), "findings.json"), encoding="utf-8") as fh:
@@ -598,6 +722,24 @@ def uses(name, runs, folder):
             continue
         if rx.search(json.dumps([d.get(k) for k in ("cloud", "online", "products", "suppliers", "findings")]).lower()) and j["company"] not in [c for c, _ in out]:
             out.append((j["company"], j["job_id"]))
+    return out
+
+
+def cves(now=None):
+    """Flaws the press and our own reports name, for the CVE Radar. {cve: {title, url, source, day, n, used}}, the newest headline speaks for the flaw."""
+    now, out = now or time.time(), {}
+
+    def add(text, title, url, source, day):
+        for c in sorted(set(re.findall(r"CVE-\d{4}-\d{4,7}", text.upper()))):
+            x = out.setdefault(c, {"title": title, "url": url, "source": source, "day": time.strftime("%Y-%m-%d", time.gmtime(day)), "n": 0, "used": False})
+            x["n"] += 1
+            x["used"] |= bool(re.search(r"(?i)exploit(?:ed|ation|ing)\b|in the wild|zero[- ]day|actively", text))
+    for r in _db().rows("SELECT title, about, url, source, day FROM ra_news WHERE day>? ORDER BY day DESC", now - 14 * DAY):
+        add(r["title"] + " " + r["about"], r["title"], r["url"], r["source"], r["day"])
+    for c in _db().rows("SELECT title, work, ts FROM ra_case WHERE red=1 AND ts>?", now - 14 * DAY):
+        for k, rows in ((json.loads(c["work"] or "{}").get("facts") or {}).items()):
+            for x in rows if k in PARTS else []:
+                add(x["text"], c["title"], x["url"], host(x["url"]), c["ts"])
     return out
 
 
@@ -649,7 +791,7 @@ def build_router(view, work_, runs=lambda u: [], folder=lambda u, j: ""):
     @r.get("/api/alerts/{i}/ours")
     def ours(i: str, user=Depends(view)):
         c = case(i, user)
-        return {"rows": [{"company": a, "job": b} for a, b in uses(c["name"], [j for j in runs(user) if j.get("status") == "done"], lambda j: folder(user, j["job_id"]))]}
+        return {"rows": [{"company": a, "job": b} for a, b in uses([c["name"]] + [v["company"] for v in (json.loads(c["work"] or "{}").get("facts") or {}).get("victims") or []], [j for j in runs(user) if j.get("status") == "done"], lambda j: folder(user, j["job_id"]))]}
 
     @r.post("/api/alerts")
     def add(q: AddReq, user=Depends(work_)):
@@ -683,9 +825,20 @@ def build_router(view, work_, runs=lambda u: [], folder=lambda u, j: ""):
         go = old["state"] in ("news", "waits", "thin", "no")
         if go:
             s.run("UPDATE ra_case SET state='news', work='{}' WHERE id=?", old["id"])
-            joblog.start(old["id"], "", "Red alert report: " + old["title"], STEPS, kind="alert", org=HOUSE).say("It starts when the report before it is finished.")
+            _queue(old)
             _start(deep, old["id"], by_hand=True)
         return {"ok": True, "id": old["id"], "state": "working" if go else old["state"], "started": go, "title": old["title"]}
+
+    @r.post("/api/alerts/{i}/again")
+    def again(i: str, user=Depends(work_)):
+        """Write the report once more, with what is published now. A public page is taken back first: nothing new goes public without the click."""
+        c = case(i, user)
+        if c["public"] or c["state"] not in ("ready", "thin", "waits", "news"):
+            raise HTTPException(status_code=409, detail="Take the public page back first." if c["public"] else "The report is being written.")
+        _db().run("UPDATE ra_case SET state='news', work='{}' WHERE id=?", c["id"])
+        _queue(c)
+        _start(deep, c["id"], by_hand=True)
+        return {"ok": True, "started": True, "title": c["title"]}
 
     @r.post("/api/alerts/{i}/post")
     def post(i: str, q: PostReq, user=Depends(work_)):

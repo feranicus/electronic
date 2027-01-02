@@ -20,7 +20,8 @@ import time
 import entry_point as EP
 import places
 
-NEW_DAYS, HISTORY_S, LOOK_S = 45, 420, 150
+NEW_DAYS = 45
+HISTORY_S, LOOK_S = int(os.environ.get("HISTORY_S") or 420), int(os.environ.get("LOOK_S") or 150)     # seconds. Version 1 takes a short look only (deep/runner.py QUICK)
 
 
 def _at(m):
@@ -167,7 +168,7 @@ def lookalikes(domain, owned, focus="", resolve=None, mx=None, make=None, cap=No
         ips.setdefault(a[0], []).append(n)
     rows = []
     for n in sorted(alive, key=lambda n: (len(ips[alive[n][0]]) > 5, len(n), n))[:60]:
-        if clock() - t0 > LOOK_S + 60:
+        if clock() - t0 > LOOK_S * 1.4:
             break
         rows.append({"name": n, "ip": alive[n][0], "mail": bool((mx or R._mx)(n)), "parked": len(ips[alive[n][0]]) > 5})
     rows.sort(key=lambda r: (r["parked"], not r["mail"], r["name"]))

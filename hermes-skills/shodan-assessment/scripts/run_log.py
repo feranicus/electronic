@@ -100,7 +100,7 @@ _GUARD_MARKERS = (
     "no structure discovery", "put to the operator as a question", "REFUSED", "rolled back",
     "NO ATTRIBUTABLE ESTATE", "scope falls back",
 )
-_PHASE_MARKERS = ("[auto]", "PROGRESS:", "FP-AUDIT:", "enrich:")
+_PHASE_MARKERS = ("[auto]", "PROGRESS:", "FP-AUDIT:", "enrich:", "[company]", "[mail]", "[footprint]", "[models]")
 
 
 def build(raw, company, lang="ru"):

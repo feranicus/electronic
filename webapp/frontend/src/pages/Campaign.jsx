@@ -163,7 +163,7 @@ export function Today({ t, b, act, busy, may, go }) {
 export function Camps({ t, b, d, act, busy, may, flaw = "", setFlaw = () => {} }) {
   const [kind, setKind] = useState(flaw ? "notice" : "");
   const [seen, setSeen] = useState(null);
-  const rows = (d && d.rows) || [];
+  const rows = [...((d && d.rows) || []), ...((d && d.news) || []).filter((r) => r.list && !r.top)];        // the 30, and what the news brings
   const row = rows.find((r) => r.cve + "|" + r.key === flaw);
   const groups = [...new Set(rows.map((r) => r.group))];
   const [name, setName] = useState("");
@@ -300,6 +300,7 @@ export function Radar({ t, d, may, setFlaw, go }) {
                 <div className="camp-in">
                   <p className="hint">{txt(r.text)}</p>
                   <p className="hint">{(r.why || []).map(txt).join(" · ")}</p>
+                  {(r.also || []).length ? <p className="hint">{t("camp.also")} {r.also.map(txt).join(", ")}</p> : null}
                   <p className="hint">{/^https:\/\//.test(txt(r.link)) ? <a href={r.link} target="_blank" rel="noreferrer">{t("camp.vendor")}</a> : null}{" "}
                     <a href={"https://nvd.nist.gov/vuln/detail/" + txt(r.cve)} target="_blank" rel="noreferrer">NVD</a>{" "}
                     {/^https:\/\//.test(txt(r.bsi)) ? <a href={r.bsi} target="_blank" rel="noreferrer">BSI</a> : null}</p>
@@ -309,6 +310,15 @@ export function Radar({ t, d, may, setFlaw, go }) {
         })}
         {!rows.length ? <li className="muted">{t("camp.radarEmpty")}</li> : null}
       </ul>
+      {(d.news || []).length ? <>
+        <h3>{t("camp.newsH")}</h3>
+        <p className="hint">{t("camp.newsNote")}</p>
+        <ul className="pipe-notes camp-list">{(d.news || []).map((r) => (
+          <li key={"n" + r.cve}><b>{txt(r.name) || txt(r.cve)}</b>{" "}<small className="muted">{txt(r.cve)} · {txt(r.day)} · EPSS {pct(r.epss)}{r.cvss ? " · CVSS " + txt(r.cvss) : ""}</small>{" "}
+            <span className={"tag " + (r.list ? "warn" : "muted")}>{r.list ? t("camp.onList") + " " + txt(r.list) : t(r.claimed ? "camp.claimed" : "camp.talked")}</span>
+            <p className="hint">{/^https:\/\//.test(txt(r.url)) ? <a href={r.url} target="_blank" rel="noreferrer">{txt(r.title)}</a> : txt(r.title)} ({txt(r.source)}){" "}
+              <a href={"https://nvd.nist.gov/vuln/detail/" + txt(r.cve)} target="_blank" rel="noreferrer">NVD</a></p>
+            {r.findable && may("campaign.work") ? <button type="button" className="btn sm" onClick={() => { setFlaw(r.cve + "|" + r.key); go("camps"); }}>{t("camp.tell")}</button> : null}</li>))}</ul></> : null}
       {(d.watch || []).length ? <>
         <h3>{t("camp.watchH")}</h3>
         <p className="hint">{t("camp.watchNote")}</p>

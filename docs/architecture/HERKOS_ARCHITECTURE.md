@@ -58,13 +58,13 @@ From a company that never heard of us to a paying customer, left to right. The s
 
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
-| **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one sign alone comes once a day.. We also check customer and supplier names against daily leak lists, and a person confirms each hit before any action. | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py`, `countrynews.py` |
+| **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alone comes once a day. security press every hour: big incidents get a report and a post, flaws go to the CVE Radar | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py`, `redalerts.py`, `alert_mind.py`, `countrynews.py` |
 | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners. or warn companies: one flaw of the CVE Radar, who shows it in a country | models read the web (Exa) and must quote the sentence | code: no quote on the company's own page, no points | `finder.py`, `people.py`, `notice.py` |
 | **2 WRITE** | up to 4 emails from a colleague's own mailbox, LinkedIn text ready to send. each country has its own rule: email, or only after a yes | no AI writes the letter: fixed words plus one fact from their page | a person approves the first texts and presses Send on LinkedIn | `writer.py`, `mailer.py`, `rules.py` |
 | **3 MEET** | a meeting is booked: one card in the Pipeline. the minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour. contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.py`, `mom_tasks.py`, `agent.py`, `agent.py` |
 | **4 SIGN THE NDA** | DOCUMENSO, sign.herkos.net: upload the PDF, both sides sign online. it wakes up when somebody opens the link; the signed PDF goes to everybody | no AI | the two people who sign; then a person moves the card | `agent.py`, `compose.yml` |
 | **5 REGISTER THE DEAL** | a partner registers one opportunity: price protection, discount, support. emails find their deal by themselves | 4 models only flag a possible double | code: same customer, country and product = double | `pipeline.py`, `dealreg.py`, `dealreg_panel.py`, `dealmatch.py` |
-| **6 ASSESS WITH HERKOS** | name or domain in, decks out: the row below. on the page or in Telegram; White Label puts the partner's name on it | writes the text | code: whose server it is and how bad | `run_assessment.py`, `brand.py`, `bot.py` |
+| **6 ASSESS WITH HERKOS** | name or domain in, decks out: the row below. on the page or in Telegram; White Label puts the partner's name on it. also: mail reputation, and a look inside his own cloud account | writes the text | code: whose server it is and how bad | `run_assessment.py`, `brand.py`, `bot.py`, `mailrep.py`, `inside.py` |
 | **7 PROVE IT** | Herkos: proof of concept, then a pilot.. Perseus: 30 days, it only watches; report of attacks.. Before a ready rule blocks, a person gets a message with two buttons; it blocks only after an administrator's tap and a second check. | 4 models propose a protection rule | code: 24 h of watching and no harm; then a person says yes in Telegram | `hub.py`, `advice.py`, `ruleset.py` |
 | **8 CONTRACT + MONEY** | letter of intent, contract, data agreement: DOCUMENSO again. invoice and payment happen outside Herkos; the card shows the stage | no AI | both parties sign; a person moves the card | `agent.py`, `pipeline.py` |
 | **9 RUN + GROW** | Perseus learns every day, checks every 10 minutes, and sends warnings by Telegram and email.. A new assessment shows what changed, and offers renewal or more.. For one live incident, Perseus asks four vendors and records their answers next to the facts, without blocking anything. | models explain an attack | a person allows each new rule and renews | `incident.py`, `alerts.py`, `build_deltas_deck.js`, `extras.py` |
@@ -76,14 +76,117 @@ The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login
 | Step | What happens | AI | Who decides | Files |
 |---|---|---|---|---|
 | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back. under attack right now? then it does not start | no AI | the person who starts it | `seedparse.py`, `clarify.py`, `leaks.py` |
-| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.. We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `attackcheck.py`, `attacked.py`, `cloudfacts.py`, `clouds.py`, `groupfacts.py`, `leakwatch.py`, `names.py`, `netfacts.py`, `cmdb.py`, `inside.py`, `redalerts.py` |
-| **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py`, `duties.py`, `threats.py` |
+| **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.. We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `attackcheck.py`, `attacked.py`, `cloudfacts.py`, `clouds.py`, `groupfacts.py`, `leakwatch.py`, `names.py`, `netfacts.py`, `cmdb.py`, `footprint.py`, `outside.py` |
+| **3 WHOSE IS IT?** | Each asset now gets an ownership confidence grade: confirmed, owner to confirm, or not theirs.. Nearness still asks and a name still proves; each score shows the signals behind it. | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py`, `duties.py`, `threats.py`, `trades.py` |
 | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py`, `losses.py` |
 | **5 WRITE** | Each finding gets a plain-language risk, what it means, and how to fix it.. The report is now built in parallel parts, and every finding is checked to be covered.. For incidents, the response steps come from people, with proven facts shown alongside. | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_parallel.py`, `alert_ways.py` |
 | **6 CHECK** | Each claim is checked against the evidence, and no reader answered, so the cover says NOT AUDITED.. A different vendor's model reviews every finding and its evidence hosts, and flags ones that look like a third party's.. Code compares what a model wrote against the evidence before a slide is drawn, and removes sentences the evidence does not support. | another model reads; Jev says yes or no | code: flags are signals | `claims.py`, `audit_fp.py`, `jev.py`, `assure.py`, `cloudwatch.py`, `iso27001.py` |
 | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first; doors to check first; claims, breaches and fake sites. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `findings_export.py`, `connect.py` |
 | **8 DEEP PASS** | It starts by itself after the first result is on the page: a web check, then ten times as long for the sources.. It looks at three months of stored history and names that look like theirs, and describes what AI attack agents would try first. | DeepSeek + Exa ask the web, Jev reads doubts | code proves every quote | `graph.py`, `research.py`, `outlook.py`, `agents.py` |
 | **9 VERSION 2** | better decks and the open questions; an email with a link to the person who started it | no AI | the person decides what the customer gets | `runner.py`, `notify.py` |
+
+#### The jobs that run as a graph
+
+Each job below is a row of steps. LangGraph runs them and saves the state after each one, so a restart goes on where it stopped. The live log on the page shows the same steps. The words come from the program itself (`STEPS` and `FLOW` in each file), so a new job or a new step stands here with the next release.
+
+##### Red alerts in detail - from a headline to a post
+
+13 security sources every hour, or a link that a colleague pastes. One report takes one to two minutes, every step stands in the live log. LangGraph runs the steps and saves the state after each. File: `redalerts.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **COLLECT** (outside the graph) | 13 security papers and authorities, every hour: title, link, day. Or a colleague presses a button in the news or pastes a link; flaws (CVE) go to the radar too | no AI | code |
+| **ONE INCIDENT** (outside the graph) | Headlines about the same company become one case; the news itself is the dictionary | no AI | code |
+| **RED OR NEWS** (outside the graph) | Must many companies act now? At most 3 reports a day by itself | Jev (judge): a probability | code: 80 percent and enough points |
+| **1 ASK THE WEB: WHAT HAPPENED, WHY, WHAT TO DO** | Three questions to the live web: what happened, why, what to do. No page is opened by us | a searching model with Exa behind DigitalOcean | code |
+| **2 KEEP ONLY WHAT STANDS IN A SOURCE** | A sentence stays only when its words and numbers stand in the page. The rest is counted and thrown away | no AI | code |
+| **3 WHAT KIND OF INCIDENT IS IT?** | Seven kinds: a whole industry, one service, a supplier, a flaw, a package, extortion, stolen logins | Jev weighs each kind | code takes the highest; rules by words when Jev is silent |
+| **4 ASK DEEPER: WHO IS HIT, WHAT IS ONLY CLAIMED, WHAT COMES NEXT** | Each organisation: country, attacked, precaution or not affected. Claims, authorities, announced dates | a searching model with Exa | code proves every row |
+| **5 WRITE STEPS FOR EACH KIND OF READER** | For each reader: what he can and cannot influence. Steps for exactly this incident | DeepSeek writes | people wrote who can do what |
+| **6 CAN THIS READER REALLY DO IT HIMSELF?** | Each step: can this reader do it himself? Everything else goes out. Advice of the sources is sorted: company, private person, only news | Jev; if silent a model of another vendor | code: 70 percent |
+| **7 WRITE THE TEXT FOR LINKEDIN** | First lines by a model, steps from the critic, link to the report | DeepSeek writes | code refuses brackets, new numbers and advertising |
+| **8 IS ENOUGH PROVEN?** | Two facts and two different sites, or the company itself | no AI | code |
+| **9 BUILD THE REPORT** | Report and text wait on the page; foreign pages are not kept | no AI | code |
+| **A PERSON DECIDES** (outside the graph) | Reads the report, changes the text, presses Create post | no AI | a person of S4Biz |
+| **PUBLIC** (outside the graph) | Herkos.net/alerts/... is open for everybody, LinkedIn opens with the text | no AI | the person presses Post |
+| **DAILY LETTER** (outside the graph) | The incidents and the news of the day to us | a model says each news in one line | code checks numbers |
+
+##### Inside the cloud in detail - one look into a cloud account
+
+The customer runs an open source check (Prowler) with his own login and gives us the result file; our own DigitalOcean account is read with questions of our own. No login of a customer comes to us. File: `inside.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **PERMISSION** (outside the graph) | Who has allowed it, for which accounts, on which paper, until when | no AI | the customer, with his name |
+| **CHECK RUNS THERE** (outside the graph) | The command runs in the shell of the customer's own cloud | no AI | the customer |
+| **1 CHECK THE PERMISSION** | Without company, person, paper and end date nothing is read | no AI | code |
+| **2 READ THE SETTINGS** | Failed checks only; settings and passwords in the file are not read. The file is thrown away | no AI | code |
+| **3 PUT THE SAME FINDINGS TOGETHER** | The same finding at many places becomes one card; the account must stand in the permission | no AI | code |
+| **4 COMPARE WITH THE LAST TIME** | New and repaired since the last look | no AI | code |
+| **5 SAY IT IN PLAIN WORDS** | Three sentences for the manager | DeepSeek writes | code refuses what is not in the findings |
+| **6 WRITE THE REPORT** | Report with way to repair and the point of ISO 27001 | no AI | code |
+| **REPAIR TOGETHER** (outside the graph) | The customer repairs, we explain; then the same look once more | no AI | the customer |
+
+##### Mail reputation in detail - does the mail of a company arrive?
+
+Started by a person with a domain or a mail address, or every day for a watched domain. About two minutes, every step stands in the live log. File: `mailrep.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **ASK** (outside the graph) | A domain, a mail address or a server address; of a mail address only the part after the @ is used. A company under attack is not asked about | no AI | the person who starts it |
+| **1 READ WHO SENDS THE MAIL** | Who may send: MX, SPF with all its parts, large services by name | no AI | code |
+| **2 CHECK THE NAMES OF THE SERVERS** | Does each server have a name that leads back? SPF, DMARC, DKIM | no AI | code |
+| **3 TEST THE LISTS BEFORE WE TRUST THEM** | Each of the 15 lists must know its test entry and must not know a clean one | no AI | code: a list that fails is not asked, never clean |
+| **4 ASK THE LISTS** | Servers and domain at the lists, straight at their own name servers | no AI | code |
+| **5 LOOK FOR PUBLIC REPORTS** | Has somebody reported the domain publicly as spam or phishing? | a searching model with Exa | code: the sentence must stand in the page |
+| **6 JUDGE AND COMPARE WITH THE LAST TIME** | Points, colour, new and gone since the last time | no AI | code: green needs an answer of Spamhaus |
+| **7 WRITE THE REPORT AND THE LETTERS** | Cause, way out, letters ready to send | a model may write the summary | code refuses new numbers; people wrote causes and ways out |
+| **REPAIR** (outside the graph) | The customer repairs the cause and sends the letters | no AI | the customer |
+| **WATCH** (outside the graph) | Every day once more; an email only when something is new or gone | no AI | code |
+
+##### Our own house in detail - good practice and the road to ISO 27001
+
+Every day by itself: what we sell to others is measured at ourselves. File: `assure.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **1 READ** | Answers from the code, the server and the papers | no AI | code |
+| **2 MEASURE** | The 93 controls of ISO 27001 and our points for good practice | no AI | code |
+| **3 COMPARE** | What was lost since yesterday? That goes out by email | no AI | code |
+| **4 DRAFT** | One missing paper a day as a draft, open questions marked | DeepSeek writes | a person; a draft counts only with a name under it |
+| **5 PLAN** | The next sprint, best points first | no AI | code |
+| **6 PUBLISH** | Page and table for the auditor | no AI | code |
+| **SIGN** (outside the graph) | A person reads the draft and puts a name under it | no AI | the person responsible |
+
+##### The company about itself in detail - numbers for c-biq, attacks around it for geopol
+
+Beside each assessment, in version 1 already, two to three minutes. Every line stands in the run log. LangGraph runs the steps. File: `outside.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **START** (outside the graph) | The same moment as the assessment, with the company and the chosen country | no AI | the person who starts it |
+| **1 ASK THE WEB: YEARLY REPORT, NEWEST QUARTER, THE GROUP, FIGURES OF THE TRADE, ATTACKS** | Yearly report in the chosen country, newest quarter, the whole group, figures of its trade, attacks around it | a searching model with Exa | code: the trade decides which figures |
+| **2 CHECK EACH NUMBER AGAINST ITS SENTENCE** | The sentence word for word in the page, the digits in the sentence, the size in the sentence or above the table | no AI | code: no proof, no number |
+| **3 OPEN THE REPORTS AND FIND THE PAGES WITH THE NUMBERS** | Up to 3 reports as PDF, under our name; a small process finds the six best pages | no AI | code: public addresses only, 40 MB at most |
+| **4 TWO MODELS READ THE PAGES, NONE SEES THE OTHER** | Both copy the numbers of the newest period | DeepSeek and Nemotron | code: two values for one figure = no value |
+| **5 JEV JUDGES THE NUMBERS THAT ONLY ONE READER SAW** | Does it belong to this company, this country, this year? | Jev gives a probability | code: under one third it goes out |
+| **6 YEARLY EXCHANGE RATE** | World Bank, average of the year | no AI | code: no rate, no range in dollars |
+| **7 ONE TABLE: THE COMPANY, ITS NEWEST QUARTER, ITS GROUP** | The company, what is newer than its yearly report, its group; where we looked stands there too | no AI | code: numbers that exclude each other go out |
+| **USE** (outside the graph) | C-BIQ counts with them, GEOPOL shows the attacks; the deep pass asks again for what is missing | no AI | code |
+
+##### The list of everything we run (CMDB) in detail
+
+Once a day and after each release, by itself. File: `cmdb.py`.
+
+| Step | What happens | AI | Who decides |
+|---|---|---|---|
+| **SENSORS** (outside the graph) | Each release writes what stands in the code, the server writes every hour what runs | no AI | code |
+| **1 READ** | Both halves; a silent sensor is named and never reads as "everything is gone" | no AI | code |
+| **2 JOIN** | What hangs on what: site, container, image, key, database, backup | no AI | code |
+| **3 COMPARE** | New, gone, changed, and what runs but stands in no code | no AI | code |
+| **4 EXPLAIN** | One sentence for a part without a description | DeepSeek writes | code: only known parts |
+| **5 PUBLISH** | Page for administrators and a CycloneDX file | no AI | code |
+| **CLOSE THE GAP** (outside the graph) | A new unknown thing goes out by email and Telegram | no AI | a person |
 
 #### Where a deal stands
 
@@ -184,6 +287,11 @@ the user's email (`store.py`): job metadata and deck file names, never a secret.
 | Public site | `Landing`, `Demo`, `Partners`, `Experience`, `Contact`, `Privacy`, `Impressum` | six UI languages at 100 %, enforced by the frontend gates |
 | Defence | `shield*.py`, `perseus_client.py`, `telemetry.py`, `siege.py`, `visitors.py` | see section 8 |
 | Operations mail | `daily_report.py`, `release_notes.py`, `ship_log.py` | at 07:00 UTC the use of the day before (assessments, sign-ins, visitors, model cost) goes to the alert mailbox; after every release the four panel models write the release notes, sent by Gmail and Telegram; `shiplog.py` on the PC pipes the whole ship log into `ship_log.py`, which sends it as a file. All three run inside colt-web, where the Gmail and Telegram credentials are |
+| Red alerts | `Alerts`, `redalerts.py`, `alert_ways.py`, `alerts_seed.json` | reads 13 security news sources every hour, makes one case out of many headlines and writes the report and the LinkedIn text for the big ones. A fact stays only when its sentence and every number in it stand word for word in a page of the search. The advice per kind of incident is written by people (`alert_ways.py`); reports written by hand lie in `alerts_seed.json`. Public at `/alerts/<name>` only after a person's click |
+| Inside a cloud account (K10) | `Inside`, `inside.py`, `/api/inside/*` | the customer runs Prowler in his own cloud shell and gives us the result file; no key of his comes to us. Only failed checks are read, one finding at a time, raw settings never leave the reader and the file is not kept. Without company, person, paper and end date nothing is read. Our own DigitalOcean account is read with questions of our own |
+| Mail reputation | `Mail`, `mailrep.py`, `mail_lists.py`, `dnsq.py`, `/api/mail/*` | reads the mail setup of a domain from public DNS (MX, SPF, DMARC, DKIM, MTA-STS) and asks the block lists about its servers and the domain. Each list must pass its own test first (RFC 5782), so a closed list, a refusal or a list that says yes to everything is "not asked", never "clean"; green needs an answer of Spamhaus. `dnsq.py` asks the servers of a list's zone directly, because some lists refuse a cloud's shared resolver. `mail_lists.py` holds what the lists say about themselves, read on 1 Jan 2027, and the switch `MAIL_LISTS_OFF`. No connection to the company's servers, no test mail |
+| Live log | `joblog.py`, `components/JobLog.jsx`, `/api/joblog/*` | one live log, progress bar and time left for every long job, in two small files per job, so a reload or a restart still sees it. The time left is the median of the last runs of each step; a job a restart killed says so. Used by red alerts, mail reputation and inside the cloud |
+| Assurance and CMDB | `assure.py`, `cmdb.py`, `/api/admin/assure`, `/api/admin/cmdb` | administrators only. `assure.py` puts the answers of `deploy/estate/practices.py` on the 93 controls of ISO 27001:2022 every day, drafts one missing paper a day and plans the next sprint. `cmdb.py` joins what the code says (`deploy/estate/cmdb.py`, at each release) with what the server runs (every hour) in a LangGraph graph and publishes CycloneDX 1.6; names of keys, never values (section 12) |
 | Security headers | `security_headers.py` | HSTS, CSP, X-Frame-Options and the other headers on every answer of the site |
 
 ### 4.3 The frontend's own gates
@@ -253,6 +361,11 @@ ports and SNMP have rules of their own. Passive modules add email authentication
 Report 5's post-quantum checks (`report5/`: TLS versions and key exchange groups, SSH key exchange,
 certificate algorithms and lifetimes against the 2027 to 2035 deadlines, a CycloneDX 1.6 CBOM and a
 findings CSV).
+
+A port alone proves nothing, so `cloudfacts.service()` reads the stored answer of a service: AI programs, consoles, open storage
+lists and kinds of keys in pages (the kind only, never the key, and a key is never tried). `cloudfacts.signed()` reads which online
+services the company has linked in its DNS. RIPEstat and PeeringDB are asked first, as before; when RIPEstat is silent, `netfacts.py`
+answers from IPtoASN (our own copy of the table), RouteViews and CAIDA, and their names stand on the method slide.
 
 ### 5.4 Enrichment: the only place a model is called
 
@@ -517,6 +630,24 @@ run and only where GitHub differs from them.
 What it does not stop: a developer with write access can read the few secrets that still live in the repository
 (Telegram alert, backup storage). Moving those needs their values from the owner once.
 
+### 10.4 A private repository, and what may never leave
+
+- **The yes in a private repository** (`shipflow.may_release()`). Below the Enterprise plan GitHub ignores "required reviewers" on an
+  environment in a private repository, without a word. So there the release is a run of its own, started by an owner
+  (`.github/CODEOWNERS`, line `/ship*.py`) for exactly the commit that passed the test platform. A push, a developer, an old tag or an
+  unknown answer is no yes. The pipeline compares the digest of each image with what the build job made, and asks GitHub's signature only
+  where it exists. `ci_key.REPO` comes from `git remote`. `python ship.py --go-private` (`shipflow.go_private()`) looks at the plan, the forks
+  and running releases, asks once and applies the rules again. The plan and the visibility of the finished images stay by hand.
+  `tests/test_private_repo.py`
+- **Nothing leaves without the owner's yes** (`deploy/pipeline/keep.py`). `keep.json` holds every route, page, menu entry, data source, kind of
+  finding, engine part, language, workflow and timer; it only grows. Each release compares; something missing without an entry in
+  `removed.json` (the item, the owner's words, the day) stops the release.
+- **Copied is not released** (`perseus.not_released()`). A repair that `perseus.py --clients` copies into a sibling project is closed only when
+  that project's last good deploy or main holds it. `ship.py` prints every project that does not, as TO REPAIR, at the end of each run.
+- **CodeQL's shapes on the laptop** (`tests/test_codeql_shapes.py`). Every Python file is read for the rules CodeQL stopped releases on: a name
+  from a request that reaches a file path, also over two steps, and patterns that can run slowly. Older places are counted and may only
+  become fewer. It is a small reader; CodeQL on GitHub still knows more rules.
+
 ---
 
 ## 11. Supply chain and vulnerability management
@@ -531,6 +662,9 @@ What it does not stop: a developer with write access can read the few secrets th
   pocket (`cvewatch.py`, `secaudit.py`). The plain upgrade never lists a kernel, so it once reported 0 pending while
   313 kernel findings had a published fix.
 - **Repository:** gitleaks, CodeQL, Trivy, Hadolint, pip-audit, and a public SBOM at `/.well-known/sbom.cdx.json`.
+- **Our own practice** (`deploy/estate/practices.py`): questions from OpenSSF Scorecard, SLSA, S2C2F, NIST SSDF and the CIS Docker and
+  GitHub benchmarks, measured in the files of any of our repositories (yes, no, or "not in the files"). zizmor runs on the workflows.
+  `assure.py` maps the answers onto ISO 27001:2022 (section 4.2); `tests/test_assure.py` stops a step back.
 
 ### 11.2 Repairing, without breaking
 
@@ -586,7 +720,12 @@ What the agent may change (all in `deploy/critfix/agent.py`):
 
 **Ubuntu's own updates go to the test platform first** (`stagegate.update_os`), with a restart and all checks, on every release and
 every morning. Then `prove_os` tells production which versions worked, and patchwatch installs those and nothing else.
-`python ship.py --remediate` does the same without a release (`stagegate.os_only()`). A release no longer puts the
+`python ship.py --remediate` does the same without a release (`stagegate.os_only()`).
+**The next kernel line first.** On 1 Jan 2027 all CRITICAL and HIGH lines of the server SBOM stood on the Ubuntu 24.04 kernel package, every image
+had none. Kernel 7.0 comes to 24.04 as an ordinary package (hwe): the test platform takes it (`stagegate.OS_UPDATE`), production follows after two
+good days there (`patchwatch.new_kernel_line`), and the old kernel stays two days as the way back (`critfix.kernel_plan` in `deploy/critfix/agent.py`).
+Stop: `KERNEL_LINE=stay` in patchwatch.env, `/opt/stagegate/keep_kernel` on the test platform. Ubuntu 26.04 comes on new servers, not by an
+upgrade in place. A release no longer puts the
 unpatched log collector back: `deploy.start_ghcr()` starts it with critfix's override when that patch was made for
 exactly the image the release names (`KEEP_PATCH`), and `ship.run_critfix()` makes the report again after a container
 was changed.
@@ -619,6 +758,10 @@ the 75 open HIGH findings.
   report of both droplets before and after the ship (`python ship.py --storage` does only this);
   `estate-storage` (02:20 UTC) removes old image versions and build cache every night, never during a
   deploy. Volumes nothing uses and folders of retired projects are only reported, never removed.
+- **CMDB** (`deploy/estate/cmdb.py`, `webapp/backend/app/cmdb.py`): the code is read at each release and the server every hour; once a day
+  and after a release a LangGraph graph (read, join, compare, explain, publish) says what hangs on what, what is new and what runs but
+  stands in no code. CycloneDX 1.6 at `/api/admin/cmdb` and beside the SBOM reports. A blind sensor is named and never reads as
+  "everything is gone".
 - **The past lives in Loki** (`videodead-loki-1`), fed by every promtail; Grafana is at
   herkos.net/observe. A snapshot (open sockets, container start times) cannot answer a question
   about yesterday.
@@ -668,6 +811,11 @@ releases. No firewall changes, ever.
 - A rehearsal cannot show what only real users or the outside world trigger: mail, payment, single sign-on. The live check and the way back cover that.
 - The rehearsal needs free memory on the 4 GB server. When it is missing, the repair waits.
 - s4biz.io still deploys from its own `ship.py`, from a PC. jobhw.org took the same road on 24 December, in its own repository.
+- Mail reputation: the answers of the block lists were not seen live from the workshop. Spamhaus, URIBL and SURBL are free only for small or
+  non-commercial use; before the first paying customer the owner decides on contracts or `MAIL_LISTS_OFF=spamhaus,dbl,surbl,uribl`.
+- Red alerts: the feeds of Microsoft and Unit 42 were not seen live.
+- Log searches can load the shared Loki: until it has its own memory limit an audit searches windows of 6 hours at most, 20 searches, and
+  looks at `/api/health` after every fifth.
 - The Joplin server leaves the Tailscale network when its key expires, unless key expiry is switched off once in the
   Tailscale console; `joplin-nightly` warns three weeks ahead.
 
@@ -693,6 +841,9 @@ releases. No firewall changes, ever.
 | `docs/CONTRIBUTING.md`, `.github/CODEOWNERS` | how a new developer works here; whose review is needed |
 | `cvewatch.py`, `shiplog.py`, `stackretire.py` | CVE + SBOM, ship log, retirements |
 | `cost_report.py`, `model_watch.py`, `modelcheck.py` | cost, model health |
+| `deploy/pipeline/keep.py`, `keep.json`, `removed.json` | what may never leave a product without the owner's yes |
+| `deploy/estate/practices.py`, `deploy/estate/cmdb.py` | our own security practice; the code half of the CMDB |
+| `webapp/backend/app/redalerts.py`, `inside.py`, `mailrep.py`, `joblog.py`, `assure.py`, `cmdb.py` | red alerts, inside a cloud, mail reputation, live log, ISO 27001, CMDB |
 | `docs/decisions/` | why every rule exists |
 | `docs/RCA_PLAYBOOK.md` | how every break is analysed and reported |
 | `CLAUDE.md` | the rules that hold on every change |
@@ -729,25 +880,25 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2027-01-01 20:00 UTC from git `f79af6c` (2027-01-01) by `docs/architecture/archgen.py`. Version v027: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2027-01-02 10:54 UTC from git `ea70353` (2027-01-02) by `docs/architecture/archgen.py`. Version v029: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
 | Model chain | `deepseek-v4.1-flash-1214` -> `openai-gpt-oss-120b` -> `mistral-3-14B` -> `kimi-k2.6` | `enrich._FALLBACKS` |
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
-| HTTP routes | 166 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) | route decorators in `webapp/backend/app` |
+| HTTP routes | 167 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, redalerts.py 9, extras.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) | route decorators in `webapp/backend/app` |
 | Admin routes | 14 | `/api/admin/*` in `main.py` |
-| Backend modules | 57, and the packages campaign, deep | `webapp/backend/app` |
+| Backend modules | 60, and the packages campaign, deep | `webapp/backend/app` |
 | The judge | `typesafe-jev-1.13.0` | `jev.py` |
 | Deep pass | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day | `app/deep` |
 | UI pages | 27: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, Mail, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
 | UI languages | de, en, es, fr, it, pl | `src/locales` |
 | Frontend gates | api_contract.mjs, canvas_smoke.mjs, contrast_gate.mjs, header_layout.mjs, i18n_catalogue.mjs, partners_gate.mjs, run_i18n_audit.mjs, shipped_shell.mjs | `webapp/frontend/tools` |
 | Document languages | en, de, pt, ru | `scripts/i18n/*.json` |
-| Engine modules | 68 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
+| Engine modules | 69 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
-| Engine files hash-verified per deploy | 54 | `ship.ENGINE_FILES` |
-| Test files | 154 | `tests/test_*.py` |
+| Engine files hash-verified per deploy | 55 | `ship.ENGINE_FILES` |
+| Test files | 155 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -772,6 +923,15 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2027-01-02** (after `ea70353`)
+
+- The architecture now has a new alert_mind module that picks the incident kind, victims and each reader's own steps.
+- A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls.
+- A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers.
+- A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length.
+- The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources.
+- The web application now uses pypdf 7.4.2 and dnspython 2.9.2.
 
 **2027-01-01** (after `f79af6c`)
 
@@ -857,19 +1017,16 @@ releases. No firewall changes, ever.
 - The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.
 - Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin.
 
-**2026-12-28**
-
-- Document signing (Documenso) runs on the test platform and is awake only while somebody uses it.
-
 ### 19.2 Every part
 
 Found by code at each release. The sentence comes from DeepSeek and is checked by code, or it is the part's own first sentence.
 
-**APPLICATION (webapp/backend/app): 59**
+**APPLICATION (webapp/backend/app): 62**
 
 | Part | What it does |
 |---|---|
 | `abuse_report.py` | Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, rate-limited and deduped locally so an IP is not reported twice within a day. |
+| `alert_mind.py` **new 2027-01-02** | It decides the incident kind, the victims and each reader's own steps, using Jev, code and models, with reader influence written by people in alert_ways.READERS. |
 | `alert_ways.py` **new 2027-01-01** | It gives what a company does about an incident by kind of incident, written by people, and redalerts.py puts the proven facts in front of it. |
 | `alerts.py` | Runs in-memory sliding-window detection rules that send Telegram and email alerts, rate-limited by a cooldown and a global storm cap, and never blocks requests. |
 | `asset_trace.py` | Records whether a browser engine rendered a page, and may only confirm a browser, never conclude that something is a script. |
@@ -893,6 +1050,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `dnsq.py` **new 2027-01-01** | Asks the name system questions, either through this machine's resolver or straight to one zone's servers, and returns values, [], or None. |
 | `extras.py` **new 2026-12-31** | It provides the cost with the customer's own answers, the weekly letter, and the bait, and works with losses.py and the touch token. |
 | `fleet.py` | Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence. |
+| `footprint.py` **new 2027-01-02** | It puts the digital footprint parts on one page with one word each, and build() is pure while begin() and finish() are the assessment calls. |
 | `geoip.py` | Looks up visitor country from a lazily fetched DB-IP Lite database in /data, refreshed monthly, credited on the /privacy page. |
 | `gmail_read.py` | Reads Workspace mailboxes via the existing service account with domain-wide delegation and the gmail.readonly scope, reporting status when the admin step is not done. |
 | `inside.py` **new 2027-01-01** | It reads what stands in a cloud account from a Prowler file or our own DigitalOcean account, drops raw settings, compares with the last look and explains. |
@@ -906,6 +1064,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `main.py` | FastAPI backend for Cybergod.ai that handles zero-trust login, streams assessment events, serves decks and the SPA, and runs the cassandra assistant. |
 | `mom_tasks.py` **new 2026-12-22** | Creates Kaneo tasks from MOM action items once each, using the Kaneo API and a ledger file to avoid duplicates. |
 | `notify.py` | Sends alerts to humans through the Gmail API and the Telegram bot token, and never raises an error. |
+| `outside.py` **new 2027-01-02** | It asks the web search five questions, reads up to three reports, has two models copy numbers, and Jev judges; faults cost numbers, never the report. |
 | `perseus_client.py` | The only file copied into each project; it reads the hub blocklist and operator holds from files and runs the local shield detection table. |
 | `pipeline.py` | The channel sales board for deals, stages, notes and filed mail, reusing the stage machinery and deterministic matcher from dealmatch.py. |
 | `redalerts.py` **new 2027-01-01** | It collects security headlines every hour, weighs incidents, proves facts with web search, writes a report with what to do, and posts only on a person's click. |
@@ -961,7 +1120,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `Tasks` **new 2026-12-17** | Page of the web application that calls the server adminTasks, adminTasksDisable, and adminTasksUpsert. |
 | `WhiteLabel` | Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand. |
 
-**ENGINE (shodan-assessment/scripts): 58**
+**ENGINE (shodan-assessment/scripts): 59**
 
 | Part | What it does |
 |---|---|
@@ -1015,7 +1174,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `products.py` **new 2026-12-30** | The one table that names products in a scan record, in CISA's list, and in a Shodan search, used by shodan_recon, radar.py and the Sales campaign. |
 | `proteus.py` | Turns a partner's own PowerPoint into a theme for our artifacts, extracting brand colours, fonts and images from the file. |
 | `psl.py` | Finds the registrable domain (eTLD+1) from the official public suffix list or a committed structural rule, which is what same owner means. |
-| `radar.py` **new 2026-12-30** | It lists the 30 flaws that matter today and which of them our eyes can see from outside, using CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund, CISA Vulnrichment and GitHub advisories. |
+| `radar.py` **new 2026-12-30** | It shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources. |
 | `report5/` **new 2026-12-19** | Builds Report 5 on PKI, crypto exposure and quantum readiness from already-fetched Shodan banners, with deterministic severity, score and euro figures. |
 | `run_assessment.py` | Runs one command, the full autonomous pipeline with no LLM in the data path, from seed to findings to three Colt decks. |
 | `run_log.py` | Turns the raw engine log into a document the assessed company may read, keeping phases and refusals and removing operator email, paths, cost ledger and token counts. |
@@ -1023,6 +1182,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `seedparse.py` | Parses the seed input so one customer with several anchors is one assessment, not two. |
 | `shodan_recon.py` | Runs seed to identity to canonical Shodan filters to findings, and writes filters.md, findings.json and findings.md into --outdir. |
 | `threats.py` **new 2026-12-31** | Scores which groups could attack this company in this country and why, using threat_library.json and deep research. |
+| `trades.py` **new 2027-01-02** | It is the one home for C-BIQ, GEOPOL and web questions, giving each trade its own figures, words for the four cases and standstill length. |
 
 **SERVER AGENTS AND DEFENCE (deploy, perseus): 21**
 
@@ -1056,13 +1216,13 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 |---|---|
 | `typesafe-jev-1.13.0` **new 2026-12-30** | Answers yes/no questions with a probability as a vote, abstains between SURE and its opposite, uses JEV_API_KEY, asks llm_meter before and tells it after, and never raises. |
 
-**LIBRARIES WE BUILD ON: 16**
+**LIBRARIES WE BUILD ON: 17**
 
 | Part | What it does |
 |---|---|
 | `certifi` | Python library certifi, version 2026.10.19, used by the assessment engine. |
 | `cryptography` | Python library cryptography, version 51.0.1, used by the assessment engine. |
-| `dnspython` **new 2027-01-01** | Python library dnspython version 2.8.0, used by the web application. |
+| `dnspython` **new 2027-01-01** | Python library dnspython, version 2.9.2, used by the web application. |
 | `dnstwist` **new 2026-12-30** | dnstwist is a Python library, version 20250130, used by the web application. |
 | `fastapi` | Python library fastapi, version 0.141.1, used by the web application. |
 | `google-auth` | Python library google-auth, version 2.62.0, used by the web application. |
@@ -1071,6 +1231,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `maxminddb` | Python library maxminddb, version 2.8.2, used by the web application. |
 | `mmh3` | Python library mmh3, version 5.3.1, used by the assessment engine. |
 | `pydantic` | Python library pydantic, version 2.14.4, used by the web application. |
+| `pypdf` **new 2027-01-02** | Python library pypdf, version 7.4.2, used by the web application. |
 | `python-multipart` | Python library python-multipart, version 0.0.32, used by the web application. |
 | `requests` | Python library requests, version 2.34.2, used by the web application. |
 | `shodan` | Python library shodan, version 1.31.0, used by the assessment engine. |
@@ -1094,6 +1255,6 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 
 ### 19.3 For the weekly review
 
-Parts that no chapter above mentions yet: `dnsq.py`, `joblog.py`, `mail_lists.py`, `mailrep.py`.
+Every part is mentioned in a chapter above.
 
 <!-- PARTS:END -->

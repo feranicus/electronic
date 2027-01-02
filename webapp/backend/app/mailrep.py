@@ -33,6 +33,14 @@ CREATE INDEX IF NOT EXISTS ix_mr_run ON mr_run(user, ts);
 CREATE TABLE IF NOT EXISTS mr_watch(user TEXT, domain TEXT, ts REAL, last REAL NOT NULL DEFAULT 0, PRIMARY KEY(user, domain));
 """
 STEPS = [("setup", "Read who sends the mail", 15), ("names", "Check the names of the servers", 10), ("test", "Test the lists before we trust them", 15), ("ask", "Ask the lists", 45), ("web", "Look for public reports", 40), ("judge", "Judge and compare with the last time", 1), ("write", "Write the report and the letters", 15)]
+# The process in words, for the architecture picture and the white paper (archflow.flows). One entry for each step above.
+FLOW = {"title": "MAIL REPUTATION IN DETAIL - does the mail of a company arrive?", "about": "started by a person with a domain or a mail address, or every day for a watched domain. About two minutes, every step stands in the live log",
+        "before": [["ASK", ["a domain, a mail address or a server address; of a mail address only the part after the @ is used", "a company under attack is not asked about"], "no AI", "the person who starts it"]],
+        "who": {"setup": [["who may send: MX, SPF with all its parts, large services by name"], "no AI", "code"], "names": [["does each server have a name that leads back? SPF, DMARC, DKIM"], "no AI", "code"],
+                "test": [["each of the 15 lists must know its test entry and must not know a clean one"], "no AI", "code: a list that fails is not asked, never clean"], "ask": [["servers and domain at the lists, straight at their own name servers"], "no AI", "code"],
+                "web": [["has somebody reported the domain publicly as spam or phishing?"], "a searching model with Exa", "code: the sentence must stand in the page"], "judge": [["points, colour, new and gone since the last time"], "no AI", "code: green needs an answer of Spamhaus"],
+                "write": [["cause, way out, letters ready to send"], "a model may write the summary", "code refuses new numbers; people wrote causes and ways out"]},
+        "after": [["REPAIR", ["the customer repairs the cause and sends the letters"], "no AI", "the customer"], ["WATCH", ["every day once more; an email only when something is new or gone"], "no AI", "code"]]}
 _ready = set()
 
 
@@ -523,8 +531,9 @@ def summary(r, write=None):
         s.append("The mail setup has %d fault%s, first: %s." % (len(r["setup"]), "" if len(r["setup"]) == 1 else "s", SETUP[r["setup"][0]["key"]][1]))
     plain = " ".join(s)
     if write and (own or r["setup"]):
+        from .campaign import door
         from .redalerts import BANNED, fits
-        t = " ".join(str(write("Write 3 short sentences for the manager of a company: does its mail arrive, what is the most important problem, what comes first. Plain words, only from these facts, no other number, no dash.\n" + plain) or "").split())
+        t = " ".join(door.plain(write("Write 3 short sentences for the manager of a company: does its mail arrive, what is the most important problem, what comes first. Plain words, only from these facts, no other number, no dash.\n" + plain)).split())
         if 60 < len(t) < 700 and not BANNED.search(t) and fits(t, plain):
             return t
     return plain

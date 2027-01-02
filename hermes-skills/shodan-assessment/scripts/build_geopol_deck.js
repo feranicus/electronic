@@ -10,7 +10,8 @@ const cust = d.customer || "Target", where = B.country(d.country) || "", here = 
 const signs = d.signs || {}, path = d.path || {}, all3 = list((d.news || {}).themes), many = all3.filter(h => (Array.isArray(h.weeks) ? h.weeks : []).reduce((a, b) => a + Number(b), 0) >= 10);
 // Four articles about one theme are no picture of a country: the page stands only with two themes that have something to say, or with the attacks.
 const themes = many.length >= 2 || many.some(h => h.key === "attacks") ? many : [];
-const TOTAL = 3 + (cases.length ? 1 : 0) + (themes.length ? 1 : 0) + actors.length + (left.length ? 1 : 0) + 1 + (path.who ? 1 : 0) + 1 + (others.length ? 1 : 0) + 1;
+const yours = list(d.yours);
+const TOTAL = (yours.length ? 1 : 0) + 3 + (cases.length ? 1 : 0) + (themes.length ? 1 : 0) + actors.length + (left.length ? 1 : 0) + 1 + (path.who ? 1 : 0) + 1 + (others.length ? 1 : 0) + 1;
 const D = B.deck(cust + " GEOPOL", "INTERNAL \u00b7 CONFIDENTIAL \u00b7 WHO COULD ATTACK, NOT WHO WILL", TOTAL);
 const { C, F, box, text, slide, table, badge, note } = D;
 const place = where ? " \u00b7 " + where : "";
@@ -76,6 +77,14 @@ if (themes.length) (() => {
   text(s, [run("Source: ", { bold: true }), run("GDELT Project")], 0.4, 5.22, 5, 0.12, { fontSize: 7, color: C.inkMuted });
 })();
 
+// 4c the products of this company
+if (yours.length) (() => {
+  const s = slide("YOUR OWN PRODUCTS", "What was seen at your company, and who comes in this way");
+  table(s, 1.0, [2.3, 2.4, 1.5, 1.35, 1.65], ["PRODUCT", "SERVER", "COUNTRY", "FLAW IN USE NOW", "GROUPS"], yours.map(r => [{ text: (r.ask ? [run("Is it yours? ", { bold: true, color: C.crit })] : []).concat([run(B.cut(B.I18N.T(r.product), 52), { bold: true, color: r.here ? C.tealDark : C.ink })]) }, { text: list(r.hosts).slice(0, 2).join("\n") + (r.more || list(r.hosts).length > 2 ? "  +" + (r.more + Math.max(0, list(r.hosts).length - 2)) : ""), mono: true, size: 7.6 },
+    { text: list(r.countries).map(B.country).join(", "), size: 8.4, bold: r.here }, r.flaw ? { text: r.flaw, color: C.crit, bold: true, size: 8.4 } : { text: r.ask ? "\u2014" : "none known", color: C.inkMuted, size: 8.4 }, { text: list(r.who).map(B.I18N.T).join(", "), size: 8 }]), { rowH: 0.38, size: 9 });
+  note(s, 4.82, "A flaw in this list is used by attackers somewhere now. Whether your version has it, your own team sees in one minute.", 0.38);
+})();
+
 // 5 one page for each group
 actors.forEach(a => {
   const s = slide(B.I18N.T("GROUP") + " \u00b7 " + B.I18N.T(String(a.kind || "")).toUpperCase(), a.name);
@@ -87,12 +96,22 @@ actors.forEach(a => {
   head("CASES WE KNOW", 0.4, 2.72);
   const cs = list(a.cases), how = list(a.methods).slice(0, a.broken ? 2 : 3);
   text(s, cs.length ? cs.slice(0, how.length ? 1 : 3).reduce((o, c, i) => o.concat([run(c.day + "  " + (B.country(c.cc) || "") + "  ", { bold: true }), run(B.cut(c.who, 46), { breakLine: true }), run(c.what, { color: C.inkMuted, breakLine: true })]), []) : [run("No single case near you is public. The points come from its area and its trade.")], 0.4, 2.97, 4.4, how.length ? 0.7 : 1.5, { fontSize: 9.5 });
+  // without public methods the place shows where to start at THIS company, never an empty half of a page
+  if (!how.length) {
+    const fit = yours.filter(r => list(r.who).includes(a.name)).slice(0, 3), q = list(here.ask)[0] || list(here.findings)[0];
+    head("START HERE AT YOUR COMPANY", 0.4, 3.62);
+    text(s, fit.length ? fit.reduce((o, r) => o.concat([run(B.cut(B.I18N.T(r.product), 40) + "  ", { bold: true }), run(list(r.hosts).slice(0, 2).join("  "), { fontFace: F.FM, fontSize: 8, color: C.inkMuted, breakLine: true })]), [])
+      : a.way === "people" ? [run("Who may approve a payment alone? Who can read customer codes? Who got new rights this year?")]
+        : q ? [run("No server of yours fits this group for sure. Close the first open point of this country: "), run((q.id ? q.id + "  " : "") + B.cut(B.I18N.T(q.title), 60), { bold: true })] : [run("No server of yours fits this group for sure. Ask your team for the last backup test and its day.")], 0.4, 3.86, 4.4, 0.78, { fontSize: 9.5 });
+  }
   if (how.length) { head("HOW IT WORKS, BY MITRE ATT&CK", 0.4, 3.76); text(s, how.reduce((o, m) => o.concat([run(m.id + "  ", { fontFace: F.FM, fontSize: 8, color: C.inkMuted }), run(m.does, { breakLine: true })]), []), 0.4, 4.0, 4.4, 0.62, { fontSize: 9.5 }); }
   box(s, 5.1, 1.42, 4.5, 1.62, C.evBg);
   text(s, "WHY YOU", 5.25, 1.5, 4.2, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
   const p = a.points || {}, hs = list(a.hosts);
   const say = p.door === 3 ? "Its way in stands open in your country:" : p.door === 2 ? "Its way in stands open beside your servers. Is it yours?" : a.way === "people" ? "It comes through people. Nobody can see that from outside, so ask your own team." : hs.length ? "Its way in stands open in another country of the group:" : "How it comes in is not public, or it can not be seen from outside.";
-  text(s, [run(say, { bold: true, color: C.white, breakLine: true })].concat(p.door > 1 || hs.length ? [run(hs.slice(0, 5).join("   "), { fontFace: F.FM, fontSize: 8.6, color: C.evInk, breakLine: true }), run(list(a.findings).join(", "), { bold: true, color: C.gold })] : []), 5.25, 1.76, 4.2, 1.2, { fontSize: 10 });
+  text(s, [run(say, { bold: true, color: C.white, breakLine: true })].concat(p.door > 1 || hs.length ? [run(hs.slice(0, 5).join("   "), { fontFace: F.FM, fontSize: 8.6, color: C.evInk, breakLine: true }), run(list(a.findings).join(", "), { bold: true, color: C.gold })] : []), 5.25, 1.76, 4.2, 0.66, { fontSize: 9.6 });
+  const why = [p.place === 3 ? "It has a case in your country" : p.place === 2 ? "It works in your part of the world" : "It works everywhere", p.trade === 3 ? "It goes for companies like yours" : p.trade ? "It takes every company that stands open" : "", p.fresh ? "It was active in the last 12 months" : ""].filter(Boolean);
+  text(s, why.map((t, i) => run(t, { bullet: true, breakLine: i < why.length - 1 })), 5.25, 2.44, 4.2, 0.56, { fontSize: 9, color: C.evInk, valign: "bottom" });
   text(s, "WHAT STOPS IT", 5.1, 3.18, 4.4, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
   list(a.stops).slice(0, 3).forEach((t, i) => { box(s, 5.1, 3.45 + i * 0.4, 0.3, 0.3, C.green); text(s, String(i + 1), 5.1, 3.45 + i * 0.4, 0.3, 0.3, { bold: true, color: C.white, align: "center", valign: "middle" }); text(s, t, 5.5, 3.43 + i * 0.4, 4.1, 0.36, { fontSize: 10, valign: "middle" }); });
   if (a.broken) note(s, 4.68, "The police broke this group up. The method lives on, that is why it stands here.", 0.34);
@@ -110,7 +129,7 @@ if (left.length) (() => {
 (() => {
   const s = slide("YOUR WAYS IN", "Which doors stand open, and who uses them");
   table(s, 1.0, [2.35, 2.35, 2.35, 0.9, 1.25], ["WAY IN", "OPEN IN THIS COUNTRY", "OWNER TO CONFIRM", "GROUP", "USED BY"], ways.slice(0, 7).map(w => [{ text: w.name, bold: true },
-    w.unseen ? { text: "Not visible from outside", color: C.inkMuted } : list(w.here).length ? { text: list(w.here).slice(0, 3).map(h => B.cut(h, 32)).join("\n"), mono: true, size: 8 } : { text: "Nothing seen", color: C.inkMuted },
+    w.unseen ? { text: "Not visible from outside", color: C.inkMuted } : list(w.here).length ? { text: list(w.here).slice(0, 3).map(h => B.cut(h, 32)).join("\n"), mono: true, size: 8 } : list(w.ask).length ? { text: "Seen, owner not confirmed \u2192", color: C.crit, size: 8.6 } : w.group ? { text: "Not here, but in the group \u2192", color: C.inkMuted, size: 8.6 } : { text: "Nothing seen", color: C.inkMuted },
     list(w.ask).length ? { text: list(w.ask).slice(0, 3).join("\n"), mono: true, size: 8, color: C.crit } : "", { text: w.group ? String(w.group) : "", align: "center" }, { text: B.cut(list(w.who).map(B.I18N.T).join(", "), 60), size: 8 }]), { rowH: 0.54 });
   text(s, "Group: servers in other countries with the same way in. An attacker who is in there can come to you through the network of the group.", 0.4, 5.02, 9.2, 0.26, { fontSize: 8.6, color: C.inkMuted });
 })();
@@ -138,9 +157,9 @@ if (path.who) (() => {
 (() => {
   const s = slide("ARE YOU UNDER ATTACK NOW?", "Four ways to know");
   const NAME = { attacks: "Your servers attack others", panel: "An attack program runs on your address", gone: "A page went away or says maintenance", names: "New names that look like yours and can send mail", claims: "Blackmailers name you" };
-  const ST = { look: ["LOOK TODAY", C.crit, C.white], clear: ["nothing found", C.green, C.white], open: ["not checked", C.light, C.inkMuted] };
+  const ST = { look: ["LOOK TODAY", C.crit, C.white], clear: ["nothing found", C.green, C.white], open: ["no answer", C.light, C.inkMuted] }, later = ["in version 2", C.light, C.inkMuted];
   text(s, "1  TRACES FROM OUTSIDE, CHECKED IN THIS RUN", 0.4, 0.98, 9.2, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 1 });
-  table(s, 1.22, [3.6, 1.3, 3.2, 1.1], ["SIGN", "RESULT", "WHERE", "SOURCE"], list(signs.rows).map(r => { const t = ST[r.state] || ST.open; return [{ text: NAME[r.key] || r.key, bold: true }, { text: t[0], fill: t[1], color: t[2], bold: true, align: "center", size: 8.4 }, { text: list(r.found).slice(0, 2).join("   "), mono: true, size: 8 }, { text: r.source, size: 8 }]; }), { rowH: 0.27 });
+  table(s, 1.22, [3.6, 1.3, 3.2, 1.1], ["SIGN", "RESULT", "WHERE", "SOURCE"], list(signs.rows).map(r => { const t = r.state === "open" && d.version !== 2 && ["gone", "names"].includes(r.key) ? later : ST[r.state] || ST.open; return [{ text: NAME[r.key] || r.key, bold: true }, { text: t[0], fill: t[1], color: t[2], bold: true, align: "center", size: 8.4 }, { text: list(r.found).slice(0, 2).join("   "), mono: true, size: 8 }, { text: r.source, size: 8 }]; }), { rowH: 0.27 });
   const own = [["2  YOUR OWN LOG", "Upload a log of your web server or firewall on the page Attack check. It shows the attack itself: ARTEX, password guessing, one sender behind many addresses."],
     ["3  FREE SENSORS", "Order the free daily report of Shadowserver for your own network. It names 15 AI attack programs. Only you can order it, it takes one form."],
     ["4  BAIT", "Make a file with false keys on the page Attack check and put it where only an intruder looks. The first touch sends you an email."]];

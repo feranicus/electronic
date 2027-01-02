@@ -234,6 +234,8 @@ function money(v, sym) {
   const mm = U.M !== undefined ? U.M : "M";
   const k = U.k !== undefined ? U.k : "k";
   const f = (x, d) => nfmt(x, d);
+  // a group in a country with a weak currency: 51,560.0bn is no number anybody reads
+  if (a >= 1e12 && (LANG === "en" || U.tn !== undefined)) return s + f(n / 1e12, 1) + (U.tn !== undefined ? U.tn : "tn");
   if (a >= 1e9) return s + f(n / 1e9, 1) + bn;
   if (a >= 1e6) return s + f(n / 1e6, 1) + mm;
   if (a >= 1e3) return s + f(n / 1e3, 0) + k;

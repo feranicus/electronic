@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import store
+from .. import footprint, outside, store
 from . import graph, research
 
 SITE = "https://herkos.net"
@@ -21,9 +21,10 @@ DAY = int(os.environ.get("DEEP_PER_DAY") or 25)
 TRIES, AGAIN_S = 3, 600            # a reason that passes by itself: three tries, ten minutes apart
 # The first result: 3 to 7 minutes. The sum of the phases is the promise, tests/test_deep.py adds it up.
 QUICK = {"RECON_BUDGET_S": "180", "ENRICH_BUDGET_S": "110", "ENRICH_WALL_S": "120", "ENRICH_SHARD_TIMEOUT": "70",
-         "FP_AUDIT_TIMEOUT": "30", "GEOPOL_HTML_TIMEOUT": "40", "CERTSPOTTER_PAGES": "8"}
+         "FP_AUDIT_TIMEOUT": "30", "GEOPOL_HTML_TIMEOUT": "40", "CERTSPOTTER_PAGES": "8",
+         "HISTORY_CAP": "12", "HISTORY_S": "25", "LOOKALIKE_CAP": "250", "LOOK_S": "20"}            # a small look at the past and at look-alike names in version 1 too: "not checked" on a page is no answer (2 Jan 2027)
 LONG = {"RECON_BUDGET_S": "1500", "CERTSPOTTER_PAGES": "200", "CRTSH_WAIT_S": "120", "HISTORY_CAP": "80", "LOOKALIKE_CAP": "3000", "CT_NAME_CAP": "10000", "CT_RESOLVE_CAP": "5000",
-        "NAMING_CAP": "600", "PIN_LOOKUP_CAP": "120", "NEIGHBOUR_MAX_BLOCKS": "64", "ENRICH_WALL_S": "900"}
+        "NAMING_CAP": "600", "PIN_LOOKUP_CAP": "120", "NEIGHBOUR_MAX_BLOCKS": "64", "ENRICH_WALL_S": "900", "HERKOS_VERSION": "2"}
 _state = {"beat": 0.0, "fault": "", "proc": None, "job": ""}
 _stop = set()
 
@@ -217,6 +218,11 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, count
         elif not s["web"]:
             s["web"] = same_research(jobdir, s["domain"], s["country"], row["lang"])
         s["lang"] = row["lang"]
+        first = _load(jobdir / "outside.json")           # version 1 has asked the web already (outside.py): the cases are not paid for twice
+        if first.get("domain") == s["domain"] and (first.get("country") or "") == (s["country"] or "") and first.get("lang") == row["lang"]:
+            a = (first.get("answers") or {}).get("cases") or {}
+            if a.get("seen") and "cases" not in s["web"]:
+                s["web"]["cases"] = a
         # names of others that stand beside their servers: the web is asked about exactly these
         s["beside"] = [str(c.get("domain")) for c in (t.get("owned") or {}).get("domain_candidates") or [] if isinstance(c, dict)][:12]
         s["hint"] = str((ref.get("answers") or {}).get("notes") or "")[:300]
@@ -249,6 +255,16 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, count
         ctx = research.threat_context(s["web"], s["company"], s["domain"], s.get("sector") or "", time.strftime("%Y-%m-%d", time.gmtime()),
                                       lambda n: leakwatch.match(n, names, [s["domain"]]) is not None or (len(names[1]) >= 6 and names[1] in research._squash(n)))
         threats.remember(ctx["cases"], s["country"], s.get("sector") or "")
+        try:                                             # the company's own numbers: from version 1 when it found them, otherwise asked once more, with more time
+            one = _load(jobdir / "threat_context.json")
+            if not any(k in (((one.get("books") or {}).get("unit") or {}).get("year") or {}) for k in outside.MONEY) and footprint.on():
+                had = {k: a for k, a in (_load(jobdir / "outside.json").get("answers") or {}).items() if k not in ("unit", "quarter") and a.get("seen")}
+                one, _a = outside.gather(s["company"], s["domain"], s["country"], places.name(s["country"]) or "", s.get("sector") or "", row["lang"], lambda t: print("[company] " + t, flush=True), had=had)
+            if one.get("books"):
+                ctx["books"] = one["books"]
+                ctx["money"] = one.get("money") or ctx["money"]
+        except Exception as e:
+            print(json.dumps({"evt": "deep_books", "job": row["job_id"], "err": type(e).__name__}), flush=True)
         _write(out / "threat_context.json", ctx)
         print(json.dumps({"evt": "deep_threat", "job": row["job_id"], "cases": len(ctx["cases"]), "numbers": len(ctx["money"]), "thrown": ctx["thrown"]}), flush=True)
 
@@ -278,6 +294,10 @@ def steps_of(row, jobdir, ask=None, holder_of=None, yes=None, engine=None, count
         except Exception as e:                           # an addition: the long run never waits for it
             print(json.dumps({"evt": "deep_threat", "job": row["job_id"], "err": type(e).__name__}), flush=True)
         (engine or engine_run)(row, out, flags, env, lambda n: say("scan", n))
+        try:
+            footprint.write(out, row["company"], _load(out / "findings.json"), _load(jobdir / "mailrep.json"), _load(out / "threat_context.json"), deep=True)
+        except Exception as e:
+            print(json.dumps({"evt": "deep_footprint", "job": row["job_id"], "err": type(e).__name__}), flush=True)
 
     def deliver(s):
         say("deliver")

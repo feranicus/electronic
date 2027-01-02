@@ -44,8 +44,8 @@ def threat_questions(company, domain, country, sector, lang="en"):
          '{"cases": [{"day": "YYYY-MM-DD or YYYY-MM", "country": "two letters", "who": "the victim", "same_group": false, "what": "one short sentence in %s", "way": "how they came in, or empty", '
          '"loss_usd": 0, "only_criminals_say_so": false, "url": "", "quote": "the sentence that says so"}]}' % WORDS.get(lang, "English")),
         ("money", "What are the newest published yearly numbers of this company FOR THIS COUNTRY ONLY, not for its group: total assets, own funds, income of a year, profit of a year, cash at hand, deposits of customers, number of customers? "
-         "Take the value in US dollars or euros when the source gives one. Leave out what you do not find.\n" + who + RULE +
-         '{"unit": "the name of the company the numbers belong to", "currency": "USD or EUR", "asof": "YYYY-MM-DD", "numbers": [{"key": "total_assets|own_funds|income|profit|cash|deposits|customers", "value": 0, "url": "", "quote": "the words with the number"}]}')]
+         "Write each value in full, in the money the source uses. Leave out what you do not find.\n" + who + RULE +
+         '{"unit": "the name of the company the numbers belong to", "currency": "three letters, the money the source uses", "asof": "YYYY-MM-DD", "numbers": [{"key": "total_assets|own_funds|income|profit|cash|deposits|customers", "value": 0, "url": "", "quote": "the words with the number"}]}')]
 
 
 def _in_quote(value, quote):
@@ -84,7 +84,7 @@ def threat_context(answers, company, domain, sector, today, trade=lambda n: Fals
     b = answers.get("money") or {}
     pages, d = pages_of(b), b.get("data") if isinstance(b.get("data"), dict) else {}
     cur = str(d.get("currency") or "").upper()
-    for r in [x for x in d.get("numbers") or [] if isinstance(x, dict)][:12] if isinstance(d.get("numbers"), list) and cur in ("USD", "EUR") else []:
+    for r in [x for x in d.get("numbers") or [] if isinstance(x, dict)][:12] if isinstance(d.get("numbers"), list) and re.match(r"^[A-Z]{3}$", cur) else []:
         try:
             v = float(r.get("value") or 0)
         except (TypeError, ValueError):

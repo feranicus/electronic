@@ -1283,7 +1283,7 @@ from . import redalerts  # noqa: E402
 app.include_router(redalerts.build_router(view=_require_perm("campaign.view"), work_=_require_perm("campaign.work"), runs=lambda u: store.history(u), folder=lambda u, j: _job_dir(u, j)))
 
 # The live log of every long job, for the person who started it (or his house), and the mail reputation report.
-from . import joblog, mailrep  # noqa: E402
+from . import footprint, joblog, mailrep  # noqa: E402
 from .campaign.store import org_of as _house_of  # noqa: E402
 
 app.include_router(joblog.build_router(_require_ready, _house_of))
@@ -1800,6 +1800,8 @@ def _collect_decks(job_id: str, jobdir: Path) -> list:
     # the 5th deliverable — bespoke animated GEOPOL HTML (also accept the older _Report name)
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_GEOPOL_Animated*.html"))]
     out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Report*.html"))]
+    # footprint.py: what strangers can find about the company, and whether its mail arrives
+    out += [_deck_entry(job_id, p) for p in sorted(jobdir.glob("*_Digital_Footprint.html")) + sorted(jobdir.glob("*_Mail_Reputation.html"))]
     # THE RUN LOG, as a customer-readable txt. It is written by the engine from run.log with the
     # operator's email, our internal paths and the COST LEDGER stripped out. See
     # scripts/run_log.py for exactly what is removed and why: handing a customer the per-run AI
@@ -1942,6 +1944,13 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
     cmd += _extra
     cmd += list(overrides or [])
     _then_deep = deep.on() and seed_flag == "--seed" and "--allow-public-suffix" not in cmd
+    # Beside the engine: the company's own numbers (C-BIQ), attacks around it (GEOPOL), its mail reputation. An addition: a fault costs a page, never the run.
+    _beside, _wait = {}, None
+    if seed_flag == "--seed" and "--allow-public-suffix" not in cmd and footprint.on():
+        try:
+            _beside, _wait = footprint.begin(job_id, email, _seed, _extra + list(overrides or []), lang, jobdir, _w)
+        except Exception as _e:
+            _w(json.dumps({"evt": "warn", "message": "the parts beside the run did not start: %s" % type(_e).__name__}))
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
@@ -1952,7 +1961,7 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
             # artifacts cannot end up half-branded. Absent when the user has no brand, and the
             # builders then render exactly as they always did.
             # QUICK: the first result comes in 3 to 7 minutes, the deep pass goes on after it.
-            env={**os.environ, **(deep.QUICK if _then_deep else {}), "COLT_USER": email, **brand.env_for(email)})
+            env={**os.environ, **(deep.QUICK if _then_deep else {}), **_beside, "COLT_USER": email, **brand.env_for(email)})
     except Exception as e:
         _w(json.dumps({"evt": "error", "message": f"failed to start engine: {e!r}"}))
         store.finish_job(job_id, [], {}, status="error"); _RUNNING.pop(job_id, None); return
@@ -2018,6 +2027,11 @@ async def _run_job(job_id: str, email: str, company: str, lang: str, overrides: 
         watchdog.cancel()
 
     if completed:
+        if _wait:
+            try:
+                await asyncio.get_running_loop().run_in_executor(None, footprint.finish, jobdir, company, _wait, _w)
+            except Exception as _e:
+                _w(json.dumps({"evt": "warn", "message": "the digital footprint was not made: %s" % type(_e).__name__}))
         # THE CUSTOMER RUN LOG, written here rather than in the engine because the engine's stdout
         # IS run.log: it cannot read the file it is still writing. Redaction lives in the engine's
         # scripts/run_log.py so the rules travel with the engine and are tested with it.

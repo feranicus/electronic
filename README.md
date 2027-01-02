@@ -86,7 +86,10 @@ authenticated session is never blocked.
 | API, JSON, CSV, webhook | A key for the customer's own tools, made on the page History ([docs/API.md](docs/API.md)). |
 | Sales campaign | Finds partner companies, proves their people, writes from our own mailboxes after a person approved it ([docs/SALES_CAMPAIGN.md](docs/SALES_CAMPAIGN.md)). |
 | Red alerts | Reads 13 security sources every hour. For big incidents: a full report with public address and a LinkedIn text, one click by a person (`webapp/backend/app/redalerts.py`). |
+| CVE Radar | The 30 flaws attackers use now, serious new ones in website parts, and every flaw the security press names in the last 14 days (`radar.py`, fed by `redalerts.cves`). |
 | Mail reputation | Is a mail server or the domain of a company on a spam or abuse list? 15 lists, each tested first, with cause, way out, letters, a reader for refused mails and a daily watch (`mailrep.py`, facts in `mail_lists.py`, `dnsq.py`). Free key for Spamhaus: `python ship.py --spamhaus-key`. |
+| Company numbers | C-BIQ counts with the company's own yearly report, its newest quarter and its group, in any currency (`outside.py`, figures of each trade in `trades.py`). Beside each run, from version 1 on. Off: `OUTSIDE=0`. |
+| Digital footprint | One page for each run: look-alike names, blackmailers, press, open storage, mail, doors, flaws in use, and what we do not cover (`footprint.py`). |
 | Live log | Every job longer than some seconds shows a bar, its steps, the time left and every line, and gives the whole log as a file (`joblog.py`, `components/JobLog.jsx`). A new long job without it fails `tests/test_joblog.py`. |
 | Inside the cloud | The company runs Prowler with its own login and gives us the result file, or we read our own DigitalOcean account (`inside.py`). |
 | Our own house | Good practice and the 93 controls of ISO 27001, measured every day, with the next sprint: `/api/admin/assure` (`assure.py`, `deploy/estate/practices.py`). |

@@ -7,6 +7,10 @@ The STAGES are not written here. They are read from pipeline.STAGES_BY_TRACK, wh
 for word. The steps below say which part of the platform works at which stage; every file they name must exist
 (tests/test_architecture_docs.py). One home: the diagram and section 1.2 of the white paper are both made from this file.
 
+EVERY JOB THAT RUNS AS A GRAPH DRAWS ITSELF (2 Jan 2027). The red alerts ran for a day and the picture did not know their process, because a person had to add it here. Now each module carries its
+own process: STEPS (the steps the program really runs) and FLOW (what happens, which AI, who decides). flows() reads both from the code without running it. A module with a graph and
+without FLOW, or a step without words, fails the build.
+
 THE STEPS RENEW THEMSELVES (operator, 30 Dec 2026: at every major change, business and technical). process.json remembers what
 each step's files said about themselves. When that changes, or a new part joins, DeepSeek rewrites the lines of that step and
 code checks them (archparts.sound). A new part is put into the step where it works. The text written here is the first version
@@ -29,8 +33,8 @@ CUSTOMER = ("THE BUSINESS PROCESS - what happens to one customer",
             "from a company that never heard of us to a paying customer, left to right. The stages under it are the commercial "
             "process map, read from pipeline.py", [
     ("0 WATCH THE WORLD", ["about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack",
-     "red alert at once by Telegram and email with a report; one sign alone comes once a day"], "Jev reads headlines: is it really about them?",
-     "code: red or warning; a person writes to the company", "edge", [APP + "sentinel.py", APP + "leaks.py", ENG + "radar.py"]),
+     "red alert at once by Telegram and email with a report; one sign alone comes once a day", "security press every hour: big incidents get a report and a post, flaws go to the CVE Radar"], "Jev reads headlines: is it really about them?",
+     "code: red or warning; a person writes to the company", "edge", [APP + "sentinel.py", APP + "leaks.py", ENG + "radar.py", APP + "redalerts.py", APP + "alert_mind.py"]),
     ("1 FIND PARTNERS", ["Sales campaign: own LinkedIn contacts, web search, public list of networks", "one company = up to 100 "
      "points; owner, head of sales, head of partners", "or warn companies: one flaw of the CVE Radar, who shows it in a country"], "models read the web (Exa) and must quote the sentence",
      "code: no quote on the company's own page, no points", "biz", [APP + "campaign/finder.py", APP + "campaign/people.py", APP + "campaign/notice.py"]),
@@ -48,8 +52,8 @@ CUSTOMER = ("THE BUSINESS PROCESS - what happens to one customer",
      "by themselves"], "4 models only flag a possible double", "code: same customer, country and product = double", "biz",
      [APP + "pipeline.py", APP + "dealreg.py", APP + "dealreg_panel.py", APP + "dealmatch.py"]),
     ("6 ASSESS WITH HERKOS", ["name or domain in, decks out: the row below", "on the page or in Telegram; White Label puts the "
-     "partner's name on it"], "writes the text", "code: whose server it is and how bad", "engine",
-     [ENG + "run_assessment.py", APP + "brand.py", "assess-bot/bot.py"]),
+     "partner's name on it", "also: mail reputation, and a look inside his own cloud account"], "writes the text", "code: whose server it is and how bad", "engine",
+     [ENG + "run_assessment.py", APP + "brand.py", "assess-bot/bot.py", APP + "mailrep.py", APP + "inside.py"]),
     ("7 PROVE IT", ["Herkos: proof of concept, then a pilot", "Perseus: 30 days, it only watches; report of attacks"],
      "4 models propose a protection rule", "code: 24 h of watching and no harm; then a person says yes in Telegram",
      "edge", ["perseus/hub.py", "perseus/advice.py", "perseus/ruleset.py"]),
@@ -86,6 +90,45 @@ ASSESSMENT = ("STEP 6 IN DETAIL - what happens to one assessment",
 ])
 BANDS = (CUSTOMER, ASSESSMENT)
 _PAPER = re.compile(r"\b(NDA|DPA|LOI|MPA|Agreement|report|Schedules)\b[^:;]*\bsigned\b|countersigned|signed by both", re.I)
+
+
+GRAPH = re.compile(r"\bsteps\.run\(|\bStateGraph\(")
+# Graphs that are drawn elsewhere: the engine of all others, step 8 of the assessment, the people search of step 1 (a copy from jobhw.org).
+ELSEWHERE = ("steps.py", "deep/graph.py", "campaign/jobhw/flows/people_graph.py")
+
+
+def graphs(root=ROOT):
+    """Every module of the web application that runs a graph. -> [path below app/]"""
+    out, base = [], os.path.join(root, APP)
+    for d, dirs, names in os.walk(base):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
+        for n in sorted(names):
+            if n.endswith(".py"):
+                with open(os.path.join(d, n), encoding="utf-8") as fh:
+                    if GRAPH.search(fh.read()):
+                        out.append(os.path.relpath(os.path.join(d, n), base).replace(os.sep, "/"))
+    return sorted(out)
+
+
+def flows(root=ROOT):
+    """[(title, about, [(step, lines, ai, who decides, inside the graph?)], file)], read from STEPS and FLOW of each module without running it."""
+    out = []
+    for f in graphs(root):
+        if f in ELSEWHERE:
+            continue
+        with open(os.path.join(root, APP, f), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        got = {n.targets[0].id: ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("STEPS", "STEP_NAMES", "FLOW")}
+        fl, names = got.get("FLOW"), got.get("STEPS") or got.get("STEP_NAMES") or ()
+        if not fl or not names:
+            raise ValueError("%s runs a graph and does not say what it does: add FLOW" % f)
+        keys = [n if isinstance(n, str) else n[0] for n in names]
+        if set(keys) != set(fl["who"]):
+            raise ValueError("%s: STEPS and FLOW do not name the same steps: %s" % (f, sorted(set(keys) ^ set(fl["who"]))))
+        label = {k: (k if isinstance(n, str) else n[1]) for k, n in zip(keys, names)}
+        steps = [(t, ln, ai, who, False) for t, ln, ai, who in fl["before"]] + [("%d %s" % (i, label[k].upper()), *fl["who"][k], True) for i, k in enumerate(keys, 1)] + [(t, ln, ai, who, False) for t, ln, ai, who in fl["after"]]
+        out.append((fl["title"], fl["about"], steps, APP + f))
+    return sorted(out, key=lambda x: (not x[3].endswith("redalerts.py"), x[0]))
 
 
 def _load(path=None):
@@ -244,6 +287,8 @@ def draw(cv, W, y, f, C, wrap):
             yy += high + 14
             return _stages(cv, x0 + 12, yy, wide - 24, C, col, wrap) if first else yy
         y = cv.panel("p_" + title[:6], x0, y, wide, title, sub, C["people"], boxes)
+    for title, sub, steps, path in flows():
+        y = _flow(cv, x0, y, wide, title, sub + ". Blue runs inside LangGraph, green before or after it. Code: " + path, steps, C, col, wrap)
     fresh = news(f)
     if fresh:
         def lines(yy):
@@ -257,6 +302,36 @@ def draw(cv, W, y, f, C, wrap):
         y = cv.panel("p_news", x0, y, wide, "WHAT IS NEW - the last releases", "written at each release from the parts that came, changed or went (parts.json); "
                      "every older version is kept in versions/", C["people"], lines)
     return y
+
+
+def _flow(cv, x0, y, wide, title, sub, steps, C, col, wrap, most=7):
+    """One process, seven boxes in a row, with a number in the order of work. Blue = inside the graph (LangGraph), green = before and after it. Orange words = AI."""
+    gap, n = 26, min(most, len(steps))
+    bw = (wide - 24 - gap * (n - 1)) / float(n)
+    chars = int((bw - 18) / 6.3)
+
+    def boxes(yy):
+        for a in range(0, len(steps), n):
+            part = []
+            for t, lines, ai, who, inner in steps[a:a + n]:
+                head = wrap(t, int((bw - 18) / 9.8))
+                body = [(ln, False, C["body"]) for raw in lines for ln in wrap(raw, chars)] + [(ln, True, "#b45309" if ai != "no AI" else C["sub"]) for ln in wrap("AI: " + ai if ai != "no AI" else ai, chars - 3)] + [(ln, True, C["body"]) for ln in wrap("Decides: " + who, chars - 3)]
+                part.append((head, body, inner))
+            high = max(18 + 16 * len(h) + 15 * len(b) for h, b, _ in part) + 10
+            for i, (head, body, inner) in enumerate(part):
+                x = x0 + 12 + i * (bw + gap)
+                cv.rect(x, yy, bw, high, fill="#eef4fb" if inner else "#eef9f1", stroke="#2563eb" if inner else "#15803d", sw=1.6)
+                for k, ln in enumerate(head):
+                    cv.text(x + 9, yy + 19 + 16 * k, ln.strip(), 13, True, C["ink"])
+                for k, (ln, bold, c) in enumerate(body):
+                    cv.text(x + 9, yy + 22 + 16 * len(head) + 15 * k, ln, 11, bold, c)
+                if i:
+                    cv.el.append("<path d='M%.1f,%.1f L%.1f,%.1f' stroke='%s' stroke-width='2.5' fill='none' marker-end='url(#ah)'/>" % (x - gap + 2, yy + high / 2, x - 2, yy + high / 2, C["arrow"]))
+                elif a:
+                    cv.text(x - 2, yy - 5, "goes on here", 11, True, C["arrow"])
+            yy += high + 20
+        return yy
+    return cv.panel("p_flow_" + title[:12], x0, y, wide, title, sub, "#1e3a8a", boxes)
 
 
 def _stages(cv, x0, y, wide, C, col, wrap):
@@ -289,6 +364,11 @@ def md(f):
             L.append("| **%s** | %s | %s | %s | %s |" % (t, ". ".join(fill(x, f) for x in lines), fill(ai, f), who,
                                                          ", ".join("`%s`" % os.path.basename(p) for p in files)))
         L.append("")
+    L += ["#### The jobs that run as a graph", "", "Each job below is a row of steps. LangGraph runs them and saves the state after each one, so a restart goes on where it stopped. The live log on the page shows the same steps. "
+          "The words come from the program itself (`STEPS` and `FLOW` in each file), so a new job or a new step stands here with the next release.", ""]
+    for title, sub, steps, path in flows():
+        L += ["##### " + title[0] + title[1:].lower().replace("iso 27001", "ISO 27001").replace("(cmdb)", "(CMDB)"), "", sub[0].upper() + sub[1:] + ". File: `%s`." % os.path.basename(path), "", "| Step | What happens | AI | Who decides |", "|---|---|---|---|"]
+        L += ["| **%s**%s | %s | %s | %s |" % (t, "" if inner else " (outside the graph)", ". ".join(x[0].upper() + x[1:] for x in lines), ai, who) for t, lines, ai, who, inner in steps] + [""]
     L += ["#### Where a deal stands", "", "The stages of the Pipeline board. **S** = a signature opens or closes the stage, "
           "and there Documenso (sign.herkos.net) works. A person moves the card.", ""]
     for _, lab, st in stages():

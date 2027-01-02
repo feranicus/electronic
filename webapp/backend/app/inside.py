@@ -257,6 +257,14 @@ def count(cards):
 
 STEPS = [("permit", "Check the permission", 1), ("read", "Read the settings", 25), ("group", "Put the same findings together", 1), ("compare", "Compare with the last time", 1), ("explain", "Say it in plain words", 20), ("publish", "Write the report", 1)]
 
+# The process in words, for the architecture picture and the white paper (archflow.flows). One entry for each step above.
+FLOW = {"title": "INSIDE THE CLOUD IN DETAIL - one look into a cloud account", "about": "the customer runs an open source check (Prowler) with his own login and gives us the result file; our own DigitalOcean account is read with questions of our own. No login of a customer comes to us",
+        "before": [["PERMISSION", ["who has allowed it, for which accounts, on which paper, until when"], "no AI", "the customer, with his name"], ["CHECK RUNS THERE", ["the command runs in the shell of the customer's own cloud"], "no AI", "the customer"]],
+        "who": {"permit": [["without company, person, paper and end date nothing is read"], "no AI", "code"], "read": [["failed checks only; settings and passwords in the file are not read", "the file is thrown away"], "no AI", "code"],
+                "group": [["the same finding at many places becomes one card; the account must stand in the permission"], "no AI", "code"], "compare": [["new and repaired since the last look"], "no AI", "code"],
+                "explain": [["three sentences for the manager"], "DeepSeek writes", "code refuses what is not in the findings"], "publish": [["report with way to repair and the point of ISO 27001"], "no AI", "code"]},
+        "after": [["REPAIR TOGETHER", ["the customer repairs, we explain; then the same look once more"], "no AI", "the customer"]]}
+
 
 def look(permission, source, user, own=False, write=None, now=None, log=None):
     """source = the bytes of the file, or for our own account a function like _do_get. -> the result, stored"""
@@ -297,9 +305,10 @@ def look(permission, source, user, own=False, write=None, now=None, log=None):
         s["said"] = "%d kinds of findings in %d account%s: %s." % (len(s["cards"]), len(s["accounts"]), "" if len(s["accounts"]) == 1 else "s", ", ".join("%d %s" % (v, k.lower()) for k, v in n.items() if v) or "nothing open")
         top = s["cards"][:5]
         if write and top:
+            from .campaign import door
             from .redalerts import BANNED, fits
             facts = "\n".join("- %s (%s, %d places). %s" % (c["title"], c["sev"], c["n"], c["why"]) for c in top)
-            t = " ".join(str(write("Write 3 short sentences for the manager of a company: what is the most important thing in this cloud account and what comes first. Plain words, only from these facts, no other number, no dash, no name of a tool.\n" + facts) or "").split())
+            t = " ".join(door.plain(write("Write 3 short sentences for the manager of a company: what is the most important thing in this cloud account and what comes first. Plain words, only from these facts, no other number, no dash, no name of a tool.\n" + facts)).split())
             if 40 < len(t) < 700 and not BANNED.search(t) and fits(t, facts):
                 s["said"] += " " + t
 

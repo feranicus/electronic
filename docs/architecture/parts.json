@@ -1,6 +1,31 @@
 {
  "history": [
   {
+   "after": "ea70353",
+   "changed": [
+    "engine:radar.py",
+    "library:dnspython"
+   ],
+   "date": "2027-01-02",
+   "gone": [],
+   "lines": [
+    "The architecture now has a new alert_mind module that picks the incident kind, victims and each reader's own steps.",
+    "A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls.",
+    "A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers.",
+    "A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length.",
+    "The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources.",
+    "The web application now uses pypdf 7.4.2 and dnspython 2.9.2."
+   ],
+   "new": [
+    "app:alert_mind.py",
+    "app:footprint.py",
+    "app:outside.py",
+    "engine:trades.py",
+    "library:pypdf"
+   ],
+   "notes": ""
+  },
+  {
    "after": "f79af6c",
    "changed": [],
    "date": "2027-01-01",
@@ -256,17 +281,6 @@
    ],
    "new": [],
    "notes": "2026-12-sales-campaign.md"
-  },
-  {
-   "after": "",
-   "changed": [],
-   "date": "2026-12-28",
-   "gone": [],
-   "lines": [
-    "Document signing (Documenso) runs on the test platform and is awake only while somebody uses it."
-   ],
-   "new": [],
-   "notes": "2026-12-signing.md"
   }
  ],
  "parts": {
@@ -445,6 +459,14 @@
    "path": "webapp/backend/app/abuse_report.py",
    "since": "2026-07-17",
    "text": "Submits hostile IPs to AbuseIPDB by HTTPS POST, opt-in via ABUSEIPDB_KEY, rate-limited and deduped locally so an IP is not reported twice within a day."
+  },
+  "app:alert_mind.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "ecb019105599",
+   "kind": "app",
+   "path": "webapp/backend/app/alert_mind.py",
+   "since": "2027-01-02",
+   "text": "It decides the incident kind, the victims and each reader's own steps, using Jev, code and models, with reader influence written by people in alert_ways.READERS."
   },
   "app:alert_ways.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -630,6 +652,14 @@
    "since": "2026-09-07",
    "text": "Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence."
   },
+  "app:footprint.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "0397798bedc6",
+   "kind": "app",
+   "path": "webapp/backend/app/footprint.py",
+   "since": "2027-01-02",
+   "text": "It puts the digital footprint parts on one page with one word each, and build() is pure while begin() and finish() are the assessment calls."
+  },
   "app:geoip.py": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "41e20a2cd3d7",
@@ -733,6 +763,14 @@
    "path": "webapp/backend/app/notify.py",
    "since": "2026-07-16",
    "text": "Sends alerts to humans through the Gmail API and the Telegram bot token, and never raises an error."
+  },
+  "app:outside.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "d8f1dcd7a505",
+   "kind": "app",
+   "path": "webapp/backend/app/outside.py",
+   "since": "2027-01-02",
+   "text": "It asks the web search five questions, reads up to three reports, has two models copy numbers, and Jev judges; faults cost numbers, never the report."
   },
   "app:perseus_client.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1312,11 +1350,11 @@
   },
   "engine:radar.py": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "b2ff86394be4",
+   "digest": "d6ac37a67225",
    "kind": "engine",
    "path": "hermes-skills/shodan-assessment/scripts/radar.py",
    "since": "2026-12-30",
-   "text": "It lists the 30 flaws that matter today and which of them our eyes can see from outside, using CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund, CISA Vulnrichment and GitHub advisories."
+   "text": "It shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources."
   },
   "engine:report5/": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1374,6 +1412,14 @@
    "since": "2026-12-31",
    "text": "Scores which groups could attack this company in this country and why, using threat_library.json and deep research."
   },
+  "engine:trades.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "659bbcb0b96b",
+   "kind": "engine",
+   "path": "hermes-skills/shodan-assessment/scripts/trades.py",
+   "since": "2027-01-02",
+   "text": "It is the one home for C-BIQ, GEOPOL and web questions, giving each trade its own figures, words for the four cases and standstill length."
+  },
   "library:certifi": {
    "by": "deepseek-v4.1-flash-1214",
    "digest": "b18463daf392",
@@ -1392,11 +1438,11 @@
   },
   "library:dnspython": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "bf74402d7b74",
+   "digest": "914c621751fd",
    "kind": "library",
    "path": "webapp/backend/requirements.txt",
    "since": "2027-01-01",
-   "text": "Python library dnspython version 2.8.0, used by the web application."
+   "text": "Python library dnspython, version 2.9.2, used by the web application."
   },
   "library:dnstwist": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1461,6 +1507,14 @@
    "path": "webapp/backend/requirements.txt",
    "since": "",
    "text": "Python library pydantic, version 2.14.4, used by the web application."
+  },
+  "library:pypdf": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "21601c21876e",
+   "kind": "library",
+   "path": "webapp/backend/requirements.txt",
+   "since": "2027-01-02",
+   "text": "Python library pypdf, version 7.4.2, used by the web application."
   },
   "library:python-multipart": {
    "by": "deepseek-v4.1-flash-1214",

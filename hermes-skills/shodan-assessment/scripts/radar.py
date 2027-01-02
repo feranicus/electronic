@@ -8,6 +8,10 @@
     CISA Vulnrichment  can the attack run by itself, does it give full control           CC0, no key
     GitHub advisories  new serious flaws in building blocks of websites (WATCH)          CC BY 4.0, no key
 
+THE NEWS (2 Jan 2027). `news` = every flaw that the security press names in these days (redalerts.py reads 13 papers every hour), with what the official lists say about it. The top
+30 hold at most two flaws of one product, so the third vCenter flaw in two months was in the press and on CISA's list, and nobody saw it here. What is in the news is always shown, and a row of the
+top 30 names its hidden sisters (`also`).
+
 TWO LISTS. `rows` = used by attackers, on an official list. `watch` = serious, new, in a part that very many websites are made of, and on no
 official list yet: React Router belongs there. Never mixed: "talked about" is not "used".
 
@@ -47,6 +51,8 @@ WATCH = ("react-router", "@react-router/node", "@remix-run/node", "next", "react
 WATCH_DAYS, WATCH_MOST, OLD_DAYS, OLD_MOST = 120, 12, 365, 8
 TOP, PER_PRODUCT, MAX_AGE_S, NVD_GAP_S = 30, 2, 6 * 3600, 6.5
 _CVE = re.compile(r"CVE-\d{4}-\d{4,7}")
+EPSS_ONE = "https://api.first.org/data/v1/epss?cve="
+NEWS_MOST, NEWS_NVD, SISTER_DAYS = 40, 6, 60
 
 
 def path():
@@ -180,24 +186,27 @@ def points(age, ransom, epss, eu, visible, bsi, adp=None, reach=0):
     return sum(n for n, _ in got), [w for n, w in got if n]
 
 
+def _row(cve, kev_rows, eu, epss, bsi, nvd, today, adp=None):
+    """Everything we know about one flaw, with its points."""
+    k, e = kev_rows.get(cve), eu.get(cve) or {}
+    vendor, name = (k["vendorProject"], k["product"]) if k else (e.get("vendor") or "", "")
+    p = products.of_flaw(vendor, name if k else e.get("text"))
+    d = _day(k["dateAdded"] if k else e.get("since"))
+    warned = next((b for b in bsi if p and p.seen.search(b[0])), None)
+    n, why = points((today - d).days if d else 9999, bool(k) and str(k.get("knownRansomwareCampaignUse")).lower() == "known",
+                    float(epss.get(cve) or 0), bool(e), bool(p and p.find), bool(warned), (adp or {}).get(cve), p.reach if p else 0)
+    text = " ".join(str(k["shortDescription"] if k else e.get("text") or "").split())
+    return {"cve": cve, "vendor": vendor, "product": name or (p.name if p else ""), "key": p.key if p else "",
+            "name": p.name if p else ("%s %s" % (vendor, name)).strip(), "group": p.group if p else "Other",
+            "visible": bool(p and p.find), "since": str(d or ""), "old": not d or (today - d).days > OLD_DAYS, "score": n, "why": why, "text": text[:600],
+            "ransomware": "used by ransomware groups" in why, "epss": round(float(epss.get(cve) or 0), 4), "eu": bool(e),
+            "link": _link(k) or e.get("link") or "", "bsi": warned[1] if warned else "", "auto": bool(((adp or {}).get(cve) or {}).get("auto")), "total": bool(((adp or {}).get(cve) or {}).get("total")),
+            "cvss": (nvd.get(cve) or {}).get("cvss") or e.get("cvss"), "ranges": (nvd.get(cve) or {}).get("ranges") or []}
+
+
 def rank(kev_rows, eu, epss, bsi, nvd, today, adp=None, most=TOP):
     """The 30 rows. At most 2 of one product, so one bad week of one vendor does not hide the rest, and at most 8 that are older than a year."""
-    rows = []
-    for cve in sorted(set(kev_rows) | set(eu)):
-        k, e = kev_rows.get(cve), eu.get(cve) or {}
-        vendor, name = (k["vendorProject"], k["product"]) if k else (e.get("vendor") or "", "")
-        p = products.of_flaw(vendor, name if k else e.get("text"))
-        d = _day(k["dateAdded"] if k else e.get("since"))
-        warned = next((b for b in bsi if p and p.seen.search(b[0])), None)
-        n, why = points((today - d).days if d else 9999, bool(k) and str(k.get("knownRansomwareCampaignUse")).lower() == "known",
-                        float(epss.get(cve) or 0), bool(e), bool(p and p.find), bool(warned), (adp or {}).get(cve), p.reach if p else 0)
-        text = " ".join(str(k["shortDescription"] if k else e.get("text") or "").split())
-        rows.append({"cve": cve, "vendor": vendor, "product": name or (p.name if p else ""), "key": p.key if p else "",
-                     "name": p.name if p else ("%s %s" % (vendor, name)).strip(), "group": p.group if p else "Other",
-                     "visible": bool(p and p.find), "since": str(d or ""), "old": not d or (today - d).days > OLD_DAYS, "score": n, "why": why, "text": text[:600],
-                     "ransomware": "used by ransomware groups" in why, "epss": round(float(epss.get(cve) or 0), 4), "eu": bool(e),
-                     "link": _link(k) or e.get("link") or "", "bsi": warned[1] if warned else "", "auto": bool(((adp or {}).get(cve) or {}).get("auto")), "total": bool(((adp or {}).get(cve) or {}).get("total")),
-                     "cvss": (nvd.get(cve) or {}).get("cvss") or e.get("cvss"), "ranges": (nvd.get(cve) or {}).get("ranges") or []})
+    rows = [_row(cve, kev_rows, eu, epss, bsi, nvd, today, adp) for cve in sorted(set(kev_rows) | set(eu))]
     rows.sort(key=lambda r: (-r["score"], r["since"] and -int(r["since"].replace("-", "")), r["cve"]))
     out, per, old = [], {}, 0
     for r in rows:
@@ -206,7 +215,27 @@ def rank(kev_rows, eu, epss, bsi, nvd, today, adp=None, most=TOP):
             per[k] = per.get(k, 0) + 1
             old += r["old"]
             out.append(r)
+    shown = {r["cve"] for r in out}
+    for r in out:
+        last = next(x for x in reversed(out) if (x["key"] or x["name"]) == (r["key"] or r["name"]))
+        r["also"] = [x["cve"] for x in rows if r is last and x["cve"] not in shown and (x["key"] or x["name"]) == (r["key"] or r["name"]) and x["since"] and (today - _day(x["since"])).days <= SISTER_DAYS][:6]
     return out
+
+
+def news_rows(items, kev_rows, eu, epss, bsi, nvd, today, adp=None, shown=()):
+    """Flaws the press names now. items = {cve: {title, url, source, day, n, used}}. On an official list first, then those the press calls used, then the rest. PURE"""
+    out = []
+    for cve, it in items.items():
+        if not _CVE.fullmatch(cve):
+            continue
+        r = _row(cve, kev_rows, eu, epss, bsi, nvd, today, adp)
+        on = "CISA" if cve in kev_rows else "ENISA" if cve in eu else ""
+        r.update(list=on, claimed=bool(it.get("used")), day=it["day"], title=str(it["title"])[:200], url=it["url"], source=it["source"], papers=int(it.get("n") or 1), top=cve in shown)
+        if not on:                                              # talked about is not used: no points, and the name comes from the headline's product or stays the number
+            p = products.of_news(r["title"])
+            r.update(score=0, why=[], name=p.name if p else "", key=p.key if p else "", visible=bool(p and p.find), text="")
+        out.append(r)
+    return sorted(out, key=lambda r: (not r["list"], not r["claimed"], -float(r["epss"]), r["day"] and -int(r["day"].replace("-", "")), r["cve"]))[:NEWS_MOST]
 
 
 # ---------------------------------------------------------------- the file
@@ -296,17 +325,55 @@ def refresh(get=None, now=None, nvd=True, sleep=time.sleep, force=False):
         return old
     raw["NVD"] = {r["cve"]: have[r["cve"]] for r in rows if r["cve"] in have}
     raw["ADP"] = {r["cve"]: adp[r["cve"]] for r in lead if r["cve"] in adp}
-    d = {"at": now, "date": day, "rows": rows, "watch": watch(raw.get("GitHub"), want), "sources": src, "raw": raw, "known": len(cves), "full": bool(nvd)}
+    d = {"at": now, "date": day, "rows": rows, "news": old.get("news") or [], "watch": watch(raw.get("GitHub"), want), "sources": src, "raw": raw, "known": len(cves), "full": bool(nvd)}
     _save(d)
     return d
+
+
+def news_update(items, get=None, now=None, sleep=time.sleep):
+    """Bring the flaws of the news into the file. Uses the lists refresh() has stored; asks only for what is missing: EPSS in one question, NVD for a few. -> rows"""
+    now, d = now or time.time(), load()
+    if not d or (get is None and os.environ.get("SHIP_GATES_OFFLINE") == "1"):
+        return d.get("news") or []
+    ask, raw, today = get or _get, d.get("raw") or {}, datetime.datetime.fromtimestamp(now, datetime.timezone.utc).date()
+    items = {c: v for c, v in (items or {}).items() if _CVE.fullmatch(c)}
+    cves = kev.load(fetch=(lambda: json.loads(ask(kev.URL))) if get else None, now=now)["cves"]
+    was = {r["cve"]: r for r in d.get("news") or []}
+    epss, nvd = dict(raw.get("EPSS") or {}), dict(raw.get("NVD") or {})
+    epss.update({c: r["epss"] for c, r in was.items() if c not in epss and r.get("epss")})
+    nvd.update({c: {"cvss": r["cvss"], "ranges": r["ranges"]} for c, r in was.items() if c not in nvd and r.get("cvss")})
+    need = sorted(c for c in items if c not in epss)[:50]
+    if need:
+        try:
+            epss.update({x["cve"]: float(x["epss"]) for x in json.loads(ask(EPSS_ONE + ",".join(need))).get("data") or []})
+        except Exception as e:
+            print("[radar] EPSS for the news did not answer (%s)" % type(e).__name__, file=sys.stderr)
+    for i, c in enumerate([c for c in sorted(items, key=lambda c: (c not in cves, not items[c].get("used"))) if c not in nvd][:NEWS_NVD]):
+        if i:
+            sleep(NVD_GAP_S)
+        try:
+            nvd[c] = read_nvd(json.loads(ask(NVD + c)), c) or {}
+        except Exception as e:
+            print("[radar] NVD for the news did not answer (%s)" % type(e).__name__, file=sys.stderr)
+            break
+    rows = news_rows(items, cves, raw.get("ENISA") or {}, epss, raw.get("BSI") or [], nvd, today, raw.get("ADP") or {}, {r["cve"] for r in d.get("rows") or []})
+    d = load() or d                                             # refresh() may have written in between: only our part is changed
+    d["news"] = rows
+    _save(d)
+    return rows
 
 
 def top():
     return load().get("rows") or []
 
 
+def used_in_news():
+    """Flaws of the news that stand on an official list and are not among the 30."""
+    return [r for r in load().get("news") or [] if r.get("list") and not r.get("top")]
+
+
 def find(cve, key=""):
-    return next((r for r in top() if r["cve"] == cve and (not key or r["key"] == key)), None)
+    return next((r for r in top() + used_in_news() if r["cve"] == cve and (not key or r["key"] == key)), None)
 
 
 # ---------------------------------------------------------------- does this service have it?
@@ -387,7 +454,8 @@ def seen(hosts, rows=None):
 def report(hosts):
     """The block of findings.json. Without a list it says so: "not checked" must never look like "clean"."""
     d = load()
-    return {"date": d.get("date") or "", "checked": len(d.get("rows") or []), "rows": seen(hosts, d.get("rows") or []),
+    rows = (d.get("rows") or []) + used_in_news()
+    return {"date": d.get("date") or "", "checked": len(rows), "rows": seen(hosts, rows),
             "sources": {k: v.get("date") for k, v in (d.get("sources") or {}).items() if v.get("date")}}
 
 

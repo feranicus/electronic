@@ -8,8 +8,10 @@ are the ones of enrich.MODELS. Nothing new is bought here.
 import asyncio
 import json
 import os
+import re
 import sys
 import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _org = threading.local()
@@ -64,13 +66,47 @@ def paid(caller, model, tin, tout, ms=0, status="ok", extra=0.0):
     store.spend(_who(), int(round(float(extra or 0) / PS.SEARCH_USD)), usd)
 
 
-def write(prompt, caller="campaign"):
-    """One plain question without the web, to the first model of the chain that answers. '' = none.
+def last():
+    """Which model gave the last answer of write() in this thread, in how many seconds, and who failed before it. For the live log."""
+    return getattr(_org, "last", None) or {"model": "", "s": 0, "failed": []}
+
+
+def plain(text):
+    """The words of an answer. The chain is asked for JSON (enrich._call), so a model packs a sentence into {"sentences": [...]}. On 2 Jan 2027 those brackets
+    stood in a text for LinkedIn. Every text that a person reads goes through here. PURE"""
+    t = str(text or "").strip()
+    if t.startswith("```"):                                    # a fence around it, with or without a language
+        t = t[3:].removesuffix("```").strip()
+        t = t[4:].strip() if t[:4].lower() == "json" else t
+    if t[:1] not in "{[":
+        return t.strip().strip('"').strip()
+    out = []
+
+    def walk(v):
+        if isinstance(v, str):
+            out.append(v.strip())
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+    try:
+        walk(json.loads(t))
+    except ValueError:
+        out = [x.strip() for x, colon in re.findall(r'"((?:[^"\\]|\\.)*)"(\s*:)?', t) if not colon]           # cut off in the middle: what is whole
+    return " ".join(x for x in out if x)
+
+
+def write(prompt, caller="campaign", other_than=""):
+    """One plain question without the web, to the first model of the chain that answers. '' = none. other_than = the author: a checker is never the same model.
     enrich._call asks the platform's budget and writes the call down itself."""
     en = engine()
+    _org.last = {"model": "", "s": 0, "failed": []}
     if no_money(0.01):
         return ""
-    for m in list(en.MODELS)[:3]:
+    for m in [m for m in en.MODELS if m != other_than][:3]:
+        t0 = time.monotonic()
         try:
             with en.as_caller(caller):
                 text, usage = en._call(prompt, m, timeout=60)
@@ -78,12 +114,32 @@ def write(prompt, caller="campaign"):
             return ""
         except Exception as e:
             print(json.dumps({"evt": "campaign_model", "model": m, "err": type(e).__name__}), flush=True)
+            _org.last["failed"].append("%s (%s)" % (m, type(e).__name__))
             continue
         from . import store
         store.spend(_who(), 0, en.cost_of(m, usage.get("prompt_tokens"), usage.get("completion_tokens")))
         if text:
+            _org.last.update(model=m, s=round(time.monotonic() - t0, 1))
             return text
     return ""
+
+
+def by(model, prompt, caller="campaign"):
+    """One question to ONE named model, as data. For two readers of the same page who must not know of each other. None = no usable answer."""
+    en = engine()
+    if no_money(0.02):
+        return None
+    try:
+        with en.as_caller(caller):
+            text, usage = en._call(prompt, model, timeout=75)
+        from . import store
+        store.spend(_who(), 0, en.cost_of(model, usage.get("prompt_tokens"), usage.get("completion_tokens")))
+        t = str(text or "")
+        d = json.loads(t[t.index("{"):t.rindex("}") + 1])
+        return d if isinstance(d, dict) else None
+    except Exception as e:
+        print(json.dumps({"evt": "campaign_model", "model": model, "err": type(e).__name__}), flush=True)
+        return None
 
 
 async def _post(p):
