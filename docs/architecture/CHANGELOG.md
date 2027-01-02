@@ -2,6 +2,55 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v027 - 2027-01-01 20:00 UTC (git `f79af6c`)
+
+Files: [`versions/v027_2027-01-01/`](versions/v027_2027-01-01/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The architecture now includes a DNS query module that asks the name system through the local resolver or directly to a zone's servers. A new job log module keeps live logs, progress bars and time estimates for long jobs in two small disk files. A new mail lists module holds what people wrote about mail lists as of 1 Jan 2027 and marks off lists as not asked. A new mailrep module checks whether company mail arrives and whether its servers or domain are on a list. The web application has a new Mail page that calls the server with getJSON and postJSON. The web application now uses the dnspython library, version 2.8.0.
+
+Compared with v026_2027-01-01.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 157 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, campaign/public.py 6, inside.py 5, assure.py 3) | 166 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) |
+| Backend modules | 53, and the packages campaign, deep | 57, and the packages campaign, deep |
+| UI pages | 26: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | 27: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, Mail, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel |
+| Test files | 152 | 154 |
+| ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-st... | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-st... |
+
+**White paper**
+
+- **19.1 What changed, release by release**: 7 lines added, 0 removed
+  - added: **2027-01-01** (after `f79af6c`)
+  - added: - The architecture now includes a DNS query module that asks the name system through the local resolver or directly to a zone's servers.
+  - added: - A new job log module keeps live logs, progress bars and time estimates for long jobs in two small disk files.
+  - added: - A new mail lists module holds what people wrote about mail lists as of 1 Jan 2027 and marks off lists as not asked.
+  - added: - A new mailrep module checks whether company mail arrives and whether its servers or domain are on a list.
+  - added: - The web application has a new Mail page that calls the server with getJSON and postJSON.
+  - added: - The web application now uses the dnspython library, version 2.8.0.
+- **19.2 Every part**: 9 lines added, 3 removed
+  - added: **APPLICATION (webapp/backend/app): 59**
+  - added: | `dnsq.py` **new 2027-01-01** | Asks the name system questions, either through this machine's resolver or straight to one zone's servers, and returns values, [], or None. |
+  - added: | `joblog.py` **new 2027-01-01** | Keeps a live log, progress bar and time estimate for each long job in two small disk files, and works with components/JobLog.jsx. |
+  - added: | `mail_lists.py` **new 2027-01-01** | Holds what people wrote about the mail lists, read at the lists on 1 Jan 2027, and names a list that is off as not asked. |
+  - added: | `mailrep.py` **new 2027-01-01** | Checks whether the company's mail arrives and whether its servers or domain are on a list, using mail_lists.py and joblog.py. |
+  - added: **PAGES (webapp/frontend/src/pages): 27**
+  - added: | `Mail` **new 2027-01-01** | Page of the web application that calls the server with getJSON and postJSON. |
+  - added: **LIBRARIES WE BUILD ON: 16**
+  - added: | `dnspython` **new 2027-01-01** | Python library dnspython version 2.8.0, used by the web application. |
+  - removed: **APPLICATION (webapp/backend/app): 55**
+  - removed: **PAGES (webapp/frontend/src/pages): 26**
+  - removed: **LIBRARIES WE BUILD ON: 15**
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `dnsq.py`, `joblog.py`, `mail_lists.py`, `mailrep.py`.
+  - removed: Every part is mentioned in a chapter above.
+
+**Diagrams**
+
+- **architecture diagram**: 50 text lines changed
+
 ## v026 - 2027-01-01 14:01 UTC (git `7a50e14`)
 
 Files: [`versions/v026_2027-01-01/`](versions/v026_2027-01-01/HERKOS_ARCHITECTURE.md)

@@ -43,6 +43,8 @@ import Admin from "../src/pages/Admin.jsx";
 import Pipeline from "../src/pages/Pipeline.jsx";
 import Alerts, { Cases, News } from "../src/pages/Alerts.jsx";
 import Inside, { View as InsideView } from "../src/pages/Inside.jsx";
+import JobLog from "../src/components/JobLog.jsx";
+import Mail, { Bounce, View as MailView } from "../src/pages/Mail.jsx";
 import Campaign, { Today, Camps, Radar, Leaks, Red, Companies, People, Texts, Desk, Replies, Rules } from "../src/pages/Campaign.jsx";
 import WhiteLabel from "../src/pages/WhiteLabel.jsx";
 import ChangePassword from "../src/pages/ChangePassword.jsx";
@@ -119,6 +121,9 @@ const AL = { alerts: ["news", "working", "waits", "thin", "ready", "public"].map
 function AlertCases() { const [, , t] = useT(); return <Cases t={t} d={AL} may load={() => {}} setErr={() => {}} setOk={() => {}} red={CAMP.red} />; }
 function AlertNews() { const [, , t] = useT(); return <News t={t} d={AL} />; }
 const IN = { own: true, commands: [{ cloud: "AWS", where: "CloudShell", right: "ViewOnlyAccess", run: "prowler aws", file: "/tmp/zeta" }], runs: [{ id: "a", ts: 1798600000, company: "Zeta", accounts: [{ provider: "aws", id: "1" }], count: { Critical: 1, High: 2, Medium: 3, Low: 4 } }] };
+const JL = (state, late) => ({ id: "mr-1", title: "x", state, why: "", percent: 40, left: 65, late, seconds: 12, steps: [{ key: "a", label: "x", state: "done", seconds: 3 }, { key: "b", label: "x", state: "now", seconds: null }], lines: [{ n: 1, ts: 1, level: "bad", text: "x" }] });
+function JobAll() { return <>{["running", "done", "waits", "failed", "stopped"].map((s) => <JobLog key={s} first={JL(s, false)} job="x" />)}<JobLog first={JL("running", true)} job="x" open={false} /></>; }
+function MailAll() { const no = () => {}; return <><MailView d={{ runs: ["red", "yellow", "green", "open"].map((l, i) => ({ id: "mr-" + i, domain: "a" + i + ".example", ts: 1, state: "ready", light: l, points: 50 })).concat([{ id: "w", domain: "b.example", ts: 1, state: "working" }, { id: "f", domain: "c.example", ts: 1, state: "failed" }]), watch: ["a1.example"], lists: [{ name: "x" }] }} start={no} drop={no} watch={no} load={no} /><MailView d={{}} start={no} drop={no} watch={no} load={no} /><Bounce first={{ hits: [], ips: ["1.1.1.1"] }} /></>; }
 function InsideAll() { const [, , t] = useT(); return <InsideView t={t} d={IN} isAdmin load={() => {}} setErr={() => {}} setOk={() => {}} />; }
 function CampRed() { const [, , t] = useT(); return <Red {...campProps(t, null)} first={CAMP.red} />; }
 const FILES = ["_Herkos_Findings.pptx", "_C-BIQ.pptx", "_GEOPOL.pptx", "_GEOPOL_Animated.html", "_Quantum_Readiness.pptx", "_DELTAS.pptx", "_Herkos_Findings.csv", "_Herkos_Findings.json",
@@ -136,7 +141,7 @@ function CampRules() { const [, , t] = useT(); return <Rules {...campProps(t, CA
 const PAGES = { Landing, Demo, Partners, Contact, Experience, Privacy, Impressum, Login,
                 NewAssessment, Compliance, Assistant, History, Sidebar, Admin, Pipeline, ChangePassword,
                 WhiteLabel, KaneoTab, CrmTab, Perseus,
-                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed, Alerts, AlertCases, AlertNews, Inside, InsideAll, ConnectPanel, RunFiles };
+                Campaign, CampToday, CampCamps, CampCompanies, CampPeople, CampTexts, CampDesk, CampReplies, CampRules, CampRadar, CampLeaks, CampRed, Alerts, AlertCases, AlertNews, Inside, InsideAll, JobAll, Mail, MailAll, ConnectPanel, RunFiles };
 const CODES = LANGS.map((l) => l.code);
 let fail = 0;
 

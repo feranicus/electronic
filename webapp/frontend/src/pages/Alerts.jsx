@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJSON, postJSON } from "../api.js";
+import JobLog from "../components/JobLog.jsx";
 import { Red } from "./Campaign.jsx";
 import { useT } from "../i18n";
 
@@ -11,6 +12,9 @@ const clock = (ts) => (ts ? new Date(Number(ts) * 1000).toLocaleString([], { day
 const day = (ts) => new Date(Number(ts) * 1000).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
 const STATES = ["news", "working", "waits", "thin", "ready", "public"];
 const web = (u) => (/^https?:\/\//.test(txt(u)) ? txt(u) : "#");
+
+// What really happened after the click: a new report begins, or this incident has one already. Never "is being written" when nothing was started.
+const said = (d, t) => t(d.started ? "ra.begun" : "ra.exists") + " " + txt(d.title);
 
 function Case({ c, t, may, load, setErr, setOk }) {
   const [text, setText] = useState(txt(c.post));
@@ -40,13 +44,15 @@ function Case({ c, t, may, load, setErr, setOk }) {
   }
   async function deep() {
     const r = await postJSON("/api/alerts", { what: txt(c.sources && c.sources[0] && c.sources[0].url) || txt(c.title) });
-    if (!r.ok) setErr(txt(r.data && r.data.detail) || t("ra.fail")); else setOk(t("ra.started"));
+    if (!r.ok) setErr(txt(r.data && r.data.detail) || t("ra.fail")); else setOk(said(r.data, t));
     load();
   }
   return (
     <div className="card camp-card">
       <h3><span className="tag bad">{t("red.red")}</span> {txt(c.title)}</h3>
       <p className="hint">{t("ra.st." + st)} · {clock(c.ts)}{list(c.sources).length ? " · " : ""}{list(c.sources).map((s) => <span key={s.url}><a href={web(s.url)} target="_blank" rel="noreferrer">{txt(s.source)}</a> </span>)}</p>
+      {c.log && !open ? <JobLog key={c.id + st} job={c.id} onEnd={load} open={st === "working"} /> : null}
+      {c.log && open ? <p className="hint"><a href={"/api/joblog/" + c.id + "/file"} download>{t("job.file")}</a></p> : null}
       {c.public ? <p className="hint"><a href={web(c.url)} target="_blank" rel="noreferrer">{txt(c.url)}</a></p> : null}
       {open ? (
         <>
@@ -71,7 +77,7 @@ export function Cases({ t, d, may, load, setErr, setOk, red = null }) {
     e.preventDefault();
     setErr(""); setOk("");
     const r = await postJSON("/api/alerts", { what });
-    if (r.ok) { setWhat(""); setOk(t("ra.started")); load(); } else setErr(txt(r.data && r.data.detail) || t("ra.fail"));
+    if (r.ok) { setWhat(""); setOk(said(r.data, t)); load(); } else setErr(txt(r.data && r.data.detail) || t("ra.fail"));
   }
   return (
     <>

@@ -3088,6 +3088,8 @@ def main():
     ap.add_argument("--new-inference-key", action="store_true",
                     help="ask once (hidden) for a new DigitalOcean inference key, prove it against every "
                          "model the estate calls, write every home, then ship")
+    ap.add_argument("--spamhaus-key", action="store_true",
+                    help="ask once (hidden) for the free key of Spamhaus, so that the mail reputation report can ask their lists from a cloud server, then ship")
     ap.add_argument("--joplin", action="store_true",
                     help="install or repair your private notes server (your Tailscale devices only), then ship as usual")
     ap.add_argument("--sign", nargs="?", const="on", default="", choices=["on", "status", "off", "restore"],
@@ -3256,6 +3258,10 @@ def main():
         import set_secret as _sk
         if _sk.rotate_inference_key() != 0:
             print("\n  [X] the new inference key was not installed - nothing shipped.")
+            sys.exit(2)
+    if a.spamhaus_key and not (a.test or DRY or GATES_OFFLINE or ON_RUNNER):
+        if subprocess.run([sys.executable, os.path.join(HERE, "set_secret.py"), "SPAMHAUS_DQS_KEY"], cwd=HERE).returncode != 0:
+            print("\n  [X] the key of Spamhaus was not installed - nothing shipped.")
             sys.exit(2)
     if not (a.test or DRY or GATES_OFFLINE or ON_RUNNER):
         try:                                            # the judge of the reports: its key comes from jobhw.org by itself

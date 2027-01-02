@@ -252,7 +252,7 @@ OUR_TOP = ("", "login", "app", "privacy", "impressum", "contact", "demo", "exper
 # the exemption I added to stop the shield blocking the administrator from `/app/admin` also
 # exempted everything an attacker could append to it. Fifth instance of the same defect in this
 # file, introduced by me while fixing a different one. An exemption must name what it exempts.
-OUR_APP = ("admin", "alerts", "assistant", "attack", "brand", "campaign", "compliance", "history", "inside", "password", "pipeline")
+OUR_APP = ("admin", "alerts", "assistant", "attack", "brand", "campaign", "compliance", "history", "inside", "mail", "password", "pipeline")
 OUR_EXACT = ("/robots.txt", "/sitemap.xml", "/favicon.ico", "/manifest.webmanifest", "/sw.js",
              "/defense.html", "/defense.js", "/healthz", "/health")
 

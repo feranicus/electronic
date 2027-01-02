@@ -23,6 +23,7 @@ import time
 import uuid
 
 from . import steps
+from . import joblog
 from .settings import DATA_DIR
 
 PROWLER = "5.55.0"                                     # PyPI, 1 Jan 2027; the format of its file was read in this version and with 153 checks on a test account
@@ -254,7 +255,10 @@ def count(cards):
     return {s: sum(1 for c in cards if c["sev"] == s) for s in SEV}
 
 
-def look(permission, source, user, own=False, write=None, now=None):
+STEPS = [("permit", "Check the permission", 1), ("read", "Read the settings", 25), ("group", "Put the same findings together", 1), ("compare", "Compare with the last time", 1), ("explain", "Say it in plain words", 20), ("publish", "Write the report", 1)]
+
+
+def look(permission, source, user, own=False, write=None, now=None, log=None):
     """source = the bytes of the file, or for our own account a function like _do_get. -> the result, stored"""
     now, s = now or time.time(), {"ts": now or time.time()}
 
@@ -272,7 +276,11 @@ def look(permission, source, user, own=False, write=None, now=None):
                 raise No("This is not a result file of Prowler, or it holds no finding. Use the file that ends with .ocsf.json.")
 
     def sort(s):
+        if log:
+            log.say("%d findings read%s" % (len(s["lines"]), ", not answered: " + ", ".join(s["blind"][:6]) if s["blind"] else ""))
         s.update(group(s.pop("lines")))
+        if log:
+            log.say("%d kinds of findings in %d accounts" % (len(s["cards"]), len(s["accounts"])))
         want = set(s["permit"]["accounts"])
         other = [a["id"] for a in s["accounts"] if want and a["id"] not in want]
         if other:
@@ -306,7 +314,7 @@ def look(permission, source, user, own=False, write=None, now=None):
                 fh.write(text)
             os.replace(os.path.join(d, name + ".tmp"), os.path.join(d, name))
         s["result"] = r
-    return steps.run([("permit", allow), ("read", read), ("group", sort), ("compare", last), ("explain", explain), ("publish", publish)], s)["result"]
+    return steps.run([("permit", allow), ("read", read), ("group", sort), ("compare", last), ("explain", explain), ("publish", publish)], s, log=log)["result"]
 
 
 def page(r):
@@ -344,16 +352,26 @@ def build_router(view, admin, log=lambda **k: None):
         door.use("herkos-inside")
         return door.write(prompt, caller="inside")
 
-    def go(*a, **k):
+    def go(job, *a, **k):
+        m = re.fullmatch(r"in-([0-9a-f]{16})", str(job or ""))                                    # the page chose the number, so it can watch. It is written anew from its value
+        job = "in-%016x" % (int(m.group(1), 16) if m else 0)
+        if not m or joblog.has(job):
+            job = "in-" + uuid.uuid4().hex[:16]
+        live = joblog.start(job, a[2], "Inside the cloud: " + str((a[0] or {}).get("company") or "")[:80], STEPS, kind="inside")
         try:
-            x = look(*a, **k)
+            x = look(*a, log=live, **k)
         except No as e:
+            live.fail(str(e))
             raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            live.fail("A fault stopped it: " + type(e).__name__)
+            raise
+        live.done("The report is ready.")
         log(evt="cloud_inside", own=x["own"], accounts=len(x["accounts"]), cards=len(x["cards"]))
         return {"id": x["id"]}
 
     class OwnReq(BaseModel):
-        pass
+        job: str = ""
 
     @r.get("")
     def board(user=Depends(view)):
@@ -378,7 +396,7 @@ def build_router(view, admin, log=lambda **k: None):
             raw += part
             if len(raw) > MAX_FILE:
                 raise HTTPException(status_code=413, detail="The file is larger than 60 MB. Pack it with gzip first.")
-        return await run_in_threadpool(go, p, bytes(raw), user, write=writer)
+        return await run_in_threadpool(go, request.headers.get("x-job", ""), p, bytes(raw), user, write=writer)
 
     @r.post("/own")
     def own(q: OwnReq, user=Depends(admin)):
@@ -387,7 +405,7 @@ def build_router(view, admin, log=lambda **k: None):
         if not os.environ.get("DO_API_TOKEN", "").strip():
             raise HTTPException(status_code=409, detail="This server has no DO_API_TOKEN.")
         p = {"company": "S4Biz Group", "by": "Administrator " + user, "ref": "own account, by button", "until": time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))}
-        return go(p, _do_get, user, own=True, write=writer)
+        return go(q.job, p, _do_get, user, own=True, write=writer)
 
     @r.get("/{i}/report")
     def report(i: str, user=Depends(view)):

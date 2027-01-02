@@ -119,6 +119,8 @@ def tick(now=None):
         _safe("the alarm watch", sentinel_now)
         from .. import redalerts
         _safe("red alerts", redalerts.tick)
+        from .. import mailrep
+        _safe("mail watch", mailrep.tick)
     running = store.rows("SELECT * FROM sc_campaigns WHERE state='running' ORDER BY created")
     boxes = sorted({r["sender"] for r in store.rows("SELECT DISTINCT sender FROM sc_msgs WHERE channel='email' AND sent>?", now - 120 * 86400)})
     for b in boxes:

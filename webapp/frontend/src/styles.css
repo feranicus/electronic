@@ -1526,3 +1526,18 @@ label.btn.busy{opacity:.6}
 .ra-go{margin-top:12px}
 .ra-text{min-height:210px;line-height:1.5;resize:vertical;max-width:none;width:100%}
 .in-run{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--cta-l);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px}
+
+/* ---- live log of a long job (components/JobLog.jsx) ------------------------- */
+.job{margin-top:12px}
+.job-fill{height:100%;border-radius:999px;background:var(--teal);transition:width .3s}
+.job-failed .job-fill,.job-stopped .job-fill{background:var(--red)}
+.job-waits .job-fill{background:var(--gold)}
+.job-why{margin:10px 0 0;font-size:14px}
+.job-steps{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}
+.job-steps li::before{content:"\25CB";margin-right:6px}
+.job-steps li.now{font-weight:600;color:var(--ink)}
+.job-steps li.now::before{content:"\25CF"}
+.job-steps li.fin::before{content:"\2713"}
+.job-lines{max-height:280px;overflow:auto;margin-top:10px}
+.job-lines .l-bad,.job-lines .l-warn,.job-lines .l-ok{border-left:4px solid var(--red-f);padding-left:8px;font-weight:600}
+.job-lines .l-warn{border-left-color:var(--gold-f);font-weight:400}.job-lines .l-ok{border-left-color:var(--teal)}

@@ -12,6 +12,7 @@ import Pipeline from "./Pipeline.jsx";
 import Campaign from "./Campaign.jsx";
 import Alerts from "./Alerts.jsx";
 import Inside from "./Inside.jsx";
+import Mail from "./Mail.jsx";
 import WhiteLabel from "./WhiteLabel.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import { getMe } from "../api.js";
@@ -78,6 +79,7 @@ export default function Cabinet() {
           <Route path="/" element={<NewAssessment />} />
           <Route path="compliance" element={<Compliance />} />
           <Route path="attack" element={<AttackCheck />} />
+          <Route path="mail" element={<Mail />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="history" element={<History />} />
           <Route path="brand" element={<WhiteLabel />} />

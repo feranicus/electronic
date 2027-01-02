@@ -19,6 +19,9 @@ const items = [
   ["/app/attack", "side.attack", false, (
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a5 5 0 0 0-5 5v4l-2 3h14l-2-3V9a5 5 0 0 0-5-5z" /><path d="M10 19a2 2 0 0 0 4 0" /></svg>
   )],
+  ["/app/mail", "side.mail", false, (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
+  )],
   ["/app/assistant", "side.assistant", false, (
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 1 1-3.2-6.4" /><path d="M12 8v4l3 2" /></svg>
   )],
