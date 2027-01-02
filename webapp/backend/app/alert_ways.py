@@ -93,3 +93,67 @@ WAYS = {
         "fix": ["End all sessions of the account, then change password and second factor.", "Remove unknown apps and forwarding rules."],
         "work": ["Block logins from countries where nobody of you works.", "Tell everybody in one short mail how the trick works."]},
 }
+
+DORA = ("Banks, insurers and other financial companies in the EU (DORA, Delegated Regulation 2025/301): first notice about a major incident within 4 hours after it is classified and at most 24 hours after they know of it, "
+        "the next report within 72 hours, the final one within a month.")
+WAYS["sector"] = {
+    "name": "Several companies of one industry are attacked at the same time",
+    "prevent": ["Know which supplier you share with others. One broken supplier stops many companies on the same day.",
+                "A second way for everything that must not stop for five days: payments, orders, messages.",
+                "Updates for systems on the internet within hours, not weeks. Attackers now search for holes with machines.",
+                "Decide before the day who may switch a service off, and practise how it comes back."],
+    "affected": ["You are a customer of one of the named companies: what you need from them may stop, and your data may be among the stolen.",
+                 "You work in the same industry: the same attackers and the same suppliers may reach you next.",
+                 "You deliver IT to this industry: you can be the way in."],
+    "check": ["Write down what runs through the named companies in the next ten days, and what happens when it does not.",
+              "Same industry: ask every IT supplier you share with others, in writing, if he is affected and since when.",
+              "Compare the systems you show to the internet with the list of flaws that are used in attacks now."],
+    "forensics": ["Customers: keep the messages of the company with date and time, and note every failed transaction. You need it for claims.",
+                  "Same industry: keep logs of remote access, suppliers' access and the mail system longer than usual, from two weeks before the first case.",
+                  DORA, NIS2],
+    "fix": ["Customers cannot repair the companies. They can keep their own business running and protect themselves against fraud that follows.",
+            "Same industry: close access of suppliers that is not used, install open updates now, put more people on watch for the next weeks."],
+    "work": ["Use the second way: another bank or provider, payment on account, cash, telephone.",
+             "Tell your own customers and staff early what does not work and until when."]}
+WAYS["service"] = dict(WAYS["sector"], name="A service that others need is down after an attack",
+                       affected=["You need this service for your own work: orders, payments, appointments, messages.", "You have sent data to it. Ask if yours is concerned.", "You run the same kind of service: the same way in may work at yours."])
+
+# WHO READS IT, and what he can do HIMSELF. "cannot" is as important: nobody is told to repair what belongs to somebody else. (who, can, cannot, [today], [this week])
+_CUSTOMER = ("Your company is a customer", "keep your own business running, watch your own accounts, warn your people", "repair their systems, switch their service on, or change keys there. Do that only when they ask for it",
+             ["List what goes through them in the next ten days: salaries, taxes, suppliers, orders. Move what cannot wait to another way.", "Call them on a number you know from a contract or card, not from a mail. Ask for the emergency way.",
+              "Look at your account movements every day from the start of the incident on, and report wrong ones at once.", "A changed bank account or an urgent request by mail: a second person calls back before money moves."],
+             ["Ask in writing: are our data concerned, since when, when is the next news.", "Write down how your company works five days without them, and open the second way now."])
+_SAME = ("Your company works in the same industry", "your own systems, your suppliers' access, your people on watch", "find out more than the others publish, or stop the attackers at their place",
+         ["Ask each IT supplier you share with others if he is affected. Close his access until he answers, when your business allows it.", "Install open updates on everything that stands on the internet, known attacked flaws first.",
+          "Put more people on watch, also at night and on holidays, and agree who may switch a service off."],
+         ["Practise to switch one important service off and on again.", "Check that you can send the first notice to the authority within the deadline."])
+_SUPPLIER = ("Your company delivers IT to them", "your own access to customers, your updates, what you tell customers", "decide for the customer when his service comes back",
+             ["Go through every access you have to customers: close what is not used, second factor for the rest.", "Tell your customers today if you are affected or not. Silence costs more trust than bad news."],
+             ["Collect the proof customers will ask for: updates, access list, logs of the last weeks."])
+_PERSON = ("You are a private customer", "your own money and your own attention", "speed anything up. Installing the app again or changing the password does not help unless they ask for it",
+           ["Use only the number on your card or contract and the address you type yourself.", "Believe no call and no message that wants a code, a password or a transfer, also when it names real details.", "Keep some cash for a few days, and look at your movements when the access is back."],
+           ["Your data was stolen? Ask the company which data, and watch for letters and contracts you did not make."])
+_KEYHOLDER = ("Your company uses this service", "your keys, your connections, your logs", "see what the thief read at the service. Only they can tell you",
+              ["Find every key, token and password you gave to it, and every system it can reach.", "Make new keys in your own systems, then switch off the old ones.", "Look in the logs of the connected systems for the time of the incident: new addresses, large exports, new users."],
+              ["Ask them in writing which of your records were read.", "Give each key only the rights it needs, and an end date."])
+READERS = {
+    "sector": [_CUSTOMER, _SAME, _SUPPLIER, _PERSON], "service": [_CUSTOMER, _SAME, _PERSON],
+    "supplier": [_KEYHOLDER, ("One of your suppliers uses it", "ask your supplier, and limit what he can reach at yours", "change keys at the service yourself", ["Ask your suppliers in writing if they use it and if your data went through it."], ["Put this question into the contract: notice within 24 hours."]), _PERSON],
+    "flaw": [("You run this product yourself", "the update, the access from the internet, your logs", "wait. The attacks run by machine", ["Find every copy and its version.", "Save the logs, then install the fixed version the maker names.", "No update today? Take it off the internet or let in only known addresses."], ["Look for somebody who came in before the update: new users, new jobs, changed files."]),
+             ("Somebody runs it for you", "ask, set a deadline, have the access closed", "install the update yourself", ["Ask your provider today: which version, when updated, did somebody look at the logs?"], ["Ask for the answer in writing."])],
+    "package": [("You build software", "your lock files, your build machines, your keys", "clean the package itself", ["Search lock files, images and SBOM files for the name and version.", "Did a build run in that time? Change all keys it could read."], ["Wait some days before new versions are taken, and use your own package shelf."]),
+                ("You only use software", "ask the makers of your programs", "see it from outside", ["Ask the makers of your important programs if the package is inside."], ["Ask for a parts list (SBOM) with each delivery."])],
+    "extortion": [("Your company is a customer or partner", "shared connections, shared logins, your payments", "get the data back or talk to the criminals", ["Close shared connections until they give the all-clear in writing.", "Change shared passwords and keys.", "Check each changed bank account by telephone with a number you know."], ["Ask which of your data they hold."]),
+                  _SAME, _PERSON],
+    "login": [("Your people use this service", "your accounts, your second factor, your rules", "see attacks on other companies there", ["Look for sign-ins from new countries and devices, and for new forwarding rules.", "End all open sessions of accounts that look strange."], ["Change to passkeys or security keys, first for administrators."]),
+              ("You run a help desk", "how an account is reset", "recognise a good liar by his voice", ["Call back on a known number before any reset. No exception for the boss."], ["Practise one false call a month."])],
+}
+# The line above the list in the post.
+POST = {"sector": "Is your company a customer of one of them? You cannot repair their systems. You can do this today:", "service": "Does your company need this service? You cannot repair it. You can do this today:", "flaw": "If your company runs it, do this today:",
+        "package": "If your company builds software, do this today:", "extortion": "If your company works with them, do this today:", "login": "If your people use it, do this today:", "supplier": "If your company uses it, do this today:"}
+# What the judge is asked about each kind.
+KINDS = {"sector": "Several companies of one industry or region are attacked or have switched off services at about the same time. It is not about one single supplier or product.",
+         "service": "One organisation has switched off or lost a service that customers or citizens need, after an attack.",
+         "supplier": "One company that other companies use as a supplier or online service was broken into, and keys, accounts or data of its business customers are concerned.",
+         "flaw": "It is about a flaw in a product or program that attackers use, and an update or a setting repairs it.", "package": "A software package, extension or developer tool was poisoned.",
+         "extortion": "One organisation is blackmailed: data stolen or encrypted and money demanded.", "login": "Attackers come in with stolen logins, false calls to the help desk or phishing at many companies."}

@@ -1,6 +1,21 @@
 {
  "history": [
   {
+   "after": "378e9c3",
+   "changed": [
+    "agent:pipeline/"
+   ],
+   "date": "2027-01-02",
+   "gone": [],
+   "lines": [
+    "The pipeline now has a fits.py check that verifies the release files fit together.",
+    "This check runs in one second on the PC before the push.",
+    "It needs no server and no package."
+   ],
+   "new": [],
+   "notes": ""
+  },
+  {
    "after": "ea70353",
    "changed": [
     "engine:radar.py",
@@ -269,18 +284,6 @@
    ],
    "new": [],
    "notes": "2026-12-proximity-asks-names-prove.md"
-  },
-  {
-   "after": "",
-   "changed": [],
-   "date": "2026-12-29",
-   "gone": [],
-   "lines": [
-    "The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.",
-    "Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin."
-   ],
-   "new": [],
-   "notes": "2026-12-sales-campaign.md"
   }
  ],
  "parts": {
@@ -414,11 +417,11 @@
   },
   "agent:pipeline/": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "7e9a16a98326",
+   "digest": "ec995017cc01",
    "kind": "agent",
    "path": "deploy/pipeline/",
    "since": "2026-12-24",
-   "text": "Compares every release with keep.json and stops the release when something is missing without Jev's yes."
+   "text": "fits.py checks whether the files of this release fit together, one second, no server, no package needed, on the PC before the push."
   },
   "agent:sign/": {
    "by": "deepseek-v4.1-flash-1214",

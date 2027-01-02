@@ -988,6 +988,8 @@ def do_tests():
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     if _az.returncode == 1:
         print((_az.stdout or '') + (_az.stderr or ''))
+        if 'Traceback (most recent call last)' in (_az.stderr or ''):        # a crash is no finding: it sent the search to the wrong place (release #56)
+            sys.exit('[X] the web application does not start, so no route was checked: %s' % (_az.stderr.strip().splitlines() or ['?'])[-1][:300])
         sys.exit('[X] a route served content to an anonymous caller - do not ship')
     if _az.returncode not in (0, 1):
         print('  [!] authz audit could not run (rc=%s) - NOT a pass, see above' % _az.returncode)
@@ -2574,6 +2576,14 @@ def do_road(message, flow=None):
     if owner:
         flow.governance()
         refresh_documents()
+    # The long gate runs on GitHub. What takes one second runs here first: a file that lacks a name of its neighbour can not start, anywhere (release #56).
+    sys.path.insert(0, os.path.join(HERE, "deploy", "pipeline"))
+    import fits
+    bad = fits.check()
+    if bad:
+        print("\n[X] the files in this folder do not fit together. Nothing was sent.\n    " + "\n    ".join(bad[:12]))
+        return 2
+    print("  files: every name one file takes from another is there")
     collaboration_guards(deploying=False)
     ok, info = flow.run(message)
     if not ok:

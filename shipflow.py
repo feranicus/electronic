@@ -343,7 +343,7 @@ def run(message, dry=False):
     info["pr"], info["url"] = num, url
     print("  PR     : #%s  %s" % (num, url))
 
-    print("  waiting for %s (this is the same gate your laptop just ran)..." % GATE)
+    print("  waiting for %s (all tests, on GitHub, 5 to 10 minutes)..." % GATE)
     ok, detail = wait_for_gate(sha)
     info["gate"] = detail
     if not ok:

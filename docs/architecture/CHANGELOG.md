@@ -2,6 +2,38 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v030 - 2027-01-02 13:57 UTC (git `378e9c3`)
+
+Files: [`versions/v030_2027-01-02/`](versions/v030_2027-01-02/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The pipeline now has a fits.py check that verifies the release files fit together. This check runs in one second on the PC before the push. It needs no server and no package.
+
+Compared with v029_2027-01-02.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 155 | 156 |
+
+**White paper**
+
+- **19.1 What changed, release by release**: 4 lines added, 3 removed
+  - added: **2027-01-02** (after `378e9c3`)
+  - added: - The pipeline now has a fits.py check that verifies the release files fit together.
+  - added: - This check runs in one second on the PC before the push.
+  - added: - It needs no server and no package.
+  - removed: **2026-12-29**
+  - removed: - The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.
+  - removed: - Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin.
+- **19.2 Every part**: 1 lines added, 1 removed
+  - added: | `pipeline/` **new 2026-12-24** | fits.py checks whether the files of this release fit together, one second, no server, no package needed, on the PC before the push. |
+  - removed: | `pipeline/` **new 2026-12-24** | Compares every release with keep.json and stops the release when something is missing without Jev's yes. |
+
+**Diagrams**
+
+- **architecture diagram**: 11 text lines changed
+
 ## v029 - 2027-01-02 10:54 UTC (git `ea70353`)
 
 Files: [`versions/v029_2027-01-02/`](versions/v029_2027-01-02/HERKOS_ARCHITECTURE.md)

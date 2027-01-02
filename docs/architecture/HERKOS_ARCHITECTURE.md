@@ -880,7 +880,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2027-01-02 10:54 UTC from git `ea70353` (2027-01-02) by `docs/architecture/archgen.py`. Version v029: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2027-01-02 13:57 UTC from git `378e9c3` (2027-01-02) by `docs/architecture/archgen.py`. Version v030: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -898,7 +898,7 @@ releases. No firewall changes, ever.
 | Engine modules | 69 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 55 | `ship.ENGINE_FILES` |
-| Test files | 155 | `tests/test_*.py` |
+| Test files | 156 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
@@ -923,6 +923,12 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2027-01-02** (after `378e9c3`)
+
+- The pipeline now has a fits.py check that verifies the release files fit together.
+- This check runs in one second on the PC before the push.
+- It needs no server and no package.
 
 **2027-01-02** (after `ea70353`)
 
@@ -1011,11 +1017,6 @@ releases. No firewall changes, ever.
 - Jev reads findings and doubtful company facts. It writes no text and only votes, the code decides.
 - Ownership has three answers: confirmed, owner to confirm, not theirs. A company they bought is asked, never added by itself.
 - The audit and a claim check by code run before any deck is drawn, so all decks come from one list.
-
-**2026-12-29**
-
-- The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.
-- Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin.
 
 ### 19.2 Every part
 
@@ -1204,7 +1205,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `perseus/incident.py` | Asks four vendors about one live incident and records the answer beside the deterministic facts, without blocking anything. |
 | `perseus/ruleset.py` | Holds the defence as a versioned, bounded, self-reverting ruleset shared by every project and decides on promotion. |
 | `perseus/vet.py` | Vets a proposed detection pattern through five independent, fail-closed barriers before it can refuse a request. |
-| `pipeline/` **new 2026-12-24** | Compares every release with keep.json and stops the release when something is missing without Jev's yes. |
+| `pipeline/` **new 2026-12-24** | fits.py checks whether the files of this release fit together, one second, no server, no package needed, on the PC before the push. |
 | `sign/` **new 2026-12-30** | Installs and runs the Documenso signing service on the test droplet, with a waker that wakes it on visits and sleeps it after an hour without use. |
 | `stackretire/` **new 2026-12-20** | Removes named containers of a stack that is otherwise kept, only when each candidate passes the dependency, name, talking and activity gates measured on the box. |
 | `stagegate/` | Runs inside colt-web on the staging droplet, where the API key lives, and writes a verdict digest from deterministic checks plus model reasoning. |

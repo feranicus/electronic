@@ -16,7 +16,7 @@
 <path d='M388.0,3421.0 L656.0,3421.0 L656.0,3730.5 L924.0,3730.5' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <path d='M2388.0,4096.1 L2555.0,4096.1 L2555.0,4011.0 L2722.0,4011.0' fill='none' stroke='#c0392b' stroke-width='2' marker-end='url(#ah)' opacity='0.55'/>
 <text x='1500.0' y='44.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='28' font-weight='bold' fill='#1d2a3a' text-anchor='middle'>HERKOS ESTATE - herkos.net, its engine, its defence, and everything that shares the droplet</text>
-<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2027-01-02 10:54 UTC from git ea70353 (2027-01-02) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
+<text x='1500.0' y='70.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='13' font-weight='normal' fill='#4a5d70' text-anchor='middle'>As built, generated 2027-01-02 13:57 UTC from git 378e9c3 (2027-01-02) by docs/architecture/archgen.py - every box names the file or container that implements it; numbers are measured, not typed</text>
 <rect x='20.0' y='96.0' width='2960.0' height='458.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='96.0' width='2960.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='115.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>THE BUSINESS PROCESS - what happens to one customer</text>
@@ -739,23 +739,23 @@
 <text x='30.0' y='2884.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>WHAT IS NEW - the last releases</text>
 <text x='30.0' y='2901.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='normal' fill='#e3edf5' text-anchor='start'>written at each release from the parts that came, changed or went (parts.json); every older version is kept in versions/</text>
 <text x='32.0' y='2937.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='2937.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The architecture now has a new alert_mind module that picks the incident kind, victims and each reader&#x27;s own steps.</text>
+<text x='120.0' y='2937.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The pipeline now has a fits.py check that verifies the release files fit together.</text>
 <text x='32.0' y='2954.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='2954.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls.</text>
+<text x='120.0' y='2954.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>This check runs in one second on the PC before the push.</text>
 <text x='32.0' y='2971.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='2971.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers.</text>
+<text x='120.0' y='2971.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>It needs no server and no package.</text>
 <text x='32.0' y='2988.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='2988.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length.</text>
+<text x='120.0' y='2988.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The architecture now has a new alert_mind module that picks the incident kind, victims and each reader&#x27;s own steps.</text>
 <text x='32.0' y='3005.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='3005.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources.</text>
+<text x='120.0' y='3005.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls.</text>
 <text x='32.0' y='3022.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
-<text x='120.0' y='3022.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The web application now uses pypdf 7.4.2 and dnspython 2.9.2.</text>
-<text x='32.0' y='3039.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-01</text>
-<text x='120.0' y='3039.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The architecture now includes a DNS query module that asks the name system through the local resolver or directly to a zone&#x27;s servers.</text>
-<text x='32.0' y='3056.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-01</text>
-<text x='120.0' y='3056.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new job log module keeps live logs, progress bars and time estimates for long jobs in two small disk files.</text>
-<text x='32.0' y='3073.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-01</text>
-<text x='120.0' y='3073.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new mail lists module holds what people wrote about mail lists as of 1 Jan 2027 and marks off lists as not asked.</text>
+<text x='120.0' y='3022.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers.</text>
+<text x='32.0' y='3039.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
+<text x='120.0' y='3039.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length.</text>
+<text x='32.0' y='3056.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
+<text x='120.0' y='3056.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources.</text>
+<text x='32.0' y='3073.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='bold' fill='#1d2a3a' text-anchor='start'>2027-01-02</text>
+<text x='120.0' y='3073.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='12' font-weight='normal' fill='#33475b' text-anchor='start'>The web application now uses pypdf 7.4.2 and dnspython 2.9.2.</text>
 <rect x='20.0' y='3102.0' width='380.0' height='936.0' rx='6' fill='#ffffff' stroke='#2b4a6f' stroke-width='2.0'/>
 <rect x='20.0' y='3102.0' width='380.0' height='48.0' rx='6' fill='#2b4a6f'/>
 <text x='30.0' y='3121.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='14' font-weight='bold' fill='#ffffff' text-anchor='start'>PEOPLE, THE OPERATOR, GITHUB</text>
@@ -1570,7 +1570,7 @@
 <text x='2520.4' y='4521.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Vets a proposed detection pattern through five independent, fail-closed ...</text>
 <rect x='2405.6' y='4526.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
 <text x='2409.6' y='4538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>pipeline/</text>
-<text x='2484.4' y='4538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Compares every release with keep.json and stops the release when something is ...</text>
+<text x='2484.4' y='4538.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>fits.py checks whether the files of this release fit together, one second, no ...</text>
 <rect x='2405.6' y='4543.0' width='574.4' height='16.0' rx='3' fill='#dcfce7' stroke='#2e7d32' stroke-width='0.8'/>
 <text x='2409.6' y='4555.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='11' font-weight='bold' fill='#1d2a3a' text-anchor='start'>sign/</text>
 <text x='2455.6' y='4555.0' font-family='DejaVu Sans, Arial, sans-serif' font-size='10' font-weight='normal' fill='#4a5d70' text-anchor='start'>Installs and runs the Documenso signing service on the test droplet, with a waker ...</text>
