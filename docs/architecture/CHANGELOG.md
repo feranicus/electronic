@@ -2,6 +2,57 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v031 - 2027-01-02 15:26 UTC (git `24d187f`)
+
+Files: [`versions/v031_2027-01-02/`](versions/v031_2027-01-02/HERKOS_ARCHITECTURE.md)
+
+**Summary:** New: devtasks.py, agents.yml Purpose changed: tasks/
+
+Compared with v030_2027-01-02.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Backend modules | 60, and the packages campaign, deep | 61, and the packages campaign, deep |
+| Test files | 156 | 157 |
+| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 *... | agents.yml (cron 17 */3 * * *); ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6... |
+| Paths that need the owner's review | 19 | 21 |
+
+**White paper**
+
+- **1.2 The business process**: 2 lines added, 2 removed
+  - added: | **3 MEET** | A meeting is booked: one card in the Pipeline. The minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour, each task made once. Contacts and mails: crm.herkos.net (warpdrive) | no AI | a...
+  - added: | **4 HOW BAD?** | Each finding shows its proof: tested, version, seen, or only visible.. Severity comes from what was seen and from CISA's list of exploited flaws.. CVE Radar shows which of the world's 30 current fla...
+  - removed: | **3 MEET** | a meeting is booked: one card in the Pipeline. the minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour. contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.p...
+  - removed: | **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | n...
+- **19.1 What changed, release by release**: 3 lines added, 5 removed
+  - added: **2027-01-02** (after `24d187f`)
+  - added: - New: devtasks.py, agents.yml
+  - added: - Purpose changed: tasks/
+  - removed: **2026-12-30**
+  - removed: - A deep pass now follows the first result: web search, proof by code, a judge, a long scan, and version 2 beside version 1.
+  - removed: - Jev reads findings and doubtful company facts. It writes no text and only votes, the code decides.
+  - removed: - Ownership has three answers: confirmed, owner to confirm, not theirs. A company they bought is asked, never added by itself.
+  - removed: - The audit and a claim check by code run before any deck is drawn, so all decks come from one list.
+- **19.2 Every part**: 5 lines added, 3 removed
+  - added: **APPLICATION (webapp/backend/app): 63**
+  - added: | `devtasks.py` **new 2027-01-02** | Seeds the board from backlog files, exports next AI tasks as JSON, and reports results back to move cards and log tokens. |
+  - added: | `tasks/` **new 2026-12-17** | Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster data. |
+  - added: **GITHUB WORKFLOWS: 11**
+  - added: | `agents.yml` **new 2027-01-02** | Runs every three hours or by hand: reads the board, develops one task, and has a person read the result. |
+  - removed: **APPLICATION (webapp/backend/app): 62**
+  - removed: | `tasks/` **new 2026-12-17** | Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster and activity with colt-web. |
+  - removed: **GITHUB WORKFLOWS: 10**
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Parts that no chapter above mentions yet: `devtasks.py`.
+  - removed: Every part is mentioned in a chapter above.
+
+**Diagrams**
+
+- **architecture diagram**: new box 'AI developers - aidev/ on GitHub Actions (agents.yml, every 3 hours)'; 48 text lines changed
+- **delivery diagram**: 2 text lines changed
+
 ## v030 - 2027-01-02 13:57 UTC (git `378e9c3`)
 
 Files: [`versions/v030_2027-01-02/`](versions/v030_2027-01-02/HERKOS_ARCHITECTURE.md)

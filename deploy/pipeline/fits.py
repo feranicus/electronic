@@ -8,7 +8,7 @@ import ast
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TREES = (("webapp", "backend", "app"), ("hermes-skills", "shodan-assessment", "scripts"), ("perseus",))
+TREES = (("webapp", "backend", "app"), ("hermes-skills", "shodan-assessment", "scripts"), ("perseus",), ("aidev",))
 
 
 def _names(tree):

@@ -55,6 +55,7 @@
   "webapp/backend/app/crmboard.py": "none",
   "webapp/backend/app/crmgate.py": "none",
   "webapp/backend/app/daily_report.py": "none",
+  "webapp/backend/app/devtasks.py": "none",
   "webapp/backend/app/dnsq.py": "none",
   "webapp/backend/app/extras.py": "customer: 9 RUN + GROW",
   "webapp/backend/app/fleet.py": "none",
@@ -115,10 +116,14 @@
    "mark": "f3dee270a760"
   },
   "assessment: 4 HOW BAD?": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "b46353f38652",
-   "lines": [],
-   "mark": "e8624ca52537"
+   "lines": [
+    "Each finding shows its proof: tested, version, seen, or only visible.",
+    "Severity comes from what was seen and from CISA's list of exploited flaws.",
+    "CVE Radar shows which of the world's 30 current flaws appear here."
+   ],
+   "mark": "86bf040fda35"
   },
   "assessment: 5 WRITE": {
    "by": "deepseek-v4.1-flash-1214",
@@ -180,10 +185,14 @@
    "mark": "99fb1c96145c"
   },
   "customer: 3 MEET": {
-   "by": "person",
+   "by": "deepseek-v4.1-flash-1214",
    "hand": "28eed7dd9e88",
-   "lines": [],
-   "mark": "84d1c1458605"
+   "lines": [
+    "A meeting is booked: one card in the Pipeline",
+    "The minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour, each task made once",
+    "Contacts and mails: crm.herkos.net (warpdrive)"
+   ],
+   "mark": "37a1af7e68fd"
   },
   "customer: 4 SIGN THE NDA": {
    "by": "person",

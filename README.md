@@ -90,6 +90,8 @@ authenticated session is never blocked.
 | Mail reputation | Is a mail server or the domain of a company on a spam or abuse list? 15 lists, each tested first, with cause, way out, letters, a reader for refused mails and a daily watch (`mailrep.py`, facts in `mail_lists.py`, `dnsq.py`). Free key for Spamhaus: `python ship.py --spamhaus-key`. |
 | Company numbers | C-BIQ counts with the company's own yearly report, its newest quarter and its group, in any currency (`outside.py`, figures of each trade in `trades.py`). Beside each run, from version 1 on. Off: `OUTSIDE=0`. |
 | Digital footprint | One page for each run: look-alike names, blackmailers, press, open storage, mail, doors, flaws in use, and what we do not cover (`footprint.py`). |
+| AI developers | They take cards from tasks.herkos.net, write the change and its test, and leave it on a branch for a person. `aidev/README.md`. Stop: repository variable `AGENTS=off`. |
+| Backlog to board | Every open point of `SPRINTS.md` and `BACKLOG.md` is a card in project DEV, by itself (`deploy/tasks/backlog.py`, `app/devtasks.py`). Off: `SHIP_BACKLOG=0`. |
 | Live log | Every job longer than some seconds shows a bar, its steps, the time left and every line, and gives the whole log as a file (`joblog.py`, `components/JobLog.jsx`). A new long job without it fails `tests/test_joblog.py`. |
 | Inside the cloud | The company runs Prowler with its own login and gives us the result file, or we read our own DigitalOcean account (`inside.py`). |
 | Our own house | Good practice and the 93 controls of ISO 27001, measured every day, with the next sprint: `/api/admin/assure` (`assure.py`, `deploy/estate/practices.py`). |

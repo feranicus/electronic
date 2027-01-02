@@ -16,7 +16,7 @@ def test_nothing_is_missing():
 
 def test_the_list_sees_each_kind():
     k = keep._load(keep.KEEP)
-    for kind, least in (("route", 120), ("page", 15), ("menu", 9), ("source", 60), ("finding", 35), ("engine", 50), ("report", 5), ("language", 9), ("workflow", 8), ("timer", 2)):
+    for kind, least in (("route", 120), ("page", 15), ("menu", 9), ("source", 60), ("finding", 35), ("engine", 50), ("report", 5), ("language", 9), ("workflow", 8), ("timer", 2), ("test", 2000)):
         assert len(k[kind]) >= least, kind
     assert {"stat.ripe.net", "www.peeringdb.com", "bgp.he.net", "api.shodan.io", "crt.sh"} <= set(k["source"])
 
@@ -30,6 +30,14 @@ def test_taking_one_thing_out_is_seen():
         assert want in keep.missing(keep.inventory(cut), before, []), want
     cut = {p: t for p, t in fs.items() if p != keep.ENG + "netfacts.py"}
     assert "engine: netfacts.py" in keep.missing(keep.inventory(cut), before, [])
+
+
+def test_a_test_file_written_over_by_another_one_is_seen():
+    kept = {"test": ["test_a.py::test_1", "test_a.py::test_2", "test_b.py::*"]}
+    assert keep.missing({"test": {"test_a.py::test_2", "test_b.py::*"}}, kept, []) == []            # one renamed: fine
+    assert keep.missing({"test": {"test_a.py::test_new", "test_b.py::*"}}, kept, []) == ["test: test_a.py (all 2 tests in it)"]
+    assert keep.missing({"test": {"test_a.py::test_1"}}, kept, []) == ["test: test_b.py (all 1 tests in it)"]
+    assert keep.inventory({"tests/test_a.py": "def test_1():\n    pass\n"})["test"] == {"test_a.py::test_1"}
 
 
 def test_only_his_words_with_a_day_allow_it():

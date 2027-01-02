@@ -61,7 +61,7 @@ From a company that never heard of us to a paying customer, left to right. The s
 | **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alone comes once a day. security press every hour: big incidents get a report and a post, flaws go to the CVE Radar | Jev reads headlines: is it really about them? | code: red or warning; a person writes to the company | `sentinel.py`, `leaks.py`, `radar.py`, `redalerts.py`, `alert_mind.py`, `countrynews.py` |
 | **1 FIND PARTNERS** | Sales campaign: own LinkedIn contacts, web search, public list of networks. one company = up to 100 points; owner, head of sales, head of partners. or warn companies: one flaw of the CVE Radar, who shows it in a country | models read the web (Exa) and must quote the sentence | code: no quote on the company's own page, no points | `finder.py`, `people.py`, `notice.py` |
 | **2 WRITE** | up to 4 emails from a colleague's own mailbox, LinkedIn text ready to send. each country has its own rule: email, or only after a yes | no AI writes the letter: fixed words plus one fact from their page | a person approves the first texts and presses Send on LinkedIn | `writer.py`, `mailer.py`, `rules.py` |
-| **3 MEET** | a meeting is booked: one card in the Pipeline. the minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour. contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.py`, `mom_tasks.py`, `agent.py`, `agent.py` |
+| **3 MEET** | A meeting is booked: one card in the Pipeline. The minutes (MOM deck) become tasks on tasks.herkos.net (Kaneo) every hour, each task made once. Contacts and mails: crm.herkos.net (warpdrive) | no AI | a person | `momtasks.py`, `mom_tasks.py`, `agent.py`, `agent.py` |
 | **4 SIGN THE NDA** | DOCUMENSO, sign.herkos.net: upload the PDF, both sides sign online. it wakes up when somebody opens the link; the signed PDF goes to everybody | no AI | the two people who sign; then a person moves the card | `agent.py`, `compose.yml` |
 | **5 REGISTER THE DEAL** | a partner registers one opportunity: price protection, discount, support. emails find their deal by themselves | 4 models only flag a possible double | code: same customer, country and product = double | `pipeline.py`, `dealreg.py`, `dealreg_panel.py`, `dealmatch.py` |
 | **6 ASSESS WITH HERKOS** | name or domain in, decks out: the row below. on the page or in Telegram; White Label puts the partner's name on it. also: mail reputation, and a look inside his own cloud account | writes the text | code: whose server it is and how bad | `run_assessment.py`, `brand.py`, `bot.py`, `mailrep.py`, `inside.py` |
@@ -78,7 +78,7 @@ The first result takes 3 to 7 minutes, the deep pass 30 to 60. No scan, no login
 | **1 ASK** | a name, a domain, a network number, companies they bought. anything unclear is asked back. under attack right now? then it does not start | no AI | the person who starts it | `seedparse.py`, `clarify.py`, `leaks.py` |
 | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.. We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait. | no AI | code, with a time limit | `shodan_recon.py`, `cert_intel.py`, `asn_sources.py`, `attackcheck.py`, `attacked.py`, `cloudfacts.py`, `clouds.py`, `groupfacts.py`, `leakwatch.py`, `names.py`, `netfacts.py`, `cmdb.py`, `footprint.py`, `outside.py` |
 | **3 WHOSE IS IT?** | Each asset now gets an ownership confidence grade: confirmed, owner to confirm, or not theirs.. Nearness still asks and a name still proves; each score shows the signals behind it. | no AI | code; a doubt becomes a question | `attribution.py`, `shodan_recon.py`, `duties.py`, `threats.py`, `trades.py` |
-| **4 HOW BAD?** | proof for each finding: tested, version, seen, or only visible. severity from what was seen, and from the CISA list of exploited flaws. CVE Radar: which of the world's 30 current flaws show here | no AI | code | `kev.py`, `radar.py`, `products.py`, `losses.py` |
+| **4 HOW BAD?** | Each finding shows its proof: tested, version, seen, or only visible.. Severity comes from what was seen and from CISA's list of exploited flaws.. CVE Radar shows which of the world's 30 current flaws appear here. | no AI | code | `kev.py`, `radar.py`, `products.py`, `losses.py` |
 | **5 WRITE** | Each finding gets a plain-language risk, what it means, and how to fix it.. The report is now built in parallel parts, and every finding is checked to be covered.. For incidents, the response steps come from people, with proven facts shown alongside. | in turn: deepseek-v4.1-flash-1214, openai-gpt-oss-120b, mistral-3-14B, kimi-k2.6 | code refuses text that does not fit its finding | `enrich.py`, `enrich_parallel.py`, `alert_ways.py` |
 | **6 CHECK** | Each claim is checked against the evidence, and no reader answered, so the cover says NOT AUDITED.. A different vendor's model reviews every finding and its evidence hosts, and flags ones that look like a third party's.. Code compares what a model wrote against the evidence before a slide is drawn, and removes sentences the evidence does not support. | another model reads; Jev says yes or no | code: flags are signals | `claims.py`, `audit_fp.py`, `jev.py`, `assure.py`, `cloudwatch.py`, `iso27001.py` |
 | **7 VERSION 1** | findings, changes, compliance, geopolitics, post-quantum: decks on the page. findings country by country, the chosen one first; doors to check first; claims, breaches and fake sites. the findings as JSON and CSV, by key for the customer's own tools | no AI | code builds | `build_findings_deck.js`, `findings_export.py`, `connect.py` |
@@ -880,7 +880,7 @@ releases. No firewall changes, ever.
 
 <!-- FACTS:BEGIN -->
 
-*Generated 2027-01-02 13:57 UTC from git `378e9c3` (2027-01-02) by `docs/architecture/archgen.py`. Version v030: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
+*Generated 2027-01-02 15:26 UTC from git `24d187f` (2027-01-02) by `docs/architecture/archgen.py`. Version v031: what changed is in `CHANGELOG.md`, every version in `versions/`. Do not edit by hand.*
 
 | Fact | Value | Measured from |
 |---|---|---|
@@ -888,7 +888,7 @@ releases. No firewall changes, ever.
 | Public hosts | herkos.net, jobhw.org, s4biz.io, www.herkos.net, www.jobhw.org, www.s4biz.io | `estate.LIVE` |
 | HTTP routes | 167 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, redalerts.py 9, extras.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) | route decorators in `webapp/backend/app` |
 | Admin routes | 14 | `/api/admin/*` in `main.py` |
-| Backend modules | 60, and the packages campaign, deep | `webapp/backend/app` |
+| Backend modules | 61, and the packages campaign, deep | `webapp/backend/app` |
 | The judge | `typesafe-jev-1.13.0` | `jev.py` |
 | Deep pass | read -> web -> prove -> judge -> scan -> deliver; at most 25 a day | `app/deep` |
 | UI pages | 27: Admin, Alerts, Assistant, AttackCheck, Cabinet, Campaign, ChangePassword, Compliance, Contact, Crm, DealReg, Demo, Experience, Fleet, History, Impressum, Inside, Landing, Login, Mail, NewAssessment, Partners, Perseus, Pipeline, Privacy, Tasks, WhiteLabel | `webapp/frontend/src/pages` |
@@ -898,13 +898,13 @@ releases. No firewall changes, ever.
 | Engine modules | 69 (+22 self-tests) | `hermes-skills/shodan-assessment/scripts` |
 | Deck / HTML builders | build_cbiq_deck.js, build_compliance_deck.js, build_compliance_html.js, build_deltas_deck.js, build_findings_deck.js, build_geopol_deck.js, build_geopol_html.js, build_quantum_deck.js | `scripts/build_*.js` |
 | Engine files hash-verified per deploy | 55 | `ship.ENGINE_FILES` |
-| Test files | 156 | `tests/test_*.py` |
+| Test files | 157 | `tests/test_*.py` |
 | Root verbs (scripts) | 65 | `*.py` at the repo root |
 | Perseus modules | abuse.py, advice.py, architect.py, client.py, hub.py, incident.py, ruleset.py, vet.py | `perseus/` |
 | Droplet agents | caddy, caddyguard, critfix, crm, cvewatch, dbbackup, estate, joplin, logship, pipeline, sign, stackretire, stagegate, tasks | `deploy/` |
-| GitHub workflows | ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
+| GitHub workflows | agents.yml (cron 17 */3 * * *); ci.yml (push / PR); codeql.yml (push / PR / cron 0 6 * * 2); crm-image.yml (push); cve-daily.yml (cron 40 5 * * *); finops-daily.yml (cron 20 6 * * *); go-rebuild.yml (push); pipeline.yml (push); provision-patchwatch.yml (manual); security.yml (push / PR / cron 0 6 * * 1); uptime.yml (cron */10 * * * *) | `.github/workflows` |
 | The road to production | supersede -> gate -> build -> scan -> staging -> approve -> production -> aftercare | jobs of `pipeline.yml` |
-| Paths that need the owner's review | 19 | `.github/CODEOWNERS` |
+| Paths that need the owner's review | 21 | `.github/CODEOWNERS` |
 | Go programs rebuilt by us | alloy, caddy, cadvisor, grafana-loki-plugin, grafana-prometheus-plugin, loki, node-exporter, prometheus, tailscale, trivy | `deploy/critfix/agent.py` `REBUILDS` |
 | Host timers | caddyguard 10min; critfix hourly; crm *-*-* 03:52:00, 5min; dbbackup *-*-* 03:17:00; estate-storage *-*-* 02:20:00; import_dashboard *:0/5; joplin-nightly *-*-* 02:50:00; logship *-*-* *:07:00; mailsweep *:0/15; patchwatch *-*-01/3 04:17:00; perseus *-*-* 04:40:00 UTC, Sun *-*-* 05:20:00 UTC, *-*-* *:00/10:00 UTC; tasks *-*-* 03:37:00, 5min | unit text in the installers |
 | ship.py flags | --add-developer --aftercare --bots --break-lock --databases --decommission --direct --dry-run --fast-stage --fix-ci-key --fleet --go-private --going-back --image-owner --joplin --model-bakeoff --new-inference-key --no-preview --no-stage --no-test --pr --predeploy --promote --remediate --retire-stack --rollback --sign --spamhaus-key --storage --test --web | `ship.py` argparse |
@@ -923,6 +923,11 @@ releases. No firewall changes, ever.
 <!-- PARTS:BEGIN -->
 
 ### 19.1 What changed, release by release
+
+**2027-01-02** (after `24d187f`)
+
+- New: devtasks.py, agents.yml
+- Purpose changed: tasks/
 
 **2027-01-02** (after `378e9c3`)
 
@@ -1011,18 +1016,11 @@ releases. No firewall changes, ever.
 - New: leaks.py, contact.py, products.py, radar.py
 - Purpose changed: shield_console.py, cert_intel.py, email_auth.py, naming.py, campaign/
 
-**2026-12-30**
-
-- A deep pass now follows the first result: web search, proof by code, a judge, a long scan, and version 2 beside version 1.
-- Jev reads findings and doubtful company facts. It writes no text and only votes, the code decides.
-- Ownership has three answers: confirmed, owner to confirm, not theirs. A company they bought is asked, never added by itself.
-- The audit and a claim check by code run before any deck is drawn, so all decks come from one list.
-
 ### 19.2 Every part
 
 Found by code at each release. The sentence comes from DeepSeek and is checked by code, or it is the part's own first sentence.
 
-**APPLICATION (webapp/backend/app): 62**
+**APPLICATION (webapp/backend/app): 63**
 
 | Part | What it does |
 |---|---|
@@ -1048,6 +1046,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `dealreg.py` | Defines deal registration rules as channel-sales market defaults with named sources, to be replaced when the real programme guide is written. |
 | `dealreg_panel.py` | Gives a four-model second opinion on whether two registrations are the same deal, raising flags for humans and writing the partner reply, while dealreg.duplicate_of() decides. |
 | `deep/` **new 2026-12-30** | Takes a second, long look at a company after the first result is on the page, with research, graph and runner. |
+| `devtasks.py` **new 2027-01-02** | Seeds the board from backlog files, exports next AI tasks as JSON, and reports results back to move cards and log tokens. |
 | `dnsq.py` **new 2027-01-01** | Asks the name system questions, either through this machine's resolver or straight to one zone's servers, and returns values, [], or None. |
 | `extras.py` **new 2026-12-31** | It provides the cost with the customer's own answers, the weekly letter, and the bait, and works with losses.py and the touch token. |
 | `fleet.py` | Answers per project whether the security sidecar is connected and watched, distinguishing LIVE, OBSERVED and SILENT states using evidence. |
@@ -1209,7 +1208,7 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `sign/` **new 2026-12-30** | Installs and runs the Documenso signing service on the test droplet, with a waker that wakes it on visits and sleeps it after an hour without use. |
 | `stackretire/` **new 2026-12-20** | Removes named containers of a stack that is otherwise kept, only when each candidate passes the dependency, name, talking and activity gates measured on the box. |
 | `stagegate/` | Runs inside colt-web on the staging droplet, where the API key lives, and writes a verdict digest from deterministic checks plus model reasoning. |
-| `tasks/` **new 2026-12-17** | Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster and activity with colt-web. |
+| `tasks/` **new 2026-12-17** | Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster data. |
 
 **MODELS OUTSIDE THE CHAIN: 1**
 
@@ -1239,10 +1238,11 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 | `starlette` | Python library starlette, version 1.7.0, used by the web application. |
 | `uvicorn` | Python library uvicorn, version 0.30.6, used by the web application. |
 
-**GITHUB WORKFLOWS: 10**
+**GITHUB WORKFLOWS: 11**
 
 | Part | What it does |
 |---|---|
+| `agents.yml` **new 2027-01-02** | Runs every three hours or by hand: reads the board, develops one task, and has a person read the result. |
 | `ci.yml` | CI workflow whose quality-and-secrets job runs python ship.py --test inside the pinned toolchain image. |
 | `codeql.yml` | CodeQL workflow. |
 | `crm-image.yml` **new 2026-12-18** | Builds the CRM image (warpdrive) on a GitHub runner from the commit pinned in deploy/crm/VERSION and publishes it as a release asset of this public repository. |
@@ -1256,6 +1256,6 @@ Found by code at each release. The sentence comes from DeepSeek and is checked b
 
 ### 19.3 For the weekly review
 
-Every part is mentioned in a chapter above.
+Parts that no chapter above mentions yet: `devtasks.py`.
 
 <!-- PARTS:END -->

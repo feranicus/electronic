@@ -2,6 +2,8 @@
 # Everything else needs one review by anybody on the team.
 /.github/                 @feranicus
 /deploy/                  @feranicus
+/aidev/                   @feranicus
+/momtasks.py              @feranicus
 /perseus/                 @feranicus
 /patchwatch/              @feranicus
 /ship*.py                 @feranicus

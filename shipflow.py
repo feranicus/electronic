@@ -607,7 +607,7 @@ def governance():
     me = _json(["api", "user"]) or {}
     private = (_json(["api", "repos/%s" % REPO]) or {}).get("private")
     print("  repository: %s, %s" % (REPO, "private, the owner's yes is a run of its own" if private else "PUBLIC: everybody can read the code" if private is False else "private or public could not be read"))
-    for name in ("production", ci_key.ENV):
+    for name in ("production", ci_key.ENV, AGENTS_ENV):
         have = envs.get(name) or {}
         reviewers = [{"type": r["type"], "id": r["reviewer"]["id"]} for rule in have.get("protection_rules") or []
                      if rule.get("type") == "required_reviewers" for r in rule.get("reviewers") or []]
@@ -635,9 +635,92 @@ def governance():
             ok, answer = ci_key.push_value("DO_API_TOKEN", tok, env=ci_key.ENV)
             changed.append("billing token")
             print("  %s rules: the billing token lives in 'droplets'%s" % ("[ok]" if ok else "[!] ", "" if ok else " - NOT set: " + ci_key.why(answer)))
+    changed += agent_keys(ci_key)
     if not changed:
         print("  rules: main, production and the server key are protected as written in shipflow.py")
     return changed
+
+
+#: The AI developers (aidev/, .github/workflows/agents.yml). Their room holds the key for the models and nothing that reaches a server.
+AGENTS_ENV = "agents"
+
+
+def agent_keys(ci_key, folder=None):
+    """The key for the models goes into the agents' own room, once, from this PC. The server key must never stand there: that is checked each time."""
+    have = ci_key.secret_names(env=AGENTS_ENV)
+    if have is None:
+        print("  [!] rules: the room of the AI developers could not be read - nothing changed")
+        return []
+    if ci_key.SECRET in have:
+        r = _gh(["secret", "delete", ci_key.SECRET, "--env", AGENTS_ENV, "--repo", REPO])
+        print("  %s rules: the server key stood in the room of the AI developers and was taken out" % ("[ok]" if r.returncode == 0 else "[X] NOT done -"))
+        return ["server key out of agents"]
+    vals, done = {}, []
+    try:
+        with open(os.path.join(folder or HERE, "assess-bot", ".env"), encoding="utf-8") as fh:
+            vals = {k.strip(): v.strip().strip('"\'') for k, _s, v in (ln.partition("=") for ln in fh if "=" in ln and not ln.lstrip().startswith("#"))}
+    except OSError:
+        pass
+    # A changed key has to arrive there too, and GitHub never shows what it holds: so the day of the file is remembered here, nothing of the key itself.
+    mark = os.path.join(folder or HERE, ".git", "agents_keys")
+    try:
+        day = str(os.path.getmtime(os.path.join(folder or HERE, "assess-bot", ".env")))
+    except OSError:
+        day = ""
+    try:
+        with open(mark, encoding="utf-8") as fh:
+            same = fh.read() == day
+    except OSError:
+        same = False
+    good = True
+    for name, v in (("DO_INFERENCE_KEY", vals.get("OPENAI_API_KEY") or vals.get("DO_INFERENCE_KEY")), ("JEV_API_KEY", vals.get("JEV_API_KEY"))):
+        if v and (name not in have or not same):
+            good = ci_key.push_value(name, v, env=AGENTS_ENV)[0] and good
+            done.append(name)
+    if done:
+        print("  %s rules: the room of the AI developers holds the key for the models, only main may use it" % "[ok]" if good else "  [!] rules: the key for the models could not be put into the room of the AI developers")
+        if good:
+            try:
+                with open(mark, "w", encoding="utf-8") as fh:
+                    fh.write(day)
+            except OSError:
+                pass
+    if "DO_INFERENCE_KEY" not in have and not done:
+        print("  [!] AI developers: no key for the models on this PC (assess-bot/.env), so they can not work yet")
+    return done
+
+
+def open_agent_prs(call=None, most=3):
+    """A change that an AI developer has finished lies on a branch agent/... Here it becomes a pull request, in the name of the person whose PC this is. So no robot needs the right
+    to open or approve one, and the gate and CodeQL start as for everybody. Nothing is merged here. -> how many are new"""
+    call = call or _gh
+    r = call(["api", "repos/%s/git/matching-refs/heads/agent/" % REPO, "--jq", ".[].ref"])
+    if r.returncode != 0:
+        print("  AI DEVELOPERS: GitHub did not answer")
+        return 0
+    names = [x.strip()[len("refs/heads/"):] for x in (r.stdout or "").splitlines() if x.strip().startswith("refs/heads/agent/")]
+    p = call(["pr", "list", "--repo", REPO, "--state", "all", "--limit", "200", "--json", "number,headRefName,state,url,title"])
+    try:
+        prs = json.loads(p.stdout or "[]") if p.returncode == 0 else None
+    except ValueError:
+        prs = None
+    if prs is None:
+        print("  AI DEVELOPERS: the pull requests could not be read")
+        return 0
+    known, waiting, new = {x["headRefName"] for x in prs}, [x for x in prs if x["state"] == "OPEN" and x["headRefName"].startswith("agent/")], 0
+    for b in names:
+        if b in known or len(waiting) + new >= most:
+            continue
+        c = call(["api", "repos/%s/commits/%s" % (REPO, b), "--jq", ".commit.message"])
+        words = (c.stdout or "").strip()
+        if c.returncode != 0 or not words:
+            continue
+        d = call(["pr", "create", "--repo", REPO, "--base", BASE, "--head", b, "--title", words.splitlines()[0][:200],
+                  "--body", words + "\n\nAn AI developer wrote this. It passed our rules (aidev/policy.py), its tests, a second model and the whole gate. Please read it before you merge."])
+        new += d.returncode == 0
+    if names or waiting:
+        print("  AI DEVELOPERS: %d new pull request(s), %d wait for your eyes%s" % (new, len(waiting) + new, "".join("\n    #%s %s  %s" % (x["number"], x["title"][:80], x["url"]) for x in waiting)))
+    return new
 
 
 def isolate_keys():

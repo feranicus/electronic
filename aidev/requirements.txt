@@ -1,0 +1,2 @@
+# The graph of the AI developer. The same version the web application runs (webapp/backend/requirements.txt), so a graph behaves the same in both places.
+langgraph==1.2.25

@@ -66,7 +66,8 @@ record exists. Until then the ship shows "INSTALLED AND GATED, WAITING FOR DNS".
 
 - Kaneo's own guidance for a small install is 2 GB of memory. The containers are capped at
   768 MB + 512 MB, and the agent refuses a first start when the droplet has under 700 MB available.
-- No file storage (S3/Silo) is configured, so attachments are off. Adding Silo is a later change.
+- Files on a card: since 2 Jan 2027, up to 50 MB each. They lie in the CRM's file store (Garage, `s3.crm.herkos.net`) in an own bucket with an own key. Each install proves the way
+  of an upload: the browser may ask, a file goes up through the public address and comes back the same. The nightly backup of the CRM holds these files. When the CRM's store does not run, the board works without files.
 - SMTP is blocked outbound on this droplet, so Kaneo itself sends no email (no invitations, no
   notifications by mail). The sign-in code is sent by colt-web through the Gmail API.
 - The board is not behind Perseus's shield (it is not our app). colt-web's gate (herkos.net sign-in) and closed

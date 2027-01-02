@@ -5,7 +5,7 @@ On 1 January 2027 two data sources (RIPEstat, PeeringDB) were taken out because 
 product, also when the reason is good. So every release compares what is there with the list of what was there:
 
     keep.json       everything a customer, a colleague or a report can notice: routes, pages, menu entries, data sources, kinds of findings, engine parts, languages,
-                    workflows, timers. It only grows. ship.py adds what is new (record)
+                    workflows, timers, tests. It only grows. ship.py adds what is new (record)
     removed.json    what he allowed to go: the item, his own words, the day. Written only after he said yes to exactly this item
 
 Something missing without his yes: the gate is red, the release stops. The repair is to bring it back, or to ask him. Never to edit the list.
@@ -36,6 +36,10 @@ def files(root):
                         out[p] = fh.read()
                 except OSError:
                     continue
+    for n in sorted(os.listdir(os.path.join(root, "tests"))) if os.path.isdir(os.path.join(root, "tests")) else []:
+        if re.fullmatch(r"test_\w+\.py", n):
+            with open(os.path.join(root, "tests", n), encoding="utf-8", errors="replace") as fh:
+                out["tests/" + n] = fh.read()
     return out
 
 
@@ -56,8 +60,11 @@ def _said(raw):
 
 def inventory(fs):
     """{kind: {items}}. PURE"""
-    k = {x: set() for x in ("route", "page", "menu", "source", "finding", "engine", "report", "language", "workflow", "timer")}
+    k = {x: set() for x in ("route", "page", "menu", "source", "finding", "engine", "report", "language", "workflow", "timer", "test")}
     for p, raw in fs.items():
+        if p.startswith("tests/"):
+            k["test"] |= {p[6:] + "::" + d for d in re.findall(r"(?m)^\s*(?:async )?def (test_\w+)", raw) or ["*"]}
+            continue
         if p.startswith("deploy/pipeline/keep"):
             continue
         t = _code(raw)
@@ -96,7 +103,12 @@ def _load(p):
 def missing(now, kept, gone):
     """["kind: item"] that were there, are not there, and have no yes. PURE"""
     ok = {(g.get("kind"), g.get("item")) for g in gone if len(str(g.get("his_words") or "")) >= 3 and re.match(r"20\d\d-\d\d-\d\d$", str(g.get("day") or ""))}
-    return ["%s: %s" % (kind, i) for kind, items in sorted(kept.items()) for i in items if i not in now.get(kind, set()) and (kind, i) not in ok]
+    out = ["%s: %s" % (kind, i) for kind, items in sorted(kept.items()) if kind != "test" for i in items if i not in now.get(kind, set()) and (kind, i) not in ok]
+    # A single test may be renamed or rewritten. A whole file may not vanish, and not be written over by another one: on 2 January 2027 a new file took the name of an old one and seven tests were gone.
+    have = {}
+    for i in kept.get("test") or []:
+        have.setdefault(i.split("::")[0], set()).add(i)
+    return out + ["test: %s (all %d tests in it)" % (f, len(names)) for f, names in sorted(have.items()) if not names & set(now.get("test") or ()) and ("test", f) not in ok]
 
 
 def check(root=ROOT):

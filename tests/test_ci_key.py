@@ -729,7 +729,7 @@ def test_every_job_that_reads_the_key_installs_it_through_the_one_action():
     """One home for "write it, name it, prove it": .github/actions/ssh-key. Five copies of it used to drift."""
     wf = os.path.join(ROOT, ".github", "workflows")
     users = [f for f in os.listdir(wf) if "secrets.DROPLET_SSH_KEY" in _wf(f)]
-    assert {"pipeline.yml", "cve-daily.yml", "finops-daily.yml", "provision-patchwatch.yml"} == set(users)
+    assert {"agents.yml", "pipeline.yml", "cve-daily.yml", "finops-daily.yml", "provision-patchwatch.yml"} == set(users)
     for f in users:
         s = _wf(f)
         assert s.count("secrets.DROPLET_SSH_KEY") == s.count("uses: ./.github/actions/ssh-key"), f
