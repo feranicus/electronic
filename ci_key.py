@@ -428,8 +428,10 @@ def environments_used_by_workflows(root=None):
         src = open(f, encoding="utf-8", errors="replace").read()
         if "DROPLET_SSH_KEY" not in src:
             continue
-        for m in _re.finditer(r"^\s{4}environment:\s*([A-Za-z0-9._-]+)\s*$", src, _re.M):
-            if m.group(1) not in out:
+        # JOB BY JOB (2 Jan 2027): agents.yml has a job that must never hold the server key beside two that need it.
+        for job in _re.split(r"(?m)^  (?=[A-Za-z0-9_-]+:\s*$)", src.split("\njobs:", 1)[-1])[1:]:
+            m = _re.search(r"(?m)^    environment:\s*([A-Za-z0-9._-]+)\s*(?:#.*)?$", job)
+            if m and "DROPLET_SSH_KEY" in job and m.group(1) not in out:
                 out.append(m.group(1))
     return out
 

@@ -146,6 +146,77 @@ def write_env(env, path=None):
     os.replace(tmp, path)
 
 
+# ---------------------------------------------------------------------------------------------
+# files on a card. Until 2 Jan 2027 Kaneo answered 503 to every upload: no file store was configured.
+# The CRM already runs one (Garage, S3-compatible) behind s3.crm.herkos.net, so the board gets its OWN bucket and its OWN key
+# there. Neither key opens the other bucket, and the nightly backup of the CRM holds the files of both.
+# ---------------------------------------------------------------------------------------------
+STORE, BUCKET = "crm-garage", "kaneo"
+S3_URL = os.environ.get("TASKS_S3_URL", "https://s3.crm.herkos.net")       # the browser uploads to it, Kaneo signs for it
+AWS_IMAGE = "amazon/aws-cli:2.39.3"                                        # the one deploy/crm/compose.yml uses
+MAX_FILE = 50 * 1024 * 1024
+CORS = {"CORSRules": [{"AllowedOrigins": [PUBLIC_URL], "AllowedMethods": ["GET", "HEAD", "PUT"], "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600}]}
+
+
+def read_key(text):
+    """PURE. What `garage key create` prints -> (id, secret), or ('', '')."""
+    i, s = re.search(r"\b(GK[0-9a-f]{20,64})\b", text or ""), re.search(r"(?im)^\s*secret key:\s*([0-9a-f]{64})\s*$", text or "")
+    return (i.group(1), s.group(1)) if i and s else ("", "")
+
+
+def aws(env, *args, endpoint=None, network=None, data=None):
+    """One call of the S3 client. The key travels in the environment of docker, never in its arguments."""
+    e = dict(os.environ, AWS_ACCESS_KEY_ID=env["S3_ACCESS_KEY_ID"], AWS_SECRET_ACCESS_KEY=env["S3_SECRET_ACCESS_KEY"], AWS_DEFAULT_REGION=env["S3_REGION"])
+    cmd = ["docker", "run", "--rm", "-i", "--network", network or "container:" + STORE, "-e", "AWS_ACCESS_KEY_ID", "-e", "AWS_SECRET_ACCESS_KEY", "-e", "AWS_DEFAULT_REGION",
+           AWS_IMAGE, "--endpoint-url", endpoint or "http://127.0.0.1:3900"] + list(args)
+    return sh(cmd, timeout=90, env=e, stdin=data)
+
+
+def storage(env):
+    """-> (env with the file store, words). Nothing here stops the board: without a store it works as before, without files."""
+    g = ["docker", "exec", STORE, "/garage"]
+    if not running(STORE):
+        return env, "OFF, the file store of the CRM (%s) is not running" % STORE
+    env = dict(env)
+    if sh(g + ["bucket", "info", BUCKET])[0] != 0:
+        rc, out, err = sh(g + ["bucket", "create", BUCKET])
+        if rc != 0:
+            return env, "OFF, the bucket was not made: %s" % (err or out).strip()[-160:]
+    kid = env.get("S3_ACCESS_KEY_ID", "")
+    if not (kid and env.get("S3_SECRET_ACCESS_KEY") and sh(g + ["key", "info", kid])[0] == 0):
+        rc, out, err = sh(g + ["key", "create", "kaneo"])
+        kid, sec = read_key(out)
+        if rc != 0 or not kid:
+            return env, "OFF, the key was not made (rc %d)" % rc               # never the output: it holds the secret
+        env.update(S3_ACCESS_KEY_ID=kid, S3_SECRET_ACCESS_KEY=sec)
+    rc, out, err = sh(g + ["bucket", "allow", "--read", "--write", "--owner", BUCKET, "--key", kid])
+    if rc != 0:
+        return env, "OFF, the key may not use the bucket: %s" % (err or out).strip()[-160:]
+    env.update(S3_ENDPOINT=S3_URL, S3_BUCKET=BUCKET, S3_REGION="garage", S3_FORCE_PATH_STYLE="true", S3_MAX_IMAGE_UPLOAD_BYTES=str(MAX_FILE))
+    rc, out, err = aws(env, "s3api", "put-bucket-cors", "--bucket", BUCKET, "--cors-configuration", json.dumps(CORS))
+    return env, "ON, bucket %s, up to %d MB each" % (BUCKET, MAX_FILE // 2 ** 20) if rc == 0 else "PART, the browser rule (CORS) was not set: %s" % (err or out).strip()[-160:]
+
+
+def prove_storage(env, opener=None):
+    """The way of a real upload: may the browser ask (preflight), does a file arrive through the public address, does it come back the same."""
+    if not env.get("S3_ENDPOINT"):
+        return False, "no file store"
+    import urllib.request
+    name, body = "proof/%d.txt" % int(time.time()), b"herkos file proof"
+    req = urllib.request.Request("%s/%s/%s" % (S3_URL, BUCKET, name), method="OPTIONS", headers={"Origin": PUBLIC_URL, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type"})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=20) as r:
+            allowed = r.headers.get("Access-Control-Allow-Origin") in (PUBLIC_URL, "*")
+    except Exception as e:
+        return False, "the browser may not ask: %s" % str(e)[:120]
+    if not allowed:
+        return False, "the file store does not name %s as allowed" % PUBLIC_URL
+    rc, out, err = aws(env, "s3", "cp", "-", "s3://%s/%s" % (BUCKET, name), endpoint=S3_URL, network="bridge", data=body)
+    back = aws(env, "s3", "cp", "s3://%s/%s" % (BUCKET, name), "-", endpoint=S3_URL, network="bridge") if rc == 0 else (1, "", err or out)
+    aws(env, "s3", "rm", "s3://%s/%s" % (BUCKET, name), endpoint=S3_URL, network="bridge")
+    return (back[0] == 0 and back[1].encode() == body), "a file went up, came back the same and was taken away" if back[0] == 0 and back[1].encode() == body else "a file did not come back: %s" % back[2].strip()[-160:]
+
+
 def sso_configured(env):
     return bool(env.get("CUSTOM_OAUTH_CLIENT_SECRET"))
 
@@ -302,6 +373,9 @@ def cmd_install():
     if not secret:
         log("   [!] colt-web did not return the OIDC client secret - kept the previous one")
     env, changed = converge(current, secret, caddy_ip(caddy_container()))
+    env, files = storage(env)
+    changed = sorted(k for k in set(env) | set(current) if env.get(k) != current.get(k))
+    log("   files on a card: %s" % files)
     if changed or not os.path.exists(ENV):
         write_env(env)
         # Names only, never values.
@@ -333,7 +407,10 @@ def cmd_install():
         log("[X] docker compose up failed: %s" % (err or out).strip()[-600:])
         return 1
     log("   compose up -d%s: ok" % (" --force-recreate" if "--force-recreate" in args else ""))
-    return cmd_health(wait=240)
+    rc = cmd_health(wait=240)
+    good, words = prove_storage(env)
+    log("   files on a card, proof: %s, %s" % ("OK" if good else "[!] NOT PROVEN", words))      # a fault here never takes the board down
+    return rc
 
 
 def cmd_health(wait=0):

@@ -1,0 +1,145 @@
+# THE AI DEVELOPERS. Every three hours, or by hand: the board gives its next tasks, one of them is developed, a person reads the result.
+#
+# Three jobs, and none of them holds two keys at the same time:
+#   board     has the server key, reads the board and writes issues. Runs no code of a model
+#   develop   has the key for the models, and no key for GitHub while the agent thinks. Code of a model runs only in a container without network and without any key
+#   back      has the server key, tells the board what became of it
+# The agent may not change its own rules, this file, the release road or the keys (aidev/policy.py). It never merges. To stop everything: repository variable AGENTS = off.
+name: agents
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents
+  cancel-in-progress: false
+
+jobs:
+  board:
+    name: take tasks from the board
+    if: vars.AGENTS != 'off' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: droplets            # the server key; only main may use it
+    permissions: { contents: read, issues: write }
+    env:
+      DROPLET_USER: ${{ secrets.DROPLET_USER || 'root' }}
+      SSH_KEY: /home/runner/.ssh/deploy_key
+      GH_TOKEN: ${{ github.token }}
+      PUBLIC: ${{ github.event.repository.private && ' ' || '--public' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ssh-key
+        with: { key: "${{ secrets.DROPLET_SSH_KEY }}" }
+      - name: The board gives its next tasks (counts only in this log)
+        run: |
+          set -euo pipefail
+          HOST=$(python3 -c "import ci_key; print(ci_key.HOST)")
+          case "$PUBLIC" in *public*) FLAG=--public ;; *) FLAG= ;; esac
+          ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$DROPLET_USER@$HOST" "docker exec -i colt-web python3 -m app.devtasks export $FLAG" > "$RUNNER_TEMP/export.json" 2>/dev/null \
+            || { echo "::warning::the board could not be read"; echo '{}' > "$RUNNER_TEMP/export.json"; }
+          python3 -m aidev.board take "$RUNNER_TEMP/export.json"
+
+  develop:
+    name: develop one task
+    needs: board
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: agents              # the key for the models; only main may use it
+    permissions: { contents: write, issues: write }
+    outputs:
+      did: ${{ steps.pick.outputs.did }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: The next task
+        id: pick
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 -m aidev.board pick "$RUNNER_TEMP/task.json"
+          if [ -f "$RUNNER_TEMP/task.json" ]; then echo "did=yes" >> "$GITHUB_OUTPUT"; else echo "did=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        if: steps.pick.outputs.did == 'yes'
+      - name: The container of our gate
+        if: steps.pick.outputs.did == 'yes'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: Dockerfile.ci
+          tags: colt-gates:ci
+          load: true
+          cache-from: type=gha,scope=gates
+      # The agent thinks here. It sees the key for the models and nothing else: no key of GitHub, no server.
+      - name: The agent works
+        if: steps.pick.outputs.did == 'yes'
+        env:
+          DO_INFERENCE_KEY: ${{ secrets.DO_INFERENCE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.DO_INFERENCE_KEY }}
+          JEV_API_KEY: ${{ secrets.JEV_API_KEY || secrets.DO_INFERENCE_KEY }}
+          LLM_DAILY_USD: "3.00"
+        run: |
+          set -euo pipefail
+          export LLM_METER_DB="$RUNNER_TEMP/meter.sqlite" OUTDIR="$RUNNER_TEMP"
+          pip install --quiet -r aidev/requirements.txt
+          mkdir "$RUNNER_TEMP/work" && git archive HEAD | tar -x -C "$RUNNER_TEMP/work" && chmod -R a+rX "$RUNNER_TEMP/work"
+          python3 -m aidev.loop "$RUNNER_TEMP/task.json" "$PWD" "$RUNNER_TEMP/work" "$RUNNER_TEMP/report.json"
+      # The rules are read once more from the clean checkout, then the change goes to a branch of its own. No merge, no pull request in the name of a robot.
+      - name: The change goes to its branch
+        if: steps.pick.outputs.did == 'yes'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          OK=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['ok'])" "$RUNNER_TEMP/report.json")
+          KIND=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('kind','feat'))" "$RUNNER_TEMP/task.json")
+          if [ "$OK" = "True" ] && python3 -m aidev.policy "$PWD" "$RUNNER_TEMP/work" "$KIND"; then
+            python3 -m aidev.ship "$RUNNER_TEMP/task.json" "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/work"
+          fi
+          python3 -m aidev.board tell "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/task.json"
+      - name: A task never stays locked when this job breaks
+        if: failure() && steps.pick.outputs.did == 'yes'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          N=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['issue'])" "$RUNNER_TEMP/task.json")
+          gh issue edit "$N" --repo "$GITHUB_REPOSITORY" --remove-label agent-works --add-label needs-person || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.pick.outputs.did == 'yes'
+        with: { name: agent-usage, path: "${{ runner.temp }}/usage.json", if-no-files-found: ignore, retention-days: 7 }
+
+  back:
+    name: tell the board
+    needs: [board, develop]
+    if: always() && needs.board.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: droplets
+    permissions: { contents: read, issues: read, actions: read }
+    env:
+      DROPLET_USER: ${{ secrets.DROPLET_USER || 'root' }}
+      SSH_KEY: /home/runner/.ssh/deploy_key
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ssh-key
+        with: { key: "${{ secrets.DROPLET_SSH_KEY }}" }
+      - name: Cards move, the used tokens go into our own ledger
+        run: |
+          set -euo pipefail
+          HOST=$(python3 -c "import ci_key; print(ci_key.HOST)")
+          python3 -m aidev.board state "$RUNNER_TEMP/cards.json"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name agent-usage --dir "$RUNNER_TEMP/u" 2>/dev/null || true
+          python3 - "$RUNNER_TEMP" <<'PY' > "$RUNNER_TEMP/report.json"
+          import json, os, sys
+          d = json.load(open(sys.argv[1] + "/cards.json"))
+          p = sys.argv[1] + "/u/usage.json"
+          d["usage"] = json.load(open(p)) if os.path.exists(p) else []
+          print(json.dumps(d))
+          PY
+          ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$DROPLET_USER@$HOST" "docker exec -i colt-web python3 -m app.devtasks report" < "$RUNNER_TEMP/report.json"

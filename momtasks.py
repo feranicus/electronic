@@ -239,7 +239,23 @@ def main():
     if a.install:
         print("  " + install_task())
         return 0
-    return run(dry_run=a.dry_run, install=False if (a.no_install or a.dry_run) else None)
+    rc = run(dry_run=a.dry_run, install=False if (a.no_install or a.dry_run) else None)
+    if a.dry_run or os.environ.get("SHIP_BACKLOG", "1") == "0":
+        return rc
+    # The open points of the sprint board and the backlog go to the same place, project DEV (2 Jan 2027: nothing falls between the chairs).
+    try:
+        sys.path.insert(0, os.path.join(HERE, "deploy", "tasks"))
+        import backlog
+        rc = backlog.run() or rc
+    except Exception as e:
+        print("  BACKLOG -> TASKS: not done (%s: %s)" % (type(e).__name__, e))
+        rc = rc or 2
+    try:                                                       # what the AI developers have finished becomes a pull request in the owner's name
+        import shipflow
+        shipflow.open_agent_prs()
+    except Exception as e:
+        print("  AI DEVELOPERS: not looked (%s: %s)" % (type(e).__name__, e))
+    return rc
 
 
 if __name__ == "__main__":

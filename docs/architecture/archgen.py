@@ -481,7 +481,13 @@ def render_svg(f):
             "tasks-kaneo 2.53.0 + tasks-postgres; sign-in through taskgate (herkos.net code)",
             "tasks-sync every 5 min, tasks-backup 03:37 UTC; Admin -> Kaneo tab",
             "momtasks.py (operator's PC, hourly Windows task via pctask.py): MOM deck action items -> app/mom_tasks.py "
-            "in colt-web -> Kaneo project %s, each once (no model)" % f["mom_project"]], C["biz"])
+            "in colt-web -> Kaneo project %s, each once (no model)" % f["mom_project"],
+            "files on a card: own bucket in crm-garage (S3), up to 50 MB",
+            "deploy/tasks/backlog.py: every open point of SPRINTS.md and BACKLOG.md -> app/devtasks.py -> project DEV, kept in step"], C["biz"])
+        y = cv.box("aidev", xd, y, iw, "AI developers - aidev/ on GitHub Actions (agents.yml, every 3 hours)", [
+            "card in DEV with Who: AI -> issue -> LangGraph agent: plan, act, check, review, gate; it sees a red test and corrects itself",
+            "gpt-oss plans, DeepSeek writes, Kimi reads, Jev gives a probability; tests run in a container without network",
+            "aidev/policy.py decides what may leave; branch -> pull request in the owner's name -> a person merges. Stop: variable AGENTS=off"], C["biz"])
         jt = f["timers"].get("joplin-nightly") or ["n/a"]
         y = cv.box("joplin", xd, y, iw, "Joplin - private notes (deploy/joplin)", [
             "%s on 127.0.0.1:%s only; tailscale serve publishes it inside the operator's Tailscale network as %s, "

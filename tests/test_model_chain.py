@@ -69,6 +69,7 @@ HEAD_HOMES = [
     "patchwatch/patchwatch.py",
     "patchwatch/provision_patchwatch.py",
     "webapp/frontend/public/defense.js",
+    "aidev/brain.py",
 ]
 
 

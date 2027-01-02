@@ -1,6 +1,23 @@
 {
  "history": [
   {
+   "after": "24d187f",
+   "changed": [
+    "agent:tasks/"
+   ],
+   "date": "2027-01-02",
+   "gone": [],
+   "lines": [
+    "New: devtasks.py, agents.yml",
+    "Purpose changed: tasks/"
+   ],
+   "new": [
+    "app:devtasks.py",
+    "workflow:agents.yml"
+   ],
+   "notes": ""
+  },
+  {
    "after": "378e9c3",
    "changed": [
     "agent:pipeline/"
@@ -270,20 +287,6 @@
     "engine:radar.py"
    ],
    "notes": "2026-12-architecture-docs.md"
-  },
-  {
-   "after": "",
-   "changed": [],
-   "date": "2026-12-30",
-   "gone": [],
-   "lines": [
-    "A deep pass now follows the first result: web search, proof by code, a judge, a long scan, and version 2 beside version 1.",
-    "Jev reads findings and doubtful company facts. It writes no text and only votes, the code decides.",
-    "Ownership has three answers: confirmed, owner to confirm, not theirs. A company they bought is asked, never added by itself.",
-    "The audit and a claim check by code run before any deck is drawn, so all decks come from one list."
-   ],
-   "new": [],
-   "notes": "2026-12-proximity-asks-names-prove.md"
   }
  ],
  "parts": {
@@ -449,11 +452,11 @@
   },
   "agent:tasks/": {
    "by": "deepseek-v4.1-flash-1214",
-   "digest": "0c0ff1087333",
+   "digest": "5d3e93dd7bc1",
    "kind": "agent",
    "path": "deploy/tasks/",
    "since": "2026-12-17",
-   "text": "Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster and activity with colt-web."
+   "text": "Runs on the droplet to install Kaneo, back up its database, prove the restore, and sync roster data."
   },
   "app:abuse_report.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -630,6 +633,14 @@
    "path": "webapp/backend/app/deep/",
    "since": "2026-12-30",
    "text": "Takes a second, long look at a company after the first result is on the page, with research, graph and runner."
+  },
+  "app:devtasks.py": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "5dee38d3b63e",
+   "kind": "app",
+   "path": "webapp/backend/app/devtasks.py",
+   "since": "2027-01-02",
+   "text": "Seeds the board from backlog files, exports next AI tasks as JSON, and reports results back to move cards and log tokens."
   },
   "app:dnsq.py": {
    "by": "deepseek-v4.1-flash-1214",
@@ -1782,6 +1793,14 @@
    "path": "webapp/frontend/src/pages/WhiteLabel.jsx",
    "since": "2026-08-20",
    "text": "Page of the web application that calls the server brandJob, deleteBrand, getBrand, and setBrand."
+  },
+  "workflow:agents.yml": {
+   "by": "deepseek-v4.1-flash-1214",
+   "digest": "094b5c813550",
+   "kind": "workflow",
+   "path": ".github/workflows/agents.yml",
+   "since": "2027-01-02",
+   "text": "Runs every three hours or by hand: reads the board, develops one task, and has a person read the result."
   },
   "workflow:ci.yml": {
    "by": "deepseek-v4.1-flash-1214",

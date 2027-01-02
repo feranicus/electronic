@@ -320,6 +320,7 @@ def _rules(monkeypatch, people=1, protection=None, envs=(), secrets=("DROPLET_SS
     monkeypatch.setattr(shipflow, "_json", lambda a: ans[a[1].split("?")[0].rsplit("/", 1)[-1]])
     monkeypatch.setattr(shipflow, "_write", lambda p, m, body=None: (wrote.append((p, body)), (True, ""))[1])
     monkeypatch.setattr(ci_key, "secret_names", lambda env=None, **k: set(secrets))
+    monkeypatch.setattr(shipflow, "agent_keys", lambda c: [])            # has its own test (test_ai_developers.py); here it would read the real .env of the PC
     monkeypatch.setattr(ci_key, "check", lambda k: False)
     return shipflow.governance(), wrote
 
@@ -332,13 +333,13 @@ def _env(name, reviewer=None):
 def test_the_rules_are_applied_once_and_then_left_alone(monkeypatch):
     changed, wrote = _rules(monkeypatch)
     body = {p.rsplit("/", 1)[-1]: b for p, b in wrote}
-    assert set(body) == {"protection", "production", "droplets"} and len(changed) == 3
+    assert set(body) == {"protection", "production", "droplets", "agents"} and len(changed) == 4
     assert body["production"]["reviewers"] == [{"type": "User", "id": 9}] and body["droplets"]["reviewers"] is None
     assert body["droplets"]["deployment_branch_policy"]["protected_branches"] is True, "a developer's branch cannot use the key"
     p = body["protection"]
     now = dict(p, required_status_checks={"strict": False, "contexts": ["quality-and-secrets"]},
                **{k: {"enabled": p[k]} for k in ("enforce_admins", "allow_force_pushes", "allow_deletions", "required_conversation_resolution")})
-    assert _rules(monkeypatch, protection=now, envs=[_env("production", 9), _env("droplets")]) == ([], [])
+    assert _rules(monkeypatch, protection=now, envs=[_env("production", 9), _env("droplets"), _env("agents")]) == ([], [])
 
 
 def test_an_existing_reviewer_is_kept(monkeypatch):
