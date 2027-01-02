@@ -115,6 +115,12 @@ def match(m):
     return got
 
 
+def of_news(headline):
+    """The product of our table that a headline names, or None. Long names first, so that "VMware vCenter" is not "VMware"."""
+    t = " %s " % str(headline).lower()
+    return next((p for p in sorted(TABLE, key=lambda p: -len(p.name)) if re.search(r"(?<![a-z0-9])" + re.escape(p.name.lower()) + r"(?![a-z0-9])", t)), None)
+
+
 def of_flaw(vendor, product):
     """The product of our table that a row of CISA's or ENISA's list speaks of, or None."""
     return next((p for p in TABLE if p.concerns(vendor, product)), None)

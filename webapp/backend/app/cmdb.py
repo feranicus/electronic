@@ -23,6 +23,11 @@ from .settings import DATA_DIR
 
 DAY_S, OLD_S = 86400, 2 * 86400
 STEPS = ("read", "join", "compare", "explain", "publish")
+# The process in words, for the architecture picture and the white paper (archflow.flows). One entry for each step above.
+FLOW = {"title": "THE LIST OF EVERYTHING WE RUN (CMDB) IN DETAIL", "about": "once a day and after each release, by itself", "before": [["SENSORS", ["each release writes what stands in the code, the server writes every hour what runs"], "no AI", "code"]],
+        "who": {"read": [["both halves; a silent sensor is named and never reads as \"everything is gone\""], "no AI", "code"], "join": [["what hangs on what: site, container, image, key, database, backup"], "no AI", "code"],
+                "compare": [["new, gone, changed, and what runs but stands in no code"], "no AI", "code"], "explain": [["one sentence for a part without a description"], "DeepSeek writes", "code: only known parts"], "publish": [["page for administrators and a CycloneDX file"], "no AI", "code"]},
+        "after": [["CLOSE THE GAP", ["a new unknown thing goes out by email and Telegram"], "no AI", "a person"]]}
 DATABASE = re.compile(r"(?i)(postgres|mysql|mariadb|redis|mongo|garage)")
 # Who looks after it. One home. A project that is not here is a gap, not a guess.
 OWNER = {"colt-stack": "Herkos", "videodead": "Shared proxy and logs", "crm": "CRM", "crm-warpdrive": "CRM", "tasks": "Tasks", "kaneo": "Tasks", "jobhuntwow": "jobhw.org", "jhw": "jobhw.org", "jobhuntwow-app": "jobhw.org", "s4biz": "s4biz.io", "joplin": "Notes", "caddyguard": "Shared proxy and logs"}

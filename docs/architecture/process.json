@@ -41,6 +41,7 @@
   "hermes-skills/shodan-assessment/scripts/run_log.py": "none",
   "hermes-skills/shodan-assessment/scripts/scope_deny.py": "none",
   "hermes-skills/shodan-assessment/scripts/threats.py": "assessment: 3 WHOSE IS IT?",
+  "hermes-skills/shodan-assessment/scripts/trades.py": "assessment: 3 WHOSE IS IT?",
   "webapp/backend/app/abuse_report.py": "none",
   "webapp/backend/app/alert_ways.py": "assessment: 5 WRITE",
   "webapp/backend/app/asset_trace.py": "none",
@@ -57,18 +58,17 @@
   "webapp/backend/app/dnsq.py": "none",
   "webapp/backend/app/extras.py": "customer: 9 RUN + GROW",
   "webapp/backend/app/fleet.py": "none",
+  "webapp/backend/app/footprint.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/geoip.py": "none",
   "webapp/backend/app/gmail_read.py": "none",
-  "webapp/backend/app/inside.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/ip_reputation.py": "none",
   "webapp/backend/app/iso27001.py": "assessment: 6 CHECK",
   "webapp/backend/app/joblog.py": "none",
   "webapp/backend/app/llm_guard.py": "none",
   "webapp/backend/app/mail_lists.py": "none",
-  "webapp/backend/app/mailrep.py": "none",
   "webapp/backend/app/main.py": "none",
+  "webapp/backend/app/outside.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/perseus_client.py": "none",
-  "webapp/backend/app/redalerts.py": "assessment: 2 DISCOVER",
   "webapp/backend/app/release_notes.py": "none",
   "webapp/backend/app/security_headers.py": "none",
   "webapp/backend/app/settings.py": "none",
@@ -103,16 +103,16 @@
     "We match the company name to its networks, find names it still uses, and check public breach, ransomware and fake site lists.",
     "We also check whether a machine attacked the company, using outside traces, the company's own logs, public sensors, and bait."
    ],
-   "mark": "8a1ac3818518"
+   "mark": "d9bc1fea90b9"
   },
   "assessment: 3 WHOSE IS IT?": {
    "by": "deepseek-v4.1-flash-1214",
    "hand": "2614d5c2512c",
    "lines": [
-    "Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.",
-    "Nearness still asks; a name still proves. Each score shows the signals behind it."
+    "Each asset now gets an ownership confidence grade: confirmed, owner to confirm, or not theirs.",
+    "Nearness still asks and a name still proves; each score shows the signals behind it."
    ],
-   "mark": "1be9b25fc8dd"
+   "mark": "f3dee270a760"
   },
   "assessment: 4 HOW BAD?": {
    "by": "person",
@@ -162,14 +162,10 @@
    "mark": "c5c3da3b6249"
   },
   "customer: 0 WATCH THE WORLD": {
-   "by": "deepseek-v4.1-flash-1214",
-   "hand": "4ba920391a86",
-   "lines": [
-    "We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.",
-    "A red alert comes at once by Telegram and email with a report; one sign alone comes once a day.",
-    "We also check customer and supplier names against daily leak lists, and a person confirms each hit before any action."
-   ],
-   "mark": "cf7a6e477bff"
+   "by": "person",
+   "hand": "6f53142764a3",
+   "lines": [],
+   "mark": "d22007175303"
   },
   "customer: 1 FIND PARTNERS": {
    "by": "person",
@@ -203,9 +199,9 @@
   },
   "customer: 6 ASSESS WITH HERKOS": {
    "by": "person",
-   "hand": "07d661d9ca06",
+   "hand": "754a532f6f73",
    "lines": [],
-   "mark": "1b57113c11b9"
+   "mark": "9936695f0bef"
   },
   "customer: 7 PROVE IT": {
    "by": "deepseek-v4.1-flash-1214",

@@ -9,7 +9,9 @@ const list = v => (Array.isArray(v) ? v.filter(Boolean) : []);
 const cust = d.customer || "Target", where = B.country(d.country) || "", m = d.money || {}, y = d.year || {}, sc = list(d.scenarios), real = list(d.real), others = list(d.others), pr = d.priced || {}, worst = d.worst || {};
 const SYM = (d.currency && d.currency.symbol) || "$";
 const ans = d.answers || {}, ins = d.insured, duty = list(d.duties);
-const TOTAL = 10 + (real.length ? 1 : 0) + (others.length ? 1 : 0);
+const nums = list(d.numbers), mine = d.mine || {}, self = d.self || null, day = list(d.day), looked = list(d.looked), docs = list(d.docs);
+const hereRows = list(mine.findings).map(f => [f, 0]).concat(list(mine.ask).map(f => [f, 1]));
+const TOTAL = 10 + (real.length ? 1 : 0) + (others.length ? 1 : 0) + (self ? 1 : 0) + (day.length ? 1 : 0);
 const D = B.deck(cust + " C-BIQ", "INTERNAL \u00b7 CONFIDENTIAL \u00b7 A MODEL WITH OPEN ASSUMPTIONS, NOT A MEASUREMENT", TOTAL);
 const { C, F, box, text, slide, table, note } = D;
 const run = (t, o) => ({ text: t, options: o || {} });
@@ -43,6 +45,20 @@ D.title("WHAT WOULD", "IT COST YOU?", "C-BIQ", cust + (where ? " \u00b7 " + wher
 // 3 what we know
 (() => {
   const s = slide("WHAT WE KNOW ABOUT YOU", "The numbers behind this report");
+  const ok = x => list(x).length;
+  if (nums.length) {
+    const sy = c => ({ USD: "$", EUR: "\u20ac", GBP: "\u00a3" }[c] || (c ? c + " " : ""));
+    const cell = (r, strong) => (r ? { text: [run(B.I18N.money(r.value, sy(r.currency)), { bold: !!strong, color: strong ? C.tealDark : C.ink, breakLine: true }), run([r.end, r.src].filter(Boolean).join(" \u00b7 "), { fontSize: 6.8, color: C.inkMuted })], align: "right" } : { text: "\u2014", color: C.inkMuted, align: "right" });
+    table(s, 0.98, [1.7, 2.5, 2.5, 2.5], ["NUMBER", where || "THE COMPANY", "NEWER THAN THE YEARLY REPORT", "THE WHOLE GROUP"], nums.slice(0, 7).map(r => [{ text: r.label, bold: true }, cell(r.year, true), cell(r.fresh), cell(r.group)]), { rowH: 0.4, size: 10 });
+    const u = [];
+    if (d.incomeHow === "estimated from the total assets") u.push(run("Income of a year, as we used it: "), run(B.I18N.money(d.incomeUsed, SYM), { bold: true }), run(". Estimated as 10 percent of the total assets. "));
+    const pdf = docs.filter(x => x.numbers);
+    if (pdf.length) u.push(run("Reports that we opened and read: "), run(pdf.map(x => x.url.split("/")[2] + " (" + x.pages + " " + B.I18N.T("pages") + ")").join(", ") + ". "));
+    if (d.currency && d.currency.perUsd && d.currency.code !== "USD") u.push(run("1 dollar = "), run(B.I18N.nfmt(d.currency.perUsd, 2) + " " + d.currency.code, { bold: true }), run(", average of the year "), run(String(d.currency.rateYear) + " (World Bank)."));
+    if (u.length) text(s, u, 0.4, 4.36, 9.2, 0.34, { fontSize: 8.8, color: C.inkMuted });
+    note(s, 4.78, d.known ? "Every number stands word for word in its source. We count only with the company in this country." : "The company in this country publishes no income and no total assets. The group does, but its size is not yours, so we name no money.");
+    return;
+  }
   const L = [["total_assets", "Total assets"], ["own_funds", "Own funds"], ["income", "Income of a year"], ["profit", "Profit"], ["cash", "Cash at hand"], ["deposits", "Money of customers"]];
   const rows = L.map(([k, n]) => [{ text: n, bold: true }, m[k] ? { text: B.I18N.money(m[k], SYM), bold: true, color: C.tealDark, align: "right" } : { text: "not found", color: C.inkMuted, align: "right" }]);
   rows.push([{ text: "Customers", bold: true }, m.customers ? { text: B.I18N.nfmt(m.customers), bold: true, color: C.tealDark, align: "right" } : { text: "not found", color: C.inkMuted, align: "right" }]);
@@ -53,8 +69,37 @@ D.title("WHAT WOULD", "IT COST YOU?", "C-BIQ", cust + (where ? " \u00b7 " + wher
   text(s, [run(String(f.length), { bold: true, color: C.crit }), run(" serious findings, confirmed", { breakLine: true })].concat(f.slice(0, 3).reduce((o, x) => o.concat([run((x.id || "") + "  ", { bold: true }), run(B.cut(B.I18N.T(x.title), 54), { breakLine: true })]), [])), 5.2, 1.85, 4.4, 1.0, { fontSize: 9.5 });
   text(s, [run(String(q.length), { bold: true, color: C.high }), run(" serious ones whose owner you must confirm", { breakLine: true })].concat(q.slice(0, 4).reduce((o, x) => o.concat([run((x.id || "") + "  ", { bold: true }), run(B.cut(B.I18N.T(x.title), 54), { breakLine: true })]), [])), 5.2, 2.9, 4.4, 1.2, { fontSize: 9.5 });
   if (d.incomeHow === "estimated from the total assets") text(s, [run("Income of a year, as we used it: "), run(B.I18N.money(d.incomeUsed, SYM), { bold: true }), run(". Estimated as 10 percent of the total assets.")], 0.4, 4.2, 9.2, 0.26, { fontSize: 9.5 });
+  const pg = looked.reduce((a, x) => a + Number(x.pages || 0), 0);
+  if (!m.source && ok(looked)) text(s, [run("Where we looked: ", { bold: true }), run(String(pg), { bold: true }), run(" public pages about the yearly report, the newest quarter and the group. None holds a number with proof.")], 0.4, 4.2, 9.2, 0.26, { fontSize: 9.5 });
   if (m.source) text(s, [run("Source: ", { bold: true }), run([m.source, m.name, m.asof].filter(Boolean).join(" \u00b7 "))], 0.4, 4.5, 9.2, 0.2, { fontSize: 8.6, color: C.inkMuted });
   note(s, 4.78, "An open question counts half as much as a confirmed finding. A yes or a no from you changes the numbers.");
+})();
+
+// 3b this country: what we found here
+if (self) (() => {
+  const s = slide("YOUR COUNTRY", "What stands open here, and what it can lead to");
+  const nm = { theft: "Money is stolen", stop: "The business stands still", supplier: "A supplier fails", data: "Customer data is stolen" };
+  const cards = [[String(self.all), "confirmed findings", C.tealDark], [String(self.ask), "open questions: is it yours?", C.high], [String(mine.services || 0), "services behind these questions", C.low]];
+  cards.forEach((c, i) => { const x = 0.4 + i * 3.1; box(s, x, 0.98, 3.0, 0.5, c[2]); text(s, [run(c[0] + "  ", { bold: true, fontSize: 16, fontFace: F.FH }), run(c[1], { fontSize: 9.5 })], x + 0.12, 0.98, 2.8, 0.5, { color: i === 1 ? C.black : C.white, valign: "middle" }); });
+  if (hereRows.length) table(s, 1.62, [0.9, 0.5, 3.7, 2.3, 1.8], ["LEVEL", "ID", "FINDING", "SERVER", "CAN LEAD TO"], hereRows.slice(0, 9).map(([f, q]) => { const [bg, fg] = D.SEV[f.sev] || D.SEV.LOW; return [{ text: f.sev, fill: bg, color: fg, bold: true, align: "center", size: 7.6 }, { text: f.id, bold: true }, { text: (q ? [run("Is it yours? ", { color: C.crit, bold: true })] : []).concat([run(B.cut(B.I18N.T(f.title), q ? 52 : 66))]) },
+    { text: list(f.hosts).slice(0, 2).map(h => B.cut(h, 34)).join("\n") + (list(f.hosts).length > 2 ? "  +" + (list(f.hosts).length - 2) : ""), mono: true, size: 7.2 }, { text: list((mine.feeds || {})[f.id]).map(k => B.I18N.T(nm[k])).join(", "), size: 7.6 }]; }), { rowH: 0.3, size: 8.4 });
+  else text(s, "Nothing of this company is visible in this country. Its servers stand in other countries, or behind a supplier.", 0.4, 1.8, 9.2, 0.5, { fontSize: 12 });
+  note(s, 4.86, "An open question counts half as much as a confirmed finding. A yes or a no from you changes the numbers.", 0.36);
+})();
+
+// 3c one day
+if (day.length) (() => {
+  const s = slide("ONE DAY OF YOUR COMPANY", "What stands still when the systems stand still");
+  day.slice(0, 6).forEach((r, i) => {
+    const x = 0.4 + (i % 3) * 3.1, yy = 1.0 + Math.floor(i / 3) * 1.12;
+    box(s, x, yy, 3.0, 1.0, i ? C.light : C.tealDark);
+    text(s, r.money ? B.I18N.money(r.value, SYM) : B.I18N.nfmt(Math.round(r.value)), x, yy + 0.08, 3.0, 0.5, { fontSize: 20, fontFace: F.FH, bold: true, color: i ? C.tealDark : C.white, align: "center", valign: "middle" });
+    text(s, [run(r.label)].concat(r.day ? [run(" \u00f7 365")] : []).concat(r.src ? [run("  " + r.src, { fontSize: 7, color: C.inkMuted })] : []), x + 0.1, yy + 0.6, 2.8, 0.34, { fontSize: 9, align: "center", color: i ? C.ink : C.white });
+  });
+  const stop = sc.find(x => x.id === "stop") || { cost: [0, 0, 0] }, dd = list(d.stopDays), yb = day.length > 3 ? 3.3 : 2.25;
+  text(s, "HOW IT GOES IN YOUR TRADE", 0.4, yb, 9, 0.22, { fontSize: 9, bold: true, color: C.teal, charSpacing: 2 });
+  table(s, yb + 0.26, [2.4, 4.4, 2.4], ["CASE", "WHAT IT MEANS FOR YOU", "LIKELY COST"], sc.slice(0, 4).map(x => [{ text: x.name, bold: true }, x.tell, { text: amt(x.cost[1]) + (unit ? " " + B.I18N.T(unit) : ""), bold: true, color: C.crit, align: "right" }]), { rowH: 0.26, size: 8.8 });
+  if (dd.length) text(s, [run("Standstill in this trade, our assumption: "), run(dd[0] + " / " + dd[1] + " / " + dd[2], { bold: true }), run(" days (short, likely, long).")], 0.4, 4.93, 9.2, 0.22, { fontSize: 9, color: C.inkMuted });
 })();
 
 // 4 three cases
@@ -103,8 +148,9 @@ if (real.length) (() => {
 
 // 8 others
 if (others.length) (() => {
-  const s = slide("THE OTHER COUNTRIES", "Seen, but not priced here");
-  table(s, 1.0, [3.4, 2.0, 1.9, 1.9], ["COUNTRY", "SERIOUS FINDINGS", "ALL FINDINGS", "QUESTIONS"], others.slice(0, 11).map(o => [{ text: B.country(o.cc), bold: true }, { text: o.serious ? String(o.serious) : "", align: "center", bold: true, color: C.crit }, { text: o.all ? String(o.all) : "", align: "center" }, { text: o.ask ? String(o.ask) : "", align: "center" }]), { rowH: 0.31, size: 10 });
+  const s = slide("ALL COUNTRIES", "Your country first, then the others of the group");
+  const first = self ? [[{ text: [run(B.country(self.cc), { bold: true }), run("  "), run("this report", { color: C.tealDark, bold: true, fontSize: 8.4 })], fill: C.evTint || "E8E6FB" }].concat([[self.serious, C.crit], [self.all, C.ink], [self.ask, C.ink]].map(v => ({ text: String(v[0]), align: "center", bold: true, color: v[1], fill: "E8E6FB" })))] : [];
+  table(s, 1.0, [3.4, 2.0, 1.9, 1.9], ["COUNTRY", "SERIOUS FINDINGS", "ALL FINDINGS", "QUESTIONS"], first.concat(others.slice(0, self ? 10 : 11).map(o => [{ text: B.country(o.cc), bold: true }, { text: o.serious ? String(o.serious) : "", align: "center", bold: true, color: C.crit }, { text: o.all ? String(o.all) : "", align: "center" }, { text: o.ask ? String(o.ask) : "", align: "center" }])), { rowH: 0.31, size: 10 });
   note(s, 4.78, "Each company of the group has its own income and its own risk. Start a run with its country to get its price.");
 })();
 
@@ -129,7 +175,7 @@ if (others.length) (() => {
 (() => {
   const s = slide("HOW WE COUNT", "Every assumption, open");
   const rows = [["Chance", "10 percent a year for stolen money and for a supplier, 8 percent for the two others. Open doors raise it, at most to twice as much."], ["Stolen money, bank", "370,000 to 10 million dollars, likely 1 million. From public cases of banks. Never more than a fifth of the cash at hand."], ["Stolen money, others", "0.05 to 3 percent of a year's income, likely 0.3 percent."],
-    ["Standstill", "1 to 14 days, likely 4, with 60 percent of the income lost, plus repair of 0.3 to 3 percent of a year's income. A pay day costs three times as much."],
+    ["Standstill", [run(list(d.stopDays).length ? d.stopDays[0] + " / " + d.stopDays[1] + " / " + d.stopDays[2] + " " : "1 / 4 / 14 "), run("days in this trade (short, likely, long), with 60 percent of the income lost, plus repair of 0.3 to 3 percent of a year's income. A pay day costs three times as much.")]],
     ["Supplier fails", "0.3 to 3 days, likely 1, with 40 percent of the income lost."], ["Stolen data", "0.3 to 6 percent of a year's income, likely 1.5 percent."], ["Standards", "Open FAIR (how often, how much) and NIST IR 8286. The amounts between low and high follow a PERT curve."]];
   table(s, 1.0, [2.0, 7.2], ["POINT", "WHAT WE ASSUME"], rows.map(r => [{ text: r[0], bold: true }, r[1]]), { rowH: 0.44, size: 9.4 });
   if (Object.keys(ans).length) note(s, 4.72, "Where you gave an answer, it stands in the place of our assumption.");

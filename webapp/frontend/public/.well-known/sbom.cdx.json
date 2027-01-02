@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:f31d449e-8e1b-e4de-49ce-aa1de08a4ca2",
+  "serialNumber": "urn:uuid:38bc5c60-703b-67b1-5005-df2cf241d766",
   "version": 1,
   "metadata": {
-    "timestamp": "2027-01-01T16:13:27Z",
+    "timestamp": "2027-01-02T10:03:49Z",
     "tools": [
       {
         "vendor": "Cybergod LLC",
@@ -15,7 +15,7 @@
     "component": {
       "type": "application",
       "name": "cybergod.ai",
-      "version": "d65d96c6072c",
+      "version": "7e33471ffe11",
       "supplier": {
         "name": "Cybergod LLC / S4Biz Group"
       }
@@ -31,7 +31,7 @@
       },
       {
         "name": "cybergod:components",
-        "value": "139"
+        "value": "140"
       }
     ]
   },
@@ -893,8 +893,8 @@
     {
       "type": "library",
       "name": "dnspython",
-      "version": "2.8.0",
-      "purl": "pkg:pypi/dnspython@2.8.0",
+      "version": "2.9.2",
+      "purl": "pkg:pypi/dnspython@2.9.2",
       "scope": "required"
     },
     {
@@ -965,6 +965,13 @@
       "name": "pydantic",
       "version": "2.14.4",
       "purl": "pkg:pypi/pydantic@2.14.4",
+      "scope": "required"
+    },
+    {
+      "type": "library",
+      "name": "pypdf",
+      "version": "7.4.2",
+      "purl": "pkg:pypi/pypdf@7.4.2",
       "scope": "required"
     },
     {

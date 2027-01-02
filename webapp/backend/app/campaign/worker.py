@@ -98,6 +98,8 @@ def radar_now():
         door.engine()
         import radar
         _safe("the CVE radar", radar.refresh)
+        from .. import redalerts
+        _safe("flaws in the news", lambda: radar.news_update(redalerts.cves()))
     _radar["t"] = threading.Thread(target=go, name="radar", daemon=True)
     _radar["t"].start()
 

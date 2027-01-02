@@ -197,8 +197,8 @@ def canon_stage(stage, track=None):
 
 def _log(**k):
     try:
-        from .telemetry import log_event
-        log_event(**k)
+        from .telemetry import emit                   # until 2 Jan 2027 this asked for a name that does not exist, so no event of the board reached the log
+        emit(**k)
     except Exception:
         # PRINT ONCE RATHER THAN SWALLOW (class 38). An observability write that fails silently is
         # a blind spot you only discover when you need the line that was never written.

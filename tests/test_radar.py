@@ -417,3 +417,38 @@ def test_ship_proves_the_new_engine_files_and_the_worker_keeps_the_list(C, monke
     monkeypatch.setattr(C.worker, "_next", {})
     C.worker.tick(time.time())
     assert got == [1]
+
+
+def test_a_flaw_in_the_news_is_never_hidden(R):
+    """CVE-2026-149566, 2 Jan 2027: on CISA's list since 30 Dec and in the press, and the page did not show it, because two flaws of vCenter stood there already."""
+    k = dict(KEV)
+    for c, d in (("CVE-2026-123890", "2026-12-01"), ("CVE-2026-149566", "2026-12-30")):
+        k[c] = row(c, "Broadcom", "VMware vCenter Server", d, "https://support.broadcom.com/x")
+    rows = radar.rank(k, {}, {"CVE-2026-123890": 0.9, "CVE-2026-123903": 0.9}, [], {}, DAY)
+    shown = {r["cve"] for r in rows}
+    assert "CVE-2026-149566" not in shown and [r["also"] for r in rows if r["key"] == "vcenter" and r["also"]] == [["CVE-2026-149566"]]
+    it = lambda t, u, n=1: {"title": t, "url": "https://p.example/1", "source": "P", "day": "2026-12-31", "n": n, "used": u}                                                        # noqa: E731
+    news = radar.news_rows({"CVE-2026-149566": it("Third VMware vCenter Flaw Flagged as Exploited", True), "CVE-2026-777777": it("New hole in SonicWall is exploited", True), "CVE-2026-888888": it("A talk about a flaw", False), "bad": it("x", True)}, k, {}, {}, [], {}, DAY, shown=shown)
+    assert [(r["cve"], r["list"], r["claimed"], r["top"]) for r in news] == [("CVE-2026-149566", "CISA", True, False), ("CVE-2026-777777", "", True, False), ("CVE-2026-888888", "", False, False)]
+    assert news[0]["score"] > 0 and news[1]["score"] == 0 and news[1]["name"] == "SonicWall" and "used by attackers" not in str(news[1]["why"]), "talked about is not used"
+
+
+def test_the_news_is_stored_kept_by_a_refresh_and_can_start_a_campaign(R, monkeypatch):
+    asked = []
+
+    def get(url, timeout=30):
+        asked.append(url)
+        if url.startswith(radar.EPSS_ONE):
+            return json.dumps({"data": [{"cve": "CVE-2026-777777", "epss": "0.42"}]}).encode()
+        return json.dumps(nvd(url.split("=")[-1])).encode() if url.startswith(radar.NVD) else world()(url)
+    monkeypatch.setattr(radar, "top", lambda: [])
+    items = {"CVE-2026-145717": {"title": "BIG-IP hole exploited", "url": "https://p.example/1", "source": "P", "day": "2027-01-11", "n": 2, "used": True}, "CVE-2026-777777": {"title": "New hole", "url": "https://p.example/2", "source": "P", "day": "2027-01-11", "n": 1, "used": False}}
+    rows = radar.news_update(items, get=get, now=NOW, sleep=lambda s: None)
+    assert [r["cve"] for r in rows] == ["CVE-2026-145717", "CVE-2026-777777"] and rows[1]["epss"] == 0.42 and rows[0]["top"]
+    n = len(asked)
+    radar.news_update(items, get=get, now=NOW, sleep=lambda s: None)
+    assert not [u for u in asked[n:] if u.startswith((radar.NVD, radar.EPSS_ONE))], "nothing is asked twice"
+    d = radar.load(); d["news"][0]["top"] = False; radar._save(d)
+    assert radar.find("CVE-2026-145717") and not radar.find("CVE-2026-777777"), "a campaign needs an official list"
+    radar.refresh(get=world(), now=NOW + 86400, sleep=lambda s: None)
+    assert len(radar.load()["news"]) == 2

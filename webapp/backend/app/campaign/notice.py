@@ -40,9 +40,11 @@ def engine():
 def problems():
     """The rows of the radar for the page. `findable` = Shodan can be asked for it."""
     radar, products = engine()
-    keep = ("cve", "key", "name", "group", "since", "score", "why", "ransomware", "epss", "eu", "bsi", "link", "text", "cvss", "old")
+    keep = ("cve", "key", "name", "group", "since", "score", "why", "ransomware", "epss", "eu", "bsi", "link", "text", "cvss", "old", "also")
     d = radar.load()
-    return {"date": d.get("date") or "", "sources": d.get("sources") or {}, "watch": d.get("watch") or [],
+    more = keep + ("list", "claimed", "day", "title", "url", "source", "papers", "top")
+    news = [dict({k: r.get(k) for k in more}, findable=bool(r.get("list") and r["key"] and products.BY_KEY[r["key"]].find)) for r in d.get("news") or []]
+    return {"news": news, "date": d.get("date") or "", "sources": d.get("sources") or {}, "watch": d.get("watch") or [],
             "rows": [dict({k: r.get(k) for k in keep}, findable=bool(r["key"] and products.BY_KEY[r["key"]].find)) for r in d.get("rows") or []]}
 
 

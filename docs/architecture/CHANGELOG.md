@@ -2,6 +2,158 @@
 
 One entry per version of `HERKOS_ARCHITECTURE.md` and its diagrams, newest first. Written by `archgen.py` from the two copies, so it lists only what was measured. Every version is kept in `versions/`.
 
+## v030 - 2027-01-02 13:57 UTC (git `378e9c3`)
+
+Files: [`versions/v030_2027-01-02/`](versions/v030_2027-01-02/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The pipeline now has a fits.py check that verifies the release files fit together. This check runs in one second on the PC before the push. It needs no server and no package.
+
+Compared with v029_2027-01-02.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| Test files | 155 | 156 |
+
+**White paper**
+
+- **19.1 What changed, release by release**: 4 lines added, 3 removed
+  - added: **2027-01-02** (after `378e9c3`)
+  - added: - The pipeline now has a fits.py check that verifies the release files fit together.
+  - added: - This check runs in one second on the PC before the push.
+  - added: - It needs no server and no package.
+  - removed: **2026-12-29**
+  - removed: - The Sales campaign finds partner companies, proves their people and writes from our own mailboxes after a person said yes.
+  - removed: - Files of the job agent of jobhw.org are used here unchanged, each with a passport of its origin.
+- **19.2 Every part**: 1 lines added, 1 removed
+  - added: | `pipeline/` **new 2026-12-24** | fits.py checks whether the files of this release fit together, one second, no server, no package needed, on the PC before the push. |
+  - removed: | `pipeline/` **new 2026-12-24** | Compares every release with keep.json and stops the release when something is missing without Jev's yes. |
+
+**Diagrams**
+
+- **architecture diagram**: 11 text lines changed
+
+## v029 - 2027-01-02 10:54 UTC (git `ea70353`)
+
+Files: [`versions/v029_2027-01-02/`](versions/v029_2027-01-02/HERKOS_ARCHITECTURE.md)
+
+**Summary:** The architecture now has a new alert_mind module that picks the incident kind, victims and each reader's own steps. A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls. A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers. A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length. The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources. The web application now uses pypdf 7.4.2 and dnspython 2.9.2.
+
+Compared with v028_2027-01-02.
+
+**Facts** (measured from the code)
+
+| Fact | Before | After |
+|---|---|---|
+| HTTP routes | 166 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, extras.py 8, redalerts.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) | 167 (main.py 48, campaign/api.py 25, leaks.py 11, crmgate.py 10, connect.py 9, pipeline.py 9, redalerts.py 9, extras.py 8, taskgate.py 8, dealreg.py 7, mailrep.py 7, campaign/public.py 6, inside.py 5, assure.py 3, joblog.py 2) |
+| Backend modules | 57, and the packages campaign, deep | 60, and the packages campaign, deep |
+| Engine modules | 68 (+22 self-tests) | 69 (+22 self-tests) |
+| Engine files hash-verified per deploy | 54 | 55 |
+| Test files | 154 | 155 |
+
+**White paper**
+
+- **1.2 The business process**: 87 lines added, 4 removed
+  - added: | **0 WATCH THE WORLD** | about 2,000 big companies of Europe and Angola, watched by itself: news, criminal groups, fake sites, devices under attack. red alert at once by Telegram and email with a report; one sign alo...
+  - added: | **6 ASSESS WITH HERKOS** | name or domain in, decks out: the row below. on the page or in Telegram; White Label puts the partner's name on it. also: mail reputation, and a look inside his own cloud account | writes ...
+  - added: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - added: | **3 WHOSE IS IT?** | Each asset now gets an ownership confidence grade: confirmed, owner to confirm, or not theirs.. Nearness still asks and a name still proves; each score shows the signals behind it. | no AI | cod...
+  - added: #### The jobs that run as a graph
+  - added: Each job below is a row of steps. LangGraph runs them and saves the state after each one, so a restart goes on where it stopped. The live log on the page shows the same steps. The words come from the program itself (`...
+  - added: ##### Red alerts in detail - from a headline to a post
+  - added: 13 security sources every hour, or a link that a colleague pastes. One report takes one to two minutes, every step stands in the live log. LangGraph runs the steps and saves the state after each. File: `redalerts.py`.
+  - added: | Step | What happens | AI | Who decides |
+  - added: |---|---|---|---|
+  - added: | **COLLECT** (outside the graph) | 13 security papers and authorities, every hour: title, link, day. Or a colleague presses a button in the news or pastes a link; flaws (CVE) go to the radar too | no AI | code |
+  - added: | **ONE INCIDENT** (outside the graph) | Headlines about the same company become one case; the news itself is the dictionary | no AI | code |
+  - removed: | **0 WATCH THE WORLD** | We watch about 2,000 big companies in Europe and Angola ourselves: news, criminal groups, fake sites, devices under attack.. A red alert comes at once by Telegram and email with a report; one...
+  - removed: | **6 ASSESS WITH HERKOS** | name or domain in, decks out: the row below. on the page or in Telegram; White Label puts the partner's name on it | writes the text | code: whose server it is and how bad | `run_assessmen...
+  - removed: | **2 DISCOVER** | We look up the company in public sources only: network registries, certificate records, and public lists of leaks and fake sites.. We match the company name to its networks, find names it still uses...
+  - removed: | **3 WHOSE IS IT?** | Each asset is now graded for ownership confidence: confirmed, owner to confirm, or not theirs.. Nearness still asks; a name still proves. Each score shows the signals behind it. | no AI | code; ...
+  - and 75 more lines (git diff shows all)
+- **19.1 What changed, release by release**: 7 lines added, 2 removed
+  - added: **2027-01-02** (after `ea70353`)
+  - added: - The architecture now has a new alert_mind module that picks the incident kind, victims and each reader's own steps.
+  - added: - A new footprint module puts the digital footprint parts on one page, with pure build and assessment begin and finish calls.
+  - added: - A new outside module asks five web search questions, reads up to three reports, and has Jev judge the numbers.
+  - added: - A new trades module is the single home for C-BIQ, GEOPOL and web questions, with figures, four case texts and standstill length.
+  - added: - The radar now shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources.
+  - added: - The web application now uses pypdf 7.4.2 and dnspython 2.9.2.
+  - removed: **2026-12-28**
+  - removed: - Document signing (Documenso) runs on the test platform and is awake only while somebody uses it.
+- **19.2 Every part**: 10 lines added, 5 removed
+  - added: **APPLICATION (webapp/backend/app): 62**
+  - added: | `alert_mind.py` **new 2027-01-02** | It decides the incident kind, the victims and each reader's own steps, using Jev, code and models, with reader influence written by people in alert_ways.READERS. |
+  - added: | `footprint.py` **new 2027-01-02** | It puts the digital footprint parts on one page with one word each, and build() is pure while begin() and finish() are the assessment calls. |
+  - added: | `outside.py` **new 2027-01-02** | It asks the web search five questions, reads up to three reports, has two models copy numbers, and Jev judges; faults cost numbers, never the report. |
+  - added: **ENGINE (shodan-assessment/scripts): 59**
+  - added: | `radar.py` **new 2026-12-30** | It shows the 30 flaws that matter and which our eyes can see, with news, two lists, arithmetic points and named sources. |
+  - added: | `trades.py` **new 2027-01-02** | It is the one home for C-BIQ, GEOPOL and web questions, giving each trade its own figures, words for the four cases and standstill length. |
+  - added: **LIBRARIES WE BUILD ON: 17**
+  - added: | `dnspython` **new 2027-01-01** | Python library dnspython, version 2.9.2, used by the web application. |
+  - added: | `pypdf` **new 2027-01-02** | Python library pypdf, version 7.4.2, used by the web application. |
+  - removed: **APPLICATION (webapp/backend/app): 59**
+  - removed: **ENGINE (shodan-assessment/scripts): 58**
+  - removed: | `radar.py` **new 2026-12-30** | It lists the 30 flaws that matter today and which of them our eyes can see from outside, using CISA KEV, ENISA EUVD, FIRST EPSS, NIST NVD, BSI CERT-Bund, CISA Vulnrichment and GitHub ...
+  - removed: **LIBRARIES WE BUILD ON: 16**
+  - removed: | `dnspython` **new 2027-01-01** | Python library dnspython version 2.8.0, used by the web application. |
+
+**Diagrams**
+
+- **architecture diagram**: new box 'COLLECT'; new box 'ONE INCIDENT'; new box 'RED OR NEWS'; new box '1 ASK THE WEB: WHAT HAPPENED, WHY,'; new box 'WHAT TO DO'; new box '2 KEEP ONLY WHAT STANDS IN A SOURCE'; new box '3 WHAT KIND OF INCIDENT IS IT?'; new box '4 ASK DEEPER: WHO IS HIT, WHAT IS ONLY'; new box 'CLAIMED, WHAT COMES NEXT'; new box '5 WRITE STEPS FOR EACH KIND OF READER'; new box '6 CAN THIS READER REALLY DO IT'; new box 'HIMSELF?'; new box '7 WRITE THE TEXT FOR LINKEDIN'; new box '8 IS ENOUGH PROVEN?'; new box '9 BUILD THE REPORT'; new box 'A PERSON DECIDES'; new box 'PUBLIC'; new box 'DAILY LETTER'; new box 'PERMISSION'; new box 'CHECK RUNS THERE'; new box '1 CHECK THE PERMISSION'; new box '2 READ THE SETTINGS'; new box '3 PUT THE SAME FINDINGS TOGETHER'; new box '4 COMPARE WITH THE LAST TIME'; new box '5 SAY IT IN PLAIN WORDS'; new box '6 WRITE THE REPORT'; new box 'REPAIR TOGETHER'; new box 'ASK'; new box '1 READ WHO SENDS THE MAIL'; new box '2 CHECK THE NAMES OF THE SERVERS'; new box '3 TEST THE LISTS BEFORE WE TRUST THEM'; new box '4 ASK THE LISTS'; new box '5 LOOK FOR PUBLIC REPORTS'; new box '6 JUDGE AND COMPARE WITH THE LAST TIME'; new box '7 WRITE THE REPORT AND THE LETTERS'; new box 'REPAIR'; new box 'WATCH'; new box '1 READ'; new box '2 MEASURE'; new box '3 COMPARE'; new box '4 DRAFT'; new box '5 PLAN'; new box '6 PUBLISH'; new box 'SIGN'; new box 'START'; new box '1 ASK THE WEB: YEARLY REPORT, NEWEST'; new box 'QUARTER, THE GROUP, FIGURES OF THE'; new box 'TRADE, ATTACKS'; new box '2 CHECK EACH NUMBER AGAINST ITS'; new box 'SENTENCE'; new box '3 OPEN THE REPORTS AND FIND THE PAGES'; new box 'WITH THE NUMBERS'; new box '4 TWO MODELS READ THE PAGES, NONE SEES'; new box 'THE OTHER'; new box '5 JEV JUDGES THE NUMBERS THAT ONLY ONE'; new box 'READER SAW'; new box '6 YEARLY EXCHANGE RATE'; new box '7 ONE TABLE: THE COMPANY, ITS NEWEST'; new box 'QUARTER, ITS GROUP'; new box 'USE'; new box 'SENSORS'; new box '1 READ'; new box '2 JOIN'; new box '3 COMPARE'; new box '4 EXPLAIN'; new box '5 PUBLISH'; new box 'CLOSE THE GAP'; 351 text lines changed
+
+## v028 - 2027-01-02 05:23 UTC (git `ea70353`)
+
+Files: [`versions/v028_2027-01-02/`](versions/v028_2027-01-02/HERKOS_ARCHITECTURE.md)
+
+Compared with v027_2027-01-01.
+
+**White paper**
+
+- **4.2 What the app does**: 5 lines added, 0 removed
+  - added: | Red alerts | `Alerts`, `redalerts.py`, `alert_ways.py`, `alerts_seed.json` | reads 13 security news sources every hour, makes one case out of many headlines and writes the report and the LinkedIn text for the big on...
+  - added: | Inside a cloud account (K10) | `Inside`, `inside.py`, `/api/inside/*` | the customer runs Prowler in his own cloud shell and gives us the result file; no key of his comes to us. Only failed checks are read, one find...
+  - added: | Mail reputation | `Mail`, `mailrep.py`, `mail_lists.py`, `dnsq.py`, `/api/mail/*` | reads the mail setup of a domain from public DNS (MX, SPF, DMARC, DKIM, MTA-STS) and asks the block lists about its servers and the...
+  - added: | Live log | `joblog.py`, `components/JobLog.jsx`, `/api/joblog/*` | one live log, progress bar and time left for every long job, in two small files per job, so a reload or a restart still sees it. The time left is th...
+  - added: | Assurance and CMDB | `assure.py`, `cmdb.py`, `/api/admin/assure`, `/api/admin/cmdb` | administrators only. `assure.py` puts the answers of `deploy/estate/practices.py` on the 93 controls of ISO 27001:2022 every day,...
+- **5.3 Classification and passive checks**: 4 lines added, 0 removed
+  - added: A port alone proves nothing, so `cloudfacts.service()` reads the stored answer of a service: AI programs, consoles, open storage
+  - added: lists and kinds of keys in pages (the kind only, never the key, and a key is never tried). `cloudfacts.signed()` reads which online
+  - added: services the company has linked in its DNS. RIPEstat and PeeringDB are asked first, as before; when RIPEstat is silent, `netfacts.py`
+  - added: answers from IPtoASN (our own copy of the table), RouteViews and CAIDA, and their names stand on the method slide.
+- **10.4 A private repository, and what may never leave**: new section
+- **11.1 Finding**: 3 lines added, 0 removed
+  - added: - **Our own practice** (`deploy/estate/practices.py`): questions from OpenSSF Scorecard, SLSA, S2C2F, NIST SSDF and the CIS Docker and
+  - added: GitHub benchmarks, measured in the files of any of our repositories (yes, no, or "not in the files"). zizmor runs on the workflows.
+  - added: `assure.py` maps the answers onto ISO 27001:2022 (section 4.2); `tests/test_assure.py` stops a step back.
+- **11.2 Repairing, without breaking**: 6 lines added, 1 removed
+  - added: `python ship.py --remediate` does the same without a release (`stagegate.os_only()`).
+  - added: **The next kernel line first.** On 1 Jan 2027 all CRITICAL and HIGH lines of the server SBOM stood on the Ubuntu 24.04 kernel package, every image
+  - added: had none. Kernel 7.0 comes to 24.04 as an ordinary package (hwe): the test platform takes it (`stagegate.OS_UPDATE`), production follows after two
+  - added: good days there (`patchwatch.new_kernel_line`), and the old kernel stays two days as the way back (`critfix.kernel_plan` in `deploy/critfix/agent.py`).
+  - added: Stop: `KERNEL_LINE=stay` in patchwatch.env, `/opt/stagegate/keep_kernel` on the test platform. Ubuntu 26.04 comes on new servers, not by an
+  - added: upgrade in place. A release no longer puts the
+  - removed: `python ship.py --remediate` does the same without a release (`stagegate.os_only()`). A release no longer puts the
+- **12. Data, backups and the past**: 4 lines added, 0 removed
+  - added: - **CMDB** (`deploy/estate/cmdb.py`, `webapp/backend/app/cmdb.py`): the code is read at each release and the server every hour; once a day
+  - added: and after a release a LangGraph graph (read, join, compare, explain, publish) says what hangs on what, what is new and what runs but
+  - added: stands in no code. CycloneDX 1.6 at `/api/admin/cmdb` and beside the SBOM reports. A blind sensor is named and never reads as
+  - added: "everything is gone".
+- **15. Honest limits**: 5 lines added, 0 removed
+  - added: - Mail reputation: the answers of the block lists were not seen live from the workshop. Spamhaus, URIBL and SURBL are free only for small or
+  - added: non-commercial use; before the first paying customer the owner decides on contracts or `MAIL_LISTS_OFF=spamhaus,dbl,surbl,uribl`.
+  - added: - Red alerts: the feeds of Microsoft and Unit 42 were not seen live.
+  - added: - Log searches can load the shared Loki: until it has its own memory limit an audit searches windows of 6 hours at most, 20 searches, and
+  - added: looks at `/api/health` after every fifth.
+- **16. Where things live**: 3 lines added, 0 removed
+  - added: | `deploy/pipeline/keep.py`, `keep.json`, `removed.json` | what may never leave a product without the owner's yes |
+  - added: | `deploy/estate/practices.py`, `deploy/estate/cmdb.py` | our own security practice; the code half of the CMDB |
+  - added: | `webapp/backend/app/redalerts.py`, `inside.py`, `mailrep.py`, `joblog.py`, `assure.py`, `cmdb.py` | red alerts, inside a cloud, mail reputation, live log, ISO 27001, CMDB |
+- **19.3 For the weekly review**: 1 lines added, 1 removed
+  - added: Every part is mentioned in a chapter above.
+  - removed: Parts that no chapter above mentions yet: `dnsq.py`, `joblog.py`, `mail_lists.py`, `mailrep.py`.
+
 ## v027 - 2027-01-01 20:00 UTC (git `f79af6c`)
 
 Files: [`versions/v027_2027-01-01/`](versions/v027_2027-01-01/HERKOS_ARCHITECTURE.md)

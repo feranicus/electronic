@@ -18,6 +18,7 @@ import datetime
 import json
 import os
 import re
+import time
 
 import groupfacts
 import places
@@ -51,9 +52,21 @@ def library():
         return json.load(fh)
 
 
+_waited = set()
+
+
+def _wait_for(path):
+    """In version 1 the web is asked beside the engine (webapp outside.py). The last pages wait for it, once and only so long (THREAT_WAIT_S)."""
+    end = time.monotonic() + float(os.environ.get("THREAT_WAIT_S") or 0)
+    while path and path not in _waited and not os.path.exists(path) and time.monotonic() < end:
+        time.sleep(1)
+    _waited.add(path)
+
+
 def context(path=None):
     """What the deep research of this run proved: {"cases": [...], "money": {...}}. {} for a first result."""
     path = path or os.environ.get("THREAT_CONTEXT") or ""
+    _wait_for(path)
     try:
         with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
@@ -236,6 +249,30 @@ def from_list(focus, sector, known):
 
 
 # ---------------------------------------------------------------- the report
+def yours(fj, focus, actors, ask=()):
+    """The products that were really seen at this company, the chosen country first, and which of its groups come in through such a product. Nothing seen = no row."""
+    import products
+    way = lambda g: "flaw" if g in ("Web", "Development") else "data" if g == "Storage and backup" else "remote"             # noqa: E731
+    group = {p.name: p.group for p in products.BY_KEY.values()}
+    flaws = {}
+    for r in (fj.get("radar") or {}).get("rows") or []:
+        for h in list(r.get("hosts") or []) + list(r.get("maybe") or []):
+            flaws.setdefault(str(h), []).append(r)
+    out = []
+    for d in (fj.get("outlook") or {}).get("doors") or []:
+        hosts = [str(h) for h in d.get("hosts") or []]
+        hit = [r for h in hosts for r in flaws.get(h.rsplit(":", 1)[0], []) if str(r.get("vendor") or "-").split()[0].lower() in str(d.get("product") or "").lower()]
+        cve = str(d.get("flaw") or "") or (hit[0]["cve"] if hit else "")
+        who = [a["name"] for a in actors if a["way"] in (way(group.get(d.get("product"), "")), "flaw" if cve else "")][:3]
+        out.append({"product": str(d.get("product") or ""), "hosts": hosts[:3], "more": max(0, len(hosts) - 3), "countries": list(d.get("countries") or [])[:4], "here": not focus or focus in (d.get("countries") or []), "flaw": cve, "who": who, "why": str((d.get("evidence") or [""])[0])[:120]})
+    for f in ask:                                              # a server beside theirs, in the chosen country: what it is, and the question whose it is
+        ways = [w for w, k in WAYS.items() if f["ft"] in k]
+        if ways and f["hosts"]:
+            out.append({"product": str(f["title"]).split(" \u2014 ")[-1][:60], "hosts": f["hosts"][:3], "more": max(0, len(f["hosts"]) - 3), "countries": [focus] if focus else [], "here": True, "ask": True, "flaw": "", "who": [a["name"] for a in actors if a["way"] in ways][:3], "why": ""})
+    out.sort(key=lambda r: (not r["here"], not r["flaw"], bool(r.get("ask"))))
+    return out[:9]
+
+
 def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     """findings.json -> geopol.json."""
     today, ctx, lib = today or datetime.date.today(), context() if ctx is None else ctx, library()
@@ -271,7 +308,7 @@ def build(fj, sector, aligned=False, ctx=None, today=None, acts=None):
     return {"schema": "herkos.geopol/2", "customer": t.get("company"), "date": today.isoformat(), "country": focus, "countryName": places.name(focus), "sector": sector,
             "here": {"findings": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["findings"]], "ask": [{k: f[k] for k in ("id", "sev", "title", "hosts")} for f in here["ask"]]},
             "actors": actors, "left": left, "cases": [{k: c.get(k) for k in ("day", "cc", "who", "what", "src", "url", "claim", "own", "near")} for c in show][:9], "ways": ways, "path": path(actors, ways),
-            "others": others, "news": ctx.get("country") or {}, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "searched": bool(ctx), "sectorContext": ""}
+            "others": others, "news": ctx.get("country") or {}, "signs": fj.get("attacked") or {}, "deep": bool(ctx.get("cases")), "searched": bool(ctx.get("cases")) or "thrown" in ctx, "yours": yours(fj, focus, actors, here["ask"]), "version": 2 if os.environ.get("HERKOS_VERSION") == "2" else 1, "sectorContext": ""}
 
 
 def path(actors, ways):

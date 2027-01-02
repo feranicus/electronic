@@ -4,7 +4,7 @@ import { useT } from "../i18n";
    Version 2 (the deep pass) stands on top; version 1 folds away as soon as there is a better one. */
 const KINDS = [["findings", /_Herkos_Findings(_\w\w)?\.pptx$/i], ["cbiq", /_C-BIQ(_\w\w)?\.pptx$/i], ["geopol", /_GEOPOL(_\w\w)?\.pptx$/i], ["geoweb", /_GEOPOL_Animated(_\w\w)?\.html$/i],
   ["quantum", /_Quantum_Readiness(_\w\w)?\.pptx$/i], ["deltas", /_DELTAS(_\w\w)?\.pptx$/i], ["csv", /_Herkos_Findings\.csv$/i], ["json", /_Herkos_Findings\.json$/i],
-  ["qcsv", /_Quantum_Findings\.csv$/i], ["cbom", /_Quantum_CBOM\.json$/i], ["log", /_Run_Log_\w+\.txt$/i]];
+  ["qcsv", /_Quantum_Findings\.csv$/i], ["cbom", /_Quantum_CBOM\.json$/i], ["foot", /_Digital_Footprint\.html$/i], ["mail", /_Mail_Reputation\.html$/i], ["log", /_Run_Log_\w+\.txt$/i]];
 export const kindOf = (name) => { const i = KINDS.findIndex(([, rx]) => rx.test(name)); return i < 0 ? ["", 99] : [KINDS[i][0], i]; };
 const plain = (n) => n.replace(/^v2_/, "").replace(/\.\w+$/, "").replace(/^[^_]*_/, "").replace(/_/g, " ");
 

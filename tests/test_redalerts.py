@@ -104,7 +104,7 @@ def test_no_money_waits_and_pays_for_no_answer_twice(A):
         asked.append(req["prompt"])
         return search(req) if len(asked) != 2 else {"ok": False, "why": "no money"}
     assert A.deep(i, ask, lambda p: "", NOW) == "waits"
-    assert A.deep(i, ask, lambda p: "", NOW) == "ready" and len(asked) == 4, "the first answer was paid for once"
+    assert A.deep(i, ask, lambda p: "", NOW) == "ready" and len(asked) == 6, "the first answer was paid for once"
 
 
 def test_thin_facts_are_not_ready(A):
@@ -115,8 +115,8 @@ def test_thin_facts_are_not_ready(A):
 
 def test_the_model_may_write_the_first_lines_but_no_new_number(A):
     f = dict({k: [] for k in A.PARTS + ("when",)}, what=[{"text": "A stranger read customer records of Voltaflow for months.", "url": "https://v.example"}])
-    bad = A.post_text("Voltaflow", "Voltaflow breach", f, "supplier", "https://x", lambda p: "A stranger read customer records of 4000 Voltaflow customers for months. Please look at it now.")
-    good = A.post_text("Voltaflow", "Voltaflow breach", f, "supplier", "https://x", lambda p: "A stranger read customer records of Voltaflow. It went on for months before it was seen.")
+    bad = A.post_text({"name": "Voltaflow", "title": "Voltaflow breach", "kind": "supplier"}, f, "https://x", lambda p: "A stranger read customer records of 4000 Voltaflow customers for months. Please look at it now.")
+    good = A.post_text({"name": "Voltaflow", "title": "Voltaflow breach", "kind": "supplier"}, f, "https://x", lambda p: "A stranger read customer records of Voltaflow. It went on for months before it was seen.")
     assert "4000" not in bad and good.startswith("A stranger read customer records of Voltaflow. It went on")
 
 
@@ -188,7 +188,7 @@ def test_the_report_written_by_hand(C, monkeypatch):
 
 def test_advice_for_every_kind(A):
     from app.alert_ways import WAYS
-    assert {k for k, _rx in A.TYPE} == set(WAYS)
+    assert {k for k, _rx in A.TYPE} == set(WAYS) - {"sector", "service"}, "these two come from the judge or from alert_mind.rules"
     for w in WAYS.values():
         assert all(len(w[k]) >= 1 for k in ("prevent", "affected", "check", "forensics", "fix", "work"))
         assert not re.search("\u2014|\u2013", json.dumps(w, ensure_ascii=False))
@@ -259,7 +259,7 @@ def test_a_link_from_the_digest_starts_the_report_about_exactly_that_company_wit
     assert A.deep(d["id"], ask=search, write=lambda p: "") in ("ready", "thin")
     v = joblog.view(d["id"])
     t = " ".join(x["text"] for x in v["lines"])
-    assert v["state"] == "done" and "Question: what happened" in t and "thrown away" in t and [s["state"] for s in v["steps"]] == ["done"] * 5
+    assert v["state"] == "done" and "Question: what happened" in t and "thrown away" in t and [s["state"] for s in v["steps"]] == ["done"] * 9
 
 
 def test_a_fault_and_a_waiting_search_are_said_in_the_log(A):
@@ -281,3 +281,122 @@ def test_a_word_that_is_written_small_somewhere_is_no_name_and_a_chain_does_not_
     assert len(A.group(rows)) == 2, "shipment is a word"
     chain = [n(1, "Alfanet breach exposes customers"), n(2, "Alfanet and Betasoft breached by hackers"), n(3, "Betasoft breached again, customers exposed")]
     assert [len(g) for g in A.group(chain)] == [2, 1]
+
+
+# 2 Jan 2027: 18 banks in six countries. The post carried the brackets of a model, "no action is needed" stood as an advice, and bank customers were told to make new keys.
+NEWS = ("At least 18 banks in six countries switched off online services. Nordhafen Bank confirmed a security incident. Talbank limited payments as a precaution and said it had no incident. Nordhafen says no action is needed from customers to restore access. "
+        "Customers of Nordhafen can check balances at 94 cash machines. A supplier named Ketten IT was blamed by the newspaper, without a confirmation. The supervisor said it is not clear if the cases are connected. Nordhafen plans to open its portal again on 4 January.")
+
+
+def banks(req):
+    q = lambda t, s: {"text": t, "url": "https://paper.example/banks", "quote": s}                                         # noqa: E731
+    p = req["prompt"]
+    if "List every organisation" in p:
+        v = lambda c, s, t, k: {"company": c, "country": "Examplia", "status": s, "text": t, "url": "https://paper.example/banks", "quote": k}                          # noqa: E731
+        d = {"victims": [v("Talbank", "precaution", "Limited payments as a precaution.", "limited payments as a precaution"), v("Nordhafen Bank", "attacked", "Confirmed a security incident.", "confirmed a security incident"), v("Ghostbank", "attacked", "Was attacked too.", "nobody wrote this")]}
+    elif "only CLAIMED" in p:
+        d = {"claims": [q("A newspaper blames the supplier Ketten IT, without a confirmation.", "was blamed by the newspaper, without a confirmation")], "authority": [q("The supervisor said it is not clear if the cases are connected.", "not clear if the cases are connected")], "next": [q("Nordhafen plans to open its portal again on 4 January.", "open its portal again on 4 January")]}
+    elif "What happened" in p:
+        d = {"name": "Nordhafen Bank", "what": [q("At least 18 banks in six countries switched off online services.", "switched off online services"), dict(q("Nordhafen Bank confirmed a security incident.", "told its customers about it"), url="https://second.example/b")], "data": [], "who": [], "safe": [], "when": []}
+    elif "get in" in p:
+        d = {"why": [], "unknown": []}
+    else:
+        d = {"check": [q("Customers of Nordhafen can check balances at 94 cash machines.", "can check balances at 94 cash machines")], "fix": [q("Nordhafen says no action is needed from customers to restore access.", "no action is needed from customers")], "work": [], "traces": []}
+    return {"ok": True, "data": d, "seen": [{"url": "https://paper.example/banks", "title": "Banks", "text": NEWS}, {"url": "https://second.example/b", "title": "x", "text": "Nordhafen Bank confirmed a security incident and told its customers about it."}], "model": "searcher-1", "ms": 9100, "queries": ["banks offline"]}
+
+
+def judge(state, q):
+    out = {}
+    for k, text in q.items():
+        out[k] = 0.95 if k == "sector" else 0.1 if k in ("supplier", "flaw", "service", "package", "extortion", "login") else 0.9
+        if "no action is needed" in text or ("private customers" in text and "cash machines" in text):
+            out[k] = 0.1
+        if k.startswith("a") and "Restore" in text:
+            out[k] = 0.05                                                      # only the bank can do that
+    return out
+
+
+def writer(p):
+    if p.startswith("You advise readers"):
+        return json.dumps({"steps": {"1": ["Move the salaries you pay through Nordhafen Bank to another bank before 4 January.", "Restore the online portal of Nordhafen Bank from a clean backup today.", "Pay 5000 invoices in cash while the portal of the bank is closed."], "2": ["Ask your supplier Ketten IT in writing if he is affected and close his access until he answers."]}})
+    return json.dumps({"sentences": ["At least 18 banks in six countries switched off online services.", "Nordhafen Bank confirmed a security incident."]})
+
+
+def bank_case(A, **k):
+    A._db().run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, ts) VALUES ('ra-bank','bank','x','European banks shut off online services as cyberattacks surge','supplier',1,'news',?)", NOW)
+    assert A.deep("ra-bank", ask=banks, write=k.get("write", writer), now=NOW, yes=k.get("yes", judge)) == "ready"
+    return A._db().one("SELECT * FROM ra_case WHERE id='ra-bank'")
+
+
+def test_the_bank_report_says_what_each_reader_can_do_himself(A):
+    c = bank_case(A)
+    post, rep, f = c["post"], c["report"], json.loads(c["work"])["facts"]
+    assert post.startswith("At least 18 banks in six countries switched off online services. Nordhafen Bank confirmed") and not A.BROKEN.search(post), post
+    assert c["kind"] == "sector" and "#banking" in post and "#Nordhafen" not in post and "You cannot repair their systems" in post
+    assert "1. Move the salaries you pay through Nordhafen Bank to another bank before 4 January." in post
+    for bad in ("no action is needed", "cash machines", "clean backup", "5000"):
+        assert bad not in post, bad
+    assert [s[0] for s in f["steps"]] == [0, 1] and "clean backup" not in rep and "5000" not in rep, "the critic and the numbers"
+    assert [(v["company"], v["status"]) for v in f["victims"]] == [("Nordhafen Bank", "attacked"), ("Talbank", "precaution")] and "Ghostbank" not in rep
+    assert "Make a new key, put it in" not in rep and "Your company is a customer" in rep and "You cannot:" in rep and "Claimed, not confirmed" in rep and "within 4 hours after it is classified" in rep
+    private = rep[rep.index("You are a private customer"):rep.index("Check yourself now")]
+    assert "94 cash machines" in private and rep.count("94 cash machines") == 1 and "What the companies say" in rep[rep.index("What comes next"):]
+
+
+def test_without_the_judge_rules_and_a_second_model_decide_and_without_both_no_step_of_a_model_is_printed(A):
+    asked = []
+
+    def write(p):
+        asked.append(p)
+        return json.dumps({"keep": [2]}) if p.startswith("You are the critic") else writer(p)
+    f = json.loads(bank_case(A, yes=None, write=write)["work"])["facts"]
+    assert len(f["steps"]) == 1 and [r["text"][:9] for r in f["sorted"]["person"]] == ["Customers"] and len(f["sorted"]["news"]) == 1
+    A._db().run("DELETE FROM ra_case")
+    c = bank_case(A, yes=None, write=lambda p: "" if p.startswith("You are the critic") else writer(p))
+    assert json.loads(c["work"])["facts"]["steps"] == [] and c["kind"] == "sector" and "1. List what goes through them" in c["post"]
+
+
+def test_the_log_names_the_engine_the_models_and_the_judge(A):
+    from app import joblog
+    bank_case(A)
+    t = joblog.text("ra-bank")
+    for want in ("Engine: ", "9 steps in a row", "AI web search (Exa through DigitalOcean): searcher-1, 9.1 s, searched for: banks offline", "AI judge (Jev): several companies of one industry are attacked at the same time 95 %", "Critic (AI judge Jev)", "AI writer (", "Code: "):
+        assert want in t, want
+    assert "$" not in t
+
+
+def test_the_words_of_a_model_come_without_its_wrapping():
+    from app.campaign.door import plain
+    assert plain('{ "sentences": [ "One.", "Two." ] }') == "One. Two." and plain("```json\n{\"text\": \"A \\\"b\\\" c.\"}\n```") == 'A "b" c.' and plain('"Hello there."') == "Hello there."
+    assert plain('{"sentences": ["One.", "Tw') == "One." and plain(None) == "" and plain("No JSON here.") == "No JSON here."
+
+
+def test_a_broken_text_of_before_is_written_again_and_a_ready_one_on_request(A, web):
+    c, who, started = web
+    s = A._db()
+    for i, post, pub in (("ra-old1", '{ "sentences": [ "x" ] }', 0), ("ra-old2", '{ "sentences": [ "x" ] }', 5), ("ra-old3", "Fine.", 0)):
+        s.run("INSERT INTO ra_case(id, slug, name, title, kind, red, state, ts, post, public) VALUES (?,?,?,?,'flaw',1,?,?,?,?)", i, i, i, i, "ready", NOW, post, pub)
+    A._ready.clear(); A._db()
+    assert [s.one("SELECT state FROM ra_case WHERE id=?", i)["state"] for i in ("ra-old1", "ra-old2", "ra-old3")] == ["news", "ready", "ready"]
+    assert c.post("/api/alerts/ra-old3/again").json()["started"] and started == [("ra-old3",)] and c.post("/api/alerts/ra-old2/again").status_code == 409
+
+
+def test_flaws_of_the_news_go_to_the_radar(A):
+    put(A, [{"id": "a", "title": "Third VMware vCenter Flaw Flagged as Exploited in Two Months", "about": "CVE-2026-149566 is an authenticated command injection.", "url": "https://p.example/1", "day": NOW - DAY, "source": "P", "case_id": ""},
+            {"id": "b", "title": "Researchers explain cve-2026-1111", "about": "", "url": "https://p.example/2", "day": NOW - 20 * DAY, "source": "P", "case_id": ""}])
+    d = A.cves(NOW)
+    assert list(d) == ["CVE-2026-149566"] and d["CVE-2026-149566"]["used"] and d["CVE-2026-149566"]["url"] == "https://p.example/1"
+
+
+def test_small_guards_of_the_mind(A):
+    from app import alert_mind as X
+    f = dict({k: [] for k in A.PARTS + ("when",)}, what=[{"text": "A stranger read customer records of Voltaflow for months.", "url": "https://v.example"}])
+    p = A.post_text({"name": "Voltaflow", "title": "Voltaflow breach", "kind": "supplier"}, f, "https://x", lambda p: "A stranger read [customer records] of Voltaflow. It went on for months before it was seen.")
+    assert "[" not in p and p.startswith("Voltaflow breach.")
+    assert X.weigh_kind("Banks shut off services as attacks surge", f, lambda s, q: {"supplier": 0.9, "sector": 0.2})[0] == "supplier" and X.weigh_kind("Banks shut off services as attacks surge", f, lambda s, q: {"supplier": 0.4})[::2] == ("sector", "rules")
+    page = [{"url": "https://p.example/1", "text": "Talbank limited payments as a precaution."}]
+    row = {"company": "Ghostbank", "country": "", "status": "attacked", "text": "Limited payments as a precaution.", "url": "https://p.example/1", "quote": "limited payments as a precaution"}
+    from app.deep.research import source
+    assert X.victims([row], page, source, A.fits) == ([], 1) and len(X.victims([dict(row, company="Talbank")], page, source, A.fits)[0]) == 1
+    for title, kind in (("Hospitals hit by cyberattacks in three states", "sector"), ("Airport check-in offline after attack", "service"), ("CVE-2026-1 in Volta gateway", "flaw"), ("Poisoned npm package steals keys", "package"), ("Ransomware gang extorts Volta", "extortion"), ("Volta breach exposes customer data", "supplier")):
+        assert X.rules(title) == kind, title

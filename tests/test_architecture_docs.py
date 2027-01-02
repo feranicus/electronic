@@ -383,3 +383,34 @@ def test_the_picture_shows_what_is_new_and_the_alarm_watch():
     src = open(os.path.join(ROOT, "docs", "architecture", "archgen.py"), encoding="utf-8").read()
     main = src[src.index("def main("):]
     assert main.index("archflow.renew(") < main.index("render_svg(f), render_road(f)"), "renewed after the picture was drawn is one release late"
+
+
+def test_every_job_with_a_graph_draws_its_own_process():
+    """2 Jan 2027: the red alerts ran live and the picture of the business process did not know them."""
+    import archflow
+    fl = archflow.flows()
+    assert {f for f in archflow.graphs() if f not in archflow.ELSEWHERE} == {p.split("backend/app/", 1)[1] for _t, _a, _s, p in fl}
+    red = next(s for t, _a, s, _p in fl if t.startswith("RED ALERTS"))
+    assert [x[4] for x in red].count(True) == 9 and red[0][0] == "COLLECT" and any("Jev" in x[2] for x in red) and red[-3][0] == "A PERSON DECIDES"
+    for t, about, steps, _p in fl:
+        for name, lines, ai, who, _in in steps:
+            assert name and ai and who and lines and all(len(x.split()) <= 26 and "\u2014" not in x for x in lines), (t, name)
+    f = dict(F)
+
+    svg, text = archgen.render_svg(f), archflow.md(f)
+    for t, _a, _s, _p in fl:
+        assert archgen.esc(t) in svg, t
+    assert "Red alerts in detail" in text and "Mail reputation in detail" in text and "outside the graph" in text
+
+
+def test_a_graph_without_words_stops_the_build(tmp_path):
+    import archflow
+    import pytest
+    d = tmp_path / "webapp" / "backend" / "app"
+    d.mkdir(parents=True)
+    (d / "new.py").write_text("STEPS = ('a', 'b')\nsteps.run(x, y)\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="add FLOW"):
+        archflow.flows(str(tmp_path))
+    (d / "new.py").write_text("STEPS = ('a', 'b')\nFLOW = {'title': 't', 'about': 'a', 'before': [], 'who': {'a': [['x'], 'no AI', 'code']}, 'after': []}\nsteps.run(x, y)\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="same steps"):
+        archflow.flows(str(tmp_path))

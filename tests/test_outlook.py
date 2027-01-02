@@ -164,10 +164,13 @@ def test_the_same_facts_for_machines():
     assert d["doors_to_check_first"][0]["proves"] and d["changes"][0]["kind"] == "new" and d["lookalike_names"][0]["mail"] and d["leaks"]["sources"][0]["asof"] == ""
 
 
-def test_the_quick_run_does_not_pay_for_the_slow_parts():
+def test_the_quick_run_takes_a_short_look_only():
+    """Until 2 Jan 2027 version 1 left both out, and its report said "not checked" (the owner: "why???"). Now it looks, but for a minute at most."""
     pytest.importorskip("fastapi")
     sys.path.insert(0, os.path.join(ROOT, "webapp", "backend"))
     from app.deep import runner
-    assert int(runner.LONG["HISTORY_CAP"]) > 0 and int(runner.LONG["LOOKALIKE_CAP"]) > 0 and not {"HISTORY_CAP", "LOOKALIKE_CAP"} & set(runner.QUICK)
+    assert int(runner.LONG["HISTORY_CAP"]) > 0 and int(runner.LONG["LOOKALIKE_CAP"]) > 0
+    q = {k: int(runner.QUICK[k]) for k in ("HISTORY_CAP", "HISTORY_S", "LOOKALIKE_CAP", "LOOK_S")}
+    assert 0 < q["HISTORY_CAP"] <= 20 and 0 < q["LOOKALIKE_CAP"] <= 400 and q["HISTORY_S"] + 1.4 * q["LOOK_S"] <= 60 and not {"HISTORY_S", "LOOK_S"} & set(runner.LONG)
     with open(os.path.join(S, "shodan_recon.py"), encoding="utf-8") as fh:
         assert '"outlook": _outlook(ident, hosts, _mine),' in fh.read()

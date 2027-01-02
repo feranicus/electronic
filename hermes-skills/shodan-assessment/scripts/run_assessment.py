@@ -36,6 +36,7 @@ def _suffix(lang):
 sys.path.insert(0, HERE)
 import shodan_recon as R
 import places
+import trades
 
 # ---------------- finding-type inference ----------------
 def ftype(title):
@@ -72,13 +73,17 @@ _SECTOR_MARKERS = {
  "finance": ("bank","financ","capital","invest","insur","versicherung"),
  "healthcare": ("health","medic","pharma","hospital","klinik","care"),
 }
-def _infer_sector(fj, ident):
+def _infer_sector(fj, ident, ctx=None):
     hay = " ".join(str(ident.get(k) or "") for k in ("asn_holder","brand","org","seed")).lower()
     hay += " " + str(fj.get("target",{}).get("company") or "").lower()
     hay += " " + str(fj.get("target",{}).get("sector") or "").lower()
     hay += " " + " ".join(str(d) for d in (ident.get("domains") or [])).lower()
+    # "gmbh" and "industrial" say little: what the company publishes about itself (outside.py) goes before them
     for sec, markers in _SECTOR_MARKERS.items():
-        if any(m in hay for m in markers): return sec
+        if sec != "manufacturing" and any(m in hay for m in markers): return sec
+    told = str(((ctx or {}).get("books") or {}).get("sector") or "") or trades.of(hay)
+    if told: return told
+    if any(m in hay for m in _SECTOR_MARKERS["manufacturing"]): return "manufacturing"
     if any(ftype(f["title"])=="ics" for f in fj["findings"]): return "energy"
     return "manufacturing"   # default for the industrial pursuit base
 
@@ -86,14 +91,17 @@ def derive_geopol(fj, ident, ctx=None):
     """Who would attack this company in this country, and why (threats.py)."""
     import threats
     fj = dict(fj, identity=dict(fj.get("identity") or {}, seed_country=(fj.get("identity") or {}).get("seed_country") or ident.get("seed_country") or ""))
-    return threats.build(fj, _infer_sector(fj, ident), _adversary_aligned(ident), ctx)
+    ctx = threats.context() if ctx is None else ctx
+    return threats.build(fj, _infer_sector(fj, ident, ctx), _adversary_aligned(ident), ctx)
 
 
 def derive_cbiq(fj, ident, ctx=None):
     """What it would cost this company in this country (losses.py)."""
     import losses
     fj = dict(fj, identity=dict(fj.get("identity") or {}, seed_country=(fj.get("identity") or {}).get("seed_country") or ident.get("seed_country") or ""))
-    return losses.build(fj, _infer_sector(fj, ident), ctx)
+    import threats
+    ctx = threats.context() if ctx is None else ctx
+    return losses.build(fj, _infer_sector(fj, ident, ctx), ctx)
 
 
 # ---------------- orchestration ----------------
@@ -680,6 +688,9 @@ def main():
         print(f"[warn] cost ledger: {_e}", file=sys.stderr)
     _pg("AI enrichment: " + (f"{q.get('status')} - {q.get('model')} - {q.get('tokens_in',0)+q.get('tokens_out',0)} tok - ~${q.get('cost_usd',0):.4f}" if q.get("status") == "ok"
                               else "used - " + ", ".join(_authors) if _authors else "not used"), 99)
+    # Who did what, each by name. Until 2 Jan 2027 this line named only the writers, and the owner asked why the auditor and the judge were not used.
+    _au = (fj.get("target") or {}).get("audit") or {}
+    print("[models] writers: %s | auditor (never the writer): %s | judge: %s" % (", ".join(_authors) or "none", _au.get("by") or "no answer", "typesafe-jev" if "jev" in str(_au).lower() else "no answer"))
     print("==== ASSESSMENT COMPLETE ====")
     print(f"Company: {co}   scope: {fj['target']['scope']}")
     print(f"Findings: CRIT {s['critical']} · HIGH {s['high']} · MED {s['medium']} · LOW {s['low']}  (IPs {s['unique_ips']}, dropped {s.get('dropped_false_positives',0)} FP)")

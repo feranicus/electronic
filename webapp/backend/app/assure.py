@@ -27,6 +27,11 @@ from .settings import DATA_DIR
 
 DAY_S = 86400
 STEP_NAMES = ("read", "measure", "compare", "draft", "plan", "publish")
+# The process in words, for the architecture picture and the white paper (archflow.flows). One entry for each step above.
+FLOW = {"title": "OUR OWN HOUSE IN DETAIL - good practice and the road to ISO 27001", "about": "every day by itself: what we sell to others is measured at ourselves",
+        "before": [], "who": {"read": [["answers from the code, the server and the papers"], "no AI", "code"], "measure": [["the 93 controls of ISO 27001 and our points for good practice"], "no AI", "code"], "compare": [["what was lost since yesterday? That goes out by email"], "no AI", "code"],
+                              "draft": [["one missing paper a day as a draft, open questions marked"], "DeepSeek writes", "a person; a draft counts only with a name under it"], "plan": [["the next sprint, best points first"], "no AI", "code"], "publish": [["page and table for the auditor"], "no AI", "code"]},
+        "after": [["SIGN", ["a person reads the draft and puts a name under it"], "no AI", "the person responsible"]]}
 
 
 def folder():

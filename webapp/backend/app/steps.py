@@ -5,9 +5,19 @@ nothing twice. Without LangGraph the same steps run in a loop: the order and the
 """
 
 
+def _engine():
+    try:
+        from importlib.metadata import version
+        return "LangGraph " + version("langgraph")
+    except Exception:
+        return "plain loop, LangGraph is not installed here"
+
+
 def run(steps, s, save=lambda s: None, log=None):
     """steps = [(name, fn)], s["did"] = the names that are finished, log = a joblog.Job that shows each step. -> s"""
     s.setdefault("did", [])
+    if log:
+        log.say("Engine: %s, %d steps in a row. After each step the state is saved, a restart goes on there." % (_engine(), len(steps)))
 
     def do(name, fn):
         if name not in s["did"]:

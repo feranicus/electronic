@@ -42,6 +42,11 @@ function Case({ c, t, may, load, setErr, setOk }) {
     if (!r.ok) setErr(t("ra.fail"));
     load();
   }
+  async function again() {
+    const r = await postJSON("/api/alerts/" + c.id + "/again", {});
+    if (!r.ok) setErr(txt(r.data && r.data.detail) || t("ra.fail")); else setOk(said(r.data, t));
+    load();
+  }
   async function deep() {
     const r = await postJSON("/api/alerts", { what: txt(c.sources && c.sources[0] && c.sources[0].url) || txt(c.title) });
     if (!r.ok) setErr(txt(r.data && r.data.detail) || t("ra.fail")); else setOk(said(r.data, t));
@@ -51,8 +56,7 @@ function Case({ c, t, may, load, setErr, setOk }) {
     <div className="card camp-card">
       <h3><span className="tag bad">{t("red.red")}</span> {txt(c.title)}</h3>
       <p className="hint">{t("ra.st." + st)} · {clock(c.ts)}{list(c.sources).length ? " · " : ""}{list(c.sources).map((s) => <span key={s.url}><a href={web(s.url)} target="_blank" rel="noreferrer">{txt(s.source)}</a> </span>)}</p>
-      {c.log && !open ? <JobLog key={c.id + st} job={c.id} onEnd={load} open={st === "working"} /> : null}
-      {c.log && open ? <p className="hint"><a href={"/api/joblog/" + c.id + "/file"} download>{t("job.file")}</a></p> : null}
+      {c.log ? <JobLog key={c.id + st} job={c.id} onEnd={load} open={st === "working"} /> : null}
       {c.public ? <p className="hint"><a href={web(c.url)} target="_blank" rel="noreferrer">{txt(c.url)}</a></p> : null}
       {open ? (
         <>
@@ -64,6 +68,7 @@ function Case({ c, t, may, load, setErr, setOk }) {
         {open || st === "thin" ? <a className="btn ghost" href={"/api/alerts/" + c.id + "/report"} target="_blank" rel="noreferrer">{t("ra.read")}</a> : null}
         {open ? <button type="button" className="btn ghost" onClick={() => getJSON("/api/alerts/" + c.id + "/ours").then((r) => setOurs(list(r.rows))).catch(() => setErr(t("ra.fail")))}>{t("ra.ours")}</button> : null}
         {(st === "news" || st === "waits" || st === "thin") && may ? <button type="button" className="btn ghost" onClick={deep}>{t("ra.deep")}</button> : null}
+        {st === "ready" && may ? <button type="button" className="btn ghost" onClick={again}>{t("ra.again")}</button> : null}
         {may ? <button type="button" className="btn ghost danger" onClick={hide}>{t(c.public ? "ra.back" : "ra.away")}</button> : null}
       </div>
       {ours ? <p className="hint">{ours.length ? t("ra.oursYes") + " " + ours.map((o) => txt(o.company)).join(", ") : t("ra.oursNo")}</p> : null}
@@ -94,7 +99,19 @@ export function Cases({ t, d, may, load, setErr, setOk, red = null }) {
   );
 }
 
-export function News({ t, d }) {
+export function News({ t, d, may = false, load = () => {}, setErr = () => {}, setOk = () => {}, open = () => {} }) {
+  const [busy, setBusy] = useState("");
+  const red = new Set(list(d.alerts).map((c) => c.id));
+  // One click: this headline becomes a red alert, its report starts, and the page goes to the live log.
+  async function make(n) {
+    setBusy(n.id); setErr(""); setOk("");
+    const r = await postJSON("/api/alerts", { what: txt(n.url) || txt(n.title) });
+    setBusy("");
+    if (!r.ok) { setErr(txt(r.data && r.data.detail) || t("ra.fail")); return; }
+    setOk(said(r.data, t));
+    await load();
+    open();
+  }
   const days = {};
   list(d.news).forEach((n) => { (days[day(n.day)] = days[day(n.day)] || []).push(n); });
   const quiet = list(d.sources).filter((s) => !s.ok);
@@ -105,7 +122,9 @@ export function News({ t, d }) {
       {Object.entries(days).map(([k, rows]) => (
         <div className="card camp-card" key={k}><h3>{k}</h3>
           <ul className="pipe-notes">{rows.map((n) => (
-            <li key={n.id}><a href={web(n.url)} target="_blank" rel="noreferrer">{txt(n.title)}</a> <small className="muted">{txt(n.source)}, {clock(n.day)}</small>{n.line ? <div className="hint">{txt(n.line)}</div> : null}</li>))}</ul>
+            <li key={n.id}><a href={web(n.url)} target="_blank" rel="noreferrer">{txt(n.title)}</a> <small className="muted">{txt(n.source)}, {clock(n.day)}</small>{n.line ? <div className="hint">{txt(n.line)}</div> : null}
+              {red.has(n.case_id) ? <div><button type="button" className="btn ghost sm" onClick={open}>{t("ra.openAlert")}</button></div>
+                : may ? <div><button type="button" className={"btn ghost sm" + (busy === n.id ? " busy" : "")} disabled={!!busy} onClick={() => make(n)}>{t("ra.toAlert")}</button></div> : null}</li>))}</ul>
         </div>))}
       {!list(d.news).length ? <p className="muted">{t("ra.noNews")}</p> : null}
     </>
@@ -130,7 +149,7 @@ export default function Alerts({ perms = [] }) {
       <div className="admin-tabs camp-tabs" role="tablist">
         {["red", "news"].map((k) => <button type="button" role="tab" key={k} aria-selected={tab === k} className={"admin-tab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{t("ra.tab." + k)}</button>)}
       </div>
-      {!d ? <span className="spinner" /> : tab === "red" ? <Cases {...{ t, d, may, load, setErr, setOk }} /> : <News t={t} d={d} />}
+      {!d ? <span className="spinner" /> : tab === "red" ? <Cases {...{ t, d, may, load, setErr, setOk }} /> : <News {...{ t, d, may, load, setErr, setOk }} open={() => { setTab("red"); window.scrollTo(0, 0); }} />}
     </div>
   );
 }
